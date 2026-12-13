@@ -1,0 +1,8 @@
+01-home: See where your month stands
+02-add: Add a spend in seconds
+03-activity: Every transaction in one place
+04-insights: Know where your money goes
+05-budgets: Budgets that keep pace with you
+06-accounts: All your accounts, one balance
+07-household: Plan a home budget together
+08-dark: Easy on the eyes at night
