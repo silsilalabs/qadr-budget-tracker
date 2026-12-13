@@ -104,6 +104,8 @@ function Fixture() {
       );
     },
     async previewCategoryMove(ids) {
+      (window as unknown as { previewCalls: number }).previewCalls =
+        ((window as unknown as { previewCalls?: number }).previewCalls ?? 0) + 1;
       const picked = categories.filter((c) => ids.includes(c.id));
       const used = ids.includes("c");
       const links = (id: string, name: string, moving: number, staying: number) => ({
