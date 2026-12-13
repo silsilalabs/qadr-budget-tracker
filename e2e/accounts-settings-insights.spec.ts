@@ -244,7 +244,7 @@ test.describe("Profile page", () => {
 
     const content = main(page);
     await expect(content.getByRole("heading", { name: "Account overview" })).toBeVisible();
-    await expect(content.getByText("Demo workspace", { exact: true })).toBeVisible();
+    await expect(content.getByRole("heading", { name: "Demo workspace" })).toBeVisible();
     await expect(content.getByText("Demo mode", { exact: true })).toBeVisible();
     await expect(content.getByText("Reporting currency", { exact: true })).toBeVisible();
     await expect(content.getByRole("radiogroup", { name: "Monogram accent" })).toBeVisible();

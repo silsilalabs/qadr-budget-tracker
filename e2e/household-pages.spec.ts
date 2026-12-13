@@ -123,7 +123,8 @@ test("Shared budgets: sharing a budget shows it as shared in Budgets and in the 
   // The month close lists the household's shared budgets.
   await openHouseholdTab(page, "Shared expenses");
   const close = monthClosePanel(page);
-  await expect(close.getByText("Shared budgets", { exact: true })).toBeVisible();
+  // Section labels are hidden on wide screens; the label is still there for narrow ones.
+  await expect(close.getByText("Shared budgets", { exact: true })).toBeAttached();
   await expect(close.getByText("Groceries", { exact: true })).toBeVisible();
 
   // The Budgets page marks it as shared in.
