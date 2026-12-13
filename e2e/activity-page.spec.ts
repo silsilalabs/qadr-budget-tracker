@@ -91,7 +91,7 @@ test.describe("Activity page", () => {
       page.getByRole("columnheader", { name: "Total balance", exact: true }),
     ).toBeVisible();
 
-    await accountFilter.selectOption({ label: "Rainy day fund" });
+    await accountFilter.selectOption({ label: "Rainy day fund (AED)" });
     await expect(accountFilter).toHaveValue("savings");
     await expect(rowFor(page, "Spinneys")).toHaveCount(0);
     await expect(rowFor(page, "ENOC")).toHaveCount(0);
@@ -104,7 +104,7 @@ test.describe("Activity page", () => {
       page.getByRole("columnheader", { name: "Balance", exact: true }),
     ).toBeVisible();
 
-    await accountFilter.selectOption({ label: "Everyday credit card" });
+    await accountFilter.selectOption({ label: "Everyday credit card (AED)" });
     await expect(rowFor(page, "Spinneys")).toHaveCount(1);
     await expect(rowFor(page, "Monthly salary")).toHaveCount(0);
 
@@ -357,7 +357,7 @@ test.describe("Activity page", () => {
       "Food & dining",
     );
     await expect(
-      rowFor(page, payee).getByRole("button", { name: "Categorize" }),
+      rowFor(page, payee).getByRole("button", { name: "Categorize", exact: true }),
     ).toHaveCount(0);
   });
 

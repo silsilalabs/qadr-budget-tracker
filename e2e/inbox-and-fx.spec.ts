@@ -113,7 +113,7 @@ test.describe("Inbox (triage) page", () => {
     const filter = page.getByLabel("Filter by account");
     await expect(filter).toHaveValue("");
 
-    await filter.selectOption({ label: "Everyday credit card" });
+    await filter.selectOption({ label: "Everyday credit card (AED)" });
     await expect(page.getByText("2 merchants · 4 transactions")).toBeVisible();
     await expect(page.getByRole("button", { name: /By merchant \(2\)/ })).toBeVisible();
     await expect(merchantName(page, TALABAT)).toBeVisible();
@@ -121,13 +121,13 @@ test.describe("Inbox (triage) page", () => {
     await expect(merchantName(page, COFFEE)).toHaveCount(0);
     await expect(merchantName(page, CARREFOUR)).toHaveCount(0);
 
-    await filter.selectOption({ label: "Everyday account" });
+    await filter.selectOption({ label: "Everyday account (AED)" });
     await expect(page.getByText("2 merchants · 3 transactions")).toBeVisible();
     await expect(merchantName(page, COFFEE)).toBeVisible();
     await expect(merchantName(page, CARREFOUR)).toBeVisible();
     await expect(merchantName(page, TALABAT)).toHaveCount(0);
 
-    await filter.selectOption({ label: "Cash wallet" });
+    await filter.selectOption({ label: "Cash wallet (AED)" });
     await expect(page.getByText("0 merchants · 0 transactions")).toBeVisible();
     for (const label of [TALABAT, COFFEE, CARD_PAYMENT, CARREFOUR]) {
       await expect(merchantName(page, label)).toHaveCount(0);
@@ -242,12 +242,12 @@ test.describe("Inbox (triage) page", () => {
     await expect(record).toBeEnabled();
 
     // Same account on both sides is not a transfer.
-    await to.selectOption({ label: "To: Everyday account" });
+    await to.selectOption({ label: "To: Everyday account (AED)" });
     await expect(to).toHaveValue("current");
     await expect(record).toBeDisabled();
 
     // Pick a different source and the transfer can be recorded.
-    await from.selectOption({ label: "From: Rainy day fund" });
+    await from.selectOption({ label: "From: Rainy day fund (AED)" });
     await expect(from).toHaveValue("savings");
     await expect(record).toBeEnabled();
     await record.click();
@@ -323,7 +323,7 @@ test.describe("Inbox (triage) page", () => {
 
     // Account filter on this tab.
     const filter = page.getByLabel("Filter by account");
-    await filter.selectOption({ label: "Everyday credit card" });
+    await filter.selectOption({ label: "Everyday credit card (AED)" });
     await expect(merchantName(page, TALABAT)).toBeVisible();
     await expect(merchantName(page, CARD_PAYMENT)).toBeVisible();
     await expect(merchantName(page, COFFEE)).toHaveCount(0);
@@ -350,9 +350,9 @@ test.describe("Inbox (triage) page", () => {
     await expect(from).toHaveValue("current");
     await expect(to).toHaveValue("card");
     const convert = payment.getByRole("button", { name: /Convert to transfer \(1\)/ });
-    await from.selectOption({ label: "From: Everyday credit card" });
+    await from.selectOption({ label: "From: Everyday credit card (AED)" });
     await expect(convert).toBeDisabled();
-    await from.selectOption({ label: "From: Everyday account" });
+    await from.selectOption({ label: "From: Everyday account (AED)" });
     await expect(convert).toBeEnabled();
     await convert.click();
     await expect(

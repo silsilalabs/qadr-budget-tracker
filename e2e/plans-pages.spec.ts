@@ -119,15 +119,15 @@ test.describe("Recurring page", () => {
     await typeFilter.selectOption({ label: "All types" });
 
     // Account filter matches the source and the destination of a transfer.
-    await accountFilter.selectOption({ label: "Rainy day fund" });
+    await accountFilter.selectOption({ label: "Rainy day fund (AED)" });
     await expect(scheduleRow(page, "Monthly savings transfer")).toBeVisible();
     await expect(scheduleRow(page, "Monthly salary")).toHaveCount(0);
-    await accountFilter.selectOption({ label: "Everyday credit card" });
+    await accountFilter.selectOption({ label: "Everyday credit card (AED)" });
     await expect(scheduleRow(page, "Anghami Plus")).toBeVisible();
     await expect(scheduleRow(page, "Monthly savings transfer")).toHaveCount(0);
 
     // A combination with no match shows the filtered empty state.
-    await accountFilter.selectOption({ label: "Cash wallet" });
+    await accountFilter.selectOption({ label: "Cash wallet (AED)" });
     await typeFilter.selectOption({ label: "Transfer" });
     await expect(page.locator(".recurring-row")).toHaveCount(0);
     await expect(
@@ -158,7 +158,7 @@ test.describe("Recurring page", () => {
     await dialog.locator('input[name="amount"]').fill("1234.50");
     await dialog
       .locator('select[name="account_id"]')
-      .selectOption({ label: "Everyday account" });
+      .selectOption({ label: "Everyday account (AED)" });
     await dialog
       .locator('select[name="category_id"]')
       .selectOption({ label: "Salary" });
@@ -467,7 +467,7 @@ test.describe("Goals page", () => {
     await dialog.getByLabel(/^\s*Target amount/).fill("4800");
     await dialog
       .getByLabel(/^\s*Linked account/)
-      .selectOption({ label: "Rainy day fund" });
+      .selectOption({ label: "Rainy day fund (AED)" });
     const swatch = dialog.getByRole("button", { name: "Select color #696198" });
     await swatch.click();
     await expect(swatch).toHaveAttribute("aria-pressed", "true");
@@ -615,10 +615,10 @@ test.describe("Goals page", () => {
     );
     await dialog
       .getByLabel(/^\s*From account/)
-      .selectOption({ label: "Everyday account" });
+      .selectOption({ label: "Everyday account (AED)" });
     await dialog
       .getByLabel(/^\s*To account/)
-      .selectOption({ label: "Rainy day fund" });
+      .selectOption({ label: "Rainy day fund (AED)" });
     await dialog
       .getByRole("button", { name: "Add contribution", exact: true })
       .click();
@@ -664,7 +664,7 @@ test.describe("Goals page", () => {
       .check();
     await dialog.getByLabel(/^\s*Transaction type/).selectOption("expense");
     await expect(dialog.getByLabel(/^\s*To account/)).toHaveCount(0);
-    await dialog.getByLabel(/^\s*Account/).selectOption({ label: "Cash wallet" });
+    await dialog.getByLabel(/^\s*Account/).selectOption({ label: "Cash wallet (AED)" });
     await dialog.getByLabel(/^\s*Category/).selectOption({ label: "Shopping" });
     await dialog
       .getByRole("button", { name: "Add contribution", exact: true })
