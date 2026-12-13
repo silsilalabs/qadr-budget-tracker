@@ -57,3 +57,34 @@ test("switching between household categories, or changing type, clears and reass
   await saveBulkRow(api, tx({ category_id: "home-food" }), tx({ category_id: "home-food", type: "income" }), homeOf);
   assert.deepEqual(calls, ["assign:none", "update:none", "assign:home-food"]);
 });
+
+test("a failed save after the household category came off puts it back", async () => {
+  const { api, calls, set } = fakeApi();
+  set(tx({ category_id: "home-food" }));
+  api.updateTransactions = async () => {
+    calls.push("update:fail");
+    throw new Error("no access");
+  };
+  await assert.rejects(
+    saveBulkRow(api, tx({ category_id: "home-food" }), tx({ category_id: "mine" }), homeOf),
+    /no access/,
+  );
+  assert.deepEqual(calls, ["assign:none", "update:fail", "assign:home-food"]);
+});
+
+test("a sign-out between steps stops the edit", async () => {
+  const { api, calls, set } = fakeApi();
+  set(tx({ category_id: "home-food" }));
+  let owner = true;
+  const original = api.assignOwnedExpenseCategory!;
+  api.assignOwnedExpenseCategory = async (...args) => {
+    const row = await original(...args);
+    owner = false;
+    return row;
+  };
+  await assert.rejects(
+    saveBulkRow(api, tx({ category_id: "home-food" }), tx({ category_id: "mine" }), homeOf, () => owner),
+    /Session changed/,
+  );
+  assert.deepEqual(calls, ["assign:none"]);
+});

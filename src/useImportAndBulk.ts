@@ -128,6 +128,7 @@ export function useImportAndBulk({
               latestTransaction(row.id) ?? originals.get(row.id) ?? row,
               row,
               ownedHome,
+              stillOwner,
             );
             if (!stillOwner()) return;
             updateTransactions([saved]);
