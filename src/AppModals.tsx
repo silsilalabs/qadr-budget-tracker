@@ -2,6 +2,7 @@ import { Suspense, lazy, useState, useEffect, type ReactNode } from "react";
 import type { ChapterId } from "./onboarding/onboardingState";
 import { planAccountDeletion } from "./accountDeletion";
 import { BulkEdit } from "./BulkEdit";
+import type { MoveRequest } from "./moveToHomePlan";
 import { BudgetEditorModal, type BudgetDraft } from "./BudgetsView";
 import { planCategoryDeletion } from "./categoryDeletion";
 import {
@@ -133,6 +134,7 @@ export function AppModals({
   bulkItems,
   setBulkItems,
   bulkUpdate,
+  moveToHome,
   importOpen,
   setImportOpen,
   smsOpen,
@@ -260,6 +262,10 @@ export function AppModals({
   importLinksReady: boolean;
   bulkItems: Transaction[] | null;
   setBulkItems: (items: Transaction[] | null) => void;
+  moveToHome?: (
+    requests: MoveRequest[],
+    progress: (records: Transaction[]) => void,
+  ) => Promise<void>;
   bulkUpdate: (
     rows: Transaction[],
     progress: (records: Transaction[]) => void,
@@ -549,10 +555,12 @@ export function AppModals({
           ledger={ledger}
           households={accountHomes}
           ownedByHome={ownedByHome}
+          userId={demo ? undefined : session?.user.id}
           onClose={() => {
             if (!busy) setBulkItems(null);
           }}
           onApply={bulkUpdate}
+          onMoveToHome={moveToHome}
         />
       )}
       {importOpen && (

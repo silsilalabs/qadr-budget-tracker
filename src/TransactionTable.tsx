@@ -1,9 +1,10 @@
+import { shiftHeld, toggleWithRange } from "./rangeSelect";
 import { OwnedExpenseCategoryDialog, ownedExpenseHome } from "./OwnedExpenseCategory";
 import type { QadrBackend } from "./backendTypes";
 import { accountPeriodBreakdown } from "./householdWorkspaces";
 import { AccountOptions } from "./AccountOptions";
 import { translateText as uiText } from "./i18n";
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowDown,
   ArrowDownLeft,
@@ -375,11 +376,13 @@ export function TransactionsPanel({
           },
     );
   }
-  function toggleOne(id: string) {
-    const next = new Set(selected);
-    if (next.has(id)) next.delete(id);
-    else next.add(id);
-    onSelectionChange(next);
+  // The last row ticked or unticked by hand, where a Shift-click range starts.
+  const selectAnchor = useRef<string | null>(null);
+  function toggleOne(id: string, shift = false) {
+    onSelectionChange(
+      toggleWithRange(selected, visibleIds, selectAnchor.current, id, shift),
+    );
+    selectAnchor.current = id;
   }
   const header = (key: SortKey, label: string, className = "") => {
     const active = sort.key === key;
@@ -576,7 +579,7 @@ export function TransactionsPanel({
             aria-label={`Select ${label} on ${t.date}`}
             disabled={busy}
             checked={isSelected}
-            onChange={() => toggleOne(t.id)}
+            onChange={(ev) => toggleOne(t.id, shiftHeld(ev))}
           />
         </span>
         <span
@@ -1068,7 +1071,7 @@ export function TransactionsPanel({
                         aria-label={`Select ${label} on ${t.date}`}
                         disabled={busy}
                         checked={isSelected}
-                        onChange={() => toggleOne(t.id)}
+                        onChange={(ev) => toggleOne(t.id, shiftHeld(ev))}
                       />
                     </td>
                     <td className="tx-date">

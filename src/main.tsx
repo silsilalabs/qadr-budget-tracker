@@ -2130,6 +2130,7 @@ function App() {
   });
   const {
     bulkUpdate,
+    moveToHome,
     importTransactions,
     createCategories,
     createCategoriesQueued,
@@ -3906,6 +3907,7 @@ function App() {
         bulkItems={bulkItems}
         setBulkItems={setBulkItems}
         bulkUpdate={bulkUpdate}
+        moveToHome={moveToHome}
         importOpen={importOpen}
         setImportOpen={setImportOpen}
         smsOpen={smsOpen}

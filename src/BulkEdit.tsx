@@ -20,6 +20,8 @@ import {
   type OwnedHouseholdData,
 } from "./householdWorkspaces";
 import type { ScopeHousehold } from "./scope";
+import { BulkMoveToHome, canMoveAnyToHome } from "./BulkMoveToHome";
+import { homesForMove, type MoveRequest } from "./moveToHomePlan";
 
 /**
  * What the form holds for each field. `undefined` means "keep each row's own
@@ -60,16 +62,24 @@ export function BulkEdit({
   ledger,
   households = [],
   ownedByHome = {},
+  userId,
   onClose,
   onApply,
+  onMoveToHome,
 }: {
   items: Transaction[];
   ledger: Ledger;
   households?: readonly ScopeHousehold[];
   ownedByHome?: Record<string, OwnedHouseholdData>;
+  userId?: string;
   onClose: () => void;
   onApply: (
     rows: Transaction[],
+    progress: (records: Transaction[]) => void,
+  ) => Promise<void>;
+  /** Moves personal-card expenses into a household's own categories. */
+  onMoveToHome?: (
+    requests: MoveRequest[],
     progress: (records: Transaction[]) => void,
   ) => Promise<void>;
 }) {
@@ -95,6 +105,14 @@ export function BulkEdit({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [uncertain, setUncertain] = useState(false);
+  const canMove = useMemo(
+    () =>
+      Boolean(onMoveToHome) &&
+      canMoveAnyToHome({ items, ledger, households, ownedByHome, userId }),
+    [onMoveToHome, items, ledger, households, ownedByHome, userId],
+  );
+  const moveHomes = useMemo(() => homesForMove(households, ownedByHome), [households, ownedByHome]);
+  const [mode, setMode] = useState<"edit" | "move">("edit");
   useEffect(() => {
     dialog.current?.showModal();
   }, []);
@@ -285,6 +303,42 @@ export function BulkEdit({
           <X size={21} />
         </button>
       </div>
+      {canMove && (
+        <div className="segmented bulk-mode" role="group" aria-label={uiText("What to do")}>
+          <button
+            type="button"
+            disabled={busy}
+            aria-pressed={mode === "edit"}
+            className={`segmented-btn ${mode === "edit" ? "active" : ""}`}
+            onClick={() => setMode("edit")}
+          >
+            {uiText("Edit details")}
+          </button>
+          <button
+            type="button"
+            disabled={busy || completed.size > 0}
+            aria-pressed={mode === "move"}
+            className={`segmented-btn ${mode === "move" ? "active" : ""}`}
+            onClick={() => setMode("move")}
+          >
+            {moveHomes.length === 1
+              ? uiText("Move to {home}").replace("{home}", moveHomes[0].name)
+              : uiText("Move to a household")}
+          </button>
+        </div>
+      )}
+      {mode === "move" && canMove && onMoveToHome ? (
+        <BulkMoveToHome
+          items={items}
+          ledger={ledger}
+          households={households}
+          ownedByHome={ownedByHome}
+          userId={userId}
+          onBusyChange={setBusy}
+          onClose={onClose}
+          onMove={onMoveToHome}
+        />
+      ) : (
       <form onSubmit={apply}>
         <fieldset disabled={locked} className="bulk-fields">
           <div className="type-switch">
@@ -432,9 +486,13 @@ export function BulkEdit({
                 </select>
                 {ownedHidden && (
                   <small className="form-hint">
-                    {uiText(
-                      "Household categories show when every selected transaction is an unsplit expense or income on that household's account.",
-                    )}
+                    {canMove
+                      ? uiText(
+                          "To move expenses from your own card into a household, use Move at the top.",
+                        )
+                      : uiText(
+                          "Household categories show when every selected transaction is an unsplit expense or income on that household's account.",
+                        )}
                   </small>
                 )}
               </label>
@@ -591,6 +649,7 @@ export function BulkEdit({
           </button>
         </div>
       </form>
+      )}
     </dialog>
   );
 }

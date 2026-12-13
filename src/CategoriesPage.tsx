@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { shiftHeld, toggleWithRange } from "./rangeSelect";
 import {
   loadCategorySort,
   nextCategorySort,
@@ -197,17 +198,33 @@ export function CategoriesPage({
     ) : text;
     return heading ? <h3>{content}</h3> : content;
   };
-  const checkbox = (c: Category, owned?: OwnedListOptions) =>
-    owned && !owned.canSelect ? null : (
+  // The last category ticked by hand, where a Shift-click range starts.
+  const selectAnchor = useRef<string | null>(null);
+  // Checkboxes in the order they show, for Shift-click ranges.
+  const checkboxOrder: string[] = [];
+  const checkbox = (c: Category, owned?: OwnedListOptions) => {
+    if (owned && !owned.canSelect) return null;
+    const disabled = busy || ownedSaving || (!owned && !canEditPersonal(c));
+    if (!disabled && !checkboxOrder.includes(c.id)) checkboxOrder.push(c.id);
+    return (
       <input
         type="checkbox"
         className="transaction-select category-select"
         aria-label={`${uiText("Select")} ${c.name}`}
-        disabled={busy || ownedSaving || (!owned && !canEditPersonal(c))}
+        disabled={disabled}
         checked={selectedCategories.has(c.id)}
-        onChange={() => toggleCategory(c.id)}
+        onChange={(event) => {
+          const shift = shiftHeld(event);
+          if (shift && selectAnchor.current)
+            setSelectedCategories(
+              toggleWithRange(selectedCategories, checkboxOrder, selectAnchor.current, c.id, true),
+            );
+          else toggleCategory(c.id);
+          selectAnchor.current = c.id;
+        }}
       />
     );
+  };
   const editButton = (c: Category, size: number, owned?: OwnedListOptions) =>
     owned ? (
       owned.onRename ? (
