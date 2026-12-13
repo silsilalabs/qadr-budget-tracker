@@ -89,6 +89,8 @@ export function TransactionsPanel({
   onSearch,
   accountFilter,
   onAccountFilter,
+  categoryFilter: controlledCategoryFilter,
+  onCategoryFilter,
   kindFilter,
   onKindFilter,
   attributionFilter = "all",
@@ -125,6 +127,9 @@ export function TransactionsPanel({
   onSearch: (v: string) => void;
   accountFilter: string;
   onAccountFilter: (v: string) => void;
+  /** When given, the category filter is kept by the caller, so another page can open the list already filtered. */
+  categoryFilter?: string;
+  onCategoryFilter?: (v: string) => void;
   kindFilter: string;
   onKindFilter: (v: string) => void;
   attributionFilter?: "all" | "personal" | "household";
@@ -186,7 +191,9 @@ export function TransactionsPanel({
   };
   const assignment = categoryTarget ? assignmentChoices(categoryTarget) : null;
   const legacyCategories = ledger.categories.filter((category) => !category.household_owned);
-  const [categoryFilter, setCategoryFilter] = useState("");
+  const [localCategoryFilter, setLocalCategoryFilter] = useState("");
+  const categoryFilter = controlledCategoryFilter ?? localCategoryFilter;
+  const setCategoryFilter = onCategoryFilter ?? setLocalCategoryFilter;
   const [tagFilter, setTagFilter] = useState("");
   const [sort, setSort] = useState<{ key: SortKey; dir: SortDir }>({
     key: "date",

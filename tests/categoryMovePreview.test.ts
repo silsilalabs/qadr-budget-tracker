@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   categoriesWithCopies,
+  clearedSummary,
+  mergingCategories,
   moveNeedsConfirmation,
   normalizeCategoryMovePreview,
   stayingSummary,
@@ -50,4 +52,34 @@ test("an unused category moves without asking", () => {
   });
   assert.equal(moveNeedsConfirmation(unused), false);
   assert.equal(moveNeedsConfirmation(normalizeCategoryMovePreview(raw)), true);
+});
+
+test("nothing private left: the category moves whole and loose links are named", () => {
+  const preview = normalizeCategoryMovePreview({
+    moving_transactions: 4,
+    categories: [
+      { id: "d", name: "Dining", moving_transactions: 3, recurring: 1, alerts: 2, keeps_copy: false,
+        merge_into: { id: "h", name: "Dining" } },
+      { id: "m", name: "Mixed", moving_transactions: 1, staying_transactions: 1, rules: 1, keeps_copy: true },
+    ],
+    transactions: [{ id: "t", type: "income", amount: 100 }],
+  });
+  assert.deepEqual(categoriesWithCopies(preview).map((c) => c.name), ["Mixed"]);
+  assert.deepEqual(mergingCategories(preview).map((c) => c.merge_into?.id), ["h"]);
+  assert.deepEqual(clearedSummary(preview), [
+    { part: "recurring items", count: 1 },
+    { part: "message suggestions", count: 2 },
+  ]);
+  assert.deepEqual(stayingSummary(preview), [
+    { part: "transactions", count: 1 },
+    { part: "rules", count: 1 },
+  ]);
+  assert.equal(preview.transactions[0].type, "income");
+});
+
+test("a merge alone still asks first", () => {
+  const preview = normalizeCategoryMovePreview({
+    categories: [{ id: "s", name: "Spare", keeps_copy: false, merge_into: { id: "h", name: "Spare" } }],
+  });
+  assert.equal(moveNeedsConfirmation(preview), true);
 });

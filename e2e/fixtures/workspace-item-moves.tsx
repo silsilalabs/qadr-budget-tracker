@@ -52,6 +52,7 @@ function Fixture() {
   const [categories, setCategories] = useState(startCategories);
   const [budgets, setBudgets] = useState(startBudgets);
   const [selected, setSelected] = useState(new Set<string>());
+  const [opened, setOpened] = useState("");
   const personal = categories.filter((c) => !c.household_owned);
   const household = categories.filter((c) => c.household_owned);
   const ledger = {
@@ -118,6 +119,7 @@ function Fixture() {
         examples: 0,
         staying_household_expenses: 0,
         sharing: false,
+        keeps_copy: staying > 0,
       });
       return {
         categories: picked.map((c) =>
@@ -136,6 +138,7 @@ function Fixture() {
                 account_name: `${house.name} card`,
                 category_id: "c",
                 category_name: "Used category",
+                type: "expense",
               },
             ]
           : [],
@@ -149,6 +152,11 @@ function Fixture() {
   return (
     <main>
       <h1>Categories and budgets</h1>
+      {opened && (
+        <p role="status">
+          Transactions for {categories.find((c) => c.id === opened)?.name}
+        </p>
+      )}
       <CategoriesPage
         ledger={ledger}
         density="relaxed"
@@ -156,6 +164,7 @@ function Fixture() {
         categoryCounts={new Map([["c", 1]])}
         onDeleteCategories={() => {}}
         onOpenModal={() => {}}
+        onSelectCategory={setOpened}
         households={[house]}
         ownedByHome={{
           h1: { enabled: true, can_write: true, categories: household },

@@ -34,7 +34,9 @@ test("edit multiple category names, then move a used category with its transacti
   });
   await expect(moving).toContainText("Corner shop");
   await expect(moving).toContainText("AED 45");
-  await expect(dialog).toContainText("A personal copy of “Used category”");
+  await expect(dialog).toContainText(
+    "“Used category” stays in your personal categories too",
+  );
   const move = dialog.getByRole("button", { name: "Move with 1 transaction" });
   await expect(move).toBeDisabled();
   await dialog
@@ -92,4 +94,27 @@ test("move a budget to a named category in another workspace at phone width", as
   });
   await expect(destination).toContainText("Shared shop");
   await expect(destination).toContainText("AED 400");
+});
+
+test("Home categories use the same layout, and a category name opens its transactions", async ({
+  page,
+}) => {
+  await page.goto(fixture);
+  const personal = page.getByRole("region", { name: "Personal categories", exact: true });
+  const home = page.getByRole("region", {
+    name: "Home · Owned by this household",
+    exact: true,
+  });
+  await expect(personal).toContainText("Groceries");
+  await expect(home).toContainText("Shared shop");
+  await expect(home.locator(".account-card")).toHaveCount(1);
+  await expect(home.getByRole("checkbox", { name: "Select Shared shop" })).toBeVisible();
+  await expect(
+    home.getByRole("button", { name: "Rename household category: Shared shop" }),
+  ).toBeVisible();
+  await expect(home.getByRole("button", { name: "Delete Shared shop" })).toHaveCount(0);
+  await personal.getByRole("button", { name: "Groceries", exact: true }).click();
+  await expect(page.getByRole("status")).toHaveText("Transactions for Groceries");
+  await home.getByRole("button", { name: "Shared shop", exact: true }).click();
+  await expect(page.getByRole("status")).toHaveText("Transactions for Shared shop");
 });
