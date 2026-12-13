@@ -623,7 +623,7 @@ test("captured alerts require confirmation and leave the pending queue after imp
 
 test("shift-click selects a range of transactions", async ({ page }) => {
   await enterDemo(page);
-  await navTo(page, "Transactions");
+  await navTo(page, "Activity");
   const boxes = page.getByRole("checkbox", { name: /^Select .+ on \d{4}-\d{2}-\d{2}$/ });
   await expect(boxes.nth(3)).toBeVisible();
   await boxes.nth(0).check();
