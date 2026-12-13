@@ -6,6 +6,8 @@
   "scripts": {
     "dev": "vite --host 0.0.0.0",
     "brand": "node --experimental-strip-types scripts/brand/apply-brand.ts",
+    "store:listing": "node --experimental-strip-types scripts/store/build-listing.ts",
+    "store:shots": "playwright test -c store/playwright.config.ts",
     "build": "tsc -b && vite build",
     "preview": "vite preview --host 0.0.0.0",
     "test": "node --experimental-strip-types --test tests/*.test.ts",

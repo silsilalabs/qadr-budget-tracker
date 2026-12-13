@@ -30,6 +30,7 @@ import { Empty } from "./TransactionList";
 import { isHouseholdScope, type LedgerScope, type ScopeHousehold } from "./scope";
 import type { OwnedHouseholdData } from "./householdWorkspaces";
 import { WorkspaceItemEditor, type WorkspaceItemOperations } from "./WorkspaceItemEditor";
+import { CATEGORY_GROUP_LABELS } from "./categoryOptions";
 
 export function CategoriesPage({
   ledger,
@@ -496,14 +497,25 @@ export function CategoriesPage({
       ]
     : showScopeGroups
       ? [
-          { id: "personal", label: uiText("Personal categories"), list: visibleCategories.filter((c) => !c.household_id) },
-          { id: "shared", label: uiText("Shared categories"), list: visibleCategories.filter((c) => !!c.household_id) },
+          { id: "personal", label: uiText(CATEGORY_GROUP_LABELS.personal), list: visibleCategories.filter((c) => !c.household_id) },
+          { id: "shared", label: uiText(CATEGORY_GROUP_LABELS.sharedIn), list: visibleCategories.filter((c) => !!c.household_id) },
         ]
       : [{
           id: "categories",
-          label: ownedSections.length ? uiText("Personal categories") : undefined,
+          label: ownedSections.length ? uiText(CATEGORY_GROUP_LABELS.personal) : undefined,
           list: visibleCategories,
         }];
+
+  const renderGroup = ({ id, label, list }: (typeof groups)[number]) => (
+    <section key={id} aria-label={label}>
+      {label && (
+        <div className="accounts-section-head">
+          <h2>{label}</h2>
+        </div>
+      )}
+      {renderList(list, id, canAdd && id !== "shared")}
+    </section>
+  );
 
   return (
     <>
@@ -632,17 +644,13 @@ export function CategoriesPage({
           </div>
         </div>
       )}
-      {groups.filter(({ list }) => list.length > 0).map(({ id, label, list }) => (
-        <section key={id} aria-label={label}>
-          {label && (
-            <div className="accounts-section-head">
-              <h2>{label}</h2>
-            </div>
-          )}
-          {renderList(list, id, canAdd && id !== "shared")}
-        </section>
-      ))}
+      {/* Same order as every category picker: personal, each home's own, then shared in. */}
+      {groups
+        .filter(({ id, list }) => list.length > 0 && (inHouseholdWorkspace || id !== "shared"))
+        .map(renderGroup)}
       {!inHouseholdWorkspace && ownedSections.map(({ home, data }) => renderOwnedSection(home, data))}
+      {!inHouseholdWorkspace &&
+        groups.filter(({ id, list }) => list.length > 0 && id === "shared").map(renderGroup)}
       {bulkEditing && workspaceItemOperations && (
         <WorkspaceItemEditor kind="categories" categories={bulkEditing} operations={workspaceItemOperations}
           homes={households} onClose={() => setBulkEditing(null)} />

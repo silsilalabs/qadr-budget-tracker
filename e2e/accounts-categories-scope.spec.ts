@@ -81,7 +81,7 @@ test("phone web categories group ownership links and reset bulk selection when s
   await page.setViewportSize({ width: 390, height: 844 });
   const scope = page.getByRole("group", { name: "Show money for" });
   await expect(page.getByRole("region", { name: "Personal categories" })).toContainText("Personal groceries");
-  await expect(page.getByRole("region", { name: "Shared categories" })).toContainText("Shared groceries");
+  await expect(page.getByRole("region", { name: "Shared from a personal workspace" })).toContainText("Shared groceries");
   await page.getByRole("checkbox", { name: "Select Personal groceries" }).check();
 
   await scope.getByRole("button", { name: "Test Home" }).click();

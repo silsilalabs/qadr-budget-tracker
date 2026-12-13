@@ -46,6 +46,8 @@ import {
   type LearningSettings,
 } from "./ledger/learning";
 import type { LearningStore } from "./ledger/learningStore";
+import { CategoryOptions } from "./CategoryOptions";
+import { CATEGORY_EMPTY_LABELS } from "./categoryOptions";
 
 interface RowDraft {
   account_id?: string;
@@ -720,11 +722,7 @@ export function CaptureAlertsModal({
                           setDraft(alert.id, { account_id: e.target.value })
                         }
                       >
-                        <AccountOptions accounts={ledger.accounts} render={(a) => (
-                          <option key={a.id} value={a.id}>
-                            {a.name}
-                          </option>
-                        )} />
+                        <AccountOptions accounts={ledger.accounts} />
                       </select>
                     </label>
                     {type === "transfer" && (
@@ -740,11 +738,7 @@ export function CaptureAlertsModal({
                             })
                           }
                         >
-                          <AccountOptions accounts={ledger.accounts} render={(a) => (
-                            <option key={a.id} value={a.id}>
-                              {a.name}
-                            </option>
-                          )} />
+                          <AccountOptions accounts={ledger.accounts} />
                         </select>
                       </label>
                     )}
@@ -799,13 +793,8 @@ export function CaptureAlertsModal({
                             })
                           }
                         >
-                          <option value="">{uiText("Uncategorised")}</option>
-                          {ledger.categories.map((c) => (
-                            <option key={c.id} value={c.id}>
-                              {c.emoji ? `${c.emoji} ` : ""}
-                              {c.name}
-                            </option>
-                          ))}
+                          <option value="">{uiText(CATEGORY_EMPTY_LABELS.none)}</option>
+                          <CategoryOptions categories={ledger.categories} />
                         </select>
                       </label>
                     )}
@@ -979,11 +968,7 @@ export function CaptureAlertsModal({
                         <option value="">
                           {uiText("Auto-detect / first account")}
                         </option>
-                        <AccountOptions accounts={ledger.accounts} render={(a) => (
-                          <option key={a.id} value={a.id}>
-                            {a.name}
-                          </option>
-                        )} />
+                        <AccountOptions accounts={ledger.accounts} />
                       </select>
                     </label>
                   </div>

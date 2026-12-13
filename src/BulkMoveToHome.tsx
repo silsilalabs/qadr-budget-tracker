@@ -19,6 +19,7 @@ import { mergeDisplayCategories, type OwnedHouseholdData } from "./householdWork
 import { formatLocalizedDate, formatLocalizedNumber, translateText as uiText } from "./i18n";
 import { ImportProgress } from "./ImportProgress";
 import type { ScopeHousehold } from "./scope";
+import { CategoryOptions } from "./CategoryOptions";
 
 const MATCH = "__match__";
 const PAGE = 100;
@@ -109,8 +110,7 @@ export function BulkMoveToHome({
   const ownedCategories = useMemo(
     () =>
       (ownedByHome[homeId]?.categories ?? [])
-        .filter((c) => c.household_owned && c.household_id === homeId)
-        .sort((a, b) => a.name.localeCompare(b.name)),
+        .filter((c) => c.household_owned && c.household_id === homeId),
     [ownedByHome, homeId],
   );
   const plan = useMemo(() => {
@@ -189,11 +189,7 @@ export function BulkMoveToHome({
             <select value={category} onChange={(e) => change(() => setCategory(e.target.value))}>
               <option value={MATCH}>{uiText("Same name as now")}</option>
               <optgroup label={uiText("Put them all in")}>
-                {ownedCategories.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
-                  </option>
-                ))}
+                <CategoryOptions categories={ownedCategories} includeOwned />
               </optgroup>
             </select>
           </label>

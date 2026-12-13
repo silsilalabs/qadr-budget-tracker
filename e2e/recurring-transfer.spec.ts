@@ -56,7 +56,7 @@ test("link a scheduled contribution to an existing joint transfer without duplic
     .selectOption("card");
   await scheduleEditor
     .locator('select[name="to_account_id"]')
-    .selectOption({ label: "Test joint account" });
+    .selectOption({ label: "Test joint account (AED)" });
   await scheduleEditor.locator("button.primary").click();
   await expect(scheduleEditor).toHaveCount(0);
 

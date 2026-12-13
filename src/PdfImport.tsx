@@ -25,6 +25,8 @@ import {
   pairedTransfer,
   type TransferDecision,
 } from "./transferMatch";
+import { CategoryOptions } from "./CategoryOptions";
+import { CATEGORY_EMPTY_LABELS } from "./categoryOptions";
 
 type Edit = Partial<
   Pick<ImportTransaction, "date" | "payee" | "category_id" | "type">
@@ -352,11 +354,6 @@ export function PdfImport({
                 <option value="">{uiText("Choose account…")}</option>
                 <AccountOptions
                   accounts={ledger.accounts}
-                  render={(a) => (
-                    <option key={a.id} value={a.id}>
-                      {a.name}
-                    </option>
-                  )}
                 />
               </select>
             </label>
@@ -593,14 +590,9 @@ export function PdfImport({
                                 }
                               >
                                 <option value="">
-                                  {uiText("Uncategorised")}
+                                  {uiText(CATEGORY_EMPTY_LABELS.none)}
                                 </option>
-                                {ledger.categories.map((c) => (
-                                  <option key={c.id} value={c.id}>
-                                    {c.emoji ? `${c.emoji} ` : ""}
-                                    {c.name}
-                                  </option>
-                                ))}
+                                <CategoryOptions categories={ledger.categories} />
                               </select>
                             ) : t?.type === "transfer" ? (
                               "Transfer"
