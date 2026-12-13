@@ -542,11 +542,11 @@ button.small-avatar:hover {
   white-space: nowrap;
 }
 .confidence-pill.high {
-  background: #e4f4e2;
+  background: var(--sl-success-bg);
   color: var(--sl-income);
 }
 .confidence-pill.medium {
-  background: #fcf1db;
+  background: var(--sl-warning-bg);
   color: var(--sl-warning-fg);
 }
 .suggestion-card .card-main {
@@ -621,14 +621,6 @@ button.small-avatar:hover {
 }
 .suggestion-card .card-actions .compact-btn {
   margin-left: 0;
-}
-[data-theme="dark"] .confidence-pill.high {
-  background: #1f3a2b;
-  color: #9fd3b0;
-}
-[data-theme="dark"] .confidence-pill.medium {
-  background: #3a3020;
-  color: #e3c27a;
 }
 @media (max-width: 640px) {
   .detected-patterns-block,

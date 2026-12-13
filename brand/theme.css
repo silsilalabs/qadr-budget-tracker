@@ -37,6 +37,9 @@
   --sl-danger-fg: #9D332E;
   --sl-info-bg: #EAF2FF;
   --sl-info-fg: #325A91;
+  --sl-danger-solid: var(--sl-danger-fg); /* filled destructive buttons */
+  --sl-danger-solid-hover: #7F2622;
+  --sl-on-danger: var(--sl-on-primary);
 
   /* Money colours (amount text, charts) */
   --sl-income: #427653;
@@ -105,6 +108,9 @@
   --sl-danger-fg: #FFB4AC;
   --sl-info-bg: #192D45;
   --sl-info-fg: #BAD4FC;
+  --sl-danger-solid: #A9544A;
+  --sl-danger-solid-hover: #8F4339;
+  --sl-on-danger: #FFFFFF;
 
   --sl-income: #9FCF9A;
   --sl-expense: #F0A597;

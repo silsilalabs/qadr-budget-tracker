@@ -101,7 +101,7 @@
   background: var(--surface);
   color: var(--brand);
   font-weight: 650;
-  box-shadow: 0 1px 3px #1c382112;
+  box-shadow: 0 1px 3px color-mix(in srgb, var(--sl-shadow) 7%, transparent);
 }
 .tab-count {
   font-size: var(--sl-text-xs);
@@ -128,14 +128,14 @@
   white-space: nowrap;
 }
 .status-pill.overdue {
-  background: #f9ebe8;
-  color: var(--sl-expense);
-  border-color: #efcfc8;
+  background: var(--sl-danger-bg);
+  color: var(--sl-danger-fg);
+  border-color: color-mix(in srgb, var(--sl-danger-fg) 20%, transparent);
 }
 .status-pill.due_today {
-  background: #fbf3e4;
-  color: #8c6223;
-  border-color: #eedab6;
+  background: var(--sl-warning-bg);
+  color: var(--sl-warning-fg);
+  border-color: color-mix(in srgb, var(--sl-warning-fg) 20%, transparent);
 }
 .status-pill.upcoming {
   background: var(--soft-surface);
@@ -143,13 +143,13 @@
   border-color: var(--line);
 }
 .status-pill.paid {
-  background: #eaf3ea;
-  color: #2d6a45;
-  border-color: #cbe1cd;
+  background: var(--sl-success-bg);
+  color: var(--sl-success-fg);
+  border-color: color-mix(in srgb, var(--sl-success-fg) 20%, transparent);
 }
 .status-pill.paused,
 .status-pill.completed {
-  background: #f1f3f0;
+  background: var(--hover-surface);
   color: var(--muted);
   border-color: var(--line);
 }
@@ -165,9 +165,9 @@
   border: 1px solid var(--line);
 }
 .mini-tag.variable {
-  color: #7c5c2b;
-  background: #fbf5ea;
-  border-color: #ecdcb9;
+  color: var(--sl-warning-fg);
+  background: var(--sl-warning-bg);
+  border-color: color-mix(in srgb, var(--sl-warning-fg) 20%, transparent);
 }
 .recurring-actions {
   display: flex;
@@ -188,7 +188,7 @@
 }
 .compact-btn:hover:not(:disabled) {
   background: var(--hover-surface);
-  border-color: #c5d4be;
+  border-color: var(--border-strong);
 }
 .empty-cta {
   margin-top: 16px;
@@ -279,19 +279,19 @@
   border-left: 3px solid var(--sl-income);
 }
 .calendar-chip.expense {
-  border-left: 3px solid #bf8d70;
+  border-left: 3px solid var(--sl-expense);
 }
 .calendar-chip.overdue {
-  background: #f9ebe8;
-  color: var(--sl-expense);
-  border-color: #e8beb5;
+  background: var(--sl-danger-bg);
+  color: var(--sl-danger-fg);
+  border-color: color-mix(in srgb, var(--sl-danger-fg) 30%, transparent);
 }
 .calendar-chip.paid {
   opacity: 0.78;
   cursor: pointer;
 }
 .calendar-chip.paid:hover:not(:disabled) {
-  border-color: #b7d3bc;
+  border-color: color-mix(in srgb, var(--sl-success-fg) 35%, transparent);
 }
 .link-existing-box {
   display: flex;
@@ -345,31 +345,6 @@
 .candidate-meta small {
   font-size: var(--sl-text-sm);
   color: var(--muted);
-}
-[data-theme="dark"] .status-pill.overdue,
-[data-theme="dark"] .calendar-chip.overdue {
-  background: #432824;
-  color: #f2b4a8;
-  border-color: #663b35;
-}
-[data-theme="dark"] .status-pill.due_today,
-[data-theme="dark"] .mini-tag.variable {
-  background: #3d321f;
-  color: #ebd09e;
-  border-color: #5c4a2b;
-}
-[data-theme="dark"] .status-pill.paid {
-  background: #233f2b;
-  color: #b3dab8;
-  border-color: #355d40;
-}
-[data-theme="dark"] .status-pill.paused,
-[data-theme="dark"] .status-pill.completed {
-  background: #243129;
-  color: var(--muted);
-}
-[data-theme="dark"] .compact-btn:hover:not(:disabled) {
-  border-color: #506448;
 }
 @media (max-width: 1100px) {
   .recurring-overview {
@@ -467,7 +442,7 @@
   background: var(--surface);
   color: var(--brand);
   font-weight: 650;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+  box-shadow: 0 1px 3px color-mix(in srgb, var(--sl-shadow) 5%, transparent);
 }
 
 .recurring-suggestion-banner {
@@ -476,8 +451,8 @@
   justify-content: space-between;
   gap: 16px;
   padding: 14px 18px;
-  background: #eef6ec;
-  border: 1px solid #c9e0c5;
+  background: var(--sl-success-bg);
+  border: 1px solid color-mix(in srgb, var(--sl-success-fg) 20%, transparent);
   border-radius: 10px;
   margin-bottom: 22px;
   flex-wrap: wrap;
@@ -489,12 +464,12 @@
 }
 .suggestion-banner-left strong {
   font-size: var(--sl-text-md);
-  color: #1b4a39;
+  color: var(--sl-success-fg);
 }
 .suggestion-banner-left p {
   margin: 2px 0 0;
   font-size: var(--sl-text-base);
-  color: #4b6b57;
+  color: color-mix(in srgb, var(--sl-success-fg) 60%, var(--sl-muted));
 }
 
 /* Automation Settings Panel */
@@ -599,7 +574,7 @@
     box-shadow 0.15s ease;
 }
 .suggestion-card:hover {
-  border-color: #b8cfb2;
+  border-color: color-mix(in srgb, var(--sl-success-fg) 35%, transparent);
 }
 .card-top {
   display: flex;
@@ -616,12 +591,12 @@
   font-weight: 650;
 }
 .card-kind-badge.expense {
-  background: #f7ebe6;
-  color: #a04930;
+  background: var(--sl-danger-bg);
+  color: var(--sl-danger-fg);
 }
 .card-kind-badge.income {
-  background: #e9f4eb;
-  color: #246a48;
+  background: var(--sl-success-bg);
+  color: var(--sl-success-fg);
 }
 .confidence-pill {
   display: inline-flex;
@@ -633,16 +608,16 @@
   border-radius: 999px;
 }
 .confidence-pill.green {
-  background: #e4f4e2;
+  background: var(--sl-success-bg);
   color: var(--sl-income);
 }
 .confidence-pill.amber {
-  background: #fcf1db;
+  background: var(--sl-warning-bg);
   color: var(--sl-warning-fg);
 }
 .confidence-pill.gold {
-  background: #fef7e6;
-  color: #a47c22;
+  background: color-mix(in srgb, var(--sl-highlight) 15%, transparent);
+  color: var(--sl-warning-fg);
 }
 .card-heading-row {
   display: flex;
@@ -782,8 +757,8 @@
   gap: 4px;
 }
 .match-source-badge.auto {
-  background: #eaf1f8;
-  color: #2b5680;
+  background: var(--sl-info-bg);
+  color: var(--sl-info-fg);
 }
 .match-source-badge.manual {
   background: var(--soft-surface);
@@ -904,51 +879,11 @@
 }
 .predicted-hint {
   font-size: var(--sl-text-xs);
-  color: #4b6b57;
-  background: #edf5eb;
+  color: var(--sl-success-fg);
+  background: var(--sl-success-bg);
   padding: 1px 5px;
   border-radius: 3px;
   margin-left: 5px;
-}
-
-/* Dark Mode Overrides for Phase 2 */
-[data-theme="dark"] .recurring-suggestion-banner {
-  background: #172a1e;
-  border-color: #2b4f35;
-}
-[data-theme="dark"] .suggestion-banner-left strong {
-  color: #c5e0cb;
-}
-[data-theme="dark"] .suggestion-banner-left p {
-  color: #8fa895;
-}
-[data-theme="dark"] .card-kind-badge.expense {
-  background: #3e241c;
-  color: #e59982;
-}
-[data-theme="dark"] .card-kind-badge.income {
-  background: #193826;
-  color: var(--sl-income);
-}
-[data-theme="dark"] .confidence-pill.green {
-  background: #1a3c22;
-  color: #9fe2ab;
-}
-[data-theme="dark"] .confidence-pill.amber {
-  background: #3c2f15;
-  color: #ecd58b;
-}
-[data-theme="dark"] .confidence-pill.gold {
-  background: #3b3017;
-  color: #f1dfa3;
-}
-[data-theme="dark"] .match-source-badge.auto {
-  background: #1b2f42;
-  color: #8ebbe5;
-}
-[data-theme="dark"] .predicted-hint {
-  background: #193826;
-  color: var(--sl-income);
 }
 
 .mini-tag.housing {

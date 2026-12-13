@@ -231,11 +231,11 @@ nav {
   margin-left: 0;
 }
 .primary.danger {
-  background: var(--sl-danger-fg);
-  color: var(--sl-on-primary);
+  background: var(--sl-danger-solid);
+  color: var(--sl-on-danger);
 }
 .primary.danger:hover {
-  background: #7f2622;
+  background: var(--sl-danger-solid-hover);
 }
 .primary.danger:disabled {
   opacity: 0.5;
