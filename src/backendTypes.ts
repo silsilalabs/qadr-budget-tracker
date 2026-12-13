@@ -540,6 +540,10 @@ export interface QadrBackend {
     budgets: Budget[];
   } | null>;
   saveOwnedBudget?(householdId: string, currency: string, value: Omit<Budget, "id">, id?: string): Promise<Budget>;
+  /** Removes one household-owned budget. Needs migration 20261219000300. */
+  deleteOwnedBudget?(householdId: string, id: string): Promise<void>;
+  /** Saves manual positions for household-owned budgets. Needs migration 20261219000300. */
+  orderOwnedBudgets?(householdId: string, updates: { id: string; sort_order: number }[]): Promise<void>;
   shareBudgetWithHousehold(
     budgetId: string,
     householdId: string | null,

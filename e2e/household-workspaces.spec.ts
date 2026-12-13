@@ -357,7 +357,7 @@ test("full household workspace flow: ownership separation, personal-card attribu
   await nav.getByRole("button", { name: "Budgets", exact: true }).click();
   await scopeGroup.getByRole("button", { name: "Home", exact: true }).click();
   await expect(ownedBudgets).toContainText("AED 0.00 of AED 500.00");
-  await expect(ownedBudgets).toContainText("AED 120.00 not covered by a household budget");
+  await expect(ownedBudgets).toContainText("AED 120.00 unbudgeted");
 
   // 8. Remove household attribution back to personal workspace without duplicating.
   await nav.getByRole("button", { name: "Activity", exact: true }).click();

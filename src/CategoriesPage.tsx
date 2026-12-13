@@ -123,8 +123,19 @@ export function CategoriesPage({
     setBulkEditing(null);
     setOwnedError("");
   }, [scope]);
+  // Only a press of "Add category" made while this page shows this
+  // workspace opens the form, never a press remembered from earlier.
+  const handledCreateSignal = useRef(ownedCreateSignal);
+  const signalScope = useRef(scope);
   useEffect(() => {
-    if (ownedCreateSignal > 0 && inHouseholdWorkspace && canWriteActiveHomeOwned) {
+    if (signalScope.current !== scope) {
+      signalScope.current = scope;
+      handledCreateSignal.current = ownedCreateSignal;
+      return;
+    }
+    if (ownedCreateSignal === handledCreateSignal.current) return;
+    handledCreateSignal.current = ownedCreateSignal;
+    if (inHouseholdWorkspace && canWriteActiveHomeOwned) {
       setOwnedTarget({ householdId: scope, category: "new" });
       setOwnedError("");
     }
