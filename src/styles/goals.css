@@ -190,7 +190,7 @@
 }
 .goals-empty {
   text-align: center;
-  padding: 36px 24px;
+  padding-block: 36px;
   display: grid;
   justify-items: center;
   gap: 10px;

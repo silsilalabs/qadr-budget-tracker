@@ -874,7 +874,7 @@
   justify-content: space-between;
   gap: 14px;
   flex-wrap: wrap;
-  padding: 16px;
+  padding-block: var(--sl-space-4);
 }
 
 .help-walkthrough-info {
@@ -999,7 +999,12 @@
 .help-article-view {
   display: grid;
   gap: 14px;
-  padding: 20px;
+  padding-block: 20px;
+}
+
+.help-no-results {
+  padding-block-start: var(--panel-inset);
+  text-align: center;
 }
 
 .help-article-body {

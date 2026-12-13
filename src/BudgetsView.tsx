@@ -872,7 +872,7 @@ export function BudgetReportPanel({
       </div>
       {report.rows.length > 0 ? (
         <>
-          <div className="filters">
+          <div className="panel-bleed filters">
             <b>
               {uiText("Budgeted")} {concealed(report.totalBudget)}
             </b>

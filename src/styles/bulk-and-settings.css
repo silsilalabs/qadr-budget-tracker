@@ -1,7 +1,8 @@
 /* Categories: multi-select and bulk delete */
-.category-toolbar {
-  padding: 12px 23px;
-  border-top: 1px solid var(--line);
+/* A toolbar card: .panel.category-toolbar > .panel-inset.bulk-toolbar */
+.category-toolbar > .bulk-toolbar {
+  padding-block: 12px;
+  border-bottom: 0;
 }
 .category-toolbar .danger-outline {
   margin-left: auto;

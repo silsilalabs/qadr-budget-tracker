@@ -697,7 +697,7 @@ export function TransactionsPanel({
     );
   };
   const relaxedView = (
-    <div className="tx-relaxed">
+    <div className="panel-inset tx-relaxed">
       <div className="tx-relaxed-sort">
         <label>
           <span className="muted small">{uiText("Sort by")}</span>
@@ -754,7 +754,7 @@ export function TransactionsPanel({
 
   return (
     <section className="panel">
-      <div className="filters" data-tour="tx-search-filters">
+      <div className="panel-bleed filters" data-tour="tx-search-filters">
         {estimatedCount > 0 && onOpenConfirmAmounts && (
           <button
             type="button"
@@ -955,7 +955,7 @@ export function TransactionsPanel({
             )}
           </div>
         )}
-      <div className="bulk-toolbar">
+      <div className="panel-bleed bulk-toolbar">
         <label className="selection-label">
           <input
             type="checkbox"

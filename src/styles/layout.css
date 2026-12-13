@@ -36,7 +36,7 @@
   overflow-wrap: anywhere;
 }
 .filters {
-  padding: 20px 23px;
+  padding: 20px var(--panel-inset);
   display: flex;
   gap: 12px;
   align-items: center;
