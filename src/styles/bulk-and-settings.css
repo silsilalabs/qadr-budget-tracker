@@ -782,3 +782,8 @@ button.small-avatar:hover {
 .sort-head.is-active {
   color: var(--text);
 }
+
+/* Bulk edit: switch between editing details and moving to a household. */
+.bulk-mode {
+  margin-block-end: var(--sl-space-3);
+}

@@ -124,3 +124,18 @@ test("Home categories use the same layout, and a category name opens its transac
   await home.getByRole("button", { name: "Shared shop", exact: true }).click();
   await expect(page.getByRole("status")).toHaveText("Transactions for Shared shop");
 });
+
+test("shift-click ticks every category between two clicks", async ({ page }) => {
+  await page.goto(fixture);
+  await page.getByRole("checkbox", { name: "Select Groceries" }).check();
+  await page
+    .getByRole("checkbox", { name: "Select Used category" })
+    .click({ modifiers: ["Shift"] });
+  await expect(page.getByRole("checkbox", { name: "Select Transport" })).toBeChecked();
+  await expect(page.getByRole("checkbox", { name: "Select Used category" })).toBeChecked();
+  await page
+    .getByRole("checkbox", { name: "Select Groceries" })
+    .click({ modifiers: ["Shift"] });
+  await expect(page.getByRole("checkbox", { name: "Select Transport" })).not.toBeChecked();
+  await expect(page.getByRole("checkbox", { name: "Select Groceries" })).not.toBeChecked();
+});

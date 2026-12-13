@@ -620,3 +620,13 @@ test("captured alerts require confirmation and leave the pending queue after imp
   await expect(confirmations).toHaveCount(initialCount);
   await expect(dialog.getByRole("status")).toContainText("Imported");
 });
+
+test("shift-click selects a range of transactions", async ({ page }) => {
+  await enterDemo(page);
+  await navTo(page, "Transactions");
+  const boxes = page.getByRole("checkbox", { name: /^Select .+ on \d{4}-\d{2}-\d{2}$/ });
+  await expect(boxes.nth(3)).toBeVisible();
+  await boxes.nth(0).check();
+  await boxes.nth(3).click({ modifiers: ["Shift"] });
+  for (const i of [0, 1, 2, 3]) await expect(boxes.nth(i)).toBeChecked();
+});

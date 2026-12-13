@@ -18,6 +18,7 @@ import {
   type OwnedHouseholdData,
 } from "./householdWorkspaces";
 import { saveBulkRow, needsOwnedCategoryFlow } from "./bulkOwnedCategories";
+import { runMoves, type MoveRequest } from "./moveToHomePlan";
 
 /** Where an import came from and what was left out, for the import history. */
 export interface ImportBatchInfo {
@@ -135,6 +136,61 @@ export function useImportAndBulk({
             done += 1;
             ctx.progress(done);
           }
+        } catch (e) {
+          if (stillOwner()) await load();
+          throw e;
+        }
+      },
+    });
+  }
+
+  /** Moves personal-card expenses into households' own categories, one at a time. */
+  async function moveToHome(
+    requests: MoveRequest[],
+    progress: (records: Transaction[]) => void,
+  ) {
+    if (!requests.length) return;
+    if (demo) {
+      const byId = new Map(requests.map((r) => [r.transactionId, r]));
+      const moved = ledger.transactions
+        .filter((t) => byId.has(t.id))
+        .map((t) => {
+          const r = byId.get(t.id)!;
+          return {
+            ...t,
+            category_id: r.categoryId,
+            share_household_id: r.householdId,
+            share_amount: r.shareAmount,
+            share_opt_out: false,
+          };
+        });
+      updateTransactions(moved);
+      progress(moved);
+      return;
+    }
+    if (!backend || !session) throw new Error("Please sign in.");
+    const api = backend;
+    if (!api.attributePersonalExpense)
+      throw new Error("Moving expenses to a household needs the latest version of the server.");
+    const attribute = api.attributePersonalExpense.bind(api);
+    const stillOwner = ownerGuard();
+    queue.enqueue({
+      label: `Move ${requests.length} ${requests.length === 1 ? "expense" : "expenses"} to a household`,
+      total: requests.length,
+      run: async (ctx) => {
+        checkOwner(stillOwner);
+        try {
+          await runMoves(
+            attribute,
+            requests,
+            (saved, done) => {
+              if (!stillOwner()) return;
+              updateTransactions([saved]);
+              progress([saved]);
+              ctx.progress(done);
+            },
+            stillOwner,
+          );
         } catch (e) {
           if (stillOwner()) await load();
           throw e;
@@ -371,5 +427,5 @@ export function useImportAndBulk({
     });
   }
 
-  return { bulkUpdate, importTransactions, createCategories, createCategoriesQueued };
+  return { bulkUpdate, moveToHome, importTransactions, createCategories, createCategoriesQueued };
 }
