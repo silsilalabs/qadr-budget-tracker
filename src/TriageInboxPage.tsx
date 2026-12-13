@@ -1,4 +1,4 @@
-import { AccountOptions } from "./AccountOptions";
+import { AccountOptions, accountOptionLabel } from "./AccountOptions";
 import { useEffect, useMemo, useState } from "react";
 import {
   ArrowLeftRight,
@@ -68,6 +68,8 @@ import {
   type UncategorisedMerchantGroup,
 } from "./triageInbox";
 import { HelpContextButton } from "./help/ContextualHelp";
+import { CategoryOptions } from "./CategoryOptions";
+import { CATEGORY_EMPTY_LABELS } from "./categoryOptions";
 
 type TriageTab = "staged" | "uncategorised" | "unparsed";
 
@@ -1006,11 +1008,7 @@ export function TriageInboxPage({
                     style={{ width: "auto", minWidth: "150px" }}
                   >
                     <option value="">{uiText("All accounts")}</option>
-                    <AccountOptions accounts={ledger.accounts} render={(a) => (
-                      <option key={a.id} value={a.id}>
-                        {a.name}
-                      </option>
-                    )} />
+                    <AccountOptions accounts={ledger.accounts} includeReadOnly />
                   </select>
                   <div style={{ display: "inline-flex", gap: "4px" }}>
                     <button
@@ -1316,7 +1314,7 @@ export function TriageInboxPage({
                                 >
                                   <AccountOptions accounts={ledger.accounts} render={(a) => (
                                     <option key={a.id} value={a.id}>
-                                      {uiText("From:")} {a.name}
+                                      {uiText("From:")} {accountOptionLabel(a)}
                                     </option>
                                   )} />
                                 </select>
@@ -1344,7 +1342,7 @@ export function TriageInboxPage({
                                 >
                                   <AccountOptions accounts={ledger.accounts} render={(a) => (
                                     <option key={a.id} value={a.id}>
-                                      {uiText("To:")} {a.name}
+                                      {uiText("To:")} {accountOptionLabel(a)}
                                     </option>
                                   )} />
                                 </select>
@@ -1363,14 +1361,9 @@ export function TriageInboxPage({
                                 style={{ width: "auto", minWidth: "190px" }}
                               >
                                 <option value="">
-                                  {uiText("Uncategorised")}
+                                  {uiText(CATEGORY_EMPTY_LABELS.none)}
                                 </option>
-                                {ledger.categories.map((c) => (
-                                  <option key={c.id} value={c.id}>
-                                    {c.emoji ? `${c.emoji} ` : ""}
-                                    {c.name}
-                                  </option>
-                                ))}
+                                <CategoryOptions categories={ledger.categories} />
                               </select>
                             ) : (
                               <span
@@ -1613,11 +1606,7 @@ export function TriageInboxPage({
                   style={{ width: "auto", minWidth: "150px" }}
                 >
                   <option value="">{uiText("All accounts")}</option>
-                  <AccountOptions accounts={ledger.accounts} render={(a) => (
-                    <option key={a.id} value={a.id}>
-                      {a.name}
-                    </option>
-                  )} />
+                  <AccountOptions accounts={ledger.accounts} includeReadOnly />
                 </select>
               </div>
 
@@ -1774,7 +1763,7 @@ export function TriageInboxPage({
                               >
                                 <AccountOptions accounts={ledger.accounts} render={(a) => (
                                   <option key={a.id} value={a.id}>
-                                    {uiText("From:")} {a.name}
+                                    {uiText("From:")} {accountOptionLabel(a)}
                                   </option>
                                 )} />
                               </select>
@@ -1798,7 +1787,7 @@ export function TriageInboxPage({
                               >
                                 <AccountOptions accounts={ledger.accounts} render={(a) => (
                                   <option key={a.id} value={a.id}>
-                                    {uiText("To:")} {a.name}
+                                    {uiText("To:")} {accountOptionLabel(a)}
                                   </option>
                                 )} />
                               </select>
@@ -1816,13 +1805,8 @@ export function TriageInboxPage({
                                 }
                                 style={{ width: "auto", minWidth: "200px" }}
                               >
-                                <option value="">{uiText("Choose category…")}</option>
-                                {ledger.categories.map((c) => (
-                                  <option key={c.id} value={c.id}>
-                                    {c.emoji ? `${c.emoji} ` : ""}
-                                    {c.name}
-                                  </option>
-                                ))}
+                                <option value="">{uiText(CATEGORY_EMPTY_LABELS.choose)}</option>
+                                <CategoryOptions categories={ledger.categories} />
                               </select>
                               {chosenCat && onSaveRule && (
                                 <label

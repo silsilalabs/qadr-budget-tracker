@@ -22,6 +22,8 @@ import {
 import type { ScopeHousehold } from "./scope";
 import { BulkMoveToHome, canMoveAnyToHome } from "./BulkMoveToHome";
 import { homesForMove, type MoveRequest } from "./moveToHomePlan";
+import { CategoryOptions } from "./CategoryOptions";
+import { CATEGORY_EMPTY_LABELS } from "./categoryOptions";
 
 /**
  * What the form holds for each field. `undefined` means "keep each row's own
@@ -410,11 +412,6 @@ export function BulkEdit({
                 )}
                 <AccountOptions
                   accounts={ledger.accounts}
-                  render={(a) => (
-                    <option value={a.id} key={a.id}>
-                      {a.name}
-                    </option>
-                  )}
                 />
               </select>
             </label>
@@ -443,11 +440,6 @@ export function BulkEdit({
                   )}
                   <AccountOptions
                     accounts={ledger.accounts}
-                    render={(a) => (
-                      <option value={a.id} key={a.id}>
-                        {a.name}
-                      </option>
-                    )}
                   />
                 </select>
               </label>
@@ -465,24 +457,10 @@ export function BulkEdit({
                   }
                 >
                   {mixed("category_id") && (
-                    <option value={KEEP}>{uiText("Keep each category")}</option>
+                    <option value={KEEP}>{uiText(CATEGORY_EMPTY_LABELS.keep)}</option>
                   )}
-                  <option value="">{uiText("Uncategorized")}</option>
-                  {categoryGroups.length > 1
-                    ? categoryGroups.map((group) => (
-                        <optgroup key={group.id} label={group.label}>
-                          {group.categories.map((c) => (
-                            <option value={c.id} key={c.id}>
-                              {c.name}
-                            </option>
-                          ))}
-                        </optgroup>
-                      ))
-                    : categoryGroups[0]?.categories.map((c) => (
-                        <option value={c.id} key={c.id}>
-                          {c.name}
-                        </option>
-                      ))}
+                  <option value="">{uiText(CATEGORY_EMPTY_LABELS.none)}</option>
+                  <CategoryOptions groups={categoryGroups} />
                 </select>
                 {ownedHidden && (
                   <small className="form-hint">

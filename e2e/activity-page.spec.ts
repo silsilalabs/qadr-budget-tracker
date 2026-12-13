@@ -48,7 +48,7 @@ async function addUncategorized(page: Page, payee: string, amount = "7.25") {
     editor.getByRole("heading", { name: "Add transaction" }),
   ).toBeVisible();
   await expect(editor.locator('select[name="category_id"]')).toHaveValue("");
-  await editor.locator('input[name="amount"]').first().fill(amount);
+  await editor.locator('input[name="original_amount"]').fill(amount);
   await editor.locator('input[name="payee"]').fill(payee);
   await editor
     .getByRole("button", { name: "Add transaction", exact: true })

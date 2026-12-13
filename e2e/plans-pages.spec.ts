@@ -394,7 +394,7 @@ test.describe("Recurring page", () => {
     const panel = page.locator(".automation-settings-card");
     await expect(panel).toContainText("Recurring Automation Preferences");
 
-    const mode = panel.getByLabel(/^Transaction reconciliation mode/);
+    const mode = panel.getByLabel(/^\s*Transaction reconciliation mode/);
     const reconcile = panel.getByRole("button", {
       name: "Reconcile transactions now",
     });
@@ -407,7 +407,7 @@ test.describe("Recurring page", () => {
     await expect(mode).toHaveValue("review");
     await expect(reconcile).toBeEnabled();
 
-    const detect = panel.getByLabel(/^Automatic pattern detection/);
+    const detect = panel.getByLabel(/^\s*Automatic pattern detection/);
     await detect.selectOption("off");
     await expect(detect).toHaveValue("off");
 
@@ -416,9 +416,9 @@ test.describe("Recurring page", () => {
     // The choices stick when the panel is opened again.
     await toggle.click();
     await expect(
-      panel.getByLabel(/^Transaction reconciliation mode/),
+      panel.getByLabel(/^\s*Transaction reconciliation mode/),
     ).toHaveValue("review");
-    await expect(panel.getByLabel(/^Automatic pattern detection/)).toHaveValue(
+    await expect(panel.getByLabel(/^\s*Automatic pattern detection/)).toHaveValue(
       "off",
     );
   });
@@ -438,8 +438,8 @@ const goalStatusTab = (page: Page, name: string) =>
 async function addGoal(page: Page, name: string, target: string) {
   await headerAction(page, "Add goal").click();
   const dialog = topDialog(page);
-  await dialog.getByLabel(/^Goal name/).fill(name);
-  await dialog.getByLabel(/^Target amount/).fill(target);
+  await dialog.getByLabel(/^\s*Goal name/).fill(name);
+  await dialog.getByLabel(/^\s*Target amount/).fill(target);
   await dialog.getByRole("button", { name: "Save goal", exact: true }).click();
   await expect(dialog).toBeHidden();
   await expect(goalCard(page, name)).toBeVisible();
@@ -460,13 +460,13 @@ test.describe("Goals page", () => {
     await expect(
       dialog.getByRole("heading", { name: "New goal" }),
     ).toBeVisible();
-    await dialog.getByLabel(/^Goal name/).fill(name);
+    await dialog.getByLabel(/^\s*Goal name/).fill(name);
     await dialog
-      .getByLabel(/^Goal type/)
+      .getByLabel(/^\s*Goal type/)
       .selectOption({ label: "Sinking fund" });
-    await dialog.getByLabel(/^Target amount/).fill("4800");
+    await dialog.getByLabel(/^\s*Target amount/).fill("4800");
     await dialog
-      .getByLabel(/^Linked account/)
+      .getByLabel(/^\s*Linked account/)
       .selectOption({ label: "Rainy day fund" });
     const swatch = dialog.getByRole("button", { name: "Select color #696198" });
     await swatch.click();
@@ -523,13 +523,13 @@ test.describe("Goals page", () => {
     await expect(
       dialog.getByRole("heading", { name: "Edit goal" }),
     ).toBeVisible();
-    await expect(dialog.getByLabel(/^Goal name/)).toHaveValue(
+    await expect(dialog.getByLabel(/^\s*Goal name/)).toHaveValue(
       "E2E Bike savings",
     );
-    await expect(dialog.getByLabel(/^Target amount/)).toHaveValue("2000.00");
-    await dialog.getByLabel(/^Goal name/).fill("E2E Cargo bike");
-    await dialog.getByLabel(/^Target amount/).fill("3600");
-    await dialog.getByLabel(/^Current saved/).fill("900");
+    await expect(dialog.getByLabel(/^\s*Target amount/)).toHaveValue("2000.00");
+    await dialog.getByLabel(/^\s*Goal name/).fill("E2E Cargo bike");
+    await dialog.getByLabel(/^\s*Target amount/).fill("3600");
+    await dialog.getByLabel(/^\s*Current saved/).fill("900");
     await dialog
       .getByRole("button", { name: "Save goal", exact: true })
       .click();
@@ -556,7 +556,7 @@ test.describe("Goals page", () => {
       .getByRole("button", { name: `Edit ${name}`, exact: true })
       .click();
     let dialog = topDialog(page);
-    await dialog.getByLabel(/^Status/).selectOption("paused");
+    await dialog.getByLabel(/^\s*Status/).selectOption("paused");
     await dialog
       .getByRole("button", { name: "Save goal", exact: true })
       .click();
@@ -576,8 +576,8 @@ test.describe("Goals page", () => {
       .getByRole("button", { name: `Edit ${name}`, exact: true })
       .click();
     dialog = topDialog(page);
-    await expect(dialog.getByLabel(/^Status/)).toHaveValue("paused");
-    await dialog.getByLabel(/^Status/).selectOption("completed");
+    await expect(dialog.getByLabel(/^\s*Status/)).toHaveValue("paused");
+    await dialog.getByLabel(/^\s*Status/).selectOption("completed");
     await dialog
       .getByRole("button", { name: "Save goal", exact: true })
       .click();
@@ -603,21 +603,21 @@ test.describe("Goals page", () => {
     await expect(
       dialog.getByRole("tab", { name: "Contribute" }),
     ).toHaveAttribute("aria-selected", "true");
-    await dialog.getByLabel(/^Amount/).fill("250");
-    await dialog.getByLabel(/^Notes/).fill("E2E first top-up");
+    await dialog.getByLabel(/^\s*Amount/).fill("250");
+    await dialog.getByLabel(/^\s*Notes/).fill("E2E first top-up");
     await dialog
       .getByRole("checkbox", {
         name: /Also record a transaction in your ledger/,
       })
       .check();
-    await expect(dialog.getByLabel(/^Transaction type/)).toHaveValue(
+    await expect(dialog.getByLabel(/^\s*Transaction type/)).toHaveValue(
       "transfer",
     );
     await dialog
-      .getByLabel(/^From account/)
+      .getByLabel(/^\s*From account/)
       .selectOption({ label: "Everyday account" });
     await dialog
-      .getByLabel(/^To account/)
+      .getByLabel(/^\s*To account/)
       .selectOption({ label: "Rainy day fund" });
     await dialog
       .getByRole("button", { name: "Add contribution", exact: true })
@@ -652,16 +652,16 @@ test.describe("Goals page", () => {
     const card = goalCard(page, name);
     await card.getByRole("button", { name: "Contribute", exact: true }).click();
     const dialog = topDialog(page);
-    await dialog.getByLabel(/^Amount/).fill("100");
+    await dialog.getByLabel(/^\s*Amount/).fill("100");
     await dialog
       .getByRole("checkbox", {
         name: /Also record a transaction in your ledger/,
       })
       .check();
-    await dialog.getByLabel(/^Transaction type/).selectOption("expense");
-    await expect(dialog.getByLabel(/^To account/)).toHaveCount(0);
-    await dialog.getByLabel(/^Account/).selectOption({ label: "Cash wallet" });
-    await dialog.getByLabel(/^Category/).selectOption({ label: "Shopping" });
+    await dialog.getByLabel(/^\s*Transaction type/).selectOption("expense");
+    await expect(dialog.getByLabel(/^\s*To account/)).toHaveCount(0);
+    await dialog.getByLabel(/^\s*Account/).selectOption({ label: "Cash wallet" });
+    await dialog.getByLabel(/^\s*Category/).selectOption({ label: "Shopping" });
     await dialog
       .getByRole("button", { name: "Add contribution", exact: true })
       .click();
@@ -683,7 +683,7 @@ test.describe("Goals page", () => {
       "aria-selected",
       "true",
     );
-    await dialog.getByLabel(/^Amount/).fill("999999");
+    await dialog.getByLabel(/^\s*Amount/).fill("999999");
     await dialog
       .getByRole("button", { name: "Record withdrawal", exact: true })
       .click();
@@ -692,7 +692,7 @@ test.describe("Goals page", () => {
     );
     await expect(dialog).toBeVisible();
 
-    await dialog.getByLabel(/^Amount/).fill("10");
+    await dialog.getByLabel(/^\s*Amount/).fill("10");
     await dialog
       .getByRole("button", { name: "Record withdrawal", exact: true })
       .click();
@@ -710,7 +710,7 @@ test.describe("Goals page", () => {
     const card = goalCard(page, name);
     await card.getByRole("button", { name: "Contribute", exact: true }).click();
     const dialog = topDialog(page);
-    await dialog.getByLabel(/^Amount/).fill("50");
+    await dialog.getByLabel(/^\s*Amount/).fill("50");
     await dialog.getByRole("button", { name: "Close dialog" }).click();
     await expect(dialog).toBeHidden();
     await expect(card.locator(".goal-pct")).toHaveText("0%");
@@ -770,8 +770,8 @@ test.describe("Budgets page", () => {
     await expect(
       dialog.getByRole("heading", { name: "Add budget" }),
     ).toBeVisible();
-    await dialog.getByLabel(/^Category/).selectOption({ label: "Salary" });
-    await dialog.getByLabel(/^Monthly limit/).fill("1357");
+    await dialog.getByLabel(/^\s*Category/).selectOption({ label: "Salary" });
+    await dialog.getByLabel(/^\s*Monthly limit/).fill("1357");
     await expect(
       dialog.getByRole("checkbox", {
         name: /Repeat every month with no end date/,
@@ -791,8 +791,8 @@ test.describe("Budgets page", () => {
   }) => {
     await headerAction(page, "Add budget").click();
     const dialog = topDialog(page);
-    await dialog.getByLabel(/^Category/).selectOption({ label: "Groceries" });
-    await dialog.getByLabel(/^Monthly limit/).fill("10");
+    await dialog.getByLabel(/^\s*Category/).selectOption({ label: "Groceries" });
+    await dialog.getByLabel(/^\s*Monthly limit/).fill("10");
     await dialog
       .getByRole("button", { name: "Save budget", exact: true })
       .click();
@@ -815,8 +815,8 @@ test.describe("Budgets page", () => {
     await expect(
       dialog.getByRole("heading", { name: "Edit budget" }),
     ).toBeVisible();
-    await expect(dialog.getByLabel(/^Category/)).toHaveValue("groceries");
-    await dialog.getByLabel(/^Monthly limit/).fill("1234");
+    await expect(dialog.getByLabel(/^\s*Category/)).toHaveValue("groceries");
+    await dialog.getByLabel(/^\s*Monthly limit/).fill("1234");
     await dialog
       .getByRole("button", { name: "Save budget", exact: true })
       .click();

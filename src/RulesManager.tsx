@@ -13,6 +13,8 @@ import {
 import { collectLedgerTags } from "./enrichment";
 import { sortRules, validateRule } from "./rules";
 import { TagInput } from "./TagInput";
+import { CategoryOptions } from "./CategoryOptions";
+import { CATEGORY_EMPTY_LABELS } from "./categoryOptions";
 
 type RuleDraft = Omit<TransactionRule, "id">;
 
@@ -289,12 +291,8 @@ export function RulesManagerModal({
                 value={setCategoryId}
                 onChange={(e) => setSetCategoryId(e.target.value)}
               >
-                <option value="">{uiText("Don't change")}</option>
-                {ledger.categories.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
-                  </option>
-                ))}
+                <option value="">{uiText(CATEGORY_EMPTY_LABELS.dontChange)}</option>
+                <CategoryOptions categories={ledger.categories} />
               </select>
             </label>
             <label>
