@@ -414,11 +414,7 @@ export function SmsImport({
                 value={account}
                 onChange={(e) => setAccount(e.target.value)}
               >
-                <AccountOptions accounts={ledger.accounts} render={(a) => (
-                  <option key={a.id} value={a.id}>
-                    {a.name}
-                  </option>
-                )} />
+                <AccountOptions accounts={ledger.accounts} />
               </select>
             </label>
             <label>

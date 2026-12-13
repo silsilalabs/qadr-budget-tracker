@@ -589,11 +589,7 @@ export function MobileSmsInbox({
                           patchEdit(current.id, { account_id: e.target.value })
                         }
                       >
-                        <AccountOptions accounts={ledger.accounts} render={(a) => (
-                          <option key={a.id} value={a.id}>
-                            {a.name}
-                          </option>
-                        )} />
+                        <AccountOptions accounts={ledger.accounts} />
                       </select>
                     </label>
                     <label className="m-field">
@@ -606,11 +602,7 @@ export function MobileSmsInbox({
                           patchEdit(current.id, { to_account_id: e.target.value })
                         }
                       >
-                        <AccountOptions accounts={ledger.accounts} render={(a) => (
-                          <option key={a.id} value={a.id}>
-                            {a.name}
-                          </option>
-                        )} />
+                        <AccountOptions accounts={ledger.accounts} />
                       </select>
                     </label>
                   </div>
@@ -677,11 +669,7 @@ export function MobileSmsInbox({
                             patchEdit(current.id, { account_id: e.target.value })
                           }
                         >
-                          <AccountOptions accounts={ledger.accounts} render={(a) => (
-                            <option key={a.id} value={a.id}>
-                              {a.name}
-                            </option>
-                          )} />
+                          <AccountOptions accounts={ledger.accounts} />
                         </select>
                       </label>
                     )}

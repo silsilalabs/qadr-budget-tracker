@@ -183,14 +183,7 @@ export function RecurringSchedulesTab({
           onChange={(e) => setAccountFilter(e.target.value)}
         >
           <option value="">{uiText("All accounts")}</option>
-          <AccountOptions
-            accounts={ledger.accounts}
-            render={(a) => (
-              <option key={a.id} value={a.id}>
-                {a.name}
-              </option>
-            )}
-          />
+          <AccountOptions accounts={ledger.accounts} includeReadOnly />
         </select>
         <select
           aria-label={uiText("Filter recurring type")}

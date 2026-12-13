@@ -280,11 +280,7 @@ export function RecurringEditorModal({
               value={accountId}
               onChange={(e) => setAccountId(e.target.value)}
             >
-              <AccountOptions accounts={ledger.accounts} render={(a) => (
-                <option value={a.id} key={a.id}>
-                  {a.name}
-                </option>
-              )} />
+              <AccountOptions accounts={ledger.accounts} />
             </select>
           </label>
           {kind === "transfer" ? (
@@ -785,11 +781,7 @@ export function ConfirmOccurrenceModal({
                   required
                   defaultValue={schedule.account_id}
                 >
-                  <AccountOptions accounts={ledger.accounts} render={(a) => (
-                    <option value={a.id} key={a.id}>
-                      {a.name}
-                    </option>
-                  )} />
+                  <AccountOptions accounts={ledger.accounts} />
                 </select>
               </label>
               <label>

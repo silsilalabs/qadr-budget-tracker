@@ -745,15 +745,6 @@ export function QuickAddModal({
               >
                 <AccountOptions
                   accounts={ledger.accounts}
-                  render={(a) => {
-                    const c = accountCurrency(a);
-                    return (
-                      <option key={a.id} value={a.id}>
-                        {a.emoji ? `${a.emoji} ` : ""}
-                        {a.name} ({c})
-                      </option>
-                    );
-                  }}
                 />
               </select>
             </label>
@@ -768,15 +759,7 @@ export function QuickAddModal({
                     setUserEditedToAmount(false);
                   }}
                 >
-                  <AccountOptions
-                    accounts={ledger.accounts.filter((a) => a.id !== accountId)}
-                    render={(a) => (
-                      <option key={a.id} value={a.id}>
-                        {a.emoji ? `${a.emoji} ` : ""}
-                        {a.name} ({accountCurrency(a)})
-                      </option>
-                    )}
-                  />
+                  <AccountOptions accounts={ledger.accounts} exclude={accountId} />
                 </select>
               </label>
             ) : (

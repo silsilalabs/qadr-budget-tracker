@@ -412,11 +412,6 @@ export function BulkEdit({
                 )}
                 <AccountOptions
                   accounts={ledger.accounts}
-                  render={(a) => (
-                    <option value={a.id} key={a.id}>
-                      {a.name}
-                    </option>
-                  )}
                 />
               </select>
             </label>
@@ -445,11 +440,6 @@ export function BulkEdit({
                   )}
                   <AccountOptions
                     accounts={ledger.accounts}
-                    render={(a) => (
-                      <option value={a.id} key={a.id}>
-                        {a.name}
-                      </option>
-                    )}
                   />
                 </select>
               </label>

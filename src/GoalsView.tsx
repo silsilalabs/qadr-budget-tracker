@@ -870,11 +870,7 @@ export function GoalEditorModal({
             <span className="muted">{uiText("Optional")}</span>
             <select name="account_id" defaultValue={item?.account_id ?? ""}>
               <option value="">{uiText("None")}</option>
-              <AccountOptions accounts={ledger.accounts} render={(a) => (
-                <option key={a.id} value={a.id}>
-                  {a.name}
-                </option>
-              )} />
+              <AccountOptions accounts={ledger.accounts} />
             </select>
           </label>
         </div>
@@ -1202,11 +1198,7 @@ export function GoalContributeModal({
                   value={sourceAccountId}
                   onChange={(e) => setSourceAccountId(e.target.value)}
                 >
-                  <AccountOptions accounts={ledger.accounts} render={(a) => (
-                    <option key={a.id} value={a.id}>
-                      {a.name}
-                    </option>
-                  )} />
+                  <AccountOptions accounts={ledger.accounts} />
                 </select>
               </label>
             </div>
@@ -1218,11 +1210,7 @@ export function GoalContributeModal({
                   value={destAccountId}
                   onChange={(e) => setDestAccountId(e.target.value)}
                 >
-                  <AccountOptions accounts={ledger.accounts} render={(a) => (
-                    <option key={a.id} value={a.id}>
-                      {a.name}
-                    </option>
-                  )} />
+                  <AccountOptions accounts={ledger.accounts} />
                 </select>
               </label>
             ) : (

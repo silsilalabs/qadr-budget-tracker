@@ -1357,14 +1357,7 @@ export function Editor({
                     setUserEditedAccountAmount(false);
                   }}
                 >
-                  <AccountOptions accounts={ledger.accounts} keep={txItem ? accountId : null} render={(a) => {
-                    const c = accountCurrency(a);
-                    return (
-                      <option value={a.id} key={a.id}>
-                        {a.name} ({c})
-                      </option>
-                    );
-                  }} />
+                  <AccountOptions accounts={ledger.accounts} keep={txItem ? accountId : null} />
                 </select>
               </label>
               {kind === "transfer" ? (
@@ -1382,11 +1375,7 @@ export function Editor({
                     <option value="" disabled>
                       {uiText("Choose account")}
                     </option>
-                    <AccountOptions accounts={ledger.accounts} keep={txItem ? toAccountId : null} render={(a) => (
-                      <option value={a.id} key={a.id}>
-                        {a.name} ({accountCurrency(a)})
-                      </option>
-                    )} />
+                    <AccountOptions accounts={ledger.accounts} keep={txItem ? toAccountId : null} />
                   </select>
                 </label>
               ) : (

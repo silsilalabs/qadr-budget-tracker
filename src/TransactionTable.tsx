@@ -836,11 +836,7 @@ export function TransactionsPanel({
           onChange={(e) => onAccountFilter(e.target.value)}
         >
           <option value="">{tr("tx.allAccounts")}</option>
-          <AccountOptions accounts={ledger.accounts} includeReadOnly render={(a) => (
-            <option key={a.id} value={a.id}>
-              {a.name}
-            </option>
-          )} />
+          <AccountOptions accounts={ledger.accounts} includeReadOnly />
         </select>
         <select
           aria-label={uiText("Filter type")}

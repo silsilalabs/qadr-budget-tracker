@@ -1252,12 +1252,7 @@ export function SmsAutoCaptureModal({
                 value={accountId}
                 onChange={(e) => setAccountId(e.target.value)}
               >
-                <AccountOptions accounts={ledger.accounts} render={(a) => (
-                  <option key={a.id} value={a.id}>
-                    {a.emoji ? `${a.emoji} ` : ""}
-                    {a.name}
-                  </option>
-                )} />
+                <AccountOptions accounts={ledger.accounts} />
               </select>
             </label>
 

@@ -1,4 +1,4 @@
-import { AccountOptions } from "./AccountOptions";
+import { AccountOptions, accountOptionLabel } from "./AccountOptions";
 import { useEffect, useMemo, useState } from "react";
 import {
   ArrowLeftRight,
@@ -1008,11 +1008,7 @@ export function TriageInboxPage({
                     style={{ width: "auto", minWidth: "150px" }}
                   >
                     <option value="">{uiText("All accounts")}</option>
-                    <AccountOptions accounts={ledger.accounts} render={(a) => (
-                      <option key={a.id} value={a.id}>
-                        {a.name}
-                      </option>
-                    )} />
+                    <AccountOptions accounts={ledger.accounts} includeReadOnly />
                   </select>
                   <div style={{ display: "inline-flex", gap: "4px" }}>
                     <button
@@ -1312,7 +1308,7 @@ export function TriageInboxPage({
                                 >
                                   <AccountOptions accounts={ledger.accounts} render={(a) => (
                                     <option key={a.id} value={a.id}>
-                                      {uiText("From:")} {a.name}
+                                      {uiText("From:")} {accountOptionLabel(a)}
                                     </option>
                                   )} />
                                 </select>
@@ -1340,7 +1336,7 @@ export function TriageInboxPage({
                                 >
                                   <AccountOptions accounts={ledger.accounts} render={(a) => (
                                     <option key={a.id} value={a.id}>
-                                      {uiText("To:")} {a.name}
+                                      {uiText("To:")} {accountOptionLabel(a)}
                                     </option>
                                   )} />
                                 </select>
@@ -1604,11 +1600,7 @@ export function TriageInboxPage({
                   style={{ width: "auto", minWidth: "150px" }}
                 >
                   <option value="">{uiText("All accounts")}</option>
-                  <AccountOptions accounts={ledger.accounts} render={(a) => (
-                    <option key={a.id} value={a.id}>
-                      {a.name}
-                    </option>
-                  )} />
+                  <AccountOptions accounts={ledger.accounts} includeReadOnly />
                 </select>
               </div>
 
@@ -1765,7 +1757,7 @@ export function TriageInboxPage({
                               >
                                 <AccountOptions accounts={ledger.accounts} render={(a) => (
                                   <option key={a.id} value={a.id}>
-                                    {uiText("From:")} {a.name}
+                                    {uiText("From:")} {accountOptionLabel(a)}
                                   </option>
                                 )} />
                               </select>
@@ -1789,7 +1781,7 @@ export function TriageInboxPage({
                               >
                                 <AccountOptions accounts={ledger.accounts} render={(a) => (
                                   <option key={a.id} value={a.id}>
-                                    {uiText("To:")} {a.name}
+                                    {uiText("To:")} {accountOptionLabel(a)}
                                   </option>
                                 )} />
                               </select>

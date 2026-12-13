@@ -354,11 +354,6 @@ export function PdfImport({
                 <option value="">{uiText("Choose account…")}</option>
                 <AccountOptions
                   accounts={ledger.accounts}
-                  render={(a) => (
-                    <option key={a.id} value={a.id}>
-                      {a.name}
-                    </option>
-                  )}
                 />
               </select>
             </label>
