@@ -587,9 +587,9 @@
 }
 
 .sms-checkbox-row input[type="checkbox"] {
-  width: 16px !important;
-  height: 16px !important;
-  min-width: 16px;
+  width: var(--sl-checkbox-size-sm) !important;
+  height: var(--sl-checkbox-size-sm) !important;
+  min-width: var(--sl-checkbox-size-sm);
   flex-shrink: 0;
   margin: 0;
 }

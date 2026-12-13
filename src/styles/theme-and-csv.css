@@ -376,8 +376,8 @@ button {
 }
 .csv-check input[type="checkbox"] {
   flex: 0 0 auto;
-  width: 16px;
-  height: 16px;
+  width: var(--sl-checkbox-size-sm);
+  height: var(--sl-checkbox-size-sm);
   padding: 0;
 }
 .csv-check input,
@@ -603,9 +603,9 @@ button {
 }
 .selection-label input[type="checkbox"],
 .transaction-select {
-  width: 18px;
-  height: 18px;
-  flex: 0 0 18px;
+  width: var(--sl-checkbox-size);
+  height: var(--sl-checkbox-size);
+  flex: 0 0 var(--sl-checkbox-size);
   accent-color: var(--green);
 }
 .transaction-select {

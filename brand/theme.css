@@ -63,6 +63,9 @@
   --sl-space-5: 24px;
   --sl-space-6: 32px;
   --sl-touch-target-web: 44px;
+  --sl-control-height: var(--sl-touch-target-web); /* buttons, text fields and selects on web */
+  --sl-checkbox-size: 18px;
+  --sl-checkbox-size-sm: 16px; /* dense lists: CSV import, SMS rows, detected candidates */
 
   /* Derived tints. These follow the colours above; edit only to change the strength. */
   --accent-soft: color-mix(in srgb, var(--sl-primary) 11%, transparent);

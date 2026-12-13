@@ -34,11 +34,19 @@ select optgroup {
 input,
 textarea,
 select {
-  border-radius: 10px;
+  border-radius: var(--sl-radius-control);
   transition:
     border-color 0.18s var(--ease-out-expo),
     box-shadow 0.18s var(--ease-out-expo),
     background-color 0.18s ease;
+}
+
+/* Form fields in dialogs and sign-in forms are as tall as the buttons next to them. */
+:is(.modal, .auth-form) label > :is(
+  input:not([type="checkbox"], [type="radio"], [type="color"], [type="file"], [type="range"]),
+  select:not([multiple], [size])
+) {
+  min-height: var(--sl-control-height);
 }
 
 input:focus,
@@ -175,7 +183,7 @@ body {
 
 .primary,
 .secondary {
-  border-radius: 12px;
+  border-radius: var(--sl-radius-control);
   transition:
     background-color 0.18s var(--ease-out-expo),
     border-color 0.18s ease,

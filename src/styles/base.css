@@ -322,7 +322,7 @@ h1 {
   gap: 9px;
   border: 0;
   border-radius: var(--sl-radius-control);
-  min-height: var(--sl-touch-target-web);
+  min-height: var(--sl-control-height);
   padding: 11px 18px;
   font-size: var(--sl-text-md);
   font-weight: 650;

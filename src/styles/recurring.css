@@ -322,9 +322,9 @@
   background: var(--hover-surface);
 }
 .candidate-item input:is([type="radio"], [type="checkbox"]) {
-  width: 16px;
-  height: 16px;
-  flex: 0 0 16px;
+  width: var(--sl-checkbox-size-sm);
+  height: var(--sl-checkbox-size-sm);
+  flex: 0 0 var(--sl-checkbox-size-sm);
   accent-color: var(--green);
   padding: 0;
 }
