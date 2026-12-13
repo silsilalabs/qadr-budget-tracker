@@ -110,6 +110,13 @@ export function WorkspaceItemEditor(
     props.kind === "categories" &&
     props.categories.every((c) => !c.household_owned);
   const homeName = homes.find((home) => home.id === destination)?.name ?? "";
+  // The preview is worked out from the current names, so names stay as they are during a checked move.
+  const namesLocked =
+    kind === "categories" &&
+    Boolean(destination) &&
+    destination !== PERSONAL &&
+    allPersonal &&
+    Boolean(previewLoader);
 
   useEffect(() => {
     const element = dialog.current;
@@ -365,14 +372,20 @@ export function WorkspaceItemEditor(
                 onConfirm={setConfirmLinked}
               />
             )}
+            {namesLocked && (
+              <p className="form-hint">
+                {uiText("Rename categories after the move, so the check above stays accurate.")}
+              </p>
+            )}
             {props.categories.map((category) => (
-              <label key={category.id}>
+              <label key={`${category.id}-${namesLocked ? "locked" : "open"}`}>
                 {uiText("Category name")}: {category.name}
                 <input
                   name={`name-${category.id}`}
                   required
                   maxLength={80}
                   defaultValue={category.name}
+                  readOnly={namesLocked}
                   disabled={saving}
                 />
               </label>

@@ -3,7 +3,7 @@ import { errorMessage, type Account, type Category, type Transaction } from "./d
 import { translateText as uiText } from "./i18n";
 
 export function ownedExpenseHome(tx: Transaction, account?: Account): string | null {
-  return tx.id && tx.type === "expense" && tx.account_id === account?.id &&
+  return tx.id && (tx.type === "expense" || tx.type === "income") && tx.account_id === account?.id &&
     account.household_owned === true && !tx.to_account_id && !tx.share_household_id &&
     !(tx.splits?.length) ? account.household_id ?? null : null;
 }
@@ -41,7 +41,7 @@ export function OwnedExpenseCategoryDialog({ transaction, categories, save, clos
           setBusy(false);
         }
       }}>
-        <p className="muted small">{uiText("Only the category changes. The expense amount, account and history stay the same.")}</p>
+        <p className="muted small">{uiText("Only the category changes. The amount, account and history stay the same.")}</p>
         <label>{uiText("Choose a household category")}
           <select value={selected} disabled={busy} onChange={(ev) => setSelected(ev.target.value)}>
             <option value="" disabled={!current}>{uiText(current ? "Remove household category" : "Choose a category…")}</option>

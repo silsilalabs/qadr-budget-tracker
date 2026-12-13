@@ -58,6 +58,7 @@ test("move an unused category without a warning", async ({ page }) => {
   await page.getByRole("button", { name: "Edit or move selected" }).click();
   const dialog = page.getByRole("dialog", { name: "Edit selected categories" });
   await dialog.getByLabel("Destination workspace").selectOption("h1");
+  await expect(dialog.getByLabel("Category name: Transport")).not.toBeEditable();
   await expect(
     dialog.getByRole("list", { name: "Transactions that will move" }),
   ).toHaveCount(0);

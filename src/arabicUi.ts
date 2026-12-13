@@ -329,7 +329,7 @@ export const ARABIC_UI: Record<string, string> = {
   "Remove household category": "إزالة فئة الأسرة",
   "Household category": "فئة الأسرة",
   "Save category": "حفظ الفئة",
-  "Only the category changes. The expense amount, account and history stay the same.": "تتغير الفئة فقط. يبقى مبلغ المصروف والحساب والسجل كما هي.",
+  "Only the category changes. The amount, account and history stay the same.": "تتغير الفئة فقط. يبقى المبلغ والحساب والسجل كما هي.",
   "Choose account": "اختر الحساب",
   "Choose account…": "اختر حساباً…",
   "Choose another date range to explore your spending.":
@@ -1637,6 +1637,7 @@ export const ARABIC_UI: Record<string, string> = {
   "Create household category": "إنشاء فئة للمجموعة العائلية",
   "Rename household category": "إعادة تسمية فئة المجموعة العائلية",
   "Show transactions": "عرض المعاملات",
+  "Rename categories after the move, so the check above stays accurate.": "أعد تسمية الفئات بعد النقل حتى يبقى الفحص أعلاه دقيقًا.",
   "Existing personal accounts shared into this household remain owned by the member who shared them.": "تبقى الحسابات الشخصية المشاركة في هذه المجموعة مملوكة للعضو الذي شاركها.",
   "Existing personal categories shared into this household remain owned by the member who shared them.": "تبقى الفئات الشخصية المشاركة في هذه المجموعة مملوكة للعضو الذي شاركها.",
   "Existing personal budgets shared into this household remain owned by the member who shared them.": "تبقى الميزانيات الشخصية المشاركة في هذه المجموعة مملوكة للعضو الذي شاركها.",
