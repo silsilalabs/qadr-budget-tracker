@@ -51,8 +51,10 @@ export function canMoveAnyToHome({
   ownedByHome: Record<string, OwnedHouseholdData>;
   userId?: string;
 }) {
-  return homesForMove(households, ownedByHome).some((home) =>
-    planMoveToHome({
+  // Whether a row could move depends on the row, not the category picked,
+  // so a row already in the trial category still counts.
+  return homesForMove(households, ownedByHome).some((home) => {
+    const plan = planMoveToHome({
       items,
       accounts: ledger.accounts,
       categories: [],
@@ -60,8 +62,12 @@ export function canMoveAnyToHome({
       ownedCategories: ownedByHome[home.id].categories,
       choice: { mode: "one", categoryId: ownedByHome[home.id].categories[0]?.id ?? "" },
       userId,
-    }).moves.length > 0,
-  );
+    });
+    return (
+      plan.moves.length > 0 ||
+      plan.skipped.some((s) => s.reason === "already-there" || s.reason === "no-match")
+    );
+  });
 }
 
 /**
