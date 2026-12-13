@@ -1086,6 +1086,12 @@ export function TriageInboxPage({
                 </span>
               </div>
 
+              {filteredStagedGroups.length === 0 && (
+                <p className="empty muted" role="status">
+                  {uiText("Nothing in the inbox matches these filters.")}
+                </p>
+              )}
+
               {viewMode === "grouped" ? (
                 <div style={{ display: "grid", gap: "10px" }}>
                   {filteredStagedGroups.map((group, idx) => {

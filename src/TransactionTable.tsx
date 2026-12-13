@@ -54,6 +54,7 @@ import { standardItemMenu, useItemActions } from "./itemActions";
 import type { DropPosition } from "./ordering";
 import { itemMenuProps } from "./ui/ItemMenu";
 import { reorderHandleProps, reorderRowProps } from "./ui/reorder";
+import { brandFilePrefix } from "./brand";
 import { CategoryOptions } from "./CategoryOptions";
 import { CATEGORY_EMPTY_LABELS } from "./categoryOptions";
 
@@ -814,7 +815,7 @@ export function TransactionsPanel({
             });
             downloadBlob(
               transactionsToCsv(filtered, ledger),
-              `qadr-transactions-${today()}.csv`,
+              `${brandFilePrefix()}-transactions-${today()}.csv`,
               "text/csv;charset=utf-8",
             );
           }}
