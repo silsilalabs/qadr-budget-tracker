@@ -172,6 +172,7 @@ function BudgetBoard({
   reorder,
   onAdd,
   onBulkAdd,
+  showAddButton = false,
 }: {
   month: string;
   report: ReturnType<typeof budgetReport>;
@@ -195,6 +196,7 @@ function BudgetBoard({
   };
   onAdd: (draft: Partial<BudgetDraft>) => void;
   onBulkAdd?: () => void;
+  showAddButton?: boolean;
 }) {
   const monthBudgets = monthRows.map((x) => x.budget);
   const left = report.totalBudget - report.totalActual;
@@ -268,6 +270,11 @@ function BudgetBoard({
             {onBulkAdd && (
               <button type="button" className="secondary" disabled={busy} onClick={onBulkAdd}>
                 <ListPlus size={15} /> {uiText("Add several")}
+              </button>
+            )}
+            {showAddButton && canAdd && hasCategories && (
+              <button type="button" className="secondary" disabled={busy} onClick={() => onAdd({ start_month: month })}>
+                <Plus size={15} /> {uiText("Add budget")}
               </button>
             )}
             <span className="count">{report.rows.length}</span>
@@ -727,6 +734,7 @@ export function BudgetsPage({
         }}
         reorder={{ enabled: canOrder, group: `owned-budgets-${house.id}`, onReorder: reorderOwned }}
         onAdd={(draft) => setOwnedForm({ homeId: house.id, draft })}
+        showAddButton={!inHouseholdWorkspace}
       />
     );
   };

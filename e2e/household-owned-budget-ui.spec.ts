@@ -38,6 +38,12 @@ test("owned and same-name personal budgets count split parts once and keep close
   await expect(add).toHaveCount(0);
   await expect(owned.getByText("AED 20 of AED 80").first()).toBeVisible();
 
+  // Everything keeps a way to add a household budget even when the month already has some.
+  await owned.getByRole("button", { name: "Add budget", exact: true }).first().click();
+  await expect(add).toBeVisible();
+  await add.getByRole("button", { name: "Cancel" }).click();
+  await expect(add).toHaveCount(0);
+
   await owned.getByRole("button", { name: "Delete Groceries budget Every month from Feb 2027" }).first().click();
   const confirm = page.getByRole("alertdialog", { name: "Delete this budget?" });
   await confirm.getByRole("button", { name: "Delete budget" }).click();
