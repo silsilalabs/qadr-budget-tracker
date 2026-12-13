@@ -41,6 +41,7 @@ import {
   type QuickAddDraft,
 } from "../quickAddLogic";
 import { evaluateCalculatorExpression } from "./isMobileApkMode";
+import { CATEGORY_EMPTY_LABELS, sortForPicker, sortPickerGroups } from "../categoryOptions";
 
 const NUMPAD_KEYS = [
   "7",
@@ -164,7 +165,7 @@ export function MobileQuickAddSheet({
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
 
-  const categoryGroups = buildCategoryPickerGroups({
+  const categoryGroups = sortPickerGroups(buildCategoryPickerGroups({
     account: selectedAccount,
     kind: type,
     hasSplits: Boolean(editingTx?.splits?.length),
@@ -174,7 +175,7 @@ export function MobileQuickAddSheet({
     ownedByHome,
     currentCategoryId: categoryId || null,
     translate: uiText,
-  });
+  }));
   const selectedOwnedCategory =
     type === "expense"
       ? findOwnedCategory(categoryId, ownedByHome, ledger.categories)
@@ -734,9 +735,9 @@ export function MobileQuickAddSheet({
                 aria-pressed={!categoryId}
                 onClick={() => setCategoryId("")}
               >
-                {uiText("None")}
+                {uiText(CATEGORY_EMPTY_LABELS.none)}
               </button>
-              {(categoryGroups.length > 1 ? [] : categoryGroups[0]?.categories ?? ledger.categories).map(renderCategoryChip)}
+              {(categoryGroups.length > 1 ? [] : categoryGroups[0]?.categories ?? sortForPicker(ledger.categories)).map(renderCategoryChip)}
             </div>
             {categoryGroups.length > 1 &&
               categoryGroups.map((group) => (

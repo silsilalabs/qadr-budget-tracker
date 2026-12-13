@@ -52,6 +52,8 @@ import {
   type RecurringTransferHistoryCandidate,
 } from "./recurringTransferHistory";
 import { formatFullDate } from "./RecurringView";
+import { CategoryOptions } from "./CategoryOptions";
+import { CATEGORY_EMPTY_LABELS } from "./categoryOptions";
 
 export function RecurringEditorModal({
   item,
@@ -278,11 +280,7 @@ export function RecurringEditorModal({
               value={accountId}
               onChange={(e) => setAccountId(e.target.value)}
             >
-              <AccountOptions accounts={ledger.accounts} render={(a) => (
-                <option value={a.id} key={a.id}>
-                  {a.name}
-                </option>
-              )} />
+              <AccountOptions accounts={ledger.accounts} />
             </select>
           </label>
           {kind === "transfer" ? (
@@ -304,12 +302,8 @@ export function RecurringEditorModal({
                 item?.category_id ?? initialDraft?.category_id ?? ""
               }
             >
-              <option value="">{uiText("Uncategorized")}</option>
-              {ledger.categories.map((c) => (
-                <option value={c.id} key={c.id}>
-                  {c.name}
-                </option>
-              ))}
+              <option value="">{uiText(CATEGORY_EMPTY_LABELS.none)}</option>
+              <CategoryOptions categories={ledger.categories} />
             </select>
           </label>}
         </div>
@@ -787,11 +781,7 @@ export function ConfirmOccurrenceModal({
                   required
                   defaultValue={schedule.account_id}
                 >
-                  <AccountOptions accounts={ledger.accounts} render={(a) => (
-                    <option value={a.id} key={a.id}>
-                      {a.name}
-                    </option>
-                  )} />
+                  <AccountOptions accounts={ledger.accounts} />
                 </select>
               </label>
               <label>
@@ -801,12 +791,8 @@ export function ConfirmOccurrenceModal({
                   name="category_id"
                   defaultValue={schedule.category_id ?? ""}
                 >
-                  <option value="">{uiText("Uncategorized")}</option>
-                  {ledger.categories.map((c) => (
-                    <option value={c.id} key={c.id}>
-                      {c.name}
-                    </option>
-                  ))}
+                  <option value="">{uiText(CATEGORY_EMPTY_LABELS.none)}</option>
+                  <CategoryOptions categories={ledger.categories} />
                 </select>
               </label>
             </div>

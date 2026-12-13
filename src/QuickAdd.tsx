@@ -46,6 +46,8 @@ import {
   type OwnedHouseholdData,
 } from "./householdWorkspaces";
 import type { AttributedPersonalExpenseSave } from "./EditorModal";
+import { CategoryOptions } from "./CategoryOptions";
+import { CATEGORY_EMPTY_LABELS } from "./categoryOptions";
 
 export function QuickAddModal({
   ledger,
@@ -743,15 +745,6 @@ export function QuickAddModal({
               >
                 <AccountOptions
                   accounts={ledger.accounts}
-                  render={(a) => {
-                    const c = accountCurrency(a);
-                    return (
-                      <option key={a.id} value={a.id}>
-                        {a.emoji ? `${a.emoji} ` : ""}
-                        {a.name} ({c})
-                      </option>
-                    );
-                  }}
                 />
               </select>
             </label>
@@ -766,15 +759,7 @@ export function QuickAddModal({
                     setUserEditedToAmount(false);
                   }}
                 >
-                  <AccountOptions
-                    accounts={ledger.accounts.filter((a) => a.id !== accountId)}
-                    render={(a) => (
-                      <option key={a.id} value={a.id}>
-                        {a.emoji ? `${a.emoji} ` : ""}
-                        {a.name} ({accountCurrency(a)})
-                      </option>
-                    )}
-                  />
+                  <AccountOptions accounts={ledger.accounts} exclude={accountId} />
                 </select>
               </label>
             ) : (
@@ -785,26 +770,12 @@ export function QuickAddModal({
                   value={categoryId}
                   onChange={(e) => setCategoryId(e.target.value)}
                 >
-                  <option value="">{uiText("Uncategorized")}</option>
-                  {categoryGroups.length > 1
-                    ? categoryGroups.map((group) => (
-                        <optgroup key={group.id} label={group.label}>
-                          {group.categories.map((c) => (
-                            <option key={c.id} value={c.id}>
-                              {c.emoji ? `${c.emoji} ` : ""}
-                              {c.name}
-                            </option>
-                          ))}
-                        </optgroup>
-                      ))
-                    : (categoryGroups[0]?.categories ?? ledger.categories).map(
-                        (c) => (
-                          <option key={c.id} value={c.id}>
-                            {c.emoji ? `${c.emoji} ` : ""}
-                            {c.name}
-                          </option>
-                        ),
-                      )}
+                  <option value="">{uiText(CATEGORY_EMPTY_LABELS.none)}</option>
+                  {categoryGroups.length ? (
+                    <CategoryOptions groups={categoryGroups} />
+                  ) : (
+                    <CategoryOptions categories={ledger.categories} />
+                  )}
                 </select>
               </label>
             )}

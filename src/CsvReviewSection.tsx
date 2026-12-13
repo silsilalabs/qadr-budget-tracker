@@ -1,4 +1,4 @@
-import { AccountOptions } from "./AccountOptions";
+import { AccountOptions, accountOptionLabel } from "./AccountOptions";
 import { translateText as uiText } from "./i18n";
 import {
   accountCurrency,
@@ -426,7 +426,7 @@ export function CsvReviewSection({
                           .filter((a) => a.id !== options.account)} render={(a) => (
                             <option key={a.id} value={a.id}>
                               {" "}
-                              {uiText("Transfer ·")} {a.name}
+                              {uiText("Transfer ·")} {accountOptionLabel(a)}
                             </option>
                           )} />
                       </select>
