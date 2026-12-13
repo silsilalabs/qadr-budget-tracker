@@ -46,6 +46,8 @@ import {
   type OwnedHouseholdData,
 } from "./householdWorkspaces";
 import type { AttributedPersonalExpenseSave } from "./EditorModal";
+import { CategoryOptions } from "./CategoryOptions";
+import { CATEGORY_EMPTY_LABELS } from "./categoryOptions";
 
 export function QuickAddModal({
   ledger,
@@ -785,26 +787,12 @@ export function QuickAddModal({
                   value={categoryId}
                   onChange={(e) => setCategoryId(e.target.value)}
                 >
-                  <option value="">{uiText("Uncategorized")}</option>
-                  {categoryGroups.length > 1
-                    ? categoryGroups.map((group) => (
-                        <optgroup key={group.id} label={group.label}>
-                          {group.categories.map((c) => (
-                            <option key={c.id} value={c.id}>
-                              {c.emoji ? `${c.emoji} ` : ""}
-                              {c.name}
-                            </option>
-                          ))}
-                        </optgroup>
-                      ))
-                    : (categoryGroups[0]?.categories ?? ledger.categories).map(
-                        (c) => (
-                          <option key={c.id} value={c.id}>
-                            {c.emoji ? `${c.emoji} ` : ""}
-                            {c.name}
-                          </option>
-                        ),
-                      )}
+                  <option value="">{uiText(CATEGORY_EMPTY_LABELS.none)}</option>
+                  {categoryGroups.length ? (
+                    <CategoryOptions groups={categoryGroups} />
+                  ) : (
+                    <CategoryOptions categories={ledger.categories} />
+                  )}
                 </select>
               </label>
             )}

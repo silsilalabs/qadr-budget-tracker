@@ -290,7 +290,7 @@ test("full household workspace flow: ownership separation, personal-card attribu
 
   // Workspace-grouped picker includes Personal Groceries and Home Groceries, and NOT Second Home (pilot off).
   const categorySelect = editor.locator('select[name="category_id"]');
-  await expect(categorySelect.locator('optgroup[label*="Personal workspace"] option[value="cat-personal-groceries"]')).toHaveCount(1);
+  await expect(categorySelect.locator('optgroup[label*="Personal categories"] option[value="cat-personal-groceries"]')).toHaveCount(1);
   await expect(categorySelect.locator('optgroup[label*="Home"] option[value="cat-owned-groceries"]')).toHaveCount(1);
   await expect(categorySelect.locator('optgroup[label*="Second Home"]')).toHaveCount(0);
 

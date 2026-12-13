@@ -54,6 +54,8 @@ import { standardItemMenu, useItemActions } from "./itemActions";
 import type { DropPosition } from "./ordering";
 import { itemMenuProps } from "./ui/ItemMenu";
 import { reorderHandleProps, reorderRowProps } from "./ui/reorder";
+import { CategoryOptions } from "./CategoryOptions";
+import { CATEGORY_EMPTY_LABELS } from "./categoryOptions";
 
 const DEFAULT_PAGE_SIZE = 100;
 const PAGE_SIZE_OPTIONS = [50, 100, 250] as const;
@@ -460,13 +462,9 @@ export function TransactionsPanel({
         >
           <option value="" disabled>
             {" "}
-            {uiText("Choose a category…")}{" "}
+            {uiText(CATEGORY_EMPTY_LABELS.choose)}{" "}
           </option>
-          {legacyCategories.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.name}
-            </option>
-          ))}
+          <CategoryOptions categories={legacyCategories} />
         </select>
       );
     return (
@@ -860,18 +858,12 @@ export function TransactionsPanel({
           onChange={(e) => setCategoryFilter(e.target.value)}
         >
           <option value="">{tr("tx.allCategories")}</option>
-          <option value="uncategorized">{uiText("Uncategorized")}</option>
-          {allDisplayCategories.map((c) => {
-            const homeName =
-              c.household_owned && c.household_id
-                ? householdNameById.get(c.household_id)
-                : undefined;
-            return (
-              <option key={c.id} value={c.id}>
-                {homeName ? `${c.name} (${homeName})` : c.name}
-              </option>
-            );
-          })}
+          <option value="uncategorized">{uiText(CATEGORY_EMPTY_LABELS.none)}</option>
+          <CategoryOptions
+            categories={allDisplayCategories}
+            households={households}
+            includeOwned
+          />
         </select>
         {ledgerTags.length > 0 && (
           <select

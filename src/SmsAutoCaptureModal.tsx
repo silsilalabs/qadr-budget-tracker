@@ -72,6 +72,8 @@ import {
   computeSmsHash,
 } from "./mobile/smsPipeline";
 import { HelpContextButton } from "./help/ContextualHelp";
+import { CategoryOptions } from "./CategoryOptions";
+import { CATEGORY_EMPTY_LABELS } from "./categoryOptions";
 
 type ModalView = "overview" | "link_form" | "backfill";
 
@@ -1690,14 +1692,9 @@ export function SmsAutoCaptureModal({
                                 }
                               >
                                 <option value="">
-                                  {uiText("Leave uncategorised")}
+                                  {uiText(CATEGORY_EMPTY_LABELS.none)}
                                 </option>
-                                {ledger.categories.map((c) => (
-                                  <option key={c.id} value={c.id}>
-                                    {c.emoji ? `${c.emoji} ` : ""}
-                                    {c.name}
-                                  </option>
-                                ))}
+                                <CategoryOptions categories={ledger.categories} />
                               </select>
                             </div>
                             {g.topSuggestions.length > 0 && (

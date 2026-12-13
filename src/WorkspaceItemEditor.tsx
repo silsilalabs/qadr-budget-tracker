@@ -13,6 +13,8 @@ import {
 import { errorMessage, money, type Budget, type Category } from "./domain";
 import { formatLocalizedDate, formatLocalizedNumber, translateText as uiText } from "./i18n";
 import type { ScopeHousehold } from "./scope";
+import { CategoryOptions } from "./CategoryOptions";
+import { CATEGORY_EMPTY_LABELS } from "./categoryOptions";
 
 export type CategoryBatchEdit = {
   id: string;
@@ -330,13 +332,9 @@ export function WorkspaceItemEditor(
                   onChange={(event) => setSelectedCategory(event.target.value)}
                 >
                   <option value="">
-                    {uiText(loading ? "Loading…" : "Choose a category")}
+                    {uiText(loading ? "Loading…" : CATEGORY_EMPTY_LABELS.choose)}
                   </option>
-                  {budgetCategories.map((category) => (
-                    <option key={category.id} value={category.id}>
-                      {category.name}
-                    </option>
-                  ))}
+                  <CategoryOptions categories={budgetCategories} includeOwned />
                 </select>
               </label>
             )}

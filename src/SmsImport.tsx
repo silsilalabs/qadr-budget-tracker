@@ -23,6 +23,8 @@ import {
   type RawSms,
 } from "./ledger/sms";
 import { ALL_SMS_BANKS as BANK_NAMES } from "./sms/bankTemplates";
+import { CategoryOptions } from "./CategoryOptions";
+import { CATEGORY_EMPTY_LABELS } from "./categoryOptions";
 
 type Edit = Partial<Pick<ImportTransaction, "date" | "payee" | "category_id">>;
 
@@ -630,13 +632,8 @@ export function SmsImport({
                     updateMap({ ...map, [c]: e.target.value || null })
                   }
                 >
-                  <option value="">{uiText("Leave uncategorised")}</option>
-                  {ledger.categories.map((cat) => (
-                    <option key={cat.id} value={cat.id}>
-                      {cat.emoji ? `${cat.emoji} ` : ""}
-                      {cat.name}
-                    </option>
-                  ))}
+                  <option value="">{uiText(CATEGORY_EMPTY_LABELS.none)}</option>
+                  <CategoryOptions categories={ledger.categories} />
                 </select>
               </label>
             ))}
@@ -795,14 +792,9 @@ export function SmsImport({
                                 }
                               >
                                 <option value="">
-                                  {uiText("Uncategorised")}
+                                  {uiText(CATEGORY_EMPTY_LABELS.none)}
                                 </option>
-                                {ledger.categories.map((c) => (
-                                  <option key={c.id} value={c.id}>
-                                    {c.emoji ? `${c.emoji} ` : ""}
-                                    {c.name}
-                                  </option>
-                                ))}
+                                <CategoryOptions categories={ledger.categories} />
                               </select>
                               {s && s.decidedBy !== "none" && (
                                 <small className="muted">

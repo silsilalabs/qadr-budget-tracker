@@ -75,6 +75,8 @@ import {
   findOwnedCategory,
   type OwnedHouseholdData,
 } from "./householdWorkspaces";
+import { CategoryOptions } from "./CategoryOptions";
+import { CATEGORY_EMPTY_LABELS } from "./categoryOptions";
 
 export const ACCOUNT_TYPES: Record<AccountType, string> = {
   current: "Current",
@@ -1418,23 +1420,9 @@ export function Editor({
                     <option value="">
                       {splits.length > 0
                         ? uiText("Split across categories")
-                        : uiText("Uncategorized")}
+                        : uiText(CATEGORY_EMPTY_LABELS.none)}
                     </option>
-                    {categoryGroups.length > 1
-                      ? categoryGroups.map((group) => (
-                          <optgroup key={group.id} label={group.label}>
-                            {group.categories.map((c) => (
-                              <option value={c.id} key={c.id}>
-                                {c.name}
-                              </option>
-                            ))}
-                          </optgroup>
-                        ))
-                      : categoryGroups[0]?.categories.map((c) => (
-                          <option value={c.id} key={c.id}>
-                            {c.name}
-                          </option>
-                        ))}
+                    <CategoryOptions groups={categoryGroups} />
                   </select>
                 </label>
               )}
@@ -1684,12 +1672,8 @@ export function Editor({
                             )
                           }
                         >
-                          <option value="">{uiText("Uncategorized")}</option>
-                          {ledger.categories.filter((c) => !c.household_owned).map((c) => (
-                            <option key={c.id} value={c.id}>
-                              {c.name}
-                            </option>
-                          ))}
+                          <option value="">{uiText(CATEGORY_EMPTY_LABELS.none)}</option>
+                          <CategoryOptions categories={ledger.categories} />
                         </select>
                         <input
                           aria-label={`Split ${idx + 1} amount`}

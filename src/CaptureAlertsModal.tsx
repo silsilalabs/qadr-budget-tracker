@@ -46,6 +46,8 @@ import {
   type LearningSettings,
 } from "./ledger/learning";
 import type { LearningStore } from "./ledger/learningStore";
+import { CategoryOptions } from "./CategoryOptions";
+import { CATEGORY_EMPTY_LABELS } from "./categoryOptions";
 
 interface RowDraft {
   account_id?: string;
@@ -799,13 +801,8 @@ export function CaptureAlertsModal({
                             })
                           }
                         >
-                          <option value="">{uiText("Uncategorised")}</option>
-                          {ledger.categories.map((c) => (
-                            <option key={c.id} value={c.id}>
-                              {c.emoji ? `${c.emoji} ` : ""}
-                              {c.name}
-                            </option>
-                          ))}
+                          <option value="">{uiText(CATEGORY_EMPTY_LABELS.none)}</option>
+                          <CategoryOptions categories={ledger.categories} />
                         </select>
                       </label>
                     )}

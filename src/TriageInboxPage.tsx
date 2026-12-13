@@ -68,6 +68,8 @@ import {
   type UncategorisedMerchantGroup,
 } from "./triageInbox";
 import { HelpContextButton } from "./help/ContextualHelp";
+import { CategoryOptions } from "./CategoryOptions";
+import { CATEGORY_EMPTY_LABELS } from "./categoryOptions";
 
 type TriageTab = "staged" | "uncategorised" | "unparsed";
 
@@ -1357,14 +1359,9 @@ export function TriageInboxPage({
                                 style={{ width: "auto", minWidth: "190px" }}
                               >
                                 <option value="">
-                                  {uiText("Uncategorised")}
+                                  {uiText(CATEGORY_EMPTY_LABELS.none)}
                                 </option>
-                                {ledger.categories.map((c) => (
-                                  <option key={c.id} value={c.id}>
-                                    {c.emoji ? `${c.emoji} ` : ""}
-                                    {c.name}
-                                  </option>
-                                ))}
+                                <CategoryOptions categories={ledger.categories} />
                               </select>
                             ) : (
                               <span
@@ -1810,13 +1807,8 @@ export function TriageInboxPage({
                                 }
                                 style={{ width: "auto", minWidth: "200px" }}
                               >
-                                <option value="">{uiText("Choose category…")}</option>
-                                {ledger.categories.map((c) => (
-                                  <option key={c.id} value={c.id}>
-                                    {c.emoji ? `${c.emoji} ` : ""}
-                                    {c.name}
-                                  </option>
-                                ))}
+                                <option value="">{uiText(CATEGORY_EMPTY_LABELS.choose)}</option>
+                                <CategoryOptions categories={ledger.categories} />
                               </select>
                               {chosenCat && onSaveRule && (
                                 <label

@@ -52,6 +52,8 @@ import {
   type RecurringTransferHistoryCandidate,
 } from "./recurringTransferHistory";
 import { formatFullDate } from "./RecurringView";
+import { CategoryOptions } from "./CategoryOptions";
+import { CATEGORY_EMPTY_LABELS } from "./categoryOptions";
 
 export function RecurringEditorModal({
   item,
@@ -304,12 +306,8 @@ export function RecurringEditorModal({
                 item?.category_id ?? initialDraft?.category_id ?? ""
               }
             >
-              <option value="">{uiText("Uncategorized")}</option>
-              {ledger.categories.map((c) => (
-                <option value={c.id} key={c.id}>
-                  {c.name}
-                </option>
-              ))}
+              <option value="">{uiText(CATEGORY_EMPTY_LABELS.none)}</option>
+              <CategoryOptions categories={ledger.categories} />
             </select>
           </label>}
         </div>
@@ -801,12 +799,8 @@ export function ConfirmOccurrenceModal({
                   name="category_id"
                   defaultValue={schedule.category_id ?? ""}
                 >
-                  <option value="">{uiText("Uncategorized")}</option>
-                  {ledger.categories.map((c) => (
-                    <option value={c.id} key={c.id}>
-                      {c.name}
-                    </option>
-                  ))}
+                  <option value="">{uiText(CATEGORY_EMPTY_LABELS.none)}</option>
+                  <CategoryOptions categories={ledger.categories} />
                 </select>
               </label>
             </div>
