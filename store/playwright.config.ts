@@ -13,6 +13,9 @@ export default defineConfig({
   use: { baseURL: "http://127.0.0.1:4185" },
   webServer: {
     command: "npx vite --host 127.0.0.1 --port 4185 --strictPort",
+    // Playwright runs this from the config's folder; the app lives one level up.
+    cwd: "..",
+    stdout: "pipe",
     url: "http://127.0.0.1:4185",
     reuseExistingServer: !process.env.CI,
     timeout: 60_000,
