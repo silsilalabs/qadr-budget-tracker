@@ -33,6 +33,7 @@ test("edit multiple category names, then move a used category with its transacti
     name: "Transactions that will move",
   });
   await expect(moving).toContainText("Corner shop");
+
   await expect(moving).toContainText("AED 45");
   await expect(dialog).toContainText(
     "“Used category” stays in your personal categories too",
@@ -44,6 +45,10 @@ test("edit multiple category names, then move a used category with its transacti
     .check();
   await move.click();
   await expect(dialog).toBeHidden();
+  // Saving re-renders the page while the dialog closes; that must not fetch the preview again.
+  expect(
+    await page.evaluate(() => (window as unknown as { previewCalls: number }).previewCalls),
+  ).toBe(1);
   const home = page.getByRole("region", {
     name: "Home · Owned by this household",
     exact: true,

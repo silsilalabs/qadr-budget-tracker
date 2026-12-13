@@ -96,8 +96,15 @@ export function WorkspaceItemEditor(
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
-  const categoryLoader = operations.destinationCategories;
+  // The caller rebuilds these functions on every render, so keep the latest
+  // in refs: otherwise each re-render would fetch again, and after a save the
+  // dialog would keep asking about categories that no longer exist.
+  const categoryLoaderRef = useRef(operations.destinationCategories);
+  categoryLoaderRef.current = operations.destinationCategories;
+  const previewLoaderRef = useRef(operations.previewCategoryMove);
+  previewLoaderRef.current = operations.previewCategoryMove;
   const previewLoader = operations.previewCategoryMove;
+  const hasPreview = Boolean(previewLoader);
   const [preview, setPreview] = useState<CategoryMovePreview | null>(null);
   const [previewing, setPreviewing] = useState(false);
   const [previewError, setPreviewError] = useState("");
@@ -126,7 +133,7 @@ export function WorkspaceItemEditor(
   useEffect(() => {
     if (kind !== "budget" || !destination) return;
     let current = true;
-    void categoryLoader(destination === PERSONAL ? null : destination)
+    void categoryLoaderRef.current(destination === PERSONAL ? null : destination)
       .then((rows) => {
         if (current) setBudgetCategories(rows);
       })
@@ -139,7 +146,7 @@ export function WorkspaceItemEditor(
     return () => {
       current = false;
     };
-  }, [kind, destination, categoryLoader]);
+  }, [kind, destination]);
 
   useEffect(() => {
     if (
@@ -147,12 +154,12 @@ export function WorkspaceItemEditor(
       !destination ||
       destination === PERSONAL ||
       !allPersonal ||
-      !previewLoader
+      !hasPreview
     ) {
       return;
     }
     let current = true;
-    void previewLoader(movingKey.split(","), destination)
+    void previewLoaderRef.current!(movingKey.split(","), destination)
       .then((result) => {
         if (current) setPreview(result);
       })
@@ -165,7 +172,7 @@ export function WorkspaceItemEditor(
     return () => {
       current = false;
     };
-  }, [kind, destination, allPersonal, movingKey, previewLoader]);
+  }, [kind, destination, allPersonal, movingKey, hasPreview]);
 
   const needsConfirmation = Boolean(
     preview && moveNeedsConfirmation(preview),
