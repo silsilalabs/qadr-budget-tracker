@@ -165,6 +165,15 @@ test.describe("Settings", () => {
 
     // Delete
     await rules.getByRole("button", { name: "Delete Test cafe rule", exact: true }).click();
+    const askRule = page.getByRole("alertdialog", { name: "Delete this rule?" });
+    await askRule.getByRole("button", { name: "Cancel", exact: true }).click();
+    await expect(askRule).toBeHidden();
+    await expect(rules.getByRole("listitem")).toHaveCount(1);
+    await rules.getByRole("button", { name: "Delete Test cafe rule", exact: true }).click();
+    await page
+      .getByRole("alertdialog", { name: "Delete this rule?" })
+      .getByRole("button", { name: "Delete rule", exact: true })
+      .click();
     await expect(rules.getByRole("listitem")).toHaveCount(0);
     await expect(rules.getByText(/No rules yet/)).toBeVisible();
 

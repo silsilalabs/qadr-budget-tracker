@@ -1624,7 +1624,6 @@ function App() {
           ),
         }));
         return;
-        if (current !== generation.current) return;
       }
       setLedger((l) => ({
         ...l,

@@ -640,6 +640,10 @@ test.describe("Goals page", () => {
     await card
       .getByRole("button", { name: "Remove contribution entry" })
       .click();
+    await page
+      .getByRole("alertdialog", { name: "Remove this entry?" })
+      .getByRole("button", { name: "Remove entry", exact: true })
+      .click();
     await expect(card.locator(".goal-pct")).toHaveText("0%");
     await expect(card.locator(".goal-history-list")).toHaveCount(0);
   });

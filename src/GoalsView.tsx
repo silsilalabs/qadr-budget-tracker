@@ -322,7 +322,15 @@ function GoalCard({
                       className="icon-button"
                       aria-label={uiText("Remove contribution entry")}
                       disabled={busy}
-                      onClick={() => onDeleteContribution(c)}
+                      onClick={async () => {
+                        const ok = await confirmDialog({
+                          title: uiText("Remove this entry?"),
+                          message: uiText("It comes off the goal's saved amount. Any ledger transaction it recorded stays."),
+                          confirmLabel: uiText("Remove entry"),
+                          tone: "danger",
+                        });
+                        if (ok) await onDeleteContribution(c);
+                      }}
                     >
                       <X size={14} />
                     </button>

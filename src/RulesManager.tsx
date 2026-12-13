@@ -15,6 +15,7 @@ import { sortRules, validateRule } from "./rules";
 import { TagInput } from "./TagInput";
 import { CategoryOptions } from "./CategoryOptions";
 import { CATEGORY_EMPTY_LABELS } from "./categoryOptions";
+import { confirmDialog } from "./dialogStore";
 
 type RuleDraft = Omit<TransactionRule, "id">;
 
@@ -64,6 +65,23 @@ export function RulesManagerModal({
   const [addTags, setAddTags] = useState<string[]>([]);
   const [setPayee, setSetPayee] = useState("");
   const [error, setError] = useState("");
+
+  // Asks first, like every other delete, and shows a failure instead of dropping it.
+  async function deleteRule(id: string, name: string) {
+    const ok = await confirmDialog({
+      title: uiText("Delete this rule?"),
+      message: `${uiText("Transactions it already changed stay as they are.")} (${name})`,
+      confirmLabel: uiText("Delete rule"),
+      tone: "danger",
+    });
+    if (!ok) return;
+    setError("");
+    try {
+      await onDeleteRule(id);
+    } catch (err) {
+      setError(errorMessage(err));
+    }
+  }
 
   useEffect(() => {
     dialog.current?.showModal();
@@ -459,7 +477,7 @@ export function RulesManagerModal({
                         className="icon-button delete"
                         disabled={busy}
                         aria-label={`Delete ${r.name}`}
-                        onClick={() => void onDeleteRule(r.id)}
+                        onClick={() => void deleteRule(r.id, r.name)}
                       >
                         <Trash2 size={15} />
                       </button>
