@@ -1637,7 +1637,6 @@ export const ARABIC_UI: Record<string, string> = {
   "Create household category": "إنشاء فئة للمجموعة العائلية",
   "Rename household category": "إعادة تسمية فئة المجموعة العائلية",
   "Show transactions": "عرض المعاملات",
-  "Select": "تحديد",
   "Existing personal accounts shared into this household remain owned by the member who shared them.": "تبقى الحسابات الشخصية المشاركة في هذه المجموعة مملوكة للعضو الذي شاركها.",
   "Existing personal categories shared into this household remain owned by the member who shared them.": "تبقى الفئات الشخصية المشاركة في هذه المجموعة مملوكة للعضو الذي شاركها.",
   "Existing personal budgets shared into this household remain owned by the member who shared them.": "تبقى الميزانيات الشخصية المشاركة في هذه المجموعة مملوكة للعضو الذي شاركها.",
