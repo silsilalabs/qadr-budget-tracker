@@ -335,7 +335,7 @@ test.describe("Inbox (triage) page", () => {
     await expect(page.getByLabel(`Action for ${COFFEE}`)).toHaveValue("category");
     await coffee
       .locator("select")
-      .filter({ has: page.locator("option", { hasText: "Choose category…" }) })
+      .filter({ has: page.locator("option", { hasText: "Choose a category…" }) })
       .selectOption({ label: "Food & dining" });
     await coffee.getByRole("button", { name: /Apply to all \(2\)/ }).click();
     await expect(page.getByText(`Categorised 2 transactions for ${COFFEE}.`)).toBeVisible();
