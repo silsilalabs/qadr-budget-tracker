@@ -43,7 +43,7 @@ test("normalizeUserProfile trims and clamps fields safely", () => {
 test("resolveProfileDisplay prioritizes custom profile over email fallback and computes initials", () => {
   const custom = resolveProfileDisplay({
     profile: {
-      display_name: "Danish Ali",
+      display_name: "Sam Rivera",
       bio: "Dubai · AED",
       avatar_data: "data:image/webp;base64,AAAA",
       avatar_accent: "#6d5bd0",
@@ -51,7 +51,7 @@ test("resolveProfileDisplay prioritizes custom profile over email fallback and c
     sessionUser: { email: "danish@example.com" },
     demo: false,
   });
-  assert.equal(custom.displayName, "Danish Ali");
+  assert.equal(custom.displayName, "Sam Rivera");
   assert.equal(custom.firstName, "Danish");
   assert.equal(custom.initials, "DA");
   assert.equal(custom.subtitle, "Dubai · AED");

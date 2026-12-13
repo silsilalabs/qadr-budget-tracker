@@ -14,6 +14,8 @@ export const ARABIC_UI: Record<string, string> = {
   "Allow": "السماح",
   "Converted values that are estimated, unavailable or awaiting confirmation.":
     "قيم محوّلة تقديرية أو غير متاحة أو بانتظار التأكيد.",
+  "Converted amounts": "المبالغ المحوّلة",
+  "Nothing in the inbox matches these filters.": "لا شيء في الوارد يطابق عوامل التصفية هذه.",
   "Filter by status": "التصفية حسب الحالة",
   "Needs review": "بحاجة إلى مراجعة",
   "Source": "المصدر",

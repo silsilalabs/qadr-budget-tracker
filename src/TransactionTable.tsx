@@ -54,6 +54,7 @@ import { standardItemMenu, useItemActions } from "./itemActions";
 import type { DropPosition } from "./ordering";
 import { itemMenuProps } from "./ui/ItemMenu";
 import { reorderHandleProps, reorderRowProps } from "./ui/reorder";
+import { brandFilePrefix } from "./brand";
 
 const DEFAULT_PAGE_SIZE = 100;
 const PAGE_SIZE_OPTIONS = [50, 100, 250] as const;
@@ -816,7 +817,7 @@ export function TransactionsPanel({
             });
             downloadBlob(
               transactionsToCsv(filtered, ledger),
-              `qadr-transactions-${today()}.csv`,
+              `${brandFilePrefix()}-transactions-${today()}.csv`,
               "text/csv;charset=utf-8",
             );
           }}

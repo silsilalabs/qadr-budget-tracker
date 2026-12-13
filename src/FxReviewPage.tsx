@@ -109,7 +109,7 @@ export function FxReviewPage({
     <Panel>
       <PanelHeading>
         <div>
-          <h2>{uiText("FX review")}</h2>
+          <h2>{uiText("Converted amounts")}</h2>
           <p>
             {uiText("Converted values that are estimated, unavailable or awaiting confirmation.")}{" "}
             {reportingCurrency}

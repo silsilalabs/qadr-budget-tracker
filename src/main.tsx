@@ -2161,8 +2161,11 @@ function App() {
     const current = generation.current;
     try {
       let record: Budget;
-      if (demo) record = { ...value, id: id ?? demoId() };
-      else {
+      if (demo) {
+        // Like the server, an edit keeps fields the form doesn't send (such as household sharing).
+        const existing = id ? (ledger.budgets ?? []).find((b) => b.id === id) : undefined;
+        record = { ...existing, ...value, id: id ?? demoId() };
+      } else {
         if (!backend || !session) throw new Error("Please sign in.");
         record = await backend.save("budgets", { ...value }, id);
         if (current !== generation.current) return;
