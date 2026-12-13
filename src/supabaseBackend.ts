@@ -1,6 +1,7 @@
 import { BRAND } from "./brand.ts";
 import type { WorkspaceSection } from "./workspaceData.ts";
 import { readAllByKeyset, type KeysetProgress } from "./keysetPages.ts";
+import { normalizeCategoryMovePreview } from "./categoryMovePreview.ts";
 import { smsRecordId } from "./sms/hash.ts";
 import {
   createClient,
@@ -2702,10 +2703,25 @@ export class SupabaseBackend implements QadrBackend {
   }
 
   async applyCategoryBatch(items: Array<{ id: string; name?: string; description?: string; color?: string }>,
-    move?: { destination: string | null }) {
+    move?: { destination: string | null; takeLinked?: boolean }) {
     await this.rpc("qadr_apply_category_batch", {
       p_items: items, p_move: !!move, p_destination: move?.destination ?? null,
+      // Sent only when asked for, so plain moves keep working on servers
+      // without the category-move migration.
+      ...(move?.takeLinked ? { p_take_linked: true } : {}),
     });
+  }
+
+  async previewCategoryMove(ids: string[], destination: string) {
+    try {
+      const raw = await this.rpc<unknown>("qadr_preview_category_move", {
+        p_ids: ids, p_destination: destination,
+      });
+      return normalizeCategoryMovePreview(raw);
+    } catch (error) {
+      if (error instanceof MissingCollectionError) return null;
+      throw error;
+    }
   }
 
   async moveWorkspaceBudget(id: string, destination: string | null, categoryId: string) {

@@ -62,10 +62,16 @@ function Fixture() {
   const operations: WorkspaceItemOperations = {
     userId,
     async categoryBatch(edits, move) {
-      if (move && edits.some((i) => i.id === "c"))
+      const usedMoves = move && edits.some((i) => i.id === "c");
+      if (usedMoves && !move.takeLinked)
         throw new Error("Category is in use.");
       setCategories((rows) =>
-        rows.map((row) => {
+        [
+          ...rows,
+          ...(usedMoves
+            ? [{ ...rows.find((row) => row.id === "c")!, id: "c-copy" }]
+            : []),
+        ].map((row) => {
           const edit = edits.find((i) => i.id === row.id);
           return edit
             ? {
@@ -96,6 +102,46 @@ function Fixture() {
         ),
       );
     },
+    async previewCategoryMove(ids) {
+      const picked = categories.filter((c) => ids.includes(c.id));
+      const used = ids.includes("c");
+      const links = (id: string, name: string, moving: number, staying: number) => ({
+        id,
+        name,
+        moving_transactions: moving,
+        staying_transactions: staying,
+        staying_splits: 0,
+        budgets: 0,
+        recurring: 0,
+        rules: 0,
+        alerts: 0,
+        examples: 0,
+        staying_household_expenses: 0,
+        sharing: false,
+      });
+      return {
+        categories: picked.map((c) =>
+          c.id === "c" ? links(c.id, c.name, 1, 1) : links(c.id, c.name, 0, 0),
+        ),
+        moving_transactions: used ? 1 : 0,
+        staying_transactions: used ? 1 : 0,
+        transactions: used
+          ? [
+              {
+                id: "t1",
+                date: "2026-02-03",
+                payee: "Corner shop",
+                amount: 4500,
+                currency: "AED",
+                account_name: `${house.name} card`,
+                category_id: "c",
+                category_name: "Used category",
+              },
+            ]
+          : [],
+      };
+    },
+    formatAmount: (amount, currency) => `${currency} ${amount / 100}`,
     async destinationCategories(home) {
       return home ? household : personal;
     },

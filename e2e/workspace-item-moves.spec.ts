@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 
 const fixture = "http://127.0.0.1:4184/e2e/fixtures/workspace-item-moves.html";
 
-test("edit multiple category names, then move an unused category and keep a blocked item unchanged", async ({
+test("edit multiple category names, then move a used category with its transactions after a warning", async ({
   page,
 }) => {
   await page.goto(fixture);
@@ -26,12 +26,39 @@ test("edit multiple category names, then move an unused category and keep a bloc
   await page.getByRole("checkbox", { name: "Select Used category" }).check();
   await page.getByRole("button", { name: "Edit or move selected" }).click();
   await dialog.getByLabel("Destination workspace").selectOption("h1");
-  await dialog.getByRole("button", { name: "Move to workspace" }).click();
-  await expect(dialog.getByRole("alert")).toHaveText("Category is in use.");
-  await dialog.getByRole("button", { name: "Cancel" }).click();
-  await page.getByRole("checkbox", { name: "Select Used category" }).uncheck();
+  await expect(
+    dialog.getByText("1 transaction will move to Home with these categories."),
+  ).toBeVisible();
+  const moving = dialog.getByRole("list", {
+    name: "Transactions that will move",
+  });
+  await expect(moving).toContainText("Corner shop");
+  await expect(moving).toContainText("AED 45");
+  await expect(dialog).toContainText("A personal copy of “Used category”");
+  const move = dialog.getByRole("button", { name: "Move with 1 transaction" });
+  await expect(move).toBeDisabled();
+  await dialog
+    .getByLabel("Move these transactions with the categories")
+    .check();
+  await move.click();
+  await expect(dialog).toBeHidden();
+  const home = page.getByRole("region", {
+    name: "Home · Owned by this household",
+    exact: true,
+  });
+  await expect(home).toContainText("Travel");
+  await expect(home).toContainText("Used category");
+});
+
+test("move an unused category without a warning", async ({ page }) => {
+  await page.goto(fixture);
+  await page.getByRole("checkbox", { name: "Select Transport" }).check();
   await page.getByRole("button", { name: "Edit or move selected" }).click();
+  const dialog = page.getByRole("dialog", { name: "Edit selected categories" });
   await dialog.getByLabel("Destination workspace").selectOption("h1");
+  await expect(
+    dialog.getByRole("list", { name: "Transactions that will move" }),
+  ).toHaveCount(0);
   await dialog.getByRole("button", { name: "Move to workspace" }).click();
   await expect(dialog).toBeHidden();
   await expect(
@@ -39,7 +66,7 @@ test("edit multiple category names, then move an unused category and keep a bloc
       name: "Home · Owned by this household",
       exact: true,
     }),
-  ).toContainText("Travel");
+  ).toContainText("Transport");
 });
 
 test("move a budget to a named category in another workspace at phone width", async ({

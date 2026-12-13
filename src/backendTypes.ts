@@ -47,6 +47,7 @@ import type { LoanPayoffPlan, LoanPayoffPlanDraft } from "./loanPayoff.ts";
 import type { NetWorthPlanningData } from "./netWorthPlanningStore.ts";
 import type { WorkspaceSection } from "./workspaceData.ts";
 import type { KeysetProgress } from "./keysetPages.ts";
+import type { CategoryMovePreview } from "./categoryMovePreview.ts";
 
 /** How far the first workspace read has got, for the loading screen. */
 export type WorkspaceCoreProgress = { transactions: KeysetProgress };
@@ -526,7 +527,9 @@ export interface QadrBackend {
   }): Promise<Transaction>;
   saveOwnedCategory?(householdId: string, name: string, id?: string): Promise<Category>;
   applyCategoryBatch?(items: Array<{ id: string; name?: string; description?: string; color?: string }>,
-    move?: { destination: string | null }): Promise<void>;
+    move?: { destination: string | null; takeLinked?: boolean }): Promise<void>;
+  /** Null when the server is too old to move categories with their links. */
+  previewCategoryMove?(ids: string[], destination: string): Promise<CategoryMovePreview | null>;
   moveWorkspaceBudget?(id: string, destination: string | null, categoryId: string): Promise<void>;
   canRoundTripPortableBackup?(): Promise<boolean>;
   loadOwnedBudgets?(householdId: string): Promise<{
