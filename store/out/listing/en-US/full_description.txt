@@ -1,0 +1,37 @@
+Sifr gives you a clear picture of your money. Log what you spend and earn, set monthly budgets, see your bills coming up and plan a shared home budget with the people you live with. It is built for the UAE: amounts are in AED, other currencies convert automatically, and the whole app works in English and Arabic.
+
+EVERY DIRHAM IN ONE PLACE
+• Keep your bank accounts, cards, cash and wallets together, with a live balance for each
+• Add an expense, income or transfer in seconds with the built-in calculator
+• Search, filter and edit your history, or change many transactions at once
+• Spend in another currency and Sifr converts it to AED for you
+
+BUDGETS THAT KEEP UP
+• Set a budget per category and watch how your month is pacing
+• Insights break your spending down by category, month and account
+• Rules sort new transactions into the right category automatically
+
+BILLS AND RECURRING PAYMENTS
+• Sifr spots subscriptions and repeat payments and suggests schedules for them
+• See what is due this week and this month before it leaves your account
+
+A HOME BUDGET YOU SHARE
+• Create a household and invite your partner or family
+• Track shared expenses and joint accounts, split costs and settle up
+• Your personal accounts stay private unless you choose to share them
+
+GOALS AND NET WORTH
+• Save toward goals and see how far along you are
+• Follow your net worth over time, including assets and loans
+• Plan how to pay off a loan faster
+
+BRING YOUR HISTORY
+• Import bank statements from CSV files, or PDF statements from major UAE banks
+• PDF statements are read on your phone and are not uploaded
+
+PRIVATE AND SECURE
+• Lock the app with your fingerprint or a PIN
+• No ads, and your data is never sold
+• Export a full backup whenever you like, and delete your account from inside the app
+
+Try the demo first: tap Explore the demo to look around a sample workspace with made-up numbers before you sign up.
