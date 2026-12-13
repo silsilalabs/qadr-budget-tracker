@@ -90,7 +90,9 @@ test("phone screenshots", async ({ page }) => {
   await page.getByRole("button", { name: "Try a sample household" }).click();
   const groceries = page.getByText("Weekly groceries").first();
   await expect(groceries).toBeVisible();
-  await groceries.evaluate((el) => el.closest(".panel, section, .card")?.scrollIntoView({ block: "start" }));
+  // Frame the shared expenses, not the member list above them.
+  const shared = page.locator(".household-section-label", { hasText: "Shared expenses" }).first();
+  await shared.evaluate((el) => el.scrollIntoView({ block: "start" }));
   await shoot(page, "07-household");
 });
 
@@ -104,7 +106,8 @@ function dataUrl(path: string) {
   return `data:image/png;base64,${readFileSync(path).toString("base64")}`;
 }
 
-const FONT = `font-family: Inter, "Noto Sans", "DejaVu Sans", system-ui, sans-serif;`;
+// Single quotes only: this goes inside a style="..." attribute.
+const FONT = `font-family: Inter, 'Noto Sans', 'DejaVu Sans', system-ui, sans-serif;`;
 
 test("captioned screenshots, feature graphic and icon", async ({ browser }) => {
   test.skip(!listing.screenshots.length);
