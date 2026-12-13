@@ -15,7 +15,7 @@
 
 .household-head h3 {
   margin: 0 0 4px;
-  font-size: 14px;
+  font-size: var(--sl-text-md);
   font-weight: 600;
   display: flex;
   align-items: center;
@@ -60,7 +60,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 14px;
+  font-size: var(--sl-text-md);
   font-weight: 600;
 }
 
@@ -69,7 +69,7 @@
   align-items: center;
   padding: 2px 8px;
   border-radius: 999px;
-  font-size: 11px;
+  font-size: var(--sl-text-xs);
   font-weight: 600;
   background: color-mix(in srgb, var(--accent) 12%, transparent);
   color: var(--accent);
@@ -81,7 +81,7 @@
 }
 
 .household-section-label {
-  font-size: 12px;
+  font-size: var(--sl-text-sm);
   font-weight: 600;
   color: var(--muted);
   text-transform: uppercase;
@@ -99,7 +99,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  font-size: 13px;
+  font-size: var(--sl-text-base);
   padding: 6px 8px;
   border-radius: 8px;
   background: var(--surface);
@@ -121,7 +121,7 @@
 
 .household-invite-code {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 12.5px;
+  font-size: var(--sl-text-base);
   font-weight: 600;
   letter-spacing: 0.08em;
   padding: 2px 6px;
@@ -141,7 +141,7 @@
   justify-content: space-between;
   gap: var(--sl-space-2);
   min-block-size: 46px;
-  font-size: 13px;
+  font-size: var(--sl-text-base);
   padding-inline: var(--sl-space-2);
   border-radius: 8px;
   background: var(--surface);
@@ -179,7 +179,7 @@ label.household-share-item > span {
   gap: 4px;
   padding: 1px 7px;
   border-radius: 999px;
-  font-size: 11px;
+  font-size: var(--sl-text-xs);
   font-weight: 600;
   background: color-mix(in srgb, var(--accent) 12%, transparent);
   color: var(--accent);
@@ -193,7 +193,7 @@ label.household-share-item > span {
   padding-block: 1px;
   padding-inline: var(--sl-space-2);
   border-radius: 999px;
-  font-size: 11px;
+  font-size: var(--sl-text-xs);
   font-weight: 600;
   background: color-mix(in srgb, var(--text-soft) 14%, transparent);
   color: var(--text-soft);
@@ -210,10 +210,10 @@ label.household-share-item > span {
 }
 .accounts-section-head h2 {
   margin: 0;
-  font-size: 1.05rem;
+  font-size: var(--sl-text-xl);
 }
 .accounts-section-head .muted {
-  font-size: 0.85rem;
+  font-size: var(--sl-text-md);
 }
 .account-card.is-off-budget .large-amount,
 .compact-row.is-off-budget .num {
@@ -229,7 +229,7 @@ label.household-share-item > span {
 }
 
 .household-role-select {
-  font-size: 12px;
+  font-size: var(--sl-text-sm);
   padding-block: 2px;
   padding-inline-start: var(--sl-space-2, 8px);
   min-height: 28px;
@@ -239,12 +239,12 @@ label.household-share-item > span {
   .household-role-select {
     min-block-size: 44px;
     max-inline-size: 100%;
-    font-size: 16px;
+    font-size: 16px; /* 16px stops iOS zooming in on focus */
   }
 }
 
 .household-invite-expiry {
-  font-size: 11.5px;
+  font-size: var(--sl-text-sm);
   color: var(--muted);
 }
 
@@ -259,7 +259,7 @@ label.household-share-item > span {
   border-radius: 8px;
   border: 1px solid var(--line);
   background: var(--surface);
-  font-size: 13px;
+  font-size: var(--sl-text-base);
 }
 
 .household-leave-panel p {
@@ -318,7 +318,7 @@ label.household-share-item > span {
   justify-content: space-between;
   gap: var(--sl-space-2);
   flex-wrap: wrap;
-  font-size: 13px;
+  font-size: var(--sl-text-base);
 }
 .shared-balance-parts {
   list-style: none;
@@ -326,7 +326,7 @@ label.household-share-item > span {
   padding: 0;
   display: grid;
   gap: var(--sl-space-1);
-  font-size: 12.5px;
+  font-size: var(--sl-text-base);
 }
 .shared-balance-parts li {
   display: flex;
@@ -380,7 +380,7 @@ label.household-share-item > span {
 }
 
 .workspace-switch-label {
-  font-size: 0.78rem;
+  font-size: var(--sl-text-sm);
   font-weight: 600;
   color: var(--muted);
   letter-spacing: 0.03em;
@@ -396,7 +396,7 @@ label.household-share-item > span {
   border: 1px solid color-mix(in srgb, var(--accent) 28%, var(--line));
   border-inline-start: 3px solid var(--accent);
   background: color-mix(in srgb, var(--accent) 6%, var(--surface));
-  font-size: 0.88rem;
+  font-size: var(--sl-text-md);
 }
 
 .attribution-preview p {
@@ -433,7 +433,7 @@ label.household-share-item > span {
 }
 
 .account-breakdown-cell strong {
-  font-size: 0.92rem;
+  font-size: var(--sl-text-lg);
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
 }
@@ -560,7 +560,7 @@ button.account-breakdown-cell:focus-visible {
 }
 .move-preview-date {
   color: var(--muted);
-  font-size: 13px;
+  font-size: var(--sl-text-base);
   white-space: nowrap;
 }
 .move-preview-main {

@@ -167,7 +167,7 @@ export function RecurringSchedulesTab({
         </div>
       </div>
 
-      <div className="filters">
+      <div className="panel-bleed filters">
         <label className="search">
           <Search size={17} />
           <input

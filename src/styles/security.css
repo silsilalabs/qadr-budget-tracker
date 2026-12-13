@@ -18,7 +18,7 @@
 
 .security-field legend {
   padding: 0 8px;
-  font-size: 13px;
+  font-size: var(--sl-text-base);
   font-weight: 600;
   color: var(--muted);
 }
@@ -54,7 +54,7 @@
   justify-content: space-between;
   align-items: center;
   gap: 12px;
-  font-size: 13px;
+  font-size: var(--sl-text-base);
   color: var(--muted);
 }
 
@@ -75,7 +75,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 13px;
+  font-size: var(--sl-text-base);
   margin: 0;
 }
 
@@ -134,7 +134,7 @@
   justify-content: center;
   gap: 8px;
   font-weight: 700;
-  font-size: 18px;
+  font-size: var(--sl-text-2xl);
 }
 
 .applock-icon {

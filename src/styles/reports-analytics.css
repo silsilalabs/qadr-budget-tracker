@@ -20,13 +20,13 @@
 }
 
 .reports-kpi-label {
-  font-size: 12px;
+  font-size: var(--sl-text-sm);
   color: var(--muted);
   font-weight: 550;
 }
 
 .reports-kpi-value {
-  font-size: 18px;
+  font-size: var(--sl-text-2xl);
   font-weight: 650;
   font-variant-numeric: tabular-nums;
 }
@@ -66,7 +66,7 @@
   border: 0;
   background: transparent;
   padding: 6px 12px;
-  font-size: 12.5px;
+  font-size: var(--sl-text-base);
   font-weight: 550;
   color: var(--muted);
   cursor: pointer;
@@ -86,12 +86,12 @@
 .reports-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 13.5px;
+  font-size: var(--sl-text-md);
 }
 
 .reports-table th {
   text-align: left;
-  font-size: 12px;
+  font-size: var(--sl-text-sm);
   font-weight: 600;
   color: var(--muted);
   padding: 8px 10px;
@@ -144,7 +144,7 @@
   margin-left: 6px;
   padding: 2px 6px;
   border-radius: 999px;
-  font-size: 11.5px;
+  font-size: var(--sl-text-sm);
   font-weight: 600;
   background: var(--soft-surface);
   color: var(--muted);
@@ -220,7 +220,7 @@
 
 .reports-note {
   margin: 0 0 12px;
-  font-size: 13px;
+  font-size: var(--sl-text-base);
   color: var(--muted);
 }
 
@@ -282,12 +282,12 @@
 
   .print-report-header h1 {
     margin: 0;
-    font-size: 20px;
+    font-size: var(--sl-text-3xl);
     color: #111111;
   }
 
   .print-report-header span {
-    font-size: 13px;
+    font-size: var(--sl-text-base);
     color: #555555;
   }
 

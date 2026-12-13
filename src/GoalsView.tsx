@@ -493,7 +493,7 @@ export function GoalsPage({
       </div>
 
       {filtered.length === 0 ? (
-        <section className="panel goals-empty">
+        <section className="panel card goals-empty">
           <Target size={28} className="muted" />
           <h3>
             {goals.length === 0

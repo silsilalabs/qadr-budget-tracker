@@ -37,6 +37,9 @@
   --sl-danger-fg: #9D332E;
   --sl-info-bg: #EAF2FF;
   --sl-info-fg: #325A91;
+  --sl-danger-solid: var(--sl-danger-fg); /* filled destructive buttons */
+  --sl-danger-solid-hover: #7F2622;
+  --sl-on-danger: var(--sl-on-primary);
 
   /* Money colours (amount text, charts) */
   --sl-income: #427653;
@@ -45,6 +48,14 @@
 
   /* Shape and type */
   --sl-font-ui: Inter, system-ui, "Segoe UI", Roboto, sans-serif;
+  --sl-text-xs: 11px; /* badges, captions */
+  --sl-text-sm: 12px; /* secondary text, labels */
+  --sl-text-base: 13px; /* dense body text, table cells */
+  --sl-text-md: 14px; /* body text, controls */
+  --sl-text-lg: 15px; /* panel and section headings */
+  --sl-text-xl: 16px; /* card titles */
+  --sl-text-2xl: 18px; /* page headings, stat values */
+  --sl-text-3xl: 20px; /* dialog and hero headings */
   --sl-radius-control: 12px;
   --sl-radius-card: 16px;
   --sl-radius-sheet: 24px;
@@ -55,6 +66,9 @@
   --sl-space-5: 24px;
   --sl-space-6: 32px;
   --sl-touch-target-web: 44px;
+  --sl-control-height: var(--sl-touch-target-web); /* buttons, text fields and selects on web */
+  --sl-checkbox-size: 18px;
+  --sl-checkbox-size-sm: 16px; /* dense lists: CSV import, SMS rows, detected candidates */
 
   /* Derived tints. These follow the colours above; edit only to change the strength. */
   --accent-soft: color-mix(in srgb, var(--sl-primary) 11%, transparent);
@@ -94,6 +108,9 @@
   --sl-danger-fg: #FFB4AC;
   --sl-info-bg: #192D45;
   --sl-info-fg: #BAD4FC;
+  --sl-danger-solid: #A9544A;
+  --sl-danger-solid-hover: #8F4339;
+  --sl-on-danger: #FFFFFF;
 
   --sl-income: #9FCF9A;
   --sl-expense: #F0A597;

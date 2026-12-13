@@ -14,7 +14,7 @@
 }
 .item-menu-title {
   padding: 8px 12px 6px;
-  font-size: 12px;
+  font-size: var(--sl-text-sm);
   font-weight: 600;
   color: var(--muted);
   overflow: hidden;
@@ -34,7 +34,7 @@
   background: none;
   color: inherit;
   font: inherit;
-  font-size: 14px;
+  font-size: var(--sl-text-md);
   text-align: start;
   cursor: pointer;
 }
@@ -70,7 +70,7 @@
 }
 .item-menu.is-sheet button.item-menu-action {
   min-height: 48px;
-  font-size: 15px;
+  font-size: var(--sl-text-lg);
 }
 .item-menu.is-sheet button.item-menu-cancel {
   justify-content: center;

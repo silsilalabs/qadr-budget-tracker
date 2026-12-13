@@ -119,56 +119,58 @@ export function HelpPage({
     <div className="help-page">
       {/* Walkthrough status & controls bar */}
       <section
-        className="panel help-walkthrough-bar"
+        className="panel"
         aria-label={t("help.walkthroughCardTitle")}
       >
-        <div className="help-walkthrough-info">
-          <strong>{t("help.walkthroughCardTitle")}</strong>
-          <span className="muted small">{statusLabel}</span>
-        </div>
-        <div className="help-walkthrough-actions">
-          {showContinue && (
+        <div className="panel-inset help-walkthrough-bar">
+          <div className="help-walkthrough-info">
+            <strong>{t("help.walkthroughCardTitle")}</strong>
+            <span className="muted small">{statusLabel}</span>
+          </div>
+          <div className="help-walkthrough-actions">
+            {showContinue && (
+              <button
+                type="button"
+                className="primary"
+                onClick={onContinueWalkthrough}
+              >
+                <Play size={14} aria-hidden /> {t("tour.continueWalkthrough")}
+              </button>
+            )}
             <button
               type="button"
-              className="primary"
-              onClick={onContinueWalkthrough}
+              className={showContinue ? "secondary" : "primary"}
+              onClick={onRestartWalkthrough}
             >
-              <Play size={14} aria-hidden /> {t("tour.continueWalkthrough")}
+              <RotateCcw size={14} aria-hidden /> {t("tour.restart")}
             </button>
-          )}
-          <button
-            type="button"
-            className={showContinue ? "secondary" : "primary"}
-            onClick={onRestartWalkthrough}
-          >
-            <RotateCcw size={14} aria-hidden /> {t("tour.restart")}
-          </button>
-          <button
-            type="button"
-            className="secondary"
-            aria-expanded={chapterPickerOpen}
-            onClick={() => setChapterPickerOpen((v) => !v)}
-          >
-            <Compass size={14} aria-hidden /> {t("tour.pickChapter")}
-          </button>
-        </div>
-        {chapterPickerOpen && (
-          <div className="help-chapter-picker">
-            {TOUR_CHAPTERS.map((ch) => (
-              <button
-                key={ch.id}
-                type="button"
-                className="secondary"
-                onClick={() => {
-                  setChapterPickerOpen(false);
-                  onStartChapter(ch.id);
-                }}
-              >
-                {t(ch.titleKey)}
-              </button>
-            ))}
+            <button
+              type="button"
+              className="secondary"
+              aria-expanded={chapterPickerOpen}
+              onClick={() => setChapterPickerOpen((v) => !v)}
+            >
+              <Compass size={14} aria-hidden /> {t("tour.pickChapter")}
+            </button>
           </div>
-        )}
+          {chapterPickerOpen && (
+            <div className="help-chapter-picker">
+              {TOUR_CHAPTERS.map((ch) => (
+                <button
+                  key={ch.id}
+                  type="button"
+                  className="secondary"
+                  onClick={() => {
+                    setChapterPickerOpen(false);
+                    onStartChapter(ch.id);
+                  }}
+                >
+                  {t(ch.titleKey)}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
       </section>
 
       {/* Search input */}
@@ -198,96 +200,100 @@ export function HelpPage({
 
       {/* Article detail view */}
       {selectedArticle ? (
-        <article className="panel help-article-view">
-          <div>
-            <button
-              type="button"
-              className="text-button"
-              onClick={() => setSelectedId(null)}
-            >
-              <ArrowLeft size={14} className="rtl-flip" aria-hidden />{" "}
-              {t("help.backToList")}
-            </button>
-          </div>
-
-          <div className="help-article-card-head">
-            <h2>{t(selectedArticle.titleKey)}</h2>
-            {platformBadgeText(selectedArticle, t) && (
-              <span className="help-platform-badge">
-                {platformBadgeText(selectedArticle, t)}
-              </span>
-            )}
-          </div>
-
-          <p className="muted">{t(selectedArticle.summaryKey)}</p>
-
-          <div className="help-article-body">
-            {selectedArticle.bodyKeys.map((key) => (
-              <p key={key}>{t(key)}</p>
-            ))}
-          </div>
-
-          {selectedArticle.showRecommendedCategories && (
-            <div className="help-cat-table">
-              {RECOMMENDED_CANONICAL_CATEGORIES.map((cat) => (
-                <div className="help-cat-pill" key={cat.id}>
-                  <span aria-hidden>{cat.emoji}</span>
-                  <span>{cat.name[locale]}</span>
-                </div>
-              ))}
-            </div>
-          )}
-
-          <div className="help-article-cta-row">
-            {selectedArticle.tourId && (
+        <article className="panel">
+          <div className="panel-inset help-article-view">
+            <div>
               <button
                 type="button"
-                className="primary"
-                onClick={() => onStartShortTour(selectedArticle.tourId!)}
+                className="text-button"
+                onClick={() => setSelectedId(null)}
               >
-                <Play size={14} aria-hidden /> {t("tour.showMe")}
+                <ArrowLeft size={14} className="rtl-flip" aria-hidden />{" "}
+                {t("help.backToList")}
               </button>
+            </div>
+
+            <div className="help-article-card-head">
+              <h2>{t(selectedArticle.titleKey)}</h2>
+              {platformBadgeText(selectedArticle, t) && (
+                <span className="help-platform-badge">
+                  {platformBadgeText(selectedArticle, t)}
+                </span>
+              )}
+            </div>
+
+            <p className="muted">{t(selectedArticle.summaryKey)}</p>
+
+            <div className="help-article-body">
+              {selectedArticle.bodyKeys.map((key) => (
+                <p key={key}>{t(key)}</p>
+              ))}
+            </div>
+
+            {selectedArticle.showRecommendedCategories && (
+              <div className="help-cat-table">
+                {RECOMMENDED_CANONICAL_CATEGORIES.map((cat) => (
+                  <div className="help-cat-pill" key={cat.id}>
+                    <span aria-hidden>{cat.emoji}</span>
+                    <span>{cat.name[locale]}</span>
+                  </div>
+                ))}
+              </div>
             )}
-            {selectedArticle.showRecommendedCategories &&
-              onOpenRecommendedCategories && (
+
+            <div className="help-article-cta-row">
+              {selectedArticle.tourId && (
                 <button
                   type="button"
-                  className="secondary"
-                  onClick={onOpenRecommendedCategories}
+                  className="primary"
+                  onClick={() => onStartShortTour(selectedArticle.tourId!)}
                 >
-                  <Sparkles size={14} aria-hidden /> {t("recCat.button")}
+                  <Play size={14} aria-hidden /> {t("tour.showMe")}
                 </button>
               )}
-          </div>
-
-          {selectedArticle.related.length > 0 && (
-            <div style={{ display: "grid", gap: "8px", paddingTop: "8px", borderTop: "1px solid var(--line)" }}>
-              <strong className="small">{t("help.relatedTitle")}</strong>
-              <div className="help-related-list">
-                {selectedArticle.related.map((relId) => {
-                  const rel = getHelpArticleById(relId);
-                  if (!rel) return null;
-                  return (
-                    <button
-                      key={rel.id}
-                      type="button"
-                      className="secondary"
-                      onClick={() => setSelectedId(rel.id)}
-                    >
-                      {t(rel.titleKey)}
-                    </button>
-                  );
-                })}
-              </div>
+              {selectedArticle.showRecommendedCategories &&
+                onOpenRecommendedCategories && (
+                  <button
+                    type="button"
+                    className="secondary"
+                    onClick={onOpenRecommendedCategories}
+                  >
+                    <Sparkles size={14} aria-hidden /> {t("recCat.button")}
+                  </button>
+                )}
             </div>
-          )}
+
+            {selectedArticle.related.length > 0 && (
+              <div style={{ display: "grid", gap: "8px", paddingTop: "8px", borderTop: "1px solid var(--line)" }}>
+                <strong className="small">{t("help.relatedTitle")}</strong>
+                <div className="help-related-list">
+                  {selectedArticle.related.map((relId) => {
+                    const rel = getHelpArticleById(relId);
+                    if (!rel) return null;
+                    return (
+                      <button
+                        key={rel.id}
+                        type="button"
+                        className="secondary"
+                        onClick={() => setSelectedId(rel.id)}
+                      >
+                        {t(rel.titleKey)}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+          </div>
         </article>
       ) : grouped.length === 0 ? (
-        <div className="panel" style={{ padding: "24px", textAlign: "center" }}>
-          <h3>{t("help.noResultsTitle")}</h3>
-          <p className="muted" style={{ marginTop: "6px" }}>
-            {t("help.noResultsBody")}
-          </p>
+        <div className="panel">
+          <div className="panel-body help-no-results">
+            <h3>{t("help.noResultsTitle")}</h3>
+            <p className="muted" style={{ marginTop: "6px" }}>
+              {t("help.noResultsBody")}
+            </p>
+          </div>
         </div>
       ) : (
         <div className="help-sections">

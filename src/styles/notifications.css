@@ -8,7 +8,7 @@
 
 .notifications-head h3 {
   margin: 0 0 4px;
-  font-size: 14px;
+  font-size: var(--sl-text-md);
   font-weight: 600;
 }
 
@@ -21,7 +21,7 @@
   border: 1px solid var(--line);
   border-radius: 10px;
   background: var(--soft-surface);
-  font-size: 13.5px;
+  font-size: var(--sl-text-md);
   font-weight: 500;
 }
 
@@ -41,7 +41,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  font-size: 13px;
+  font-size: var(--sl-text-base);
 }
 
 .notifications-row label {
@@ -57,19 +57,19 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 12.5px;
+  font-size: var(--sl-text-base);
   color: var(--muted);
 }
 
 .notifications-inline-input input[type="number"] {
   width: 58px;
   padding: 4px 6px;
-  font-size: 12.5px;
+  font-size: var(--sl-text-base);
 }
 
 .notifications-inline-input select {
   padding: 4px 8px;
-  font-size: 12.5px;
+  font-size: var(--sl-text-base);
 }
 
 .notifications-actions {
@@ -91,7 +91,7 @@
   align-items: center;
   padding: 2px 8px;
   border-radius: 999px;
-  font-size: 11.5px;
+  font-size: var(--sl-text-sm);
   font-weight: 500;
   border: 1px solid var(--line);
   background: var(--surface);

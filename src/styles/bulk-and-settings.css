@@ -1,7 +1,8 @@
 /* Categories: multi-select and bulk delete */
-.category-toolbar {
-  padding: 12px 23px;
-  border-top: 1px solid var(--line);
+/* A toolbar card: .panel.category-toolbar > .panel-inset.bulk-toolbar */
+.category-toolbar > .bulk-toolbar {
+  padding-block: 12px;
+  border-bottom: 0;
 }
 .category-toolbar .danger-outline {
   margin-left: auto;
@@ -48,7 +49,7 @@
   border-radius: 999px;
   background: var(--soft-surface);
   color: var(--text);
-  font-size: 13px;
+  font-size: var(--sl-text-base);
   font-weight: 600;
 }
 .delete-categories-names li.more {
@@ -100,7 +101,7 @@
   align-items: center;
   gap: 12px;
   padding: 7px 8px;
-  font-size: 13px;
+  font-size: var(--sl-text-base);
 }
 .delete-transactions-rows li + li {
   border-top: 1px solid var(--line);
@@ -153,13 +154,13 @@
 }
 .density-field legend {
   font-weight: 600;
-  font-size: 14px;
+  font-size: var(--sl-text-md);
   padding: 0;
   margin-bottom: 6px;
 }
 .density-field > p {
   margin: 0 0 14px;
-  font-size: 13px;
+  font-size: var(--sl-text-base);
 }
 .density-options {
   display: grid;
@@ -195,11 +196,11 @@
   pointer-events: none;
 }
 .density-option strong {
-  font-size: 14px;
+  font-size: var(--sl-text-md);
   font-weight: 600;
 }
 .density-option small {
-  font-size: 12px;
+  font-size: var(--sl-text-sm);
   color: var(--muted);
   line-height: 1.45;
 }
@@ -277,7 +278,7 @@
 }
 .compact-head {
   height: 40px;
-  font-size: 12px;
+  font-size: var(--sl-text-sm);
   font-weight: 600;
   color: var(--muted);
   background: var(--soft-surface);
@@ -285,7 +286,7 @@
 }
 .compact-row {
   min-height: 46px;
-  font-size: 13.5px;
+  font-size: var(--sl-text-md);
   border-bottom: 1px solid var(--line);
 }
 .compact-row:last-child {
@@ -347,7 +348,7 @@ button.compact-name:hover b {
   display: grid;
   place-items: center;
   flex-shrink: 0;
-  font-size: 14px;
+  font-size: var(--sl-text-md);
 }
 .compact-actions {
   display: flex;
@@ -372,7 +373,7 @@ button.compact-name:hover b {
 }
 .full.category-cards .account-card p.category-card-text {
   margin: 0 0 16px;
-  font-size: 13px;
+  font-size: var(--sl-text-base);
   line-height: 1.5;
 }
 .category-cards .account-kind {
@@ -443,12 +444,12 @@ button.compact-name:hover b {
   border-top: 1px solid var(--line);
 }
 .settings-danger b {
-  font-size: 14px;
+  font-size: var(--sl-text-md);
   font-weight: 600;
 }
 .settings-danger p {
   margin: 4px 0 0;
-  font-size: 12.5px;
+  font-size: var(--sl-text-base);
 }
 .secondary.danger {
   color: var(--sl-expense);
@@ -487,7 +488,7 @@ button.small-avatar:hover {
 :is(.detected-patterns-block, .review-candidates-block) .sub-block-heading .eyebrow {
   display: block;
   margin-bottom: 6px;
-  font-size: 11px;
+  font-size: var(--sl-text-xs);
   letter-spacing: 1.6px;
   background: none;
   padding: 0;
@@ -497,13 +498,13 @@ button.small-avatar:hover {
 }
 :is(.detected-patterns-block, .review-candidates-block) .sub-block-heading h3 {
   margin: 0 0 4px;
-  font-size: 17px;
+  font-size: var(--sl-text-xl);
   font-weight: 650;
   color: var(--text);
 }
 :is(.detected-patterns-block, .review-candidates-block) .sub-block-heading p {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--sl-text-base);
   font-weight: 400;
   line-height: 1.5;
   color: var(--muted);
@@ -530,7 +531,7 @@ button.small-avatar:hover {
   border-radius: 999px;
   text-transform: none;
   letter-spacing: 0;
-  font-size: 12px;
+  font-size: var(--sl-text-sm);
   font-weight: 600;
   white-space: nowrap;
 }
@@ -541,11 +542,11 @@ button.small-avatar:hover {
   white-space: nowrap;
 }
 .confidence-pill.high {
-  background: #e4f4e2;
+  background: var(--sl-success-bg);
   color: var(--sl-income);
 }
 .confidence-pill.medium {
-  background: #fcf1db;
+  background: var(--sl-warning-bg);
   color: var(--sl-warning-fg);
 }
 .suggestion-card .card-main {
@@ -562,7 +563,7 @@ button.small-avatar:hover {
 }
 .suggestion-card .card-heading-row h4 {
   margin: 0 0 4px;
-  font-size: 15px;
+  font-size: var(--sl-text-lg);
   font-weight: 650;
   line-height: 1.3;
   overflow-wrap: anywhere;
@@ -584,11 +585,11 @@ button.small-avatar:hover {
 }
 .suggestion-card .card-amount b {
   white-space: nowrap;
-  font-size: 15px;
+  font-size: var(--sl-text-lg);
 }
 .suggestion-card .card-amount small {
   margin-top: 3px;
-  font-size: 11px;
+  font-size: var(--sl-text-xs);
   font-weight: 500;
   letter-spacing: 0;
   color: var(--muted);
@@ -621,14 +622,6 @@ button.small-avatar:hover {
 .suggestion-card .card-actions .compact-btn {
   margin-left: 0;
 }
-[data-theme="dark"] .confidence-pill.high {
-  background: #1f3a2b;
-  color: #9fd3b0;
-}
-[data-theme="dark"] .confidence-pill.medium {
-  background: #3a3020;
-  color: #e3c27a;
-}
 @media (max-width: 640px) {
   .detected-patterns-block,
   .review-candidates-block {
@@ -646,7 +639,7 @@ button.small-avatar:hover {
 }
 .data-backup-head h3 {
   margin: 0 0 4px;
-  font-size: 14px;
+  font-size: var(--sl-text-md);
   font-weight: 600;
 }
 .data-backup-actions,
@@ -668,7 +661,7 @@ button.small-avatar:hover {
 .data-backup-file {
   display: grid;
   gap: 6px;
-  font-size: 13px;
+  font-size: var(--sl-text-base);
   font-weight: 500;
 }
 .data-backup-preview {
@@ -693,7 +686,7 @@ button.small-avatar:hover {
   margin: 0;
   padding: 0;
   list-style: none;
-  font-size: 12.5px;
+  font-size: var(--sl-text-base);
   color: var(--muted);
 }
 .data-backup-modes {
@@ -704,7 +697,7 @@ button.small-avatar:hover {
   gap: 6px;
 }
 .data-backup-modes legend {
-  font-size: 12.5px;
+  font-size: var(--sl-text-base);
   font-weight: 600;
   margin-bottom: 4px;
 }
@@ -713,7 +706,7 @@ button.small-avatar:hover {
   display: flex;
   align-items: flex-start;
   gap: 8px;
-  font-size: 13px;
+  font-size: var(--sl-text-base);
   margin: 0;
 }
 .data-backup-modes label.is-disabled {
@@ -755,7 +748,7 @@ button.small-avatar:hover {
   display: inline-flex;
   align-items: center;
   gap: var(--sl-space-2);
-  font-size: 13px;
+  font-size: var(--sl-text-base);
   color: var(--muted);
 }
 .category-sort select {
