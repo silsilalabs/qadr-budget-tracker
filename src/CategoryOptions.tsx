@@ -18,7 +18,7 @@ export function CategoryOptions({
   groups,
   categories,
   households,
-  includeOwned = false,
+  includeOwned = true,
   exclude,
 }: {
   /** Groups from buildCategoryPickerGroups / buildBulkCategoryGroups. */
@@ -26,7 +26,7 @@ export function CategoryOptions({
   /** Or a plain list, grouped here by workspace. */
   categories?: readonly Category[];
   households?: readonly { id: string; name: string }[];
-  /** With `categories`: also list household-owned categories (filters). */
+  /** With `categories`: list household-owned ones under their home (default true). */
   includeOwned?: boolean;
   /** Category ids to leave out (e.g. the one being deleted). */
   exclude?: readonly string[];

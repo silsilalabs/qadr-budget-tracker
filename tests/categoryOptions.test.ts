@@ -39,7 +39,7 @@ test("pickers list A to Z unless the Categories page uses your own order", () =>
 
 test("account-free pickers group personal, then each home's own, then shared in", () => {
   const all = [rent, sharedGym, homeFood, food];
-  const plain = buildCategoryChoiceGroups({ categories: all });
+  const plain = buildCategoryChoiceGroups({ categories: all, includeOwned: false });
   assert.deepEqual(plain.map((g) => g.label), [CATEGORY_GROUP_LABELS.personal, CATEGORY_GROUP_LABELS.sharedIn]);
   assert.deepEqual(flattenPickerGroups(plain).map((c) => c.id), ["rent", "food", "gym"]);
   const withHomes = buildCategoryChoiceGroups({ categories: all, households, includeOwned: true });

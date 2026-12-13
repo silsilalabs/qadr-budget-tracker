@@ -71,12 +71,12 @@ export function sortPickerGroups(
 export function buildCategoryChoiceGroups({
   categories,
   households = [],
-  includeOwned = false,
+  includeOwned = true,
   translate = (s) => s,
 }: {
   categories: readonly Category[];
   households?: readonly { id: string; name: string }[];
-  /** Also list household-owned categories (only where they can be used, such as filters). */
+  /** List household-owned categories the caller passed, grouped under their home (default). Set false to leave them out. */
   includeOwned?: boolean;
   translate?: (s: string) => string;
 }): CategoryPickerGroup[] {
