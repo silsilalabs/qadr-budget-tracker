@@ -525,3 +525,59 @@ button.account-breakdown-cell:focus-visible {
   display: grid;
   gap: var(--sl-space-2, 8px);
 }
+
+/* Warning before categories move into a household with their transactions. */
+.move-preview {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: var(--sl-space-2, 8px);
+  margin: 0;
+  color: var(--text);
+}
+.move-preview p {
+  margin: 0;
+}
+.move-preview-lead {
+  font-weight: 600;
+}
+.move-preview-list {
+  display: grid;
+  gap: var(--sl-space-1, 4px);
+  max-block-size: 16rem;
+  overflow-y: auto;
+  margin: 0;
+  padding: var(--sl-space-2, 8px);
+  list-style: none;
+  border: 1px solid var(--line);
+  border-radius: var(--sl-radius-control);
+  background: var(--surface);
+}
+.move-preview-row {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: var(--sl-space-3, 12px);
+  align-items: center;
+  padding-block: var(--sl-space-1, 4px);
+  border-block-end: 1px solid var(--line);
+}
+.move-preview-row:last-child {
+  border-block-end: 0;
+}
+.move-preview-date {
+  color: var(--muted);
+  font-size: 13px;
+  white-space: nowrap;
+}
+.move-preview-main {
+  display: grid;
+  min-inline-size: 0;
+}
+.move-preview-main > b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.move-preview-amount {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}

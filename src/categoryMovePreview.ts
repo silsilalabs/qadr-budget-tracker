@@ -1,0 +1,126 @@
+// What moving personal categories into a household would take along, as
+// returned by the qadr_preview_category_move RPC.
+
+export type CategoryMoveLinks = {
+  id: string;
+  name: string;
+  moving_transactions: number;
+  staying_transactions: number;
+  staying_splits: number;
+  budgets: number;
+  recurring: number;
+  rules: number;
+  alerts: number;
+  examples: number;
+  staying_household_expenses: number;
+  sharing: boolean;
+};
+
+export type CategoryMoveTransaction = {
+  id: string;
+  date: string;
+  payee: string;
+  amount: number;
+  currency: string;
+  account_name: string;
+  category_id: string;
+  category_name: string;
+};
+
+export type CategoryMovePreview = {
+  categories: CategoryMoveLinks[];
+  moving_transactions: number;
+  staying_transactions: number;
+  /** The newest moving transactions, at most 500. */
+  transactions: CategoryMoveTransaction[];
+};
+
+const count = (value: unknown) => {
+  const n = Number(value);
+  return Number.isFinite(n) && n > 0 ? Math.trunc(n) : 0;
+};
+
+export function normalizeCategoryMovePreview(raw: unknown): CategoryMovePreview {
+  const data = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
+  const categories = Array.isArray(data.categories) ? data.categories : [];
+  const transactions = Array.isArray(data.transactions) ? data.transactions : [];
+  return {
+    categories: categories.map((row) => {
+      const c = (row ?? {}) as Record<string, unknown>;
+      return {
+        id: String(c.id ?? ""),
+        name: String(c.name ?? ""),
+        moving_transactions: count(c.moving_transactions),
+        staying_transactions: count(c.staying_transactions),
+        staying_splits: count(c.staying_splits),
+        budgets: count(c.budgets),
+        recurring: count(c.recurring),
+        rules: count(c.rules),
+        alerts: count(c.alerts),
+        examples: count(c.examples),
+        staying_household_expenses: count(c.staying_household_expenses),
+        sharing: c.sharing === true,
+      };
+    }),
+    moving_transactions: count(data.moving_transactions),
+    staying_transactions: count(data.staying_transactions),
+    transactions: transactions.map((row) => {
+      const t = (row ?? {}) as Record<string, unknown>;
+      return {
+        id: String(t.id ?? ""),
+        date: String(t.date ?? "").slice(0, 10),
+        payee: String(t.payee ?? ""),
+        amount: Number(t.amount) || 0,
+        currency: String(t.currency ?? "AED"),
+        account_name: String(t.account_name ?? ""),
+        category_id: String(t.category_id ?? ""),
+        category_name: String(t.category_name ?? ""),
+      };
+    }),
+  };
+}
+
+/** Records that keep pointing at a personal copy of a category. */
+export function stayingLinkCount(c: CategoryMoveLinks): number {
+  return c.staying_transactions + c.staying_splits + c.budgets + c.recurring +
+    c.rules + c.alerts + c.examples + c.staying_household_expenses;
+}
+
+/** Categories that will leave a personal copy behind. */
+export function categoriesWithCopies(preview: CategoryMovePreview): CategoryMoveLinks[] {
+  return preview.categories.filter((c) => c.sharing || stayingLinkCount(c) > 0);
+}
+
+/** True when the move needs the person to confirm what goes along. */
+export function moveNeedsConfirmation(preview: CategoryMovePreview): boolean {
+  return preview.moving_transactions > 0 || categoriesWithCopies(preview).length > 0;
+}
+
+export type StayingPart =
+  | "transactions"
+  | "split lines"
+  | "budgets"
+  | "recurring items"
+  | "rules"
+  | "message suggestions"
+  | "learning examples"
+  | "shared expenses in other households"
+  | "sharing setting";
+
+/** What stays behind across all categories, in a fixed order, zeros left out. */
+export function stayingSummary(preview: CategoryMovePreview): Array<{ part: StayingPart; count: number }> {
+  const sum = (pick: (c: CategoryMoveLinks) => number) =>
+    preview.categories.reduce((total, c) => total + pick(c), 0);
+  const parts: Array<{ part: StayingPart; count: number }> = [
+    { part: "transactions", count: sum((c) => c.staying_transactions) },
+    { part: "split lines", count: sum((c) => c.staying_splits) },
+    { part: "budgets", count: sum((c) => c.budgets) },
+    { part: "recurring items", count: sum((c) => c.recurring) },
+    { part: "rules", count: sum((c) => c.rules) },
+    { part: "message suggestions", count: sum((c) => c.alerts) },
+    { part: "learning examples", count: sum((c) => c.examples) },
+    { part: "shared expenses in other households", count: sum((c) => c.staying_household_expenses) },
+    { part: "sharing setting", count: sum((c) => (c.sharing ? 1 : 0)) },
+  ];
+  return parts.filter((p) => p.count > 0);
+}

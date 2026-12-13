@@ -3532,6 +3532,10 @@ function App() {
         await backend!.applyCategoryBatch!(items, move);
         await load();
       },
+      previewCategoryMove: backend.previewCategoryMove
+        ? (ids, destination) => backend!.previewCategoryMove!(ids, destination)
+        : undefined,
+      formatAmount: (amount, currency) => concealed(amount, currency),
       moveBudget: async (id, destination, categoryId) => {
         await backend!.moveWorkspaceBudget!(id, destination, categoryId);
         await load();
