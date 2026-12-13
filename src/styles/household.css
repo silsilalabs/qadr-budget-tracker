@@ -468,11 +468,6 @@ button.account-breakdown-cell:focus-visible {
   flex: 1 1 280px;
 }
 
-.owned-budget-summary {
-  margin-block: var(--sl-space-2) 0;
-  font-size: 0.9rem;
-}
-
 @media (max-width: 480px) {
   .account-breakdown-grid {
     grid-template-columns: 1fr;
