@@ -145,8 +145,6 @@ test("Shared budgets: sharing a budget shows it as shared in Budgets and in the 
 });
 
 test("Shared budgets: editing a shared budget's limit keeps it shared with the household", async ({ page }) => {
-  // Known demo bug: saveBudget builds the edited budget from the form fields
-  // only, so household_id is dropped (src/main.tsx:2164). Remove this line once fixed.
 
   await startSampleHousehold(page);
   await openHouseholdTab(page, "Shared budgets");

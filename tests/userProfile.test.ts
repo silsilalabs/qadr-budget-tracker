@@ -52,8 +52,8 @@ test("resolveProfileDisplay prioritizes custom profile over email fallback and c
     demo: false,
   });
   assert.equal(custom.displayName, "Sam Rivera");
-  assert.equal(custom.firstName, "Danish");
-  assert.equal(custom.initials, "DA");
+  assert.equal(custom.firstName, "Sam");
+  assert.equal(custom.initials, "SR");
   assert.equal(custom.subtitle, "Dubai · AED");
   assert.equal(custom.avatarUrl, "data:image/webp;base64,AAAA");
   assert.equal(custom.accent, "#6d5bd0");
