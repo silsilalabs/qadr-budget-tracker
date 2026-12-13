@@ -304,6 +304,7 @@ function App() {
     [busy, setBusy] = useState(false),
     [search, setSearch] = useState(""),
     [accountFilter, setAccountFilter] = useState(""),
+    [categoryFilter, setCategoryFilter] = useState(""),
     [kindFilter, setKindFilter] = useState(""),
     [month, setMonth] = useState(today().slice(0, 7)),
     [view, setView] = useState("month"),
@@ -3377,6 +3378,7 @@ function App() {
     setPage(name);
     setSearch("");
     setAccountFilter("");
+    setCategoryFilter("");
     setKindFilter("");
     setAttributionFilter("all");
     if (name === "Recurring") {
@@ -3720,6 +3722,13 @@ function App() {
           toggleCategory={toggleCategory}
           onDeleteCategories={setCategoriesToDelete}
           onOpenModal={setModal}
+          onSelectCategory={(categoryId) => {
+            setPage("Transactions");
+            setCategoryFilter(categoryId);
+            setAccountFilter("");
+            setKindFilter("");
+            setAttributionFilter("all");
+          }}
           onOpenRules={() => setRulesOpen(true)}
           onOpenRecommendedCategories={householdScope ? undefined : () => setRecommendedCatOpen(true)}
           onBulkAdd={householdScope ? undefined : () => setBulkAddKind("categories")}
@@ -4516,6 +4525,8 @@ function App() {
                 setAccountFilter(next);
                 setAttributionFilter("all");
               }}
+              categoryFilter={categoryFilter}
+              onCategoryFilter={setCategoryFilter}
               kindFilter={kindFilter}
               onKindFilter={setKindFilter}
               selected={selected}

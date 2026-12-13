@@ -28,7 +28,7 @@ insert into public.qadr_categories (id,name,color) values
  ('40000000-0000-0000-0000-000000000003','Gifts','#334455');
 insert into public.qadr_transactions (id,type,amount,account_id,category_id,date,payee) values
  ('30000000-0000-0000-0000-000000000001','expense',1000,'20000000-0000-0000-0000-000000000002','40000000-0000-0000-0000-000000000001','2026-12-01','Joint shop'),
- ('30000000-0000-0000-0000-000000000002','income',2000,'20000000-0000-0000-0000-000000000002','40000000-0000-0000-0000-000000000001','2026-12-02','Joint refund'),
+ ('30000000-0000-0000-0000-000000000002','income',2000,'20000000-0000-0000-0000-000000000001','40000000-0000-0000-0000-000000000001','2026-12-02','Own refund'),
  ('30000000-0000-0000-0000-000000000003','expense',3000,'20000000-0000-0000-0000-000000000001','40000000-0000-0000-0000-000000000001','2026-12-03','Own shop'),
  ('30000000-0000-0000-0000-000000000006','expense',6000,'20000000-0000-0000-0000-000000000002','40000000-0000-0000-0000-000000000002','2026-12-06','Joint fuel'),
  ('30000000-0000-0000-0000-000000000007','expense',7000,'20000000-0000-0000-0000-000000000003','40000000-0000-0000-0000-000000000003','2026-12-07','Other home gift');
@@ -111,7 +111,7 @@ select pg_temp.expect((select category_id = '40000000-0000-0000-0000-00000000000
  from public.qadr_household_expenses where transaction_id = '30000000-0000-0000-0000-000000000004'),
  'its shared row now shows the household category');
 select pg_temp.expect((select category_id = (select id from copy_of) from public.qadr_transactions where id = '30000000-0000-0000-0000-000000000002'),
- 'joint income stays in the personal copy');
+ 'income on a personal account stays in the personal copy');
 select pg_temp.expect((select category_id = (select id from copy_of) and share_household_id is null
  from public.qadr_transactions where id = '30000000-0000-0000-0000-000000000003'),
  'a private expense stays in the personal copy and is not shared');

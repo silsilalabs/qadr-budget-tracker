@@ -2,7 +2,10 @@ import { useEffect, useId, useRef, useState } from "react";
 import { X } from "lucide-react";
 import {
   categoriesWithCopies,
+  clearedSummary,
+  mergingCategories,
   moveNeedsConfirmation,
+  type ClearedPart,
   stayingSummary,
   type CategoryMovePreview,
   type StayingPart,
@@ -53,6 +56,15 @@ const STAYING_LABELS: Record<StayingPart, string> = {
   "sharing setting": "the sharing setting",
 };
 
+const CLEARED_LABELS: Record<ClearedPart, string> = {
+  "recurring items": "{count} recurring items",
+  rules: "{count} rules",
+  "message suggestions": "{count} message suggestions",
+  "learning examples": "{count} learning examples",
+};
+
+const quoted = (names: string[]) => names.map((name) => `“${name}”`).join(", ");
+
 const withCount = (text: string, count: number) =>
   uiText(text).replace("{count}", formatLocalizedNumber(count));
 
@@ -98,6 +110,13 @@ export function WorkspaceItemEditor(
     props.kind === "categories" &&
     props.categories.every((c) => !c.household_owned);
   const homeName = homes.find((home) => home.id === destination)?.name ?? "";
+  // The preview is worked out from the current names, so names stay as they are during a checked move.
+  const namesLocked =
+    kind === "categories" &&
+    Boolean(destination) &&
+    destination !== PERSONAL &&
+    allPersonal &&
+    Boolean(previewLoader);
 
   useEffect(() => {
     const element = dialog.current;
@@ -353,14 +372,20 @@ export function WorkspaceItemEditor(
                 onConfirm={setConfirmLinked}
               />
             )}
+            {namesLocked && (
+              <p className="form-hint">
+                {uiText("Rename categories after the move, so the check above stays accurate.")}
+              </p>
+            )}
             {props.categories.map((category) => (
-              <label key={category.id}>
+              <label key={`${category.id}-${namesLocked ? "locked" : "open"}`}>
                 {uiText("Category name")}: {category.name}
                 <input
                   name={`name-${category.id}`}
                   required
                   maxLength={80}
                   defaultValue={category.name}
+                  readOnly={namesLocked}
                   disabled={saving}
                 />
               </label>
@@ -468,6 +493,8 @@ function MovePreviewNotice({
   const moving = preview.moving_transactions;
   const copies = categoriesWithCopies(preview);
   const staying = stayingSummary(preview);
+  const merges = mergingCategories(preview);
+  const cleared = clearedSummary(preview);
   const rows = preview.transactions.slice(0, shownRows);
   const listed = preview.transactions.length;
   return (
@@ -488,22 +515,43 @@ function MovePreviewNotice({
       {moving > 0 && (
         <p>
           {uiText(
-            "They are expenses on {home}'s accounts, or expenses you already share with it. Everyone in {home} will see them under the household category. Amounts, dates and accounts stay the same.",
+            "They are expenses and refunds on {home}'s accounts, or expenses you already share with it. Everyone in {home} will see them under the household category. Amounts, dates and accounts stay the same.",
           ).replaceAll("{home}", homeName)}
+        </p>
+      )}
+      {merges.length > 0 && (
+        <p>
+          {uiText(
+            "{home} already has {names}, so these join the existing categories instead of making a second one.",
+          )
+            .replace("{home}", homeName)
+            .replace("{names}", quoted(merges.map((c) => c.merge_into!.name)))}
         </p>
       )}
       {copies.length > 0 && (
         <p>
           {uiText(
-            "A personal copy of {names} keeps what stays private: {parts}.",
+            "{names} stays in your personal categories too, for what is only yours: {parts}.",
           )
-            .replace("{names}", copies.map((c) => `“${c.name}”`).join(", "))
+            .replace("{names}", quoted(copies.map((c) => c.name)))
             .replace(
               "{parts}",
               staying
                 .map(({ part, count }) => withCount(STAYING_LABELS[part], count))
                 .join(", "),
             )}
+        </p>
+      )}
+      {cleared.length > 0 && (
+        <p>
+          {uiText(
+            "Household categories can't be used for these, so they will have no category: {parts}.",
+          ).replace(
+            "{parts}",
+            cleared
+              .map(({ part, count }) => withCount(CLEARED_LABELS[part], count))
+              .join(", "),
+          )}
         </p>
       )}
       {rows.length > 0 && (
@@ -523,6 +571,7 @@ function MovePreviewNotice({
                 </span>
               </span>
               <span className="move-preview-amount">
+                {t.type === "income" ? "+" : ""}
                 {formatAmount(t.amount, t.currency)}
               </span>
             </li>
@@ -549,7 +598,7 @@ function MovePreviewNotice({
         {uiText(
           moving
             ? "Move these transactions with the categories"
-            : "Move the categories and keep a personal copy",
+            : "Move the categories as described",
         )}
       </label>
     </div>
