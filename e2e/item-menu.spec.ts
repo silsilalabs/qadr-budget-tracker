@@ -38,8 +38,21 @@ test("right-click a category opens its menu and Duplicate fills the editor", asy
   await expect(page.locator(".record-editor-modal input[name='name']")).toHaveValue(`${name} copy`);
 });
 
+test("categories sort A to Z, and a column heading flips the order", async ({ page }) => {
+  await goTo(page, "Categories");
+  const names = await categoryNames(page);
+  const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
+  expect(names).toEqual([...names].sort(collator.compare));
+  await expect(categoryRows(page).first().locator(".reorder-handle")).toHaveCount(0);
+  await page.locator(".compact-head.categories").first().getByRole("button", { name: /Category/ }).click();
+  await expect.poll(() => categoryNames(page)).toEqual([...names].reverse());
+  await expect(page.locator(".category-sort select")).toHaveValue("name:desc");
+});
+
 test("Move down and dragging reorder categories", async ({ page }) => {
   await goTo(page, "Categories");
+  // Reordering works in your own order, not in a sorted view.
+  await page.locator(".category-sort select").selectOption("custom:asc");
   const before = await categoryNames(page);
   await categoryRows(page).first().locator(".compact-name b").click({ button: "right" });
   await page.getByRole("menuitem", { name: "Move down" }).click();
