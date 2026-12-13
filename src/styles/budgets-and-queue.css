@@ -30,7 +30,7 @@
   flex-wrap: wrap;
 }
 .budget-status {
-  font-size: 12px;
+  font-size: var(--sl-text-sm);
   font-weight: 600;
   color: var(--link);
 }
@@ -193,14 +193,14 @@
   background: #f8eeeb;
 }
 .confirm-modal h2 {
-  font-size: 21px;
+  font-size: var(--sl-text-3xl);
   line-height: 1.3;
   overflow-wrap: anywhere;
 }
 .confirm-modal p {
   margin-top: 10px;
   color: var(--text-soft);
-  font-size: 14px;
+  font-size: var(--sl-text-md);
   line-height: 1.6;
 }
 .confirm-actions {
@@ -271,7 +271,7 @@
   padding-left: 22px;
   text-align: left;
   color: var(--text-soft);
-  font-size: 14px;
+  font-size: var(--sl-text-md);
   line-height: 1.6;
 }
 .typed-confirm .typed-confirm-list li + li {
@@ -312,7 +312,7 @@
   padding: 12px 14px;
   border: 0;
   background: transparent;
-  font-size: 14px;
+  font-size: var(--sl-text-md);
   font-weight: 600;
   text-align: left;
 }
@@ -344,7 +344,7 @@
 }
 .queue-task {
   padding: 10px 0;
-  font-size: 13px;
+  font-size: var(--sl-text-base);
 }
 .queue-task + .queue-task {
   border-top: 1px solid var(--line);
@@ -428,7 +428,7 @@
   padding: 10px 14px 12px;
   border-top: 1px solid var(--line);
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--sl-text-sm);
   line-height: 1.4;
 }
 @media (max-width: 650px) {
@@ -529,7 +529,7 @@
 }
 .emoji-heading {
   margin: 0;
-  font-size: 12px;
+  font-size: var(--sl-text-sm);
   font-weight: 600;
   color: var(--muted);
 }
@@ -557,23 +557,23 @@
   outline: 2px solid var(--brand);
 }
 .emoji-custom {
-  font-size: 13px;
+  font-size: var(--sl-text-base);
   color: var(--text-soft);
 }
 .emoji-custom input {
   max-width: 140px;
 }
 .emoji-label {
-  font-size: 14px;
+  font-size: var(--sl-text-md);
   font-weight: 600;
 }
 .emoji-label > .muted {
   font-weight: 400;
-  font-size: 12px;
+  font-size: var(--sl-text-sm);
 }
 .modal label.emoji-custom {
   margin-bottom: 0;
   font-weight: 500;
-  font-size: 13px;
+  font-size: var(--sl-text-base);
 }
 

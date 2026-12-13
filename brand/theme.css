@@ -45,6 +45,14 @@
 
   /* Shape and type */
   --sl-font-ui: Inter, system-ui, "Segoe UI", Roboto, sans-serif;
+  --sl-text-xs: 11px; /* badges, captions */
+  --sl-text-sm: 12px; /* secondary text, labels */
+  --sl-text-base: 13px; /* dense body text, table cells */
+  --sl-text-md: 14px; /* body text, controls */
+  --sl-text-lg: 15px; /* panel and section headings */
+  --sl-text-xl: 16px; /* card titles */
+  --sl-text-2xl: 18px; /* page headings, stat values */
+  --sl-text-3xl: 20px; /* dialog and hero headings */
   --sl-radius-control: 12px;
   --sl-radius-card: 16px;
   --sl-radius-sheet: 24px;

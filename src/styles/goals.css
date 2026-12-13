@@ -52,14 +52,14 @@
   border-radius: 12px;
   display: grid;
   place-items: center;
-  font-size: 20px;
+  font-size: var(--sl-text-3xl);
   flex: none;
 }
 .goal-symbol.small {
   width: 34px;
   height: 34px;
   border-radius: 10px;
-  font-size: 16px;
+  font-size: var(--sl-text-xl);
 }
 .goal-badges {
   display: flex;
@@ -69,7 +69,7 @@
 }
 .goal-kind-pill,
 .goal-health-pill {
-  font-size: 11px;
+  font-size: var(--sl-text-xs);
   font-weight: 600;
   padding: 2px 8px;
   border-radius: 99px;
@@ -96,7 +96,7 @@
 }
 .goal-contrib-btn {
   padding: 6px 10px;
-  font-size: 13px;
+  font-size: var(--sl-text-base);
   display: inline-flex;
   align-items: center;
   gap: 5px;
@@ -109,7 +109,7 @@
 }
 .goal-pct {
   font-weight: 700;
-  font-size: 14px;
+  font-size: var(--sl-text-md);
   color: var(--text-soft);
 }
 .goal-bar {
@@ -143,15 +143,15 @@
 }
 .goal-meta-grid small {
   display: block;
-  font-size: 11px;
+  font-size: var(--sl-text-xs);
   color: var(--muted);
 }
 .goal-meta-grid b {
-  font-size: 13px;
+  font-size: var(--sl-text-base);
   font-weight: 600;
 }
 .goal-notes {
-  font-size: 13px;
+  font-size: var(--sl-text-base);
   color: var(--text-soft);
 }
 .goal-history-wrap {
@@ -159,7 +159,7 @@
   padding-top: 8px;
 }
 .goal-history-toggle {
-  font-size: 13px;
+  font-size: var(--sl-text-base);
 }
 .goal-history-list {
   list-style: none;
@@ -173,7 +173,7 @@
   justify-content: space-between;
   align-items: center;
   gap: 8px;
-  font-size: 13px;
+  font-size: var(--sl-text-base);
 }
 .goal-history-right {
   display: flex;
@@ -223,7 +223,7 @@
 .goal-mini-foot {
   display: flex;
   justify-content: space-between;
-  font-size: 12px;
+  font-size: var(--sl-text-sm);
 }
 .goal-dashboard-empty {
   display: flex;

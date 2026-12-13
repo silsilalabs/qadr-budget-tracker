@@ -26,10 +26,10 @@
   justify-content: space-between;
   align-items: baseline;
   gap: 12px;
-  font-size: 14px;
+  font-size: var(--sl-text-md);
 }
 .recurring-metric-head strong {
-  font-size: 18px;
+  font-size: var(--sl-text-2xl);
   font-weight: 650;
   letter-spacing: -0.4px;
 }
@@ -38,11 +38,11 @@
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 8px;
-  font-size: 12px;
+  font-size: var(--sl-text-sm);
   color: var(--muted);
 }
 .recurring-metric-foot {
-  font-size: 12px;
+  font-size: var(--sl-text-sm);
   color: var(--text-soft);
   padding-top: 8px;
   border-top: 1px solid var(--line);
@@ -55,7 +55,7 @@
   gap: var(--sl-space-2) var(--sl-space-4);
 }
 .recurring-safe-note {
-  font-size: 12px;
+  font-size: var(--sl-text-sm);
   color: var(--muted);
   line-height: 1.6;
 }
@@ -90,7 +90,7 @@
   background: none;
   padding: 7px 12px;
   border-radius: 6px;
-  font-size: 13px;
+  font-size: var(--sl-text-base);
   font-weight: 550;
   color: var(--muted);
   display: inline-flex;
@@ -104,7 +104,7 @@
   box-shadow: 0 1px 3px #1c382112;
 }
 .tab-count {
-  font-size: 11px;
+  font-size: var(--sl-text-xs);
   padding: 1px 6px;
   border-radius: 999px;
   background: var(--active-surface);
@@ -122,7 +122,7 @@
   align-items: center;
   padding: 2px 8px;
   border-radius: 999px;
-  font-size: 11px;
+  font-size: var(--sl-text-xs);
   font-weight: 650;
   border: 1px solid transparent;
   white-space: nowrap;
@@ -158,7 +158,7 @@
   align-items: center;
   padding: 2px 7px;
   border-radius: 5px;
-  font-size: 11px;
+  font-size: var(--sl-text-xs);
   font-weight: 550;
   background: var(--soft-surface);
   color: var(--muted);
@@ -178,7 +178,7 @@
 }
 .compact-btn {
   padding: 8px 12px;
-  font-size: 12px;
+  font-size: var(--sl-text-sm);
   border-radius: 6px;
   border: 1px solid var(--line);
   margin-left: 10px;
@@ -211,7 +211,7 @@
   gap: 8px;
 }
 .calendar-weekday {
-  font-size: 11px;
+  font-size: var(--sl-text-xs);
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 1px;
@@ -239,7 +239,7 @@
   opacity: 0.45;
 }
 .calendar-day {
-  font-size: 12px;
+  font-size: var(--sl-text-sm);
   font-weight: 650;
   color: var(--muted);
 }
@@ -261,7 +261,7 @@
   border: 1px solid var(--line);
   border-radius: 5px;
   padding: 4px 6px;
-  font-size: 11px;
+  font-size: var(--sl-text-xs);
   background: var(--soft-surface);
   text-align: left;
   min-width: 0;
@@ -336,14 +336,14 @@
   min-width: 0;
 }
 .candidate-meta b {
-  font-size: 14px;
+  font-size: var(--sl-text-md);
   font-weight: 550;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .candidate-meta small {
-  font-size: 12px;
+  font-size: var(--sl-text-sm);
   color: var(--muted);
 }
 [data-theme="dark"] .status-pill.overdue,
@@ -451,7 +451,7 @@
   background: none;
   padding: 8px 14px;
   border-radius: 7px;
-  font-size: 13px;
+  font-size: var(--sl-text-base);
   font-weight: 550;
   color: var(--muted);
   display: inline-flex;
@@ -488,12 +488,12 @@
   gap: 12px;
 }
 .suggestion-banner-left strong {
-  font-size: 14px;
+  font-size: var(--sl-text-md);
   color: #1b4a39;
 }
 .suggestion-banner-left p {
   margin: 2px 0 0;
-  font-size: 13px;
+  font-size: var(--sl-text-base);
   color: #4b6b57;
 }
 
@@ -519,7 +519,7 @@
   align-items: center;
   gap: 9px;
   font-weight: 650;
-  font-size: 15px;
+  font-size: var(--sl-text-lg);
   color: var(--text);
 }
 .settings-grid {
@@ -533,7 +533,7 @@
   gap: 6px;
 }
 .setting-item label {
-  font-size: 13px;
+  font-size: var(--sl-text-base);
   font-weight: 600;
   color: var(--text);
 }
@@ -543,10 +543,10 @@
   border: 1px solid var(--line);
   background: var(--canvas);
   color: var(--text);
-  font-size: 13px;
+  font-size: var(--sl-text-base);
 }
 .setting-item small {
-  font-size: 12px;
+  font-size: var(--sl-text-sm);
   color: var(--muted);
   line-height: 1.5;
 }
@@ -560,7 +560,7 @@
   flex-wrap: wrap;
 }
 .dismissed-summary {
-  font-size: 12px;
+  font-size: var(--sl-text-sm);
   color: var(--muted);
   display: flex;
   align-items: center;
@@ -574,7 +574,7 @@
   gap: 26px;
 }
 .sub-block-heading {
-  font-size: 16px;
+  font-size: var(--sl-text-xl);
   font-weight: 650;
   margin: 0 0 14px;
   display: flex;
@@ -608,7 +608,7 @@
   gap: 8px;
 }
 .card-kind-badge {
-  font-size: 11px;
+  font-size: var(--sl-text-xs);
   text-transform: uppercase;
   letter-spacing: 0.5px;
   padding: 2px 7px;
@@ -627,7 +627,7 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  font-size: 11px;
+  font-size: var(--sl-text-xs);
   font-weight: 650;
   padding: 2px 8px;
   border-radius: 999px;
@@ -652,16 +652,16 @@
 }
 .card-heading-row h3 {
   margin: 0;
-  font-size: 16px;
+  font-size: var(--sl-text-xl);
   font-weight: 650;
 }
 .card-amount {
-  font-size: 16px;
+  font-size: var(--sl-text-xl);
   font-weight: 700;
   letter-spacing: -0.3px;
 }
 .card-subtitle {
-  font-size: 12px;
+  font-size: var(--sl-text-sm);
   color: var(--muted);
 }
 .pattern-explanation-box {
@@ -669,7 +669,7 @@
   border: 1px solid var(--line);
   border-radius: 7px;
   padding: 10px 12px;
-  font-size: 12px;
+  font-size: var(--sl-text-sm);
   line-height: 1.5;
   color: var(--text-soft);
 }
@@ -683,7 +683,7 @@
   border: 0;
   padding: 0;
   color: var(--link);
-  font-size: 12px;
+  font-size: var(--sl-text-sm);
   font-weight: 600;
   display: inline-flex;
   align-items: center;
@@ -704,7 +704,7 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  font-size: 11px;
+  font-size: var(--sl-text-xs);
   padding: 3px 6px;
   border-radius: 4px;
 }
@@ -749,7 +749,7 @@
   flex-wrap: wrap;
 }
 .reason-tag {
-  font-size: 11px;
+  font-size: var(--sl-text-xs);
   background: var(--soft-surface);
   border: 1px solid var(--line);
   padding: 2px 7px;
@@ -757,7 +757,7 @@
   color: var(--text-soft);
 }
 .match-tx-preview {
-  font-size: 12px;
+  font-size: var(--sl-text-sm);
   color: var(--muted);
   display: flex;
   align-items: center;
@@ -790,7 +790,7 @@
   color: var(--text-soft);
 }
 .match-reason-caption {
-  font-size: 11px;
+  font-size: var(--sl-text-xs);
   color: var(--muted);
   font-style: italic;
 }
@@ -822,11 +822,11 @@
 }
 .horizon-head h3 {
   margin: 0;
-  font-size: 15px;
+  font-size: var(--sl-text-lg);
   font-weight: 650;
 }
 .horizon-head span {
-  font-size: 11px;
+  font-size: var(--sl-text-xs);
   color: var(--muted);
 }
 .horizon-metrics {
@@ -838,7 +838,7 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  font-size: 13px;
+  font-size: var(--sl-text-base);
 }
 .horizon-metric.net {
   padding-top: 8px;
@@ -862,11 +862,11 @@
   gap: 4px;
 }
 .commitment-stat-box span {
-  font-size: 12px;
+  font-size: var(--sl-text-sm);
   color: var(--muted);
 }
 .commitment-stat-box strong {
-  font-size: 16px;
+  font-size: var(--sl-text-xl);
   font-weight: 700;
 }
 
@@ -879,7 +879,7 @@
 .projected-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 13px;
+  font-size: var(--sl-text-base);
   text-align: left;
 }
 .projected-table th {
@@ -898,12 +898,12 @@
 }
 
 .range-caption {
-  font-size: 11px;
+  font-size: var(--sl-text-xs);
   color: var(--muted);
   font-weight: 450;
 }
 .predicted-hint {
-  font-size: 11px;
+  font-size: var(--sl-text-xs);
   color: #4b6b57;
   background: #edf5eb;
   padding: 1px 5px;
@@ -975,7 +975,7 @@
 }
 .commitment-column h3 {
   margin: 0;
-  font-size: 14px;
+  font-size: var(--sl-text-md);
   font-weight: 600;
 }
 .commitment-schedule-list {
@@ -991,7 +991,7 @@
   border-radius: var(--sl-radius-control);
   background: var(--soft-surface);
   border: 1px solid var(--line);
-  font-size: 13px;
+  font-size: var(--sl-text-base);
 }
 .commitment-schedule-row > div {
   display: grid;

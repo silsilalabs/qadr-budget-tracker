@@ -116,7 +116,7 @@ body {
 .sidebar-note p {
   line-height: 1.55;
   margin-top: 4px;
-  font-size: 12.5px;
+  font-size: var(--sl-text-base);
 }
 
 .sidebar .profile {
@@ -491,13 +491,13 @@ dialog.modal[open] {
 }
 
 .profile-hero-meta h2 {
-  font-size: 20px;
+  font-size: var(--sl-text-3xl);
   font-weight: 750;
   letter-spacing: -0.02em;
 }
 
 .profile-hero-meta p {
-  font-size: 13px;
+  font-size: var(--sl-text-base);
   margin-top: 3px;
 }
 
@@ -510,7 +510,7 @@ dialog.modal[open] {
 
 .profile-mini-btn {
   padding: 7px 12px;
-  font-size: 12.5px;
+  font-size: var(--sl-text-base);
   font-weight: 650;
   border-radius: 999px;
   min-height: 34px;
@@ -533,7 +533,7 @@ dialog.modal[open] {
 }
 
 .profile-field-label {
-  font-size: 12.5px;
+  font-size: var(--sl-text-base);
   font-weight: 700;
   color: var(--text-soft);
 }
@@ -574,7 +574,7 @@ dialog.modal[open] {
   display: flex;
   flex-direction: column;
   gap: 7px;
-  font-size: 13.5px;
+  font-size: var(--sl-text-md);
   font-weight: 650;
 }
 
@@ -587,7 +587,7 @@ dialog.modal[open] {
 
 .profile-label small {
   font-weight: 450;
-  font-size: 12px;
+  font-size: var(--sl-text-sm);
 }
 
 .profile-form-footer {
@@ -602,7 +602,7 @@ dialog.modal[open] {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 15px;
+  font-size: var(--sl-text-lg);
   font-weight: 750;
 }
 
@@ -619,7 +619,7 @@ dialog.modal[open] {
   gap: 12px;
   padding-bottom: 10px;
   border-bottom: 1px solid var(--line);
-  font-size: 13px;
+  font-size: var(--sl-text-base);
 }
 
 .profile-info-row:last-child {
@@ -643,7 +643,7 @@ dialog.modal[open] {
 }
 
 .profile-pill {
-  font-size: 11.5px;
+  font-size: var(--sl-text-sm);
   font-weight: 700;
   padding: 3px 10px;
   border-radius: 999px;
@@ -668,12 +668,12 @@ dialog.modal[open] {
 }
 
 .profile-stat-box strong {
-  font-size: 20px;
+  font-size: var(--sl-text-3xl);
   font-weight: 800;
 }
 
 .profile-stat-box span {
-  font-size: 11.5px;
+  font-size: var(--sl-text-sm);
   color: var(--muted);
 }
 

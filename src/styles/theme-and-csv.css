@@ -5,7 +5,7 @@ body {
 input,
 select,
 textarea {
-  font-size: 16px;
+  font-size: 16px; /* 16px stops iOS zooming in on focus */
 }
 button {
   line-height: 1.4;
@@ -45,7 +45,7 @@ button {
   padding: 24px;
 }
 .donut b {
-  font-size: 18px;
+  font-size: var(--sl-text-2xl);
 }
 .theme-toggle {
   display: inline-flex;
@@ -58,7 +58,7 @@ button {
   padding: 7px 10px;
   background: var(--surface);
   color: var(--text-soft);
-  font-size: 13px;
+  font-size: var(--sl-text-base);
   white-space: nowrap;
 }
 .theme-toggle:hover {
@@ -189,7 +189,7 @@ button {
 @media (max-width: 650px) {
   .topbar {
     padding: 0 16px;
-    font-size: 12px;
+    font-size: var(--sl-text-sm);
   }
   .topbar-right {
     gap: 9px;
@@ -210,7 +210,7 @@ button {
   }
   .page-heading p {
     max-width: 265px;
-    font-size: 14px;
+    font-size: var(--sl-text-md);
   }
   .page-heading > .primary {
     font-size: 0;
@@ -219,7 +219,7 @@ button {
     height: 42px;
   }
   .nav-item {
-    font-size: 11px;
+    font-size: var(--sl-text-xs);
     padding: 7px 8px;
   }
   .account-grid {
@@ -232,16 +232,16 @@ button {
     padding: 19px;
   }
   .account-card h3 {
-    font-size: 15px;
+    font-size: var(--sl-text-lg);
   }
   .account-bottom strong {
-    font-size: 20px;
+    font-size: var(--sl-text-3xl);
   }
   .account-kind {
-    font-size: 12px;
+    font-size: var(--sl-text-sm);
   }
   .section-title .text-button {
-    font-size: 12px;
+    font-size: var(--sl-text-sm);
   }
   .stat h2 {
     font-size: clamp(18px, 5vw, 25px);
@@ -251,7 +251,7 @@ button {
     font-size: 34px;
   }
   .stat small {
-    font-size: 12px;
+    font-size: var(--sl-text-sm);
   }
   .stat small span {
     display: none;
@@ -264,16 +264,16 @@ button {
     height: 32px;
   }
   .transaction-description b {
-    font-size: 14px;
+    font-size: var(--sl-text-md);
   }
   .transaction-description small {
-    font-size: 12px;
+    font-size: var(--sl-text-sm);
   }
   .transaction-value b {
-    font-size: 13px;
+    font-size: var(--sl-text-base);
   }
   .transaction-value small {
-    font-size: 12px;
+    font-size: var(--sl-text-sm);
   }
   .transaction-list {
     padding: 0 15px 7px;
@@ -284,13 +284,13 @@ button {
   .demo-banner {
     flex-direction: column;
     gap: 8px;
-    font-size: 12px;
+    font-size: var(--sl-text-sm);
   }
   .demo-banner button {
-    font-size: 12px;
+    font-size: var(--sl-text-sm);
   }
   .category-item p {
-    font-size: 12px;
+    font-size: var(--sl-text-sm);
   }
   .auth-theme-toggle {
     top: 18px;
@@ -325,7 +325,7 @@ button {
   background: var(--surface);
   border: 1px solid var(--sl-control-border);
   border-radius: var(--sl-radius-control);
-  font-size: 15px;
+  font-size: var(--sl-text-lg);
   font-weight: 550;
   color: inherit;
 }
@@ -336,7 +336,7 @@ button {
   cursor: not-allowed;
 }
 .google-setup-note {
-  font-size: 12px !important;
+  font-size: var(--sl-text-sm) !important;
   line-height: 1.7;
   color: var(--muted);
   margin: 10px 0 0;
@@ -393,7 +393,7 @@ button {
 .csv-table table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 13px;
+  font-size: var(--sl-text-base);
 }
 .csv-table th,
 .csv-table td {
@@ -415,7 +415,7 @@ button {
   display: grid;
   gap: 2px;
   margin-block-start: var(--sl-space-1);
-  font-size: 12px;
+  font-size: var(--sl-text-sm);
   color: var(--text-soft);
   overflow-wrap: anywhere;
 }
@@ -536,7 +536,7 @@ button {
   flex-wrap: wrap;
   gap: 8px;
   margin-bottom: 8px;
-  font-size: 14px;
+  font-size: var(--sl-text-md);
 }
 .import-progress progress {
   display: block;
@@ -630,7 +630,7 @@ button {
   border: 0;
   background: none;
   padding: 0;
-  font-size: 12px;
+  font-size: var(--sl-text-sm);
   font-weight: 500;
   color: var(--brand);
   cursor: pointer;
