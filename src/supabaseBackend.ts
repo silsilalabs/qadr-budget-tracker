@@ -2841,6 +2841,33 @@ export class SupabaseBackend implements QadrBackend {
     return normalizeRecord("budgets", budget);
   }
 
+  async deleteOwnedBudget(householdId: string, id: string) {
+    try {
+      await this.rpc("qadr_delete_owned_budget", { p_household_id: householdId, p_id: id });
+    } catch (error) {
+      if (error instanceof MissingCollectionError) {
+        throw new Error("Deleting a household budget needs the latest database update. Until then, you can end it instead.");
+      }
+      throw error;
+    }
+  }
+
+  async orderOwnedBudgets(householdId: string, updates: { id: string; sort_order: number }[]) {
+    if (!updates.length) return;
+    try {
+      await this.rpc("qadr_order_owned_budgets", {
+        p_household_id: householdId,
+        p_ids: updates.map((u) => u.id),
+        p_orders: updates.map((u) => u.sort_order),
+      });
+    } catch (error) {
+      if (error instanceof MissingCollectionError) {
+        throw new Error("Reordering household budgets needs the latest database update.");
+      }
+      throw error;
+    }
+  }
+
   async canRoundTripPortableBackup() {
     try {
       return await this.rpc<boolean>("qadr_can_roundtrip_portable_backup");
