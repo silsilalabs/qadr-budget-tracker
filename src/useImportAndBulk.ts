@@ -12,6 +12,12 @@ import {
 } from "./domain";
 import type { TaskQueue } from "./taskQueue";
 import { buildImportBatch } from "./importBatches";
+import {
+  findOwnedCategory,
+  mergeDisplayCategories,
+  type OwnedHouseholdData,
+} from "./householdWorkspaces";
+import { saveBulkRow, needsOwnedCategoryFlow } from "./bulkOwnedCategories";
 
 /** Where an import came from and what was left out, for the import history. */
 export interface ImportBatchInfo {
@@ -37,6 +43,7 @@ export function useImportAndBulk({
   latestTransaction,
   mergeRecords,
   updateTransactions,
+  ownedByHomeRef,
 }: {
   demo: boolean;
   session: Session | null;
@@ -57,12 +64,22 @@ export function useImportAndBulk({
     records: Ledger[K],
   ) => void;
   updateTransactions: (records: Transaction[]) => void;
+  ownedByHomeRef?: MutableRefObject<Record<string, OwnedHouseholdData>>;
 }) {
+  // Household categories are not in the ledger's own list, so checks use both.
+  const checkLedger = (base: Ledger): Ledger =>
+    ownedByHomeRef
+      ? { ...base, categories: mergeDisplayCategories(base.categories, ownedByHomeRef.current) }
+      : base;
+  const ownedHome = (categoryId: string | null | undefined) =>
+    ownedByHomeRef
+      ? findOwnedCategory(categoryId, ownedByHomeRef.current)?.household_id ?? undefined
+      : undefined;
   async function bulkUpdate(
     rows: Transaction[],
     progress: (records: Transaction[]) => void,
   ) {
-    rows.forEach((t) => validateTransaction(t, ledger));
+    rows.forEach((t) => validateTransaction(t, checkLedger(ledger)));
     if (demo) {
       updateTransactions(rows);
       progress(rows);
@@ -85,16 +102,39 @@ export function useImportAndBulk({
             const latest = latestTransaction(row.id);
             return original && latest ? rebaseEdit(original, row, latest) : row;
           });
-          fresh.forEach((t) => validateTransaction(t, ledgerRef.current));
-          await api.updateTransactions(
-            fresh,
-            (saved, records) => {
-              if (!stillOwner()) return;
-              updateTransactions(records);
-              ctx.progress(saved);
-            },
-            stillOwner,
+          fresh.forEach((t) => validateTransaction(t, checkLedger(ledgerRef.current)));
+          // Rows moving into, out of or within a household's own categories
+          // go one at a time through the assignment the server allows.
+          const owned = fresh.filter((row) =>
+            needsOwnedCategoryFlow(latestTransaction(row.id) ?? originals.get(row.id) ?? row, row, ownedHome),
           );
+          const plain = fresh.filter((row) => !owned.includes(row));
+          let done = 0;
+          if (plain.length)
+            await api.updateTransactions(
+              plain,
+              (saved, records) => {
+                if (!stillOwner()) return;
+                updateTransactions(records);
+                done = saved;
+                ctx.progress(saved);
+              },
+              stillOwner,
+            );
+          for (const row of owned) {
+            checkOwner(stillOwner);
+            const saved = await saveBulkRow(
+              api,
+              latestTransaction(row.id) ?? originals.get(row.id) ?? row,
+              row,
+              ownedHome,
+              stillOwner,
+            );
+            if (!stillOwner()) return;
+            updateTransactions([saved]);
+            done += 1;
+            ctx.progress(done);
+          }
         } catch (e) {
           if (stillOwner()) await load();
           throw e;

@@ -12,6 +12,14 @@ import {
 import { editTransaction, sharedFields, type BulkChanges } from "./bulk";
 import { minor, type Kind, type Ledger, type Transaction } from "./domain";
 import { ImportProgress } from "./ImportProgress";
+import {
+  buildBulkCategoryGroups,
+  findOwnedCategory,
+  mergeDisplayCategories,
+  rowsCanUseOwnedCategory,
+  type OwnedHouseholdData,
+} from "./householdWorkspaces";
+import type { ScopeHousehold } from "./scope";
 
 /**
  * What the form holds for each field. `undefined` means "keep each row's own
@@ -50,11 +58,15 @@ function list(words: string[]) {
 export function BulkEdit({
   items,
   ledger,
+  households = [],
+  ownedByHome = {},
   onClose,
   onApply,
 }: {
   items: Transaction[];
   ledger: Ledger;
+  households?: readonly ScopeHousehold[];
+  ownedByHome?: Record<string, OwnedHouseholdData>;
   onClose: () => void;
   onApply: (
     rows: Transaction[],
@@ -140,13 +152,56 @@ export function BulkEdit({
     return { changes: next, amountError };
   }, [form, shared, showCategory, showDestination, appendNotes]);
 
+  // Household categories are not in the ledger's own list, so checks use both.
+  const checkLedger = useMemo(
+    () => ({
+      ...ledger,
+      categories: mergeDisplayCategories(ledger.categories, ownedByHome),
+    }),
+    [ledger, ownedByHome],
+  );
+  const categoryGroups = useMemo(
+    () =>
+      buildBulkCategoryGroups({
+        rows: items.map((t) => ({
+          account_id: form.account_id ?? t.account_id,
+          type: form.type ?? t.type,
+          splits: t.splits,
+          share_household_id: t.share_household_id,
+        })),
+        accounts: ledger.accounts,
+        legacyCategories: ledger.categories,
+        households,
+        ownedByHome,
+        currentCategoryId: shared.category_id,
+        translate: uiText,
+      }),
+    [items, form.account_id, form.type, ledger, households, ownedByHome, shared.category_id],
+  );
+  // A household has its own categories that these rows can't take.
+  const ownedHidden = households.some(
+    (h) =>
+      ownedByHome[h.id]?.enabled &&
+      ownedByHome[h.id]?.categories.length &&
+      !categoryGroups.some((g) => g.owned && g.householdId === h.id),
+  );
+
   const preview = useMemo(
     () =>
       items
         .filter((t) => !completed.has(t.id))
         .map((t) => {
           try {
-            return { after: editTransaction(t, changes, ledger), error: "" };
+            const after = editTransaction(t, changes, checkLedger);
+            const owned = findOwnedCategory(after.category_id, ownedByHome);
+            if (
+              owned?.household_id &&
+              !rowsCanUseOwnedCategory([after], owned.household_id, ledger.accounts)
+            )
+              throw new Error(
+                "A household category needs an unsplit, unshared expense or income on one of that household's accounts.",
+              );
+            return { after, error: "" };
           } catch (e) {
             return {
               after: null,
@@ -154,7 +209,7 @@ export function BulkEdit({
             };
           }
         }),
-    [items, completed, changes, ledger],
+    [items, completed, changes, checkLedger, ownedByHome, ledger.accounts],
   );
   const invalid = preview.filter((p) => p.error);
   const changed = (Object.keys(changes) as (keyof BulkChanges)[]).map(
@@ -359,12 +414,29 @@ export function BulkEdit({
                     <option value={KEEP}>{uiText("Keep each category")}</option>
                   )}
                   <option value="">{uiText("Uncategorized")}</option>
-                  {ledger.categories.map((c) => (
-                    <option value={c.id} key={c.id}>
-                      {c.name}
-                    </option>
-                  ))}
+                  {categoryGroups.length > 1
+                    ? categoryGroups.map((group) => (
+                        <optgroup key={group.id} label={group.label}>
+                          {group.categories.map((c) => (
+                            <option value={c.id} key={c.id}>
+                              {c.name}
+                            </option>
+                          ))}
+                        </optgroup>
+                      ))
+                    : categoryGroups[0]?.categories.map((c) => (
+                        <option value={c.id} key={c.id}>
+                          {c.name}
+                        </option>
+                      ))}
                 </select>
+                {ownedHidden && (
+                  <small className="form-hint">
+                    {uiText(
+                      "Household categories show when every selected transaction is an unsplit expense or income on that household's account.",
+                    )}
+                  </small>
+                )}
               </label>
             ) : (
               <label>

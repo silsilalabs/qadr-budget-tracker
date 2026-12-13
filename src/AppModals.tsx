@@ -547,6 +547,8 @@ export function AppModals({
         <BulkEdit
           items={bulkItems}
           ledger={ledger}
+          households={accountHomes}
+          ownedByHome={ownedByHome}
           onClose={() => {
             if (!busy) setBulkItems(null);
           }}

@@ -337,6 +337,8 @@ function App() {
   const [ownedByHome, setOwnedByHome] = useState<
     Record<string, OwnedHouseholdData>
   >({});
+  const ownedByHomeRef = useRef(ownedByHome);
+  ownedByHomeRef.current = ownedByHome;
   const [sharedExpenses, setSharedExpenses] = useState<HouseholdExpense[]>([]);
   const [attributionFilter, setAttributionFilter] = useState<
     "all" | "personal" | "household"
@@ -2148,6 +2150,7 @@ function App() {
       latestTransaction,
       mergeRecords,
       updateTransactions,
+      ownedByHomeRef,
     },
   );
   async function saveBudget(value: BudgetDraft, id?: string) {

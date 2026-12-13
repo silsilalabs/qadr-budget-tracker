@@ -1,6 +1,16 @@
 import { useEffect, useState } from "react";
+import {
+  loadCategorySort,
+  nextCategorySort,
+  saveCategorySort,
+  sortCategories,
+  type CategorySort,
+  type CategorySortKey,
+} from "./categorySort";
 import { translateText as uiText, useLocale } from "./i18n";
 import {
+  ArrowDown,
+  ArrowUp,
   GripVertical,
   ListPlus,
   Pencil,
@@ -68,8 +78,27 @@ export function CategoriesPage({
   onOpenRecommendedCategories?: () => void;
   onBulkAdd?: () => void;
 }) {
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
   const actions = useItemActions();
+  const [sort, setSortState] = useState<CategorySort>(loadCategorySort);
+  const setSort = (next: CategorySort) => {
+    setSortState(next);
+    saveCategorySort(next);
+  };
+  const customOrder = sort.key === "custom";
+  const sortHead = (key: Exclude<CategorySortKey, "custom">, label: string, className?: string) => {
+    const active = sort.key === key;
+    return (
+      <span className={className}>
+        <button type="button" className={`sort-head ${active ? "is-active" : ""}`}
+          title={uiText("Sort by this column")} aria-pressed={active}
+          onClick={() => setSort(nextCategorySort(sort, key))}>
+          {label}
+          {active && (sort.dir === "asc" ? <ArrowUp size={12} aria-hidden /> : <ArrowDown size={12} aria-hidden />)}
+        </button>
+      </span>
+    );
+  };
   const [ownedTarget, setOwnedTarget] = useState<{
     householdId: string;
     category: Category | "new";
@@ -112,14 +141,15 @@ export function CategoriesPage({
   ];
   const batchSelection = editableCategories.filter((c) => selectedCategories.has(c.id));
   const includesOwnedSelection = batchSelection.some((c) => c.household_owned);
+  // Moving up or down only means something in your own order, not in a sorted view.
   const rowProps = (c: Category, index: number, list: Category[], group: string) => ({
-    ...reorderRowProps(c.id, group),
+    ...(customOrder ? reorderRowProps(c.id, group) : {}),
     ...itemMenuProps(() =>
-      standardItemMenu(actions, "category", c, c.name, stepMoves(actions, "category", list, index)),
+      standardItemMenu(actions, "category", c, c.name, customOrder ? stepMoves(actions, "category", list, index) : {}),
     ),
   });
   const handle = (c: Category, index: number, size: number, axis: "y" | "grid", list: Category[], group: string) =>
-    actions.canReorder && list.length > 1 ? (
+    actions.canReorder && customOrder && list.length > 1 ? (
       <button
         {...reorderHandleProps({
           id: c.id,
@@ -200,14 +230,15 @@ export function CategoriesPage({
         <Trash2 size={size} />
       </button>
     );
-  const renderList = (list: Category[], group: string, includeAddCard: boolean, owned?: OwnedListOptions) =>
-    density === "compact" ? (
+  const renderList = (unsorted: Category[], group: string, includeAddCard: boolean, owned?: OwnedListOptions) => {
+    const list = sortCategories(unsorted, sort, categoryCounts, locale);
+    return density === "compact" ? (
         <section className="panel compact-list">
-          <div className="compact-head categories" aria-hidden>
-            <span>{uiText("Category")}</span>
-            <span>{uiText("Description")}</span>
-            <span className="num">{uiText("Transactions")}</span>
-            <span />
+          <div className="compact-head categories">
+            {sortHead("name", uiText("Category"))}
+            {sortHead("description", uiText("Description"))}
+            {sortHead("count", uiText("Transactions"), "num")}
+            <span aria-hidden />
           </div>
           {list.map((c, index) => (
             <div
@@ -280,6 +311,7 @@ export function CategoriesPage({
           </button>}
         </div>
       );
+  };
   const ownedSections = households.flatMap((home) => {
     if (inHouseholdWorkspace && scope !== home.id) return [];
     if (scope === "me") return [];
@@ -548,6 +580,24 @@ export function CategoriesPage({
               {uiText("Clear selection")}{" "}
             </button>
           )}
+          <label className="category-sort">
+            {uiText("Sort by")}{" "}
+            <select
+              value={`${sort.key}:${sort.dir}`}
+              onChange={(e) => {
+                const [key, dir] = e.target.value.split(":") as [CategorySortKey, CategorySort["dir"]];
+                setSort({ key, dir });
+              }}
+            >
+              <option value="name:asc">{uiText("Name, A to Z")}</option>
+              <option value="name:desc">{uiText("Name, Z to A")}</option>
+              <option value="description:asc">{uiText("Description, A to Z")}</option>
+              <option value="description:desc">{uiText("Description, Z to A")}</option>
+              <option value="count:desc">{uiText("Most transactions")}</option>
+              <option value="count:asc">{uiText("Fewest transactions")}</option>
+              <option value="custom:asc">{uiText("Your own order")}</option>
+            </select>
+          </label>
         </div>
       )}
       {groups.filter(({ list }) => list.length > 0).map(({ id, label, list }) => (

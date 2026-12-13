@@ -74,6 +74,7 @@ test("a background reload leaves the previous data visible", async ({ page }) =>
     .getByRole("button", { name: "Categories", exact: true }).click();
   const categories = page.locator(".compact-row.categories");
   await expect(categories.first()).toBeVisible();
+  await page.locator(".category-sort select").selectOption("custom:asc");
   await categories.first().locator(".compact-name b").click({ button: "right" });
   await page.getByRole("menuitem", { name: "Move down" }).click();
   await expect(page.getByRole("status").filter({ hasText: "Refreshing workspace" })).toBeVisible();
