@@ -42,7 +42,7 @@ test("every Household tab renders for the sample household without errors", asyn
       check: async () => {
         await expect(
           sharedExpensesPanel(page).getByText(
-            new RegExp(`^You owe\\(s\\) ${PARTNER.replace(/\./g, "\\.")} `),
+            new RegExp(`^You owe ${PARTNER.replace(/\./g, "\\.")} `),
           ),
         ).toBeVisible();
         await expect(monthClosePanel(page)).toBeVisible();
