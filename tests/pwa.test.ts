@@ -7,6 +7,7 @@ import {
   parseQuickAddUrl,
   parseSharedTransactionText,
   pickDefaultAccountId,
+  quickAddDraftForEditor,
   readRememberedAccount,
   saveRememberedAccount,
   type StorageLike,
@@ -268,4 +269,50 @@ test("a transfer between currencies needs and keeps the received amount", () => 
   assert.equal(tx.to_amount, 10_000);
   assert.equal(tx.fx_source, "user_confirmed");
   assert.ok(Math.abs(tx.fx_rate! - 100 / 367.3) < 1e-6);
+});
+
+test("Quick add hands what is typed to the full editor as a new transaction", () => {
+  const draft = quickAddDraftForEditor(
+    {
+      type: "expense",
+      amount: "12.50",
+      accountId: "acc-1",
+      categoryId: "cat-food",
+      payee: "  Sample Store  ",
+      date: "2026-11-13",
+      tags: ["weekly"],
+    },
+    sampleLedger,
+  );
+  assert.deepEqual(draft, {
+    id: "",
+    type: "expense",
+    amount: 1250,
+    account_id: "acc-1",
+    to_account_id: null,
+    category_id: "cat-food",
+    date: "2026-11-13",
+    payee: "Sample Store",
+    notes: "",
+    tags: ["weekly"],
+  });
+});
+
+test("Quick add hand-off keeps a transfer's destination and leaves an unparsed amount at zero", () => {
+  const draft = quickAddDraftForEditor(
+    {
+      type: "transfer",
+      amount: "abc",
+      accountId: "acc-1",
+      toAccountId: "acc-2",
+      categoryId: "cat-food",
+      payee: "",
+      date: "2026-11-13",
+    },
+    sampleLedger,
+  );
+  assert.equal(draft.amount, 0);
+  assert.equal(draft.to_account_id, "acc-2");
+  assert.equal(draft.category_id, null);
+  assert.equal("tags" in draft, false);
 });

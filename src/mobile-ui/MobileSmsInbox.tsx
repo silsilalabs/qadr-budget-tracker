@@ -26,6 +26,7 @@ import {
   errorMessage,
   minor,
   money,
+  reportingCurrency,
   uaeToday,
   type CapturedAlert,
   type Kind,
@@ -47,6 +48,7 @@ import {
 } from "../mobile/platformBridge";
 import type { SmsAccountLink, SmsLinkAction } from "../mobile/smsLinks";
 import { buildCategoryChoiceGroups, CATEGORY_EMPTY_LABELS, flattenPickerGroups, sortPickerGroups } from "../categoryOptions";
+import { currencyForAccount } from "../amountCurrency";
 
 interface AlertEditState {
   account_id?: string;
@@ -208,10 +210,14 @@ export function MobileSmsInbox({
       categoryIds.has(current.suggested_category_id)
         ? current.suggested_category_id
         : null;
+    // Income only takes a category the user picked: suggestions are
+    // learned from spending.
     const categoryId =
       d.category_id !== undefined
         ? (d.category_id ?? "")
-        : (preSuggested ?? suggested.category_id ?? "");
+        : type === "income"
+          ? ""
+          : (preSuggested ?? suggested.category_id ?? "");
     const payee = d.payee ?? suggested.payee;
     const date = d.date ?? (current.parsed_date || uaeToday());
     const amountText =
@@ -239,6 +245,11 @@ export function MobileSmsInbox({
       topPicks,
     };
   }, [current, edits, ledger, suggest, accountsById, categoryIds, categoriesById]);
+  const currentAmountCurrency = currencyForAccount(
+    ledger.accounts,
+    currentResolved?.accountId,
+    reportingCurrency(ledger),
+  );
 
   async function handleApprove() {
     if (!current || !currentResolved || busy) return;
@@ -254,7 +265,7 @@ export function MobileSmsInbox({
             ? currentResolved.toAccountId || null
             : null,
         category_id:
-          currentResolved.type === "expense"
+          currentResolved.type !== "transfer"
             ? currentResolved.categoryId || null
             : null,
         type: currentResolved.type,
@@ -265,7 +276,7 @@ export function MobileSmsInbox({
       const tx = alertToImportTransaction(current, ledger, overrides, suggest);
       await onImportAlert(current, tx);
       setReviewedInSession((n) => n + 1);
-      setNotice(`${uiText("Added")} ${money(tx.amount)} · ${tx.payee || uiText("Transaction")}`);
+      setNotice(`${uiText("Added")} ${money(tx.amount, currentAmountCurrency)} · ${tx.payee || uiText("Transaction")}`);
     } catch (e) {
       setError(errorMessage(e));
     } finally {
@@ -524,7 +535,7 @@ export function MobileSmsInbox({
                         : currentResolved.type === "income"
                           ? "+"
                           : "−"}
-                      AED {currentResolved.amountText}
+                      {currentAmountCurrency} {currentResolved.amountText}
                     </div>
                     <button
                       type="button"
@@ -633,7 +644,7 @@ export function MobileSmsInbox({
                   >
                     <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
                       <label className="m-field">
-                        <span className="m-field-label">{uiText("Amount (AED)")}</span>
+                        <span className="m-field-label">{uiText("Amount")} ({currentAmountCurrency})</span>
                         <input
                           className="m-input m-num"
                           style={{ height: 40, fontSize: 13 }}
@@ -717,10 +728,10 @@ export function MobileSmsInbox({
                 )}
               </div>
 
-              {/* 1-Tap Category Suggestions (Expense mode) */}
-              {currentResolved.type === "expense" && (
+              {/* Category: 1-tap suggestions for spending, the full list for income too */}
+              {currentResolved.type !== "transfer" && (
                 <>
-                  {currentResolved.topPicks.length > 0 && (
+                  {currentResolved.type === "expense" && currentResolved.topPicks.length > 0 && (
                     <div style={{ display: "flex", flexDirection: "column", gap: 7 }}>
                       <div className="m-section-head">
                         <span className="m-section-title">

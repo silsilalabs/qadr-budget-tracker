@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { openFullEditor } from "./demoHelpers";
 
 async function openFixture(page: Page, native = false) {
   const monthStart = new Date().toISOString().slice(0, 7) + "-01";
@@ -66,8 +67,7 @@ test("scoped accounts retain the full transfer legs and editor choices", async (
   await page.getByRole("button", { name: "Close dialog" }).click();
 
   await nav.getByRole("button", { name: "Activity", exact: true }).click();
-  await page.locator(".page-heading").getByRole("button", { name: "Add transaction" }).click();
-  const editor = page.locator(".record-editor-modal");
+  const editor = await openFullEditor(page);
   await editor.getByRole("button", { name: /^transfer$/i }).click();
   await expect(editor.locator('select[name="account_id"] option[value="private-account"]')).toHaveCount(1);
   await expect(editor.locator('select[name="to_account_id"] option[value="home-account"]')).toHaveCount(1);

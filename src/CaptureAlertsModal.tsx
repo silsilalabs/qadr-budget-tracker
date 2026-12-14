@@ -31,6 +31,7 @@ import {
   errorMessage,
   minor,
   money,
+  reportingCurrency,
   uaeToday,
   type CaptureTokenInfo,
   type CapturedAlert,
@@ -48,6 +49,7 @@ import {
 import type { LearningStore } from "./ledger/learningStore";
 import { CategoryOptions } from "./CategoryOptions";
 import { CATEGORY_EMPTY_LABELS } from "./categoryOptions";
+import { currencyForAccount } from "./amountCurrency";
 
 interface RowDraft {
   account_id?: string;
@@ -589,6 +591,11 @@ export function CaptureAlertsModal({
               const date = d.date ?? (alert.parsed_date || uaeToday());
               const amountText =
                 d.amountText ?? (alert.parsed_amount / 100).toFixed(2);
+              const amountCurrency = currencyForAccount(
+                ledger.accounts,
+                accountId,
+                reportingCurrency(ledger),
+              );
               const isBusy = busyId === alert.id;
               const quickChoices = (alert.top_suggestions ?? []).filter((s) =>
                 categoryIds.has(s.category_id),
@@ -760,7 +767,7 @@ export function CaptureAlertsModal({
                     </label>
                     <label>
                       {" "}
-                      {uiText("Amount (AED)")}{" "}
+                      {uiText("Amount")} ({amountCurrency}){" "}
                       <input
                         type="text"
                         inputMode="decimal"

@@ -54,6 +54,7 @@ import {
 import { formatFullDate } from "./RecurringView";
 import { CategoryOptions } from "./CategoryOptions";
 import { CATEGORY_EMPTY_LABELS } from "./categoryOptions";
+import { currencyForAccount } from "./amountCurrency.ts";
 
 export function RecurringEditorModal({
   item,
@@ -509,6 +510,12 @@ export function ConfirmOccurrenceModal({
   );
   const [selectedHistoryIds, setSelectedHistoryIds] = useState<string[]>([]);
   const [linkSearch, setLinkSearch] = useState("");
+  const [confirmAccountId, setConfirmAccountId] = useState(schedule.account_id);
+  const confirmCurrency = currencyForAccount(
+    ledger.accounts,
+    confirmAccountId,
+    schedule.currency || accountCurrency(null),
+  );
   const [error, setError] = useState("");
   const dialog = useRef<HTMLDialogElement>(null);
 
@@ -749,12 +756,13 @@ export function ConfirmOccurrenceModal({
                 {uiText("Variable payment (expected")} {money(schedule.amount)}
                 {uiText("). Enter the actual")}{" "}
                 {schedule.type === "income" ? "received" : "paid"}{" "}
-                {uiText("amount in AED below.")}{" "}
+                {uiText("amount below.")}{" "}
               </div>
             )}
             <label>
               {" "}
-              {uiText("Actual amount")} <span className="muted">AED</span>
+              {uiText("Actual amount")}{" "}
+              <span className="muted">{confirmCurrency}</span>
               <input
                 name="amount"
                 required
@@ -780,6 +788,7 @@ export function ConfirmOccurrenceModal({
                   name="account_id"
                   required
                   defaultValue={schedule.account_id}
+                  onChange={(e) => setConfirmAccountId(e.target.value)}
                 >
                   <AccountOptions accounts={ledger.accounts} />
                 </select>

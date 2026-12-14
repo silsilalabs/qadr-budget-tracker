@@ -250,14 +250,17 @@ export function Editor({
     );
   });
 
+  // A new transaction handed over from Quick add without an amount yet
+  // starts with empty amount fields, like a blank editor.
+  const blankAmount = !txItem || (!txItem.id && !txItem.amount);
   const [originalAmountText, setOriginalAmountText] = useState(() => {
-    if (!txItem) return "";
+    if (!txItem || blankAmount) return "";
     const origCurr = normalizeCurrencyCode(txItem.original_currency ?? accCurr);
     const origAmt = txItem.original_amount ?? txItem.amount;
     return formatCurrencyInput(origAmt, origCurr);
   });
   const [amountText, setAmountText] = useState(() =>
-    txItem ? formatCurrencyInput(txItem.amount, accCurr) : "",
+    txItem && !blankAmount ? formatCurrencyInput(txItem.amount, accCurr) : "",
   );
   const [toAmountText, setToAmountText] = useState(() => {
     if (!txItem || txItem.type !== "transfer") return "";

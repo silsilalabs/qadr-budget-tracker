@@ -25,13 +25,20 @@ import {
   type FxStatus,
 } from "./currency";
 import { CurrencyPicker } from "./CurrencyPicker";
-import { accountCurrency, errorMessage, today, type Ledger } from "./domain";
+import {
+  accountCurrency,
+  errorMessage,
+  today,
+  type Ledger,
+  type Transaction,
+} from "./domain";
 import { collectLedgerTags } from "./enrichment";
 import { fxRateService } from "./fxRates";
 import { TagInput } from "./TagInput";
 import {
   buildQuickAddTransaction,
   pickDefaultAccountId,
+  quickAddDraftForEditor,
   pickTransferDestination,
   readRememberedAccount,
   saveRememberedAccount,
@@ -63,6 +70,7 @@ export function QuickAddModal({
   onSave,
   onSaveAttributedExpense,
   onAddAccount,
+  onMoreDetails,
 }: {
   ledger: Ledger;
   initialDraft?: Partial<QuickAddDraft>;
@@ -82,6 +90,8 @@ export function QuickAddModal({
     input: AttributedPersonalExpenseSave,
   ) => Promise<void>;
   onAddAccount: () => void;
+  /** Opens the full editor with what is typed so far (notes, splits, sharing). */
+  onMoreDetails?: (draft: Transaction) => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const amountRef = useRef<HTMLInputElement>(null);
@@ -875,6 +885,32 @@ export function QuickAddModal({
           )}
 
           <div className="modal-actions">
+            {onMoreDetails && (
+              <button
+                type="button"
+                className="secondary modal-actions-lead"
+                disabled={busy}
+                onClick={() =>
+                  onMoreDetails(
+                    quickAddDraftForEditor(
+                      {
+                        type,
+                        amount: isForeign ? "" : enteredAmount,
+                        accountId,
+                        toAccountId: isTransfer ? toAccountId : undefined,
+                        categoryId,
+                        payee,
+                        date,
+                        tags,
+                      },
+                      ledger,
+                    ),
+                  )
+                }
+              >
+                {uiText("More details")}
+              </button>
+            )}
             <button
               type="button"
               className="secondary"

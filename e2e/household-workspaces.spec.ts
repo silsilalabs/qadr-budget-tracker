@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { openFullEditor } from "./demoHelpers";
 
 type RoleMode = "owner" | "viewer";
 
@@ -282,8 +283,7 @@ test("full household workspace flow: ownership separation, personal-card attribu
   // 3. Record a personal-card expense attributed to Home's owned "Groceries" category.
   await nav.getByRole("button", { name: "Activity", exact: true }).click();
   await scopeGroup.getByRole("button", { name: "Me", exact: true }).click();
-  await page.locator(".page-heading").getByRole("button", { name: "Add transaction" }).click();
-  const editor = page.locator(".record-editor-modal");
+  const editor = await openFullEditor(page);
   await editor.locator('select[name="account_id"]').selectOption("card-personal");
   await editor.getByLabel("Amount (AED)").fill("120");
   await editor.getByLabel("Payee / description").fill("Fresh Market");

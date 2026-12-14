@@ -24,6 +24,7 @@ import { BulkMoveToHome, canMoveAnyToHome } from "./BulkMoveToHome";
 import { homesForMove, type MoveRequest } from "./moveToHomePlan";
 import { CategoryOptions } from "./CategoryOptions";
 import { CATEGORY_EMPTY_LABELS } from "./categoryOptions";
+import { currencyForAccount, sharedAccountCurrency } from "./amountCurrency";
 
 /**
  * What the form holds for each field. `undefined` means "keep each row's own
@@ -102,6 +103,14 @@ export function BulkEdit({
     payee: shared.payee,
     notes: shared.notes,
   }));
+  // The amount field names the rows' account currency, and none when the
+  // rows keep accounts in different currencies.
+  const amountCurrency = form.account_id
+    ? currencyForAccount(ledger.accounts, form.account_id, "")
+    : sharedAccountCurrency(
+        ledger.accounts,
+        items.map((t) => t.account_id),
+      );
   const [appendNotes, setAppendNotes] = useState(false);
   const [completed, setCompleted] = useState<Set<string>>(new Set());
   const [busy, setBusy] = useState(false);
@@ -375,7 +384,13 @@ export function BulkEdit({
             <span className="bulk-label">
               <span>
                 {" "}
-                {uiText("Amount")} <span className="muted">AED</span>
+                {uiText("Amount")}
+                {amountCurrency && (
+                  <>
+                    {" "}
+                    <span className="muted">{amountCurrency}</span>
+                  </>
+                )}
               </span>
               {keepLink("amount")}
             </span>

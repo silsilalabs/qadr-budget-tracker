@@ -4353,7 +4353,7 @@ function App() {
               } else if (page === "Net Worth") {
                 setNetWorthModal({ open: true });
               } else {
-                setModal({ kind: "transaction" });
+                setQuickAdd({});
               }
             }}
             onRetry={retryWorkspace}
@@ -4614,6 +4614,10 @@ function App() {
             !demo && session ? handleSaveAttributedExpense : undefined
           }
           onAddAccount={() => setModal({ kind: "account" })}
+          onMoreDetails={(draft) => {
+            setQuickAdd(null);
+            setModal({ kind: "transaction", item: draft });
+          }}
         />
       )}
     </div>

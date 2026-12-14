@@ -372,3 +372,35 @@ export function workspaceDefaultAccount(
     accounts.find((a) => accountInScope(a, scope, userId))?.id ?? remembered?.id
   );
 }
+
+/**
+ * Hands what is typed in Quick add to the full transaction editor, for notes,
+ * splits and sharing details. Nothing is checked or saved here: an amount
+ * that doesn't parse yet is left at zero for the editor to ask about.
+ */
+export function quickAddDraftForEditor(
+  draft: QuickAddDraft & { tags?: readonly string[] },
+  ledger: Pick<Ledger, "accounts">,
+): Transaction {
+  const acc = ledger.accounts.find((a) => a.id === draft.accountId);
+  let amount = 0;
+  try {
+    const parsed = parseCurrencyMinor(draft.amount.trim(), accountCurrency(acc));
+    if (parsed > 0) amount = parsed;
+  } catch {
+    amount = 0;
+  }
+  const transfer = draft.type === "transfer";
+  return {
+    id: "",
+    type: draft.type,
+    amount,
+    account_id: draft.accountId,
+    to_account_id: transfer ? draft.toAccountId || null : null,
+    category_id: transfer ? null : draft.categoryId || null,
+    date: draft.date,
+    payee: draft.payee.trim().slice(0, 120),
+    notes: "",
+    ...(draft.tags && draft.tags.length > 0 ? { tags: [...draft.tags] } : {}),
+  };
+}
