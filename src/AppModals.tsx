@@ -177,6 +177,7 @@ export function AppModals({
   deleteRule,
   restoreBackup,
   security,
+  connectedApps,
   onOpenHelp,
   onOpenHelpArticle,
   onRestartWalkthrough,
@@ -345,6 +346,7 @@ export function AppModals({
   setModal: (v: EditorModalState) => void;
   restoreBackup: (backup: QadrBackup, mode: RestoreMode) => Promise<void>;
   security?: ReactNode;
+  connectedApps?: ReactNode;
   onOpenHelp?: () => void;
   onOpenHelpArticle?: (articleId: string) => void;
   onRestartWalkthrough?: () => void;
@@ -428,6 +430,7 @@ export function AppModals({
           userSettings={ledger.user_settings}
           onSaveUserSettings={onSaveUserSettings}
           security={security}
+          connectedApps={connectedApps}
           smsSection={smsSettingsSection}
           notifications={
             <NotificationSettings

@@ -45,6 +45,7 @@ import type {
 } from "./netWorth.ts";
 import type { LoanPayoffPlan, LoanPayoffPlanDraft } from "./loanPayoff.ts";
 import type { MetalHolding, MetalHoldingDraft } from "./metalHoldings.ts";
+import type { ZewarLinkAction, ZewarLinkStatus } from "./zewarLink.ts";
 import type { NetWorthPlanningData } from "./netWorthPlanningStore.ts";
 import type { WorkspaceSection } from "./workspaceData.ts";
 import type { KeysetProgress } from "./keysetPages.ts";
@@ -361,6 +362,8 @@ export interface QadrBackend {
   /** Metal by weight on a Net Worth item. Absent where the backend can't store it. */
   saveMetalHolding?(draft: MetalHoldingDraft): Promise<MetalHolding>;
   deleteMetalHolding?(itemId: string): Promise<void>;
+  /** Connect Zewar, through the zewar-link Edge Function. Absent where there is none. */
+  zewarLink?(request: ZewarLinkAction): Promise<ZewarLinkStatus & { moved?: string[] }>;
   saveTransactionWithReceipt(
     value: Record<string, unknown>,
     id?: string,

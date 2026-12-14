@@ -18,3 +18,7 @@ verify_jwt = false
 # Called by a Database Webhook; checks the x-webhook-secret header instead.
 [functions.household-activity-push]
 verify_jwt = false
+
+# Connect Zewar: trades Zewar's one-time code for a link token and fetches its totals.
+[functions.zewar-link]
+verify_jwt = true
