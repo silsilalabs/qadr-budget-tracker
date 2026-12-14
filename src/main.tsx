@@ -257,6 +257,17 @@ import {
 import { PwaBanners, QuickAddFab, QuickAddModal } from "./QuickAdd";
 import { parseQuickAddUrl, type QuickAddDraft } from "./quickAddLogic";
 import { LocaleProvider, useLocale } from "./i18n";
+import { useMetalPrices } from "./useMetalPrices";
+import {
+  holdingsToReprice,
+  holdingValueIn,
+  validateMetalHolding,
+  type MetalHolding,
+  type MetalHoldingDraft,
+  type MetalHoldingInput,
+} from "./metalHoldings";
+
+const EMPTY_METAL_HOLDINGS: MetalHolding[] = [];
 function demoId() {
   const bytes = crypto.getRandomValues(new Uint8Array(16));
   bytes[6] = (bytes[6] & 15) | 64;
@@ -794,6 +805,82 @@ function App() {
     });
     workspacePartRequests.current.set(part, request);
   }, [demo, session?.user.id, loadedWorkspaceOwner, loading, setLedger]);
+
+  // Items valued from a metal's weight take today's price once a day, as an ordinary valuation.
+  const metalHoldings = ledger.net_worth_metal_holdings ?? EMPTY_METAL_HOLDINGS;
+  const { prices: metalPrices, error: metalPriceError } = useMetalPrices(
+    metalHoldings.length > 0 || netWorthModal !== null,
+  );
+  const repricedMetalItems = useRef(new Set<string>());
+  useEffect(() => {
+    if (!metalPrices || loading || (!demo && (!backend || !session))) return;
+    const day = today();
+    const currency = reportingCurrency(ledger);
+    const due = holdingsToReprice(
+      ledger.net_worth_items ?? [],
+      metalHoldings,
+      (h) => holdingValueIn(h, metalPrices, currency, day),
+      day,
+    ).filter((d) => !repricedMetalItems.current.has(`${d.item.id}:${day}`));
+    if (!due.length) return;
+    for (const d of due) repricedMetalItems.current.add(`${d.item.id}:${day}`);
+    void (async () => {
+      for (const d of due) {
+        try {
+          await repriceMetalItem(d.item, d.value, day);
+        } catch {
+          // The item keeps its last value; the next visit tries again.
+        }
+      }
+    })();
+  }, [metalPrices, metalHoldings, ledger.net_worth_items, loading, demo, session?.user.id]);
+
+  async function repriceMetalItem(item: NetWorthItem, value: number, day: string) {
+    const notes = "Today's metal price";
+    if (demo) {
+      setLedger((l) => {
+        const history = (l.net_worth_snapshots ?? []).filter((snap) => snap.item_id === item.id);
+        const snap: NetWorthSnapshot = {
+          id: demoId(),
+          item_id: item.id,
+          value,
+          date: day,
+          notes,
+          revision: Math.max(0, ...history.map((x) => x.revision ?? 0)) + 1,
+        };
+        return {
+          ...l,
+          net_worth_snapshots: [...(l.net_worth_snapshots ?? []), snap],
+          net_worth_items: (l.net_worth_items ?? []).map((i) =>
+            i.id === item.id ? { ...i, current_value: value, as_of_date: day } : i,
+          ),
+        };
+      });
+      return;
+    }
+    if (!backend || !session) return;
+    const current = generation.current;
+    const key = JSON.stringify(["metal-price", item.id, value, day]);
+    const result = await backend.saveNetWorthValuationAtomic(
+      item.id,
+      value,
+      day,
+      notes,
+      operationKey(key),
+    );
+    mutationKeys.current.delete(key);
+    if (current !== generation.current) return;
+    setLedger((l) => ({
+      ...l,
+      net_worth_snapshots: [
+        ...(l.net_worth_snapshots ?? []).filter((snap) => snap.item_id !== item.id),
+        ...result.snapshots,
+      ],
+      net_worth_items: (l.net_worth_items ?? []).map((i) =>
+        i.id === item.id ? result.item : i,
+      ),
+    }));
+  }
 
   async function load() {
     if (!backend || !session) return;
@@ -1646,7 +1733,44 @@ function App() {
       setBusy(false);
     }
   }
-  async function saveNetWorthItem(draft: NetWorthItemDraft, id?: string) {
+  /** Applies the editor's metal choice to a saved item: undefined leaves it, null removes it. */
+  async function saveMetalForItem(
+    itemId: string,
+    metal: MetalHoldingInput | null | undefined,
+  ) {
+    if (metal === undefined) return;
+    const existing = (ledgerRef.current.net_worth_metal_holdings ?? []).find(
+      (h) => h.item_id === itemId,
+    );
+    if (metal === null && !existing) return;
+    let saved: MetalHolding | null = null;
+    if (metal) {
+      const draft: MetalHoldingDraft = { ...metal, item_id: itemId };
+      validateMetalHolding(draft);
+      if (demo) saved = { ...draft, id: existing?.id ?? demoId() };
+      else {
+        if (!backend?.saveMetalHolding)
+          throw new Error("Metal holdings aren't available on this server yet.");
+        saved = await backend.saveMetalHolding(draft);
+      }
+    } else if (!demo) {
+      if (!backend?.deleteMetalHolding)
+        throw new Error("Metal holdings aren't available on this server yet.");
+      await backend.deleteMetalHolding(itemId);
+    }
+    setLedger((l) => ({
+      ...l,
+      net_worth_metal_holdings: [
+        ...(l.net_worth_metal_holdings ?? []).filter((h) => h.item_id !== itemId),
+        ...(saved ? [saved] : []),
+      ],
+    }));
+  }
+  async function saveNetWorthItem(
+    draft: NetWorthItemDraft,
+    id?: string,
+    metal?: MetalHoldingInput | null,
+  ) {
     setBusy(true);
     setError("");
     try {
@@ -1697,6 +1821,7 @@ function App() {
             ...nextHistory,
           ],
         }));
+        await saveMetalForItem(saved.id, metal);
         setNetWorthModal(null);
         return;
       }
@@ -1723,6 +1848,7 @@ function App() {
           ...result.snapshots,
         ],
       }));
+      await saveMetalForItem(saved.id, metal);
       setNetWorthModal(null);
     } catch (e) {
       setError(errorMessage(e));
@@ -1748,6 +1874,9 @@ function App() {
         ),
         net_worth_snapshots: (l.net_worth_snapshots ?? []).filter(
           (s) => s.item_id !== item.id,
+        ),
+        net_worth_metal_holdings: (l.net_worth_metal_holdings ?? []).filter(
+          (h) => h.item_id !== item.id,
         ),
       }));
     } catch (e) {
@@ -3666,6 +3795,7 @@ function App() {
               setRecurringTab("insights");
               setPage("Recurring");
             }}
+            metalHoldings={metalHoldings}
           />
         </Suspense>
       )}
@@ -4017,6 +4147,14 @@ function App() {
           onIncludeAccountInNetWorth={async (acc) => {
             await toggleAccountNetWorthInclusion(acc, true);
           }}
+          metalHolding={
+            netWorthModal.item
+              ? metalHoldings.find((h) => h.item_id === netWorthModal.item?.id) ?? null
+              : null
+          }
+          metalPrices={metalPrices}
+          metalPriceError={metalPriceError}
+          reportingCurrency={reportingCurrency(ledger)}
         />
       )}
       {netWorthValuationTarget && (

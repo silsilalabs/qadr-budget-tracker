@@ -46,6 +46,14 @@ import type {
 } from "./netWorth.ts";
 import type { LoanPayoffPlan, LoanPayoffPlanDraft } from "./loanPayoff.ts";
 import {
+  metalHoldingPayload,
+  normalizeMetalHolding,
+  normalizeMetalHoldings,
+  validateMetalHolding,
+  type MetalHolding,
+  type MetalHoldingDraft,
+} from "./metalHoldings.ts";
+import {
   loanPayoffPlanPayload,
   normalizeLoanPayoffPlan,
   normalizeNetWorthAccountInclusion,
@@ -1191,7 +1199,7 @@ export class SupabaseBackend implements QadrBackend {
   private async loadNetWorthSection(
     includeAccountInclusions: boolean,
   ): Promise<Partial<Ledger>> {
-    const [items, snapshots, inclusions] = await Promise.all([
+    const [items, snapshots, inclusions, metals] = await Promise.all([
       this.optionalRows<NetWorthItem>("net_worth_items"),
       this.optionalRows<NetWorthSnapshot>("net_worth_snapshots"),
       includeAccountInclusions
@@ -1200,6 +1208,10 @@ export class SupabaseBackend implements QadrBackend {
             normalizeNetWorthAccountInclusion,
           )
         : null,
+      this.readPlanningRows(
+        "qadr_net_worth_metal_holdings",
+        (row) => row,
+      ),
     ]);
     return {
       net_worth_items: items.map((i) => normalizeRecord("net_worth_items", i)),
@@ -1207,6 +1219,7 @@ export class SupabaseBackend implements QadrBackend {
         normalizeRecord("net_worth_snapshots", s),
       ),
       ...(inclusions ? { net_worth_account_inclusions: inclusions.records } : {}),
+      net_worth_metal_holdings: normalizeMetalHoldings(metals.records),
     };
   }
 
@@ -2890,7 +2903,10 @@ export class SupabaseBackend implements QadrBackend {
   }
 
   private async readPlanningRows<T>(
-    table: "qadr_net_worth_account_inclusions" | "qadr_loan_payoff_plans",
+    table:
+      | "qadr_net_worth_account_inclusions"
+      | "qadr_loan_payoff_plans"
+      | "qadr_net_worth_metal_holdings",
     normalize: (record: Record<string, unknown>) => T,
   ): Promise<{ records: T[]; supported: boolean }> {
     const response = await this.client.from(table).select("*");
@@ -2969,6 +2985,30 @@ export class SupabaseBackend implements QadrBackend {
       throw this.toError(error, status);
     }
     return normalizeLoanPayoffPlan(data as Record<string, unknown>);
+  }
+
+  async saveMetalHolding(draft: MetalHoldingDraft): Promise<MetalHolding> {
+    if (!this.session) throw new Error("Please sign in.");
+    validateMetalHolding(draft);
+    const { data, error, status } = await this.client
+      .from("qadr_net_worth_metal_holdings")
+      .upsert(metalHoldingPayload(draft, this.session.user.id), {
+        onConflict: "item_id",
+      })
+      .select("*")
+      .single();
+    if (error) throw this.toError(error, status);
+    const saved = normalizeMetalHolding((data ?? {}) as Record<string, unknown>);
+    return saved ?? { ...draft };
+  }
+
+  async deleteMetalHolding(itemId: string): Promise<void> {
+    if (!this.session) throw new Error("Please sign in.");
+    const { error, status } = await this.client
+      .from("qadr_net_worth_metal_holdings")
+      .delete()
+      .eq("item_id", itemId);
+    if (error) throw this.toError(error, status);
   }
 
   async deleteLoanPayoffPlan(accountId: string): Promise<void> {

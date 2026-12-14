@@ -128,7 +128,7 @@ Open **Settings → Notifications** to opt in to server-side email alerts (all a
 - **Google OAuth, Email/Password, TOTP 2FA & password reset**: Supabase Cloud supports Google sign-in, email/password accounts, authenticator-app TOTP two-factor verification, email verification, and password resets from the sign-in screen and **Settings → Account & Security**.
 - **Session management & Sign out everywhere**: Shows the active account, supports single-device sign-out, configurable idle session sign-out, and **Sign out everywhere** (`global` sign-out on Supabase; `tokenKey` rotation on legacy PocketBase).
 - **App lock (PIN privacy screen)**: Optional 4–8 digit PIN stored in `localStorage` as a salted PBKDF2-SHA256 hash via WebCrypto. Locks after configurable idle time or on app reopen, removes all financial data from the DOM while locked, and signs out after 5 failed attempts. This is a client-side privacy screen, not data encryption.
-- **Security headers (`vercel.json`)**: Configures strict CSP (`default-src 'self'`, `worker-src 'self'`, `manifest-src 'self'`, `frame-ancestors 'none'`, Supabase and `qadr.silsilalabs.com` origins in `connect-src`, Google avatars in `img-src`), HSTS, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, and `Permissions-Policy`.
+- **Security headers (`vercel.json`)**: Configures strict CSP (`default-src 'self'`, `worker-src 'self'`, `manifest-src 'self'`, `frame-ancestors 'none'`, Supabase, `qadr.silsilalabs.com` and the `xaus.com` metal price service in `connect-src`, Google avatars in `img-src`), HSTS, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, and `Permissions-Policy`.
 
 ## Design reference
 
