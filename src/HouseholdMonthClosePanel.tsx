@@ -18,6 +18,7 @@ import {
   type CloseLabels,
 } from "./householdMonthClose";
 import { translateText as uiText } from "./i18n";
+import { oweLine } from "./householdPhrases";
 
 /** Month close for one household: spending, who paid, open balances, budgets, export. */
 export function HouseholdMonthClosePanel({
@@ -50,7 +51,7 @@ export function HouseholdMonthClosePanel({
   );
   const labels: CloseLabels = {
     household: household.name,
-    member: (id) => (id === userId ? uiText("you") : memberLabel(id)),
+    member: (id) => (id === userId ? uiText("You") : memberLabel(id)),
     category: (id) => categories.find((c) => c.id === id)?.name ?? uiText("Uncategorised"),
     t: uiText,
   };
@@ -122,9 +123,9 @@ export function HouseholdMonthClosePanel({
           {close.outstanding.map((b) => (
             <div className="household-member-row" key={`${b.from}|${b.to}|${b.currency}`}>
               <span className="household-member-name">
-                {b.from ? labels.member(b.from) : household.name}{" "}
-                {b.from === userId ? uiText("owe(s)") : uiText("owes")}{" "}
-                {labels.member(b.to)}
+                {b.from
+                  ? oweLine(b.from, b.to, userId, memberLabel, uiText)
+                  : `${household.name} ${uiText("owes")} ${b.to === userId ? uiText("you") : memberLabel(b.to)}`}
               </span>
               <span className="num">{money(b.amount, b.currency)}</span>
             </div>

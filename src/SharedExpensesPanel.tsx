@@ -15,6 +15,7 @@ import {
 import type { ExpenseSharesInput, SettleHouseholdInput } from "./backendTypes";
 import { confirmDialog } from "./dialogStore";
 import { translateText as uiText } from "./i18n";
+import { oweLine, overpaidLine } from "./householdPhrases";
 import {
   hasCustomShares,
   openExpenses,
@@ -300,11 +301,11 @@ export function SharedExpensesPanel({
   const myBalances = balances.filter((b) => b.userId === userId);
   const busy = disabled || working;
 
-  function balanceLine(b: ReimburseBalance) {
-    const who = b.userId === userId ? uiText("you") : memberLabel(b.userId);
-    return b.amount > 0
-      ? `${household.name} ${uiText("owes")} ${who} ${money(b.amount, b.currency)}`
-      : `${who} ${uiText("was paid back")} ${money(-b.amount, b.currency)} ${uiText("too much")}`;
+  function balanceLine(person: string, amount: number, currency: string) {
+    const who = person === userId ? uiText("you") : memberLabel(person);
+    return amount > 0
+      ? `${household.name} ${uiText("owes")} ${who} ${money(amount, currency)}`
+      : `${overpaidLine(person, userId, memberLabel, uiText)} ${money(-amount, currency)} ${uiText("too much")}`;
   }
 
   return (
@@ -339,7 +340,7 @@ export function SharedExpensesPanel({
             {balances.map((b) => (
               <div className="shared-balance" key={`${b.userId}|${b.currency}`}>
                 <div className="shared-balance-head">
-                  <strong>{balanceLine(b)}</strong>
+                  <strong>{balanceLine(b.userId, b.amount, b.currency)}</strong>
                   {b.userId === userId &&
                     b.amount > 0 &&
                     canEdit &&
@@ -401,9 +402,7 @@ export function SharedExpensesPanel({
             >
               <div className="shared-balance-head">
                 <strong>
-                  {d.from === userId ? uiText("You") : memberLabel(d.from)}{" "}
-                  {uiText("owe(s)")}{" "}
-                  {d.to === userId ? uiText("you") : memberLabel(d.to)}{" "}
+                  {oweLine(d.from, d.to, userId, memberLabel, uiText)}{" "}
                   {money(d.amount, d.currency)}
                 </strong>
                 {d.from === userId && canEdit && onSettle && (
@@ -439,9 +438,7 @@ export function SharedExpensesPanel({
                 <div className="shared-balance" key={`total|${d.from}|${d.to}`}>
                   <div className="shared-balance-head">
                     <strong>
-                      {d.from === userId ? uiText("You") : memberLabel(d.from)}{" "}
-                      {uiText("owe(s)")}{" "}
-                      {d.to === userId ? uiText("you") : memberLabel(d.to)}{" "}
+                      {oweLine(d.from, d.to, userId, memberLabel, uiText)}{" "}
                       {money(d.amount, d.currency)}
                     </strong>
                   </div>
@@ -457,9 +454,7 @@ export function SharedExpensesPanel({
                 <div className="shared-balance" key={`total|${p.userId}`}>
                   <div className="shared-balance-head">
                     <strong>
-                      {p.total > 0
-                        ? `${household.name} ${uiText("owes")} ${p.userId === userId ? uiText("you") : memberLabel(p.userId)} ${money(p.total, converted.currency)}`
-                        : `${p.userId === userId ? uiText("you") : memberLabel(p.userId)} ${uiText("was paid back")} ${money(-p.total, converted.currency)} ${uiText("too much")}`}
+                      {balanceLine(p.userId, p.total, converted.currency)}
                     </strong>
                   </div>
                 </div>
