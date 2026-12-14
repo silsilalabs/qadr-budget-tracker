@@ -45,7 +45,11 @@ import {
 export function alertAmountInCurrency(
   alert: Pick<
     CapturedAlert,
-    "parsed_amount" | "parsed_currency" | "parsed_original_amount" | "parsed_date"
+    | "parsed_amount"
+    | "parsed_currency"
+    | "parsed_original_amount"
+    | "parsed_date"
+    | "parsed_fx_source"
   >,
   currency: string,
   rateLookup: RateLookupFn = defaultRateLookup,
@@ -60,7 +64,29 @@ export function alertAmountInCurrency(
     return alert.parsed_original_amount;
   }
   const date = alert.parsed_date || uaeToday();
-  // Prefer the amount as the bank sent it, converted straight across.
+  // The AED figure is exact when the bank billed it (or the alert was in AED),
+  // so an AED account takes it as it is rather than a fresh estimate. It is
+  // only skipped when it holds another currency's same-currency amount.
+  const aedFigure = alert.parsed_amount || 0;
+  const aedFigureIsAed = !(
+    alert.parsed_fx_source === "same_currency" &&
+    alert.parsed_currency &&
+    normalizeCurrencyCode(alert.parsed_currency) !== DEFAULT_CURRENCY
+  );
+  if (aedFigure > 0 && aedFigureIsAed) {
+    if (target === DEFAULT_CURRENCY) return aedFigure;
+    if (alert.parsed_fx_source === "bank_sms") {
+      const fromBilled = convertAmountToReporting(
+        aedFigure,
+        DEFAULT_CURRENCY,
+        target,
+        date,
+        rateLookup,
+      );
+      if (!fromBilled.unavailable) return fromBilled.amount;
+    }
+  }
+  // Otherwise use the amount as the bank sent it, converted straight across.
   if (
     alert.parsed_currency &&
     alert.parsed_original_amount &&
@@ -99,7 +125,11 @@ export function alertAmountInCurrency(
 export function alertDisplayAmount(
   alert: Pick<
     CapturedAlert,
-    "parsed_amount" | "parsed_currency" | "parsed_original_amount" | "parsed_date"
+    | "parsed_amount"
+    | "parsed_currency"
+    | "parsed_original_amount"
+    | "parsed_date"
+    | "parsed_fx_source"
   >,
   preferredCurrency: string,
   rateLookup: RateLookupFn = defaultRateLookup,

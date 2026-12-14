@@ -367,3 +367,23 @@ test("alertToImportTransaction reads a KWD account's amount with 3 decimals", ()
   assert.equal(tx.account_id, "acc-kwd");
   assert.equal(tx.amount, 12500);
 });
+
+test("alertAmountInCurrency keeps the AED amount the bank billed for a foreign purchase", () => {
+  const billed = alertWith({
+    parsed_amount: 38000, // the bank billed AED 380.00
+    parsed_currency: "USD",
+    parsed_original_amount: 10000, // USD 100.00
+    parsed_fx_source: "bank_sms",
+  });
+  assert.equal(alertAmountInCurrency(billed, "AED", fakeRates), 38000);
+  // Another account converts from the billed AED figure, not a fresh estimate.
+  assert.equal(alertAmountInCurrency(billed, "JPY", fakeRates), 15200);
+  // A same-currency amount in another currency is never read as AED.
+  const kwdNative = alertWith({
+    parsed_amount: 12500,
+    parsed_currency: "KWD",
+    parsed_original_amount: 12500,
+    parsed_fx_source: "same_currency",
+  });
+  assert.equal(alertAmountInCurrency(kwdNative, "AED", fakeRates), 14970);
+});
