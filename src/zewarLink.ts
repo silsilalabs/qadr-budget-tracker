@@ -28,6 +28,8 @@ export type ZewarLinkStatus =
       holdings: ZewarHolding[];
       canImport: boolean;
       syncedAt: string | null;
+      /** False until Zewar has sent its first totals; until then holdings is empty and means nothing. */
+      ready: boolean;
       /** True when Zewar couldn't be reached and these are the last totals it sent. */
       stale?: boolean;
     };
@@ -89,6 +91,7 @@ export function parseZewarStatus(body: unknown): ZewarLinkStatus & { moved?: str
     holdings,
     canImport: root.canImport === true,
     syncedAt: typeof root.syncedAt === "string" ? root.syncedAt : null,
+    ready: typeof root.syncedAt === "string" && root.syncedAt !== "",
     ...(root.stale === true ? { stale: true } : {}),
     ...(moved ? { moved } : {}),
   };

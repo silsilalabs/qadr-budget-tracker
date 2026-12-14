@@ -80,8 +80,17 @@ export function ZewarLinkSettings({
         <>
           <p className="small">
             <Link2 size={13} /> <b>{uiText("Connected to Zewar")}</b>
-            {" · "}
-            {zewarPieceCount(connected.holdings)} {uiText("pieces")}
+            {connected.ready ? (
+              <>
+                {" · "}
+                {zewarPieceCount(connected.holdings)} {uiText("pieces")}
+              </>
+            ) : (
+              <>
+                {" · "}
+                {uiText("waiting for Zewar's totals")}
+              </>
+            )}
             {valueText && (
               <>
                 {" · "}

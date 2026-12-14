@@ -868,12 +868,12 @@ function App() {
   const zewarValuing = useRef<string | null>(null);
   useEffect(() => {
     if (demo || !backend || !session || loading || !zewarNetWorthReady) return;
-    if (!zewarStatus || !metalPrices || !metalPricesFresh) return;
+    // Totals Zewar hasn't sent yet aren't a portfolio of nothing, so nothing is recorded until they come.
+    if (!zewarStatus || !zewarStatus.ready || !metalPrices || !metalPricesFresh) return;
     const api = backend;
     const day = today();
     const currency = reportingCurrency(ledger);
     const value = zewarValueIn(zewarStatus.holdings, metalPrices, currency, day);
-    if (value === null) return;
     const key = zewarHoldingsKey(zewarStatus.holdings);
     const items = ledger.net_worth_items ?? [];
     const linkedItem = zewarItemId ? items.find((i) => i.id === zewarItemId) : undefined;
@@ -888,18 +888,25 @@ function App() {
             !metalHoldings.some((h) => h.item_id === i.id),
         );
     const item = linkedItem ?? orphan;
-    if (item && !zewarNeedsValuation(item, value, day, key, readZewarValuedKey(item.id))) return;
-    const marker = `${item?.id ?? "new"}:${day}:${key}:${value}`;
+    // Saving the link is done on its own, so a failed attach is retried even when the value hasn't moved.
+    const needsAttach = Boolean(orphan);
+    const needsValue =
+      value !== null && (!item || zewarNeedsValuation(item, value, day, key, readZewarValuedKey(item.id)));
+    if (!needsAttach && !needsValue) return;
+    const marker = `${item?.id ?? "new"}:${needsAttach}:${day}:${key}:${value}`;
     if (zewarValuing.current === marker) return;
     zewarValuing.current = marker;
     void (async () => {
       try {
         if (item) {
-          if (!linkedItem) await zewarLink.attach(item.id);
-          await repriceMetalItem(item, value, day);
-          writeZewarValuedKey(item.id, day, key);
+          if (needsAttach && !(await zewarLink.attach(item.id))) throw new Error("attach failed");
+          if (needsValue && value !== null) {
+            await repriceMetalItem(item, value, day);
+            writeZewarValuedKey(item.id, day, key);
+          }
           return;
         }
+        if (value === null) return;
         const current = generation.current;
         const opKey = JSON.stringify(["zewar-item", session.user.id]);
         const result = await api.saveNetWorthItemAtomic(
@@ -915,7 +922,8 @@ function App() {
           net_worth_snapshots: [...(l.net_worth_snapshots ?? []), ...result.snapshots],
         }));
         writeZewarValuedKey(result.item.id, day, key);
-        await zewarLink.attach(result.item.id);
+        // If this fails, the next pass finds the item by its name and attaches it.
+        if (!(await zewarLink.attach(result.item.id))) zewarValuing.current = null;
       } catch {
         // The item keeps its last value; the next visit tries again.
         zewarValuing.current = null;
@@ -1984,7 +1992,9 @@ function App() {
       if (!demo) {
         if (!backend || !session) throw new Error("Please sign in.");
         // The Zewar item would come straight back while the link stands, so end the link first.
-        if (!options.keepZewar && item.id === zewarItemId) await zewarLink.disconnect();
+        if (!options.keepZewar && item.id === zewarItemId && !(await zewarLink.disconnect())) {
+          throw new Error(uiText("Zewar couldn't be disconnected just now, so the item was kept. Please try again."));
+        }
         const current = generation.current;
         await backend.remove("net_worth_items", item.id);
         if (current !== generation.current) return;
@@ -3923,7 +3933,7 @@ function App() {
             }}
             metalHoldings={metalHoldings}
             zewar={
-              zewarStatus && zewarItemId
+              zewarStatus?.ready && zewarItemId
                 ? { itemId: zewarItemId, holdings: zewarStatus.holdings }
                 : null
             }
@@ -4232,7 +4242,7 @@ function App() {
             link={zewarLink}
             signedIn={!demo && Boolean(session)}
             valueText={(() => {
-              if (!zewarStatus) return null;
+              if (!zewarStatus?.ready) return null;
               const currency = reportingCurrency(ledger);
               const value = zewarValueIn(zewarStatus.holdings, metalPrices, currency, today());
               return value === null ? null : concealed(value, currency);

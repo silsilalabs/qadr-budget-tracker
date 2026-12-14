@@ -12,9 +12,11 @@ export interface ZewarLinkState {
   error: string;
   refresh(force?: boolean): Promise<void>;
   connect(code: string): Promise<boolean>;
-  attach(itemId: string): Promise<void>;
+  /** True once Zewar's item here is saved on the link; false when it couldn't be. */
+  attach(itemId: string): Promise<boolean>;
   move(holdings: ZewarMoveHolding[]): Promise<string[]>;
-  disconnect(): Promise<void>;
+  /** True once the link has ended; false when it couldn't be ended. */
+  disconnect(): Promise<boolean>;
   clearError(): void;
 }
 
@@ -102,7 +104,8 @@ export function useZewarLink(backend: QadrBackend | null, userId: string | null)
     attach: (itemId) =>
       run(async () => {
         await call({ action: "attach", itemId }, true);
-      }, undefined),
+        return true;
+      }, false),
     move: (holdings) =>
       run(async () => {
         const next = await call({ action: "move", holdings });
@@ -111,6 +114,7 @@ export function useZewarLink(backend: QadrBackend | null, userId: string | null)
     disconnect: () =>
       run(async () => {
         await call({ action: "disconnect" });
-      }, undefined),
+        return true;
+      }, false),
   };
 }

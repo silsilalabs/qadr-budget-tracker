@@ -324,6 +324,14 @@ test("the function's answer is read defensively", () => {
   assert.equal(status.connected, true);
   if (!status.connected) return;
   assert.deepEqual(status.holdings, [GOLD_22K]);
+  assert.equal(status.ready, true);
   assert.deepEqual(status.moved, [ITEM]);
   assert.ok(!JSON.stringify(status).includes(TOKEN));
+});
+
+test("an empty portfolio is told apart from totals Zewar hasn't sent yet", () => {
+  const waiting = parseZewarStatus({ connected: true, itemId: null, holdings: [], canImport: true, syncedAt: null, stale: true });
+  assert.equal(waiting.connected && waiting.ready, false);
+  const empty = parseZewarStatus({ connected: true, itemId: null, holdings: [], canImport: false, syncedAt: NOW.toISOString() });
+  assert.equal(empty.connected && empty.ready, true);
 });

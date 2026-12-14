@@ -1871,4 +1871,6 @@ export const ARABIC_UI: Record<string, string> = {
   "Zewar couldn't be reached. Nothing was moved.": "تعذّر الوصول إلى Zewar. لم يُنقل شيء.",
   "That code isn't right. Check it and try again.": "هذا الرمز غير صحيح. تحقّق منه وحاول مجددًا.",
   "Zewar couldn't be reached just now.": "تعذّر الوصول إلى Zewar الآن.",
+  "waiting for Zewar's totals": "بانتظار مجاميع Zewar",
+  "Zewar couldn't be disconnected just now, so the item was kept. Please try again.": "تعذّر فصل Zewar الآن، لذا أُبقي على العنصر. حاول مرة أخرى.",
 };
