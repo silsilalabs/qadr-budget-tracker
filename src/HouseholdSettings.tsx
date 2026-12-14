@@ -38,8 +38,6 @@ import {
 import {
   HOUSEHOLD_ROLE_LABELS,
   canChangeRole,
-  createDemoHouseholdState,
-  demoSampleHousehold,
   generateDemoInviteCode,
   householdMembersFor,
   inviteDaysLeft,
@@ -49,8 +47,18 @@ import {
   userRoleInHousehold,
   validateHouseholdName,
 } from "./household";
+import {
+  DEMO_USER_EMAIL,
+  DEMO_USER_ID,
+  demoExpenseShares,
+  demoHouseholdActivity,
+  demoHouseholdStore,
+  notifyDemoHousehold,
+  seedDemoHousehold,
+} from "./demoHousehold";
 
-const demoStore = createDemoHouseholdState();
+// The demo has no server: its households live in one shared store.
+const demoStore = demoHouseholdStore;
 
 export type HouseholdSection =
   "expenses" | "members" | "accounts" | "budgets" | "categories";
@@ -81,6 +89,7 @@ export function HouseholdSettings({
   ownedCategoryBackend,
   onReloadLedger,
   onDemoSample,
+  onDemoHouseholdGone,
   onLoadSharedExpenses,
   onLoadActivity,
   onSettle,
@@ -154,6 +163,8 @@ export function HouseholdSettings({
   onReloadLedger?: () => Promise<void>;
   /** Demo only: add the sample household's joint account to the ledger. */
   onDemoSample?: () => void;
+  /** Demo only: take a household you left or deleted out of the ledger. */
+  onDemoHouseholdGone?: (householdId: string) => void;
   onLoadSharedExpenses?: () => Promise<{
     expenses: HouseholdExpense[];
     settlements: HouseholdSettlement[];
@@ -174,8 +185,8 @@ export function HouseholdSettings({
   /** Balances worked out on the server, in the household's currency. */
   onLoadBalances?: (householdId: string) => Promise<HouseholdBalances | null>;
 }) {
-  const effectiveUserId = demo ? "demo-user" : (userId ?? "");
-  const effectiveEmail = demo ? "demo@qadr.local" : (userEmail ?? "");
+  const effectiveUserId = demo ? DEMO_USER_ID : (userId ?? "");
+  const effectiveEmail = demo ? DEMO_USER_EMAIL : (userEmail ?? "");
 
   const [households, setHouseholds] = useState<Household[]>(() =>
     demo ? [...demoStore.households] : [],
@@ -261,26 +272,42 @@ export function HouseholdSettings({
     void refreshShared();
   }, [refreshShared]);
 
-  // The demo has no server, so it offers a made-up household to look around.
+  // The demo starts with a made-up household. After leaving or deleting it,
+  // the sample can be brought back to look around again.
   function loadDemoSample() {
-    const sample = demoSampleHousehold(effectiveUserId, effectiveEmail, today());
-    demoStore.households = [...demoStore.households, ...sample.households];
-    demoStore.members = [...demoStore.members, ...sample.members];
-    demoStore.shared = sample.shared;
+    seedDemoHousehold(today());
     setHouseholds([...demoStore.households]);
     setMembers([...demoStore.members]);
-    setShared(sample.shared);
+    setShared(demoStore.shared ?? null);
+    setActivityKey((k) => k + 1);
     onDemoSample?.();
     setStatus(uiText("Added a sample household. Everything in it is made up."));
   }
 
+  // Every demo change goes through these states, so the rest of the app
+  // (the Me / Home / Everything switch, stats) hears about it here.
+  useEffect(() => {
+    if (demo) notifyDemoHousehold();
+  }, [demo, households, members, shared]);
+
+  function saveDemoShared(next: NonNullable<typeof shared>) {
+    demoStore.shared = next;
+    setShared(next);
+    setActivityKey((k) => k + 1);
+  }
+
   async function demoSettle(input: SettleHouseholdInput) {
+    const home = households.find((h) => h.id === input.householdId);
+    // "Household pays back": the household pays a member. "Split": one member pays another.
+    const reimburse = (home?.settle_mode ?? "reimburse") === "reimburse";
     const settlement: HouseholdSettlement = {
       id: `demo-settle-${Date.now()}`,
       household_id: input.householdId,
       created_by: effectiveUserId,
-      from_user: input.fromUser ?? effectiveUserId,
-      to_user: input.toUser ?? null,
+      from_user: reimburse ? null : (input.fromUser ?? effectiveUserId),
+      to_user: reimburse
+        ? (input.toUser ?? effectiveUserId)
+        : (input.toUser ?? null),
       for_account_id: input.forAccountId ?? null,
       amount: Math.trunc(input.amount),
       currency: input.currency ?? "AED",
@@ -288,13 +315,56 @@ export function HouseholdSettings({
       transaction_id: null,
       note: input.note ?? "",
     };
-    const next = {
+    saveDemoShared({
+      ...shared,
       expenses: shared?.expenses ?? [],
       settlements: [...(shared?.settlements ?? []), settlement],
-    };
-    demoStore.shared = next;
-    setShared(next);
+    });
   }
+
+  async function demoDeleteSettlement(id: string) {
+    saveDemoShared({
+      ...shared,
+      expenses: shared?.expenses ?? [],
+      settlements: (shared?.settlements ?? []).filter((s) => s.id !== id),
+    });
+  }
+
+  async function demoSetExpenseShares(
+    expenseId: string,
+    shares: ExpenseSharesInput | null,
+  ) {
+    saveDemoShared({
+      ...shared,
+      settlements: shared?.settlements ?? [],
+      expenses: (shared?.expenses ?? []).map((e) => {
+        if (e.id !== expenseId) return e;
+        const memberIds = demoStore.members
+          .filter(
+            (m) =>
+              m.household_id === e.household_id &&
+              m.status === "active" &&
+              !!m.user_id,
+          )
+          .map((m) => m.user_id!);
+        return { ...e, shares: demoExpenseShares(e, shares, memberIds) };
+      }),
+    });
+  }
+
+  function demoSetSettleMode(householdId: string, mode: HouseholdSettleMode) {
+    demoStore.households = demoStore.households.map((h) =>
+      h.id === householdId ? { ...h, settle_mode: mode } : h,
+    );
+    setHouseholds([...demoStore.households]);
+  }
+
+  // Stable, so the feed only reloads when activityKey changes.
+  const demoActivity = useCallback(
+    async (householdId: string) => demoHouseholdActivity(householdId, demoStore),
+    [],
+  );
+  const activityLoader = demo ? demoActivity : onLoadActivity;
 
   const disabled = Boolean(busy || loading || working || !supported);
   const show = (part: HouseholdSection) => !section || section === part;
@@ -438,8 +508,27 @@ export function HouseholdSettings({
     }
   }
 
-  function demoReleaseAccounts(householdId: string) {
-    return Promise.all(
+  // Demo: once you leave or delete a household, its shared expenses go and
+  // what it owned leaves your ledger; what you shared becomes private again.
+  async function demoReleaseAccounts(householdId: string) {
+    if (demoStore.shared) {
+      const next = {
+        ...demoStore.shared,
+        expenses: demoStore.shared.expenses.filter(
+          (e) => e.household_id !== householdId,
+        ),
+        settlements: demoStore.shared.settlements.filter(
+          (x) => x.household_id !== householdId,
+        ),
+      };
+      demoStore.shared = next;
+      setShared(next);
+    }
+    if (onDemoHouseholdGone) {
+      onDemoHouseholdGone(householdId);
+      return;
+    }
+    await Promise.all(
       accounts
         .filter((a) => a.household_id === householdId)
         .map((a) => onToggleAccountShare(a.id, null)),
@@ -549,25 +638,14 @@ export function HouseholdSettings({
     try {
       setWorking(true);
       if (demo) {
-        const me = demoStore.members.find(
-          (m) =>
-            m.household_id === household.id && m.user_id === effectiveUserId,
+        // The demo has only you, so once you leave the household is gone
+        // from everything you can see, whoever takes over.
+        demoStore.households = demoStore.households.filter(
+          (h) => h.id !== household.id,
         );
-        demoStore.members = demoStore.members
-          .filter((m) => m !== me)
-          .map((m) => (m.id === successor ? { ...m, role: "owner" } : m));
-        if (
-          !demoStore.members.some(
-            (m) => m.household_id === household.id && m.status === "active",
-          )
-        ) {
-          demoStore.households = demoStore.households.filter(
-            (h) => h.id !== household.id,
-          );
-          demoStore.members = demoStore.members.filter(
-            (m) => m.household_id !== household.id,
-          );
-        }
+        demoStore.members = demoStore.members.filter(
+          (m) => m.household_id !== household.id,
+        );
         await demoReleaseAccounts(household.id);
       } else if (onLeaveHousehold) {
         await onLeaveHousehold(household.id, successor, keepBalance);
@@ -1283,7 +1361,9 @@ export function HouseholdSettings({
                       : undefined
                   }
                   onDeleteSettlement={
-                    onDeleteSettlement
+                    demo
+                      ? demoDeleteSettlement
+                      : onDeleteSettlement
                       ? async (id, removeTransfer) => {
                           setError("");
                           try {
@@ -1297,7 +1377,9 @@ export function HouseholdSettings({
                       : undefined
                   }
                   onSetExpenseShares={
-                    onSetExpenseShares
+                    demo
+                      ? demoSetExpenseShares
+                      : onSetExpenseShares
                       ? async (expenseId, shares) => {
                           await onSetExpenseShares(expenseId, shares);
                           await refreshShared();
@@ -1305,7 +1387,9 @@ export function HouseholdSettings({
                       : undefined
                   }
                   onSetSettleMode={
-                    onSetSettleMode
+                    demo
+                      ? async (mode) => demoSetSettleMode(hh.id, mode)
+                      : onSetSettleMode
                       ? async (mode) => {
                           setError("");
                           try {
@@ -1323,10 +1407,10 @@ export function HouseholdSettings({
                   }
                 />
               )}
-              {show("expenses") && shared && onLoadActivity && (
+              {show("expenses") && shared && activityLoader && (
                 <HouseholdActivityFeed
                   householdId={hh.id}
-                  onLoad={onLoadActivity}
+                  onLoad={activityLoader}
                   refreshKey={activityKey}
                   memberLabel={(uid) => {
                     if (uid && uid === effectiveUserId) return uiText("You");

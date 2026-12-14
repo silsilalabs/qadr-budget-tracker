@@ -122,7 +122,8 @@ export function HouseholdMonthClosePanel({
           {close.outstanding.map((b) => (
             <div className="household-member-row" key={`${b.from}|${b.to}|${b.currency}`}>
               <span className="household-member-name">
-                {b.from ? labels.member(b.from) : household.name} {uiText("owes")}{" "}
+                {b.from ? labels.member(b.from) : household.name}{" "}
+                {b.from === userId ? uiText("owe(s)") : uiText("owes")}{" "}
                 {labels.member(b.to)}
               </span>
               <span className="num">{money(b.amount, b.currency)}</span>

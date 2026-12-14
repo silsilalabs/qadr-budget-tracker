@@ -184,7 +184,9 @@ import {
 test("full backup export & parseAndValidateBackup accept sms_native staged alerts with triage/FX metadata", async () => {
   const { createBackup, parseAndValidateBackup, serializeBackup } =
     await import("../src/backup.ts");
-  const ledger = demoLedger();
+  const { withoutHouseholdOwned } = await import("../src/demoHousehold.ts");
+  // The demo backs up only your own data (see DataBackup).
+  const ledger = withoutHouseholdOwned(demoLedger());
   const json = serializeBackup(createBackup(ledger, []));
   const parsed = parseAndValidateBackup(json);
   assert.equal(

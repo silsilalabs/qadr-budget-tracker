@@ -87,7 +87,6 @@ test("phone screenshots", async ({ page }) => {
   await tab(page, "More");
   await page.getByRole("button", { name: "Household", exact: true }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Household", exact: true })).toBeVisible();
-  await page.getByRole("button", { name: "Try a sample household" }).click();
   const groceries = page.getByText("Weekly groceries").first();
   await expect(groceries).toBeVisible();
   // Frame the shared expenses, not the member list above them.

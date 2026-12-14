@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { backend, type Session } from "./client";
 import { HouseholdSettings, type HouseholdSection } from "./HouseholdSettings";
 import { HOUSEHOLD_PAGES } from "./householdPages";
 import { translateText as uiText, useLocale, type TranslationKey } from "./i18n";
-import { demoJointAccount } from "./household";
+import { withDemoHouseholdLedger, withoutDemoHousehold } from "./demoHousehold";
 import { today, type Category, type Ledger } from "./domain";
+import type { OwnedCategoryBackend } from "./OwnedHouseholdCategories";
 
 export { HOUSEHOLD_PAGES, householdSectionFor } from "./householdPages";
 
@@ -63,6 +64,49 @@ export function HouseholdPage({
     [],
   );
   const { t } = useLocale();
+  // The demo keeps household-owned categories in its ledger. The callbacks
+  // read the latest ledger through refs so the backend stays the same object.
+  const ledgerRef = useRef(ledger);
+  ledgerRef.current = ledger;
+  const setLedgerRef = useRef(setLedger);
+  setLedgerRef.current = setLedger;
+  const demoOwnedCategories = useMemo<OwnedCategoryBackend>(
+    () => ({
+      loadOwnedCategories: async (householdId) => ({
+        enabled: true,
+        can_write: true,
+        can_assign_expenses: true,
+        can_attribute_personal_expenses: true,
+        categories: ledgerRef.current.categories
+          .filter((c) => c.household_owned && c.household_id === householdId)
+          .sort((a, b) => a.name.localeCompare(b.name)),
+      }),
+      saveOwnedCategory: async (householdId, name, id) => {
+        const current = ledgerRef.current;
+        const existing = id
+          ? current.categories.find((c) => c.id === id)
+          : undefined;
+        const saved: Category = existing
+          ? { ...existing, name }
+          : {
+              id: `demo-home-category-${Date.now()}`,
+              name,
+              description: "",
+              color: "#7c8a9a",
+              household_id: householdId,
+              household_owned: true,
+            };
+        setLedgerRef.current({
+          ...current,
+          categories: existing
+            ? current.categories.map((c) => (c.id === saved.id ? saved : c))
+            : [...current.categories, saved],
+        });
+        return saved;
+      },
+    }),
+    [],
+  );
   const showTabs = !narrow && !!section && !!onNavigate;
   return (
     <section className="panel household-page">
@@ -95,7 +139,13 @@ export function HouseholdPage({
           accounts={ledger.accounts}
           budgets={ledger.budgets ?? []}
           categories={displayCategories ?? ledger.categories}
-          ownedCategoryBackend={!demo && backend?.loadOwnedCategories ? backend : undefined}
+          ownedCategoryBackend={
+            demo
+              ? demoOwnedCategories
+              : backend?.loadOwnedCategories
+                ? backend
+                : undefined
+          }
           busy={busy}
           onLoadHouseholds={
             !demo && backend ? () => backend!.loadHouseholds() : undefined
@@ -221,15 +271,13 @@ export function HouseholdPage({
           onReloadLedger={!demo && backend ? load : undefined}
           onDemoSample={
             demo
-              ? () => {
-                  const { account, transactions } = demoJointAccount(today());
-                  if (ledger.accounts.some((a) => a.id === account.id)) return;
-                  setLedger({
-                    ...ledger,
-                    accounts: [...ledger.accounts, account],
-                    transactions: [...ledger.transactions, ...transactions],
-                  });
-                }
+              ? () => setLedger(withDemoHouseholdLedger(ledger, today()))
+              : undefined
+          }
+          onDemoHouseholdGone={
+            demo
+              ? (householdId) =>
+                  setLedger(withoutDemoHousehold(ledgerRef.current, householdId))
               : undefined
           }
           onLoadSharedExpenses={

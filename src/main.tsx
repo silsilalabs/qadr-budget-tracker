@@ -24,6 +24,7 @@ import React, {
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
 } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -220,6 +221,14 @@ import {
 } from "./multiCurrency";
 import { validateRule } from "./rules";
 import { demoLedger, emptyDemoLedger } from "./demo";
+import {
+  DEMO_USER_ID,
+  clearDemoHousehold,
+  demoHouseholdVersion,
+  demoHouseholdView,
+  seedDemoHousehold,
+  subscribeDemoHousehold,
+} from "./demoHousehold";
 import { HelpPage } from "./HelpPage";
 import { ContextualHelpSheet } from "./help/ContextualHelp";
 import { parseHelpDeepLink } from "./help/articles";
@@ -374,6 +383,31 @@ function App() {
   const ownedByHomeRef = useRef(ownedByHome);
   ownedByHomeRef.current = ownedByHome;
   const [sharedExpenses, setSharedExpenses] = useState<HouseholdExpense[]>([]);
+  // The demo has no server: its households come from the demo store, which
+  // the Household pages change. Leaving the demo clears them.
+  const demoHomeVersion = useSyncExternalStore(
+    subscribeDemoHousehold,
+    demoHouseholdVersion,
+    demoHouseholdVersion,
+  );
+  const wasDemo = useRef(false);
+  useEffect(() => {
+    if (demo) {
+      wasDemo.current = true;
+      const view = demoHouseholdView(DEMO_USER_ID);
+      setScopeHouseholds(view.households);
+      setAccountHomes(view.accountHomes);
+      setSharedExpenses(view.expenses);
+      return;
+    }
+    if (!wasDemo.current) return;
+    wasDemo.current = false;
+    clearDemoHousehold();
+    setScopeHouseholds([]);
+    setAccountHomes([]);
+    setSharedExpenses([]);
+    setScopeChoice(null);
+  }, [demo, demoHomeVersion]);
   const [attributionFilter, setAttributionFilter] = useState<
     "all" | "personal" | "household"
   >("all");
@@ -1374,6 +1408,7 @@ function App() {
     };
   }, [session?.user.id, demo, lazyWorkspace, settingsOpen]);
   function startDemo() {
+    clearDemoHousehold();
     setDemo(true);
     setHouseholdRole(null);
     setOwnedByHome({});
@@ -1401,6 +1436,8 @@ function App() {
       }
     } else {
       const sample = demoLedger();
+      // The sample workspace comes with the sample household "Our flat".
+      seedDemoHousehold(today());
       setOnboardingState(
         sample.user_settings?.onboarding ?? createInitialOnboardingState(),
       );
@@ -2821,7 +2858,7 @@ function App() {
       (scopeUserId
         ? appStorage?.getItem(`${SCOPE_STORAGE_KEY}.${scopeUserId}`)
         : null),
-    demo ? [] : scopeHouseholds,
+    scopeHouseholds,
   );
   const changeScope = (next: LedgerScope) => {
     if (next !== scope) {
@@ -3978,7 +4015,7 @@ function App() {
           busy={busy}
           load={load}
           onOpenBudgets={
-            demo || apkMobile
+            apkMobile
               ? undefined
               : (householdId) => {
                   changeScope(householdId);
@@ -4429,7 +4466,7 @@ function App() {
                 displayLedger={overviewLedger}
                 statsLedger={statsLedger}
                 scope={scope}
-                scopeHouseholds={demo || openingWorkspace ? [] : scopeHouseholds}
+                scopeHouseholds={openingWorkspace ? [] : scopeHouseholds}
                 onScopeChange={changeScope}
                 statsMonthly={statsMonthly}
                 homeScopeKey={homeScopeKey}
@@ -4616,7 +4653,7 @@ function App() {
             rangeFrom={rangeFrom}
             span={span}
             activeMonths={activeMonths}
-            scopes={demo || apkMobile || workspacePending ? [] : scopeHouseholds}
+            scopes={apkMobile || workspacePending ? [] : scopeHouseholds}
             scope={scope}
             onScopeChange={changeScope}
             onExitDemo={() => {

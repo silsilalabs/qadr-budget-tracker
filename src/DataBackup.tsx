@@ -18,6 +18,7 @@ import type { PresetStore } from "./csvPresets";
 import { errorMessage, plural, today, type Ledger } from "./domain";
 import { downloadBlob, transactionsToCsv } from "./export";
 import { brandFilePrefix } from "./brand";
+import { withoutHouseholdOwned } from "./demoHousehold";
 
 export function DataBackup({
   ledger,
@@ -88,7 +89,13 @@ export function DataBackup({
       const verifyOwner = async () => {
         if (!await ownsCurrentSession()) throw new Error("Your session changed. Try again.");
       };
-      const full = api ? await readCompleteWorkspace(api, ownsCurrentSession) : ledger;
+      // The demo's backup leaves out what its sample household owns, which
+      // backups can't carry yet.
+      const full = api
+        ? await readCompleteWorkspace(api, ownsCurrentSession)
+        : demo
+          ? withoutHouseholdOwned(ledger)
+          : ledger;
       const backup = createBackup(full, presets);
       if (api) {
         const [notifications, households] = await Promise.all([

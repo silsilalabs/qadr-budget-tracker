@@ -11,6 +11,7 @@ import {
   ONBOARDING_VERSION,
 } from "./onboarding/onboardingState.ts";
 import { addDays } from "./recurring.ts";
+import { withDemoHouseholdLedger } from "./demoHousehold.ts";
 
 export function emptyDemoLedger(): Ledger {
   return {
@@ -42,7 +43,9 @@ export function demoLedger(): Ledger {
   const accountOpeningDate = addDays(date, -120);
   const budgetStart = shiftMonth(month, -2);
 
-  return {
+  // The sample household "Our flat" adds its joint account, own categories,
+  // budgets and transactions (src/demoHousehold.ts).
+  return withDemoHouseholdLedger<Ledger>({
     accounts: [
       {        id: "current",
         name: "Everyday account",
@@ -700,7 +703,7 @@ export function demoLedger(): Ledger {
         category: "gold",
         current_value: 2350000,
         as_of_date: date,
-        notes: "50g physical gold & Emirates NBD gold account",
+        notes: "Two 25g bars, valued at today's gold price",
         color: "#b08448",
         emoji: "🪙",
       },
@@ -809,6 +812,16 @@ export function demoLedger(): Ledger {
         notes: "Current balance",
       },
     ],
+    net_worth_metal_holdings: [
+      {
+        id: "nwm-gold",
+        item_id: "nw-gold",
+        metal: "gold",
+        fineness: 999,
+        weight_mg: 50000,
+        cost: 1980000,
+      },
+    ],
     user_settings: {
       ...defaultUserSettings,
       onboarding: {
@@ -820,5 +833,5 @@ export function demoLedger(): Ledger {
         updated_at: new Date().toISOString(),
       },
     },
-  };
+  }, date);
 }
