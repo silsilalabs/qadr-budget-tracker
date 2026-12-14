@@ -6,6 +6,8 @@ import {
   ArrowUpRight,
   ChevronDown,
   ChevronUp,
+  Eye,
+  EyeOff,
   History,
   Info,
   Landmark,
@@ -46,6 +48,7 @@ import {
   buildNetWorthSeries,
   computeNetWorthBreakdown,
   computeNetWorthSummary,
+  countsInNetWorth,
   findDuplicateLinkedAccount,
   validateNetWorthItem,
   validateNetWorthItemLink,
@@ -289,6 +292,7 @@ export function NetWorthPage({
   onEditItem,
   onDeleteItem,
   onUpdateValuation,
+  onToggleItemInclusion,
   onDeleteSnapshot,
   onNavigateAccounts,
   onToggleAccountInclusion,
@@ -306,6 +310,8 @@ export function NetWorthPage({
   onEditItem: (item: NetWorthItem) => void;
   onDeleteItem: (item: NetWorthItem) => void;
   onUpdateValuation: (item: NetWorthItem) => void;
+  /** Keeps an item tracked but out of Net Worth totals, or counts it again. */
+  onToggleItemInclusion?: (item: NetWorthItem, include: boolean) => void;
   onDeleteSnapshot: (snapshot: NetWorthSnapshot) => void;
   onNavigateAccounts: () => void;
   onToggleAccountInclusion?: (account: Account, include: boolean) => void;
@@ -493,6 +499,7 @@ export function NetWorthPage({
     (e) => e.bucket === "tracked_asset",
   ).length;
   const excludedCount = breakdown.excludedAccounts.length;
+  const leftOutItemCount = breakdown.excludedItems.length;
 
   return (
     <div className="nw-page">
@@ -512,8 +519,8 @@ export function NetWorthPage({
             <span>
               {summary.includedAccountCount ?? includedNonLoanAccounts.length}{" "}
               {uiText("accounts ·")} {items.length} {uiText("tracked items")}
-              {excludedCount > 0
-                ? ` · ${excludedCount} ${uiText("excluded")}`
+              {excludedCount + leftOutItemCount > 0
+                ? ` · ${excludedCount + leftOutItemCount} ${uiText("excluded")}`
                 : ""}
             </span>
           </small>
@@ -686,14 +693,31 @@ export function NetWorthPage({
             <div className="nw-breakdown-group">
               <h3>
                 {uiText("Excluded from Net Worth")} (
-                {breakdown.excludedAccounts.length})
+                {breakdown.excludedAccounts.length + leftOutItemCount})
               </h3>
-              {breakdown.excludedAccounts.length === 0 ? (
+              {breakdown.excludedAccounts.length + leftOutItemCount === 0 ? (
                 <small className="muted">
                   {uiText("No excluded accounts.")}
                 </small>
               ) : (
                 <div className="nw-breakdown-rows">
+                  {breakdown.excludedItems.map((entry) => (
+                    <div key={entry.id} className="nw-breakdown-row">
+                      <div>
+                        <strong>
+                          {entry.emoji ? `${entry.emoji} ` : ""}
+                          {entry.label}
+                        </strong>
+                        <small className="muted">
+                          {uiText(entry.sourceLabel)} · {uiText("As of")}{" "}
+                          {formatDateShort(entry.asOfDate)}
+                        </small>
+                      </div>
+                      <strong className="nw-breakdown-amount muted">
+                        {concealed(entry.amount)}
+                      </strong>
+                    </div>
+                  ))}
                   {breakdown.excludedAccounts.map((ex) => (
                     <div key={ex.account.id} className="nw-breakdown-row">
                       <div>
@@ -939,6 +963,7 @@ export function NetWorthPage({
               : undefined;
             const holding = holdingByItem.get(item.id);
             const fromZewar = zewar?.itemId === item.id ? zewar : null;
+            const counted = countsInNetWorth(item);
             // Totals use the stored valuation, which takes today's price once a day; the card matches it.
             const shownValue = item.current_value;
             const pricedToday = Boolean(holding || fromZewar) && item.as_of_date === todayIso;
@@ -980,6 +1005,11 @@ export function NetWorthPage({
                             uiText("Manual valuation")
                           )}
                         </span>
+                        {!counted && (
+                          <span className="nw-kind-pill nw-left-out">
+                            <EyeOff size={11} /> {uiText("Not in Net Worth")}
+                          </span>
+                        )}
                       </div>
                       <h3>{item.name}</h3>
                     </div>
@@ -1019,7 +1049,7 @@ export function NetWorthPage({
                 </div>
 
                 <div className="nw-value-row">
-                  <span className={`nw-value ${item.kind}`}>
+                  <span className={`nw-value ${item.kind}${counted ? "" : " nw-value-left-out"}`}>
                     {item.kind === "liability" ? "-" : ""}
                     {concealed(shownValue)}
                   </span>
@@ -1083,6 +1113,20 @@ export function NetWorthPage({
                       onClick={() => onUpdateValuation(item)}
                     >
                       <RefreshCw size={14} /> {uiText("Update valuation")}{" "}
+                    </button>
+                  )}
+                  {onToggleItemInclusion && (
+                    <button
+                      type="button"
+                      className="text-button"
+                      disabled={busy}
+                      aria-pressed={!counted}
+                      onClick={() => onToggleItemInclusion(item, !counted)}
+                    >
+                      {counted ? <EyeOff size={14} /> : <Eye size={14} />}
+                      {counted
+                        ? uiText("Leave out of Net Worth")
+                        : uiText("Count in Net Worth")}
                     </button>
                   )}
                   <button
@@ -1418,6 +1462,7 @@ export function NetWorthItemEditorModal({
   const [color, setColor] = useState(item?.color ?? NW_COLORS[0]);
   const [emoji, setEmoji] = useState(item?.emoji ?? "📈");
   const [notes, setNotes] = useState(item?.notes ?? "");
+  const [countIt, setCountIt] = useState(item ? countsInNetWorth(item) : true);
   const [linkedAccountId, setLinkedAccountId] = useState(
     item?.linked_account_id ?? "",
   );
@@ -1561,6 +1606,12 @@ export function NetWorthItemEditorModal({
         color,
         emoji: emoji.trim() || undefined,
         linked_account_id: linkedAccountId || null,
+        // Only send the switch when it is off or being turned back on, so other saves leave it alone.
+        ...(!countIt
+          ? { include_in_net_worth: false }
+          : item && !countsInNetWorth(item)
+            ? { include_in_net_worth: true }
+            : {}),
       };
       validateNetWorthItem(draft);
       if (linkedAccountId && accounts.length > 0) {
@@ -1947,6 +1998,21 @@ export function NetWorthItemEditorModal({
                   onChange={(e) => setNotes(e.target.value)}
                 />
               </label>
+              <label className="budget-check">
+                <input
+                  type="checkbox"
+                  checked={countIt}
+                  onChange={(e) => setCountIt(e.target.checked)}
+                />{" "}
+                {uiText("Count in Net Worth")}
+              </label>
+              {!countIt && (
+                <p className="form-hint">
+                  {uiText(
+                    "Its value and history stay here, but it isn't added to your Net Worth.",
+                  )}
+                </p>
+              )}
               <div className="modal-actions">
                 <button type="button" className="secondary" onClick={onClose}>
                   {" "}
