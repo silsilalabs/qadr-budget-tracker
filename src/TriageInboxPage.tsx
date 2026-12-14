@@ -22,6 +22,7 @@ import {
   Upload,
 } from "lucide-react";
 import {
+  alertDisplayAmount,
   suggestTransferAccountsForAlert,
   suggestTransferAccountsForTransaction,
 } from "./captureAlerts";
@@ -1468,12 +1469,19 @@ export function TriageInboxPage({
                                       "var(--font-mono, ui-monospace, monospace)",
                                   }}
                                 >
-                                  {money(
-                                    a.parsed_amount ||
-                                      a.parsed_original_amount ||
-                                      0,
-                                    a.parsed_currency || group.primaryCurrency,
-                                  )}
+                                  {(() => {
+                                    const acc = a.account_id
+                                      ? accountById.get(a.account_id)
+                                      : undefined;
+                                    const shown = alertDisplayAmount(
+                                      a,
+                                      acc
+                                        ? accountCurrency(acc)
+                                        : a.parsed_currency ||
+                                            group.primaryCurrency,
+                                    );
+                                    return money(shown.amount, shown.currency);
+                                  })()}
                                 </span>
                                 <button
                                   type="button"
@@ -1502,9 +1510,12 @@ export function TriageInboxPage({
                       const acc = alert.account_id
                         ? accountById.get(alert.account_id)
                         : undefined;
-                      const cur =
-                        alert.parsed_currency ||
-                        (acc ? accountCurrency(acc) : "AED");
+                      const shown = alertDisplayAmount(
+                        alert,
+                        acc
+                          ? accountCurrency(acc)
+                          : alert.parsed_currency || "AED",
+                      );
                       return (
                         <div
                           key={alert.id}
@@ -1541,12 +1552,7 @@ export function TriageInboxPage({
                                   "var(--font-mono, ui-monospace, monospace)",
                               }}
                             >
-                              {concealed(
-                                alert.parsed_amount ||
-                                  alert.parsed_original_amount ||
-                                  0,
-                                cur,
-                              )}
+                              {concealed(shown.amount, shown.currency)}
                             </strong>
                             <button
                               type="button"

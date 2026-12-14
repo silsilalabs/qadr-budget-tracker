@@ -104,6 +104,11 @@ test.describe("Accounts page", () => {
     const include = planner.getByRole("checkbox", { name: "Include Auto Loan", exact: true });
     await expect(include).toBeChecked();
     await expect(planner.getByText("Total selected debt")).toBeVisible();
+    // Planner amounts are in the reporting currency, which is AED in the demo.
+    await expect(planner.getByLabel("Extra monthly payment (AED)")).toHaveValue("500.00");
+    await expect(
+      planner.getByRole("columnheader", { name: "Min payment (AED)" }),
+    ).toBeVisible();
 
     const strategy = planner.getByRole("group", { name: "Payoff strategy" });
     const snowball = strategy.getByRole("button", { name: "Snowball (smallest balance)" });

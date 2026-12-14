@@ -3,8 +3,8 @@ import React, { useEffect, useRef, useState } from "react";
 import { Check, Pencil, Plus, Power, Trash2, Wand2, X } from "lucide-react";
 import {
   errorMessage,
-  minor,
   money,
+  reportingCurrency,
   type Ledger,
   type RuleMatchField,
   type RuleMatchType,
@@ -16,6 +16,7 @@ import { TagInput } from "./TagInput";
 import { CategoryOptions } from "./CategoryOptions";
 import { CATEGORY_EMPTY_LABELS } from "./categoryOptions";
 import { confirmDialog } from "./dialogStore";
+import { formatCurrencyInput, parseCurrencyMinor } from "./currency";
 
 type RuleDraft = Omit<TransactionRule, "id">;
 
@@ -50,6 +51,8 @@ export function RulesManagerModal({
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const rules = sortRules(ledger.rules ?? []);
+  // Limits are kept in the reporting currency; other currencies are converted before matching.
+  const limitCurrency = reportingCurrency(ledger);
   const tagSuggestions = collectLedgerTags(ledger);
 
   const [editingId, setEditingId] = useState<string | "new" | null>(null);
@@ -114,12 +117,12 @@ export function RulesManagerModal({
     setPattern(rule.pattern);
     setMinAmount(
       rule.min_amount != null && rule.min_amount > 0
-        ? (rule.min_amount / 100).toFixed(2)
+        ? formatCurrencyInput(rule.min_amount, limitCurrency)
         : "",
     );
     setMaxAmount(
       rule.max_amount != null && rule.max_amount > 0
-        ? (rule.max_amount / 100).toFixed(2)
+        ? formatCurrencyInput(rule.max_amount, limitCurrency)
         : "",
     );
     setSetCategoryId(rule.set_category_id ?? "");
@@ -139,8 +142,12 @@ export function RulesManagerModal({
         match_field: matchField,
         match_type: matchType,
         pattern: pattern.trim(),
-        min_amount: minAmount.trim() ? minor(minAmount.trim()) : null,
-        max_amount: maxAmount.trim() ? minor(maxAmount.trim()) : null,
+        min_amount: minAmount.trim()
+          ? parseCurrencyMinor(minAmount.trim(), limitCurrency)
+          : null,
+        max_amount: maxAmount.trim()
+          ? parseCurrencyMinor(maxAmount.trim(), limitCurrency)
+          : null,
         set_category_id: setCategoryId || null,
         add_tags: addTags,
         set_payee: setPayee.trim(),
@@ -278,18 +285,18 @@ export function RulesManagerModal({
           <div className="form-row">
             <label>
               {" "}
-              {uiText("Min amount (AED)")}{" "}
+              {uiText("Min amount")} ({limitCurrency}){" "}
               <span className="muted">{uiText("Optional")}</span>
               <input
                 inputMode="decimal"
                 value={minAmount}
                 onChange={(e) => setMinAmount(e.target.value)}
-                placeholder="0.00"
+                placeholder={formatCurrencyInput(0, limitCurrency)}
               />
             </label>
             <label>
               {" "}
-              {uiText("Max amount (AED)")}{" "}
+              {uiText("Max amount")} ({limitCurrency}){" "}
               <span className="muted">{uiText("Optional")}</span>
               <input
                 inputMode="decimal"
@@ -429,8 +436,8 @@ export function RulesManagerModal({
                       <small className="muted">
                         {r.match_field} {r.match_type.replace("_", " ")} "
                         {r.pattern}"
-                        {r.min_amount ? ` · min ${money(r.min_amount)}` : ""}
-                        {r.max_amount ? ` · max ${money(r.max_amount)}` : ""}
+                        {r.min_amount ? ` · min ${money(r.min_amount, limitCurrency)}` : ""}
+                        {r.max_amount ? ` · max ${money(r.max_amount, limitCurrency)}` : ""}
                       </small>
                       <div className="rule-actions-summary">
                         {cat && <span className="tag-badge">→ {cat.name}</span>}

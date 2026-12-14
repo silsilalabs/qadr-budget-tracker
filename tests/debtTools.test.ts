@@ -282,3 +282,42 @@ test("1794660000_credit_card_tools migration enforces integer and range invarian
     db.close();
   }
 });
+
+test("debtPlannerRows puts every card in the reporting currency", async () => {
+  const { debtPlannerRows } = await import("../src/debtTools.ts");
+  const rates = (from: string, to: string) =>
+    from === "KWD" && to === "AED"
+      ? { rate: 12, estimated: false }
+      : { rate: null, estimated: true };
+  const ledger = {
+    user_settings: { reporting_currency: "AED" },
+    accounts: [
+      makeCard({ id: "card-aed", name: "Dirham Card", opening_balance: -150000, minimum_payment: 25000 }),
+      makeCard({
+        id: "card-kwd",
+        name: "Dinar Card",
+        currency: "KWD",
+        opening_balance: -100000, // 100.000 KWD
+        minimum_payment: 5000, // 5.000 KWD
+      }),
+      makeCard({ id: "card-jpy", name: "Yen Card", currency: "JPY", opening_balance: -20000 }),
+    ],
+    transactions: [],
+    net_worth_items: [],
+  } as unknown as Parameters<typeof debtPlannerRows>[0];
+  const rows = debtPlannerRows(ledger, rates, "2026-03-05");
+  const aed = rows.find((r) => r.id === "card-aed")!;
+  assert.equal(aed.balanceFils, 150000);
+  assert.equal(aed.minPayText, "250.00");
+  assert.equal(aed.originalCurrency, undefined);
+  const kwd = rows.find((r) => r.id === "card-kwd")!;
+  // 100.000 KWD at 12 is 1,200.00 AED; 5.000 KWD minimum is 60.00 AED.
+  assert.equal(kwd.balanceFils, 120000);
+  assert.equal(kwd.minPayText, "60.00");
+  assert.equal(kwd.originalCurrency, "KWD");
+  assert.equal(kwd.included, true);
+  const jpy = rows.find((r) => r.id === "card-jpy")!;
+  assert.equal(jpy.rateMissing, true);
+  assert.equal(jpy.included, false);
+  assert.equal(jpy.balanceFils, 0);
+});

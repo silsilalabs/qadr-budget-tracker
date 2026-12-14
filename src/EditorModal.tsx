@@ -59,6 +59,7 @@ import {
   validateReceiptFile,
 } from "./enrichment";
 import { fxRateService } from "./fxRates";
+import { ruleLimitConverter } from "./multiCurrency";
 import { applyRules } from "./rules";
 import {
   categoryShareFor,
@@ -594,7 +595,11 @@ export function Editor({
         category_id: categoryId || null,
         tags,
       },
-      { overwriteCategory: !categoryId, overwritePayee: !payee.trim() },
+      {
+        overwriteCategory: !categoryId,
+        overwritePayee: !payee.trim(),
+        toLimitCurrency: ruleLimitConverter(ledger, accountId, dateValue),
+      },
     );
     if (!result.matchedRules.length) {
       setRuleNotice("No enabled rules matched.");

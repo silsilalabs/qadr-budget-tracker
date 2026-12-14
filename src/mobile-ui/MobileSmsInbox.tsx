@@ -12,6 +12,7 @@ import {
   SlidersHorizontal,
 } from "lucide-react";
 import {
+  alertAmountInCurrency,
   alertToImportTransaction,
   isLikelyTransferAlert,
   matchAccountHint,
@@ -24,7 +25,6 @@ import {
 import type { ImportTransaction } from "../csv";
 import {
   errorMessage,
-  minor,
   money,
   reportingCurrency,
   uaeToday,
@@ -49,6 +49,7 @@ import {
 import type { SmsAccountLink, SmsLinkAction } from "../mobile/smsLinks";
 import { buildCategoryChoiceGroups, CATEGORY_EMPTY_LABELS, flattenPickerGroups, sortPickerGroups } from "../categoryOptions";
 import { currencyForAccount } from "../amountCurrency";
+import { formatCurrencyInput, parseCurrencyMinor } from "../currency";
 
 interface AlertEditState {
   account_id?: string;
@@ -220,8 +221,18 @@ export function MobileSmsInbox({
           : (preSuggested ?? suggested.category_id ?? "");
     const payee = d.payee ?? suggested.payee;
     const date = d.date ?? (current.parsed_date || uaeToday());
+    // Show the amount in the chosen account's own currency and decimals.
+    const accountCurrency = currencyForAccount(
+      ledger.accounts,
+      accountId,
+      reportingCurrency(ledger),
+    );
+    const accountAmount = alertAmountInCurrency(current, accountCurrency);
     const amountText =
-      d.amountText ?? (current.parsed_amount / 100).toFixed(2);
+      d.amountText ??
+      (accountAmount > 0
+        ? formatCurrencyInput(accountAmount, accountCurrency)
+        : "");
 
     const topPicks = (current.top_suggestions ?? []).filter((s) =>
       categoryIds.has(s.category_id),
@@ -257,7 +268,10 @@ export function MobileSmsInbox({
     setError("");
     setNotice("");
     try {
-      const amount = minor(currentResolved.amountText);
+      const amount = parseCurrencyMinor(
+        currentResolved.amountText,
+        currentAmountCurrency,
+      );
       const overrides: AlertDraftOverrides = {
         account_id: currentResolved.accountId,
         to_account_id:

@@ -4009,6 +4009,7 @@ function App() {
           inclusions={ledger.net_worth_account_inclusions ?? []}
           transactions={overviewLedger.transactions}
           concealed={concealed}
+          currency={repCurr}
           busy={busy}
           onClose={() => {
             if (!busy) setNetWorthModal(null);
@@ -4022,6 +4023,7 @@ function App() {
       {netWorthValuationTarget && (
         <NetWorthValuationModal
           item={netWorthValuationTarget}
+          currency={repCurr}
           busy={busy}
           onClose={() => {
             if (!busy) setNetWorthValuationTarget(null);

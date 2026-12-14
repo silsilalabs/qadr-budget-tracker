@@ -13,8 +13,9 @@ import {
 } from "lucide-react";
 import { confirmDialog } from "./dialogStore";
 import {
+  accountCurrency,
   errorMessage,
-  minor,
+  reportingCurrency,
   today,
   type GoalContribution,
   type GoalKind,
@@ -34,6 +35,8 @@ import {
   type GoalProgress,
 } from "./goals";
 import { buildIntelligentForecast } from "./recurringForecast";
+import { formatCurrencyInput, parseCurrencyMinor } from "./currency";
+import { convertAmountToReporting } from "./multiCurrency";
 import { CategoryOptions } from "./CategoryOptions";
 import { CATEGORY_EMPTY_LABELS } from "./categoryOptions";
 
@@ -715,6 +718,8 @@ export function GoalEditorModal({
   const fundingSchedules = (ledger.recurring ?? []).filter(
     (r) => r.type === "transfer",
   );
+  // Goals are planned in the reporting currency, like the rest of Goals.
+  const goalCurrency = reportingCurrency(ledger);
 
   useEffect(() => {
     dialog.current?.showModal();
@@ -729,8 +734,10 @@ export function GoalEditorModal({
     try {
       const value: GoalDraft = {
         name: s("name"),
-        target_amount: minor(s("target_amount")),
-        current_amount: s("current_amount") ? minor(s("current_amount")) : 0,
+        target_amount: parseCurrencyMinor(s("target_amount"), goalCurrency),
+        current_amount: s("current_amount")
+          ? parseCurrencyMinor(s("current_amount"), goalCurrency)
+          : 0,
         target_date: s("target_date") || null,
         account_id: s("account_id") || null,
         // Only send the link when one is set or removed, so databases without the column keep working.
@@ -836,25 +843,28 @@ export function GoalEditorModal({
         <div className="form-row">
           <label>
             {" "}
-            {uiText("Target amount")} <span className="muted">AED</span>
+            {uiText("Target amount")} <span className="muted">{goalCurrency}</span>
             <input
               name="target_amount"
               required
               inputMode="decimal"
-              placeholder="10000.00"
-              defaultValue={item ? (item.target_amount / 100).toFixed(2) : ""}
+              placeholder={formatCurrencyInput(1_000_000, goalCurrency)}
+              defaultValue={
+                item ? formatCurrencyInput(item.target_amount, goalCurrency) : ""
+              }
             />
           </label>
           <label>
             {" "}
-            {uiText("Current saved")} <span className="muted">AED</span>
+            {uiText("Current saved")} <span className="muted">{goalCurrency}</span>
             <input
               name="current_amount"
               inputMode="decimal"
-              placeholder="0.00"
-              defaultValue={
-                item ? (item.current_amount / 100).toFixed(2) : "0.00"
-              }
+              placeholder={formatCurrencyInput(0, goalCurrency)}
+              defaultValue={formatCurrencyInput(
+                item ? item.current_amount : 0,
+                goalCurrency,
+              )}
             />
           </label>
         </div>
@@ -999,6 +1009,19 @@ export function GoalContributeModal({
       ledger.accounts.find((a) => a.id !== defaultSource)?.id ??
       "",
   );
+  const goalCurrency = reportingCurrency(ledger);
+  /** The goal amount in an account's own currency, for the recorded transaction. */
+  const inAccountCurrency = (amount: number, accountId: string, date: string) => {
+    const acc = ledger.accounts.find((a) => a.id === accountId);
+    const target = accountCurrency(acc);
+    const conv = convertAmountToReporting(amount, goalCurrency, target, date);
+    if (conv.unavailable || conv.amount <= 0) {
+      throw new Error(
+        `No ${goalCurrency} to ${target} rate is available yet. Record the transaction from Activity instead.`,
+      );
+    }
+    return conv.amount;
+  };
 
   useEffect(() => {
     dialog.current?.showModal();
@@ -1011,7 +1034,7 @@ export function GoalContributeModal({
     const s = (k: string) => String(f.get(k) ?? "").trim();
 
     try {
-      const absAmount = minor(s("amount"));
+      const absAmount = parseCurrencyMinor(s("amount"), goalCurrency);
       if (absAmount <= 0) {
         throw new Error("Enter an amount greater than zero.");
       }
@@ -1042,9 +1065,18 @@ export function GoalContributeModal({
           if (!destAccountId || destAccountId === sourceAccountId) {
             throw new Error("Choose two different accounts for a transfer.");
           }
+          const fromCurrency = accountCurrency(
+            ledger.accounts.find((a) => a.id === sourceAccountId),
+          );
+          const toCurrency = accountCurrency(
+            ledger.accounts.find((a) => a.id === destAccountId),
+          );
           recordTransaction = {
             type: "transfer",
-            amount: absAmount,
+            amount: inAccountCurrency(absAmount, sourceAccountId, date),
+            ...(toCurrency !== fromCurrency
+              ? { to_amount: inAccountCurrency(absAmount, destAccountId, date) }
+              : {}),
             account_id: sourceAccountId,
             to_account_id: destAccountId,
             category_id: null,
@@ -1055,7 +1087,7 @@ export function GoalContributeModal({
         } else {
           recordTransaction = {
             type: "expense",
-            amount: absAmount,
+            amount: inAccountCurrency(absAmount, sourceAccountId, date),
             account_id: sourceAccountId,
             to_account_id: null,
             category_id: s("category_id") || null,
@@ -1132,13 +1164,13 @@ export function GoalContributeModal({
         <div className="form-row">
           <label>
             {" "}
-            {uiText("Amount")} <span className="muted">AED</span>
+            {uiText("Amount")} <span className="muted">{goalCurrency}</span>
             <input
               name="amount"
               required
               autoFocus
               inputMode="decimal"
-              placeholder="0.00"
+              placeholder={formatCurrencyInput(0, goalCurrency)}
             />
           </label>
           <label>

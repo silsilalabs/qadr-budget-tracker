@@ -1,10 +1,21 @@
 import {
+  accountCurrency,
   accountDelta,
   addDaysIso,
+  balance,
+  reportingCurrency,
   shiftMonth,
+  today,
   type Account,
+  type Ledger,
   type Transaction,
 } from "./domain.ts";
+import { formatCurrencyInput } from "./currency.ts";
+import {
+  convertAmountToReporting,
+  defaultRateLookup,
+  type RateLookupFn,
+} from "./multiCurrency.ts";
 
 export interface StatementWindow {
   start: string;
@@ -258,4 +269,86 @@ export function simulateDebtPayoff(
     payoffOrder,
     schedulePreview,
   };
+}
+
+export interface DebtPlannerRow {
+  id: string;
+  name: string;
+  source: "credit_card" | "liability";
+  /** Balance in minor units of the reporting currency. */
+  balanceFils: number;
+  aprText: string;
+  /** Minimum payment, written in the reporting currency. */
+  minPayText: string;
+  included: boolean;
+  /** The card's own currency when it differs from the reporting currency. */
+  originalCurrency?: string;
+  /** True when the card is in another currency and no rate is known yet. */
+  rateMissing?: boolean;
+}
+
+/**
+ * The debts the planner starts with, all in the reporting currency so one
+ * payoff plan can add them up. Cards in another currency are converted; a card
+ * with no rate yet is listed but left unticked.
+ */
+export function debtPlannerRows(
+  ledger: Ledger,
+  rateLookup: RateLookupFn = defaultRateLookup,
+  date: string = today(),
+): DebtPlannerRow[] {
+  const planCurrency = reportingCurrency(ledger);
+  const rows: DebtPlannerRow[] = [];
+  for (const acc of ledger.accounts) {
+    if (acc.type !== "credit_card") continue;
+    const bal = balance(acc, ledger.transactions);
+    if (bal >= 0) continue;
+    const cardCurrency = accountCurrency(acc);
+    const owed = convertAmountToReporting(
+      -bal,
+      cardCurrency,
+      planCurrency,
+      date,
+      rateLookup,
+    );
+    const minPay = acc.minimum_payment
+      ? convertAmountToReporting(
+          acc.minimum_payment,
+          cardCurrency,
+          planCurrency,
+          date,
+          rateLookup,
+        )
+      : null;
+    const rateMissing = owed.unavailable;
+    rows.push({
+      id: acc.id,
+      name: acc.name,
+      source: "credit_card",
+      balanceFils: rateMissing ? 0 : owed.amount,
+      aprText: acc.apr_bps ? (acc.apr_bps / 100).toFixed(2) : "0",
+      minPayText: formatCurrencyInput(
+        minPay && !minPay.unavailable ? minPay.amount : 0,
+        planCurrency,
+      ),
+      included: !rateMissing,
+      ...(cardCurrency !== planCurrency
+        ? { originalCurrency: cardCurrency }
+        : {}),
+      ...(rateMissing ? { rateMissing: true } : {}),
+    });
+  }
+  for (const item of ledger.net_worth_items ?? []) {
+    if (item.kind !== "liability" || item.current_value <= 0) continue;
+    rows.push({
+      id: item.id,
+      name: item.name,
+      source: "liability",
+      balanceFils: item.current_value,
+      aprText: "0",
+      minPayText: formatCurrencyInput(0, planCurrency),
+      included: true,
+    });
+  }
+  return rows;
 }

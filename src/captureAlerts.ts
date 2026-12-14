@@ -1,5 +1,6 @@
 import type { ImportTransaction } from "./csv.ts";
 import {
+  accountCurrency,
   uaeToday,
   validateTransaction,
   type Account,
@@ -27,6 +28,93 @@ import {
 } from "./ledger/sms.ts";
 import { displayPayee } from "./ledger/smsImport.ts";
 import { applyRules } from "./rules.ts";
+import {
+  convertAmountToReporting,
+  defaultRateLookup,
+  ruleLimitConverterFrom,
+  type RateLookupFn,
+} from "./multiCurrency.ts";
+
+/**
+ * What an alert charged, in minor units of `currency` (the account's own
+ * currency), so a 3-decimal or 0-decimal account gets the right figure.
+ * The amount as the bank sent it is used when it is already in `currency`,
+ * and converted when it is not; the AED figure is the fallback. Returns 0 when
+ * no rate is known yet.
+ */
+export function alertAmountInCurrency(
+  alert: Pick<
+    CapturedAlert,
+    "parsed_amount" | "parsed_currency" | "parsed_original_amount" | "parsed_date"
+  >,
+  currency: string,
+  rateLookup: RateLookupFn = defaultRateLookup,
+): number {
+  const target = normalizeCurrencyCode(currency);
+  if (
+    alert.parsed_currency &&
+    normalizeCurrencyCode(alert.parsed_currency) === target &&
+    alert.parsed_original_amount &&
+    alert.parsed_original_amount > 0
+  ) {
+    return alert.parsed_original_amount;
+  }
+  const date = alert.parsed_date || uaeToday();
+  // Prefer the amount as the bank sent it, converted straight across.
+  if (
+    alert.parsed_currency &&
+    alert.parsed_original_amount &&
+    alert.parsed_original_amount > 0
+  ) {
+    try {
+      const fromOriginal = convertAmountToReporting(
+        alert.parsed_original_amount,
+        normalizeCurrencyCode(alert.parsed_currency),
+        target,
+        date,
+        rateLookup,
+      );
+      if (!fromOriginal.unavailable) return fromOriginal.amount;
+    } catch {
+      // An unknown bank currency code: fall back to the AED figure below.
+    }
+  }
+  const aed = alert.parsed_amount || 0;
+  if (target === DEFAULT_CURRENCY || aed <= 0) return aed;
+  const conv = convertAmountToReporting(
+    aed,
+    DEFAULT_CURRENCY,
+    target,
+    date,
+    rateLookup,
+  );
+  return conv.unavailable ? 0 : conv.amount;
+}
+
+/**
+ * The amount to show for an alert, with the currency it is in. Uses the
+ * preferred currency (usually the linked account's) when the amount can be
+ * read in it, and otherwise the amount as the bank sent it.
+ */
+export function alertDisplayAmount(
+  alert: Pick<
+    CapturedAlert,
+    "parsed_amount" | "parsed_currency" | "parsed_original_amount" | "parsed_date"
+  >,
+  preferredCurrency: string,
+  rateLookup: RateLookupFn = defaultRateLookup,
+): { amount: number; currency: string } {
+  const preferred = normalizeCurrencyCode(preferredCurrency || DEFAULT_CURRENCY);
+  const amount = alertAmountInCurrency(alert, preferred, rateLookup);
+  if (amount > 0) return { amount, currency: preferred };
+  if (alert.parsed_currency && alert.parsed_original_amount) {
+    return {
+      amount: alert.parsed_original_amount,
+      currency: normalizeCurrencyCode(alert.parsed_currency),
+    };
+  }
+  return { amount: alert.parsed_amount || 0, currency: DEFAULT_CURRENCY };
+}
 
 export function pendingCapturedAlerts(
   alerts: readonly CapturedAlert[] | undefined,
@@ -358,7 +446,16 @@ export function suggestCategoryForAlert(
         payee,
         notes: alert.parsed_notes || "",
       },
-      { overwriteCategory: false, overwritePayee: false },
+      {
+        overwriteCategory: false,
+        overwritePayee: false,
+        // The parsed amount is in AED; rule limits are in the reporting currency.
+        toLimitCurrency: ruleLimitConverterFrom(
+          ledger,
+          DEFAULT_CURRENCY,
+          alert.parsed_date || uaeToday(),
+        ),
+      },
     );
     if (res.matchedRules.length) {
       category_id = res.category_id;
@@ -402,7 +499,12 @@ export function alertToImportTransaction(
   }
 
   const amount =
-    overrides.amount !== undefined ? overrides.amount : alert.parsed_amount;
+    overrides.amount !== undefined
+      ? overrides.amount
+      : alertAmountInCurrency(
+          alert,
+          accountCurrency(ledger.accounts.find((a) => a.id === account_id)),
+        );
   const date = overrides.date || alert.parsed_date || uaeToday();
 
   const suggested =
