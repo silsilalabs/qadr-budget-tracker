@@ -1,3 +1,5 @@
+import { capturedAlertQueueLabel, summarizeCapturedAlertQueue } from "./triageInbox";
+import type { CapturedAlert } from "./domain";
 import {
   BarChart3,
   CircleHelp,
@@ -17,7 +19,7 @@ import {
 } from "lucide-react";
 import { backend, type Session } from "./client";
 import { emptyLedger, type Ledger } from "./domain";
-import { useLocale } from "./i18n";
+import { translateText as uiText, useLocale } from "./i18n";
 import { webPageLabelKey } from "./AppHeader";
 import { isHouseholdPage } from "./householdPages";
 import { UserAvatar } from "./UserAvatar";
@@ -49,7 +51,8 @@ export function Sidebar({
   demo,
   session,
   userProfile,
-  inboxCount = 0,
+  capturedAlerts,
+  unparsedSmsCount = 0,
   onNavigate,
   onOpenSettings,
   onSignOutDemo,
@@ -58,12 +61,14 @@ export function Sidebar({
   demo: boolean;
   session: Session | null;
   userProfile?: UserProfile | null;
-  inboxCount?: number;
+  capturedAlerts?: readonly CapturedAlert[];
+  unparsedSmsCount?: number;
   onNavigate: (page: string) => void;
   onOpenSettings: () => void;
   onSignOutDemo: (empty: Ledger) => void;
 }) {
   const { t } = useLocale();
+  const inboxCount = summarizeCapturedAlertQueue(capturedAlerts, unparsedSmsCount).totalNeedsReview;
   const display = resolveProfileDisplay({
     profile: userProfile,
     sessionUser: session?.user,
@@ -100,6 +105,7 @@ export function Sidebar({
                 type="button"
                 className={`nav-item ${active ? "active" : ""}`}
                 aria-current={active ? "page" : undefined}
+                aria-label={name === "Inbox" ? `${t("nav.Inbox")}: ${capturedAlertQueueLabel(inboxCount, uiText)}` : undefined}
                 data-tour={tourId}
                 key={name}
                 onClick={() => onNavigate(name)}

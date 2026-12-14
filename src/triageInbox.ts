@@ -21,6 +21,62 @@ import {
   type SmsDecision,
 } from "./mobile/smsPipeline.ts";
 
+export interface CapturedAlertQueueSummary {
+  pendingCount: number;
+  /** Subset of pending alerts, never added to totalNeedsReview a second time. */
+  lowConfidenceCount: number;
+  unparsedCount: number;
+  totalNeedsReview: number;
+  bySource: Record<CapturedAlert["source"], number>;
+  /** Distinct non-empty batch IDs among pending alerts only. */
+  batchCount: number;
+  label: string;
+}
+
+export type QueueText = (english: string) => string;
+
+export function capturedAlertQueueLabel(count: number, text: QueueText = (s) => s): string {
+  return text("Review {count} imports").replace("{count}", String(count));
+}
+
+/** Unparsed messages are a separate local queue; unknown confidence needs review. */
+export function summarizeCapturedAlertQueue(
+  alerts: readonly CapturedAlert[] | undefined,
+  unparsedCount = 0,
+): CapturedAlertQueueSummary {
+  const pending = (alerts ?? []).filter((alert) => alert.status === "pending");
+  const bySource = { email: 0, shortcut: 0, sms_native: 0 };
+  const batches = new Set<string>();
+  let lowConfidenceCount = 0;
+  for (const alert of pending) {
+    bySource[alert.source]++;
+    if (alert.confidence == null || !Number.isFinite(alert.confidence) || alert.confidence < 0.85) lowConfidenceCount++;
+    if (alert.batch_id?.trim()) batches.add(alert.batch_id.trim());
+  }
+  const unparsed = Number.isFinite(unparsedCount) ? Math.max(0, Math.floor(unparsedCount)) : 0;
+  const totalNeedsReview = pending.length + unparsed;
+  return {
+    pendingCount: pending.length, lowConfidenceCount, unparsedCount: unparsed,
+    totalNeedsReview, bySource, batchCount: batches.size,
+    label: capturedAlertQueueLabel(totalNeedsReview),
+  };
+}
+
+export function capturedAlertQueueDetail(queue: CapturedAlertQueueSummary, text: QueueText = (s) => s): string {
+  return text("{pending} pending · {low} low confidence · {unparsed} unparsed · {batches} batches")
+    .replace("{pending}", String(queue.pendingCount))
+    .replace("{low}", String(queue.lowConfidenceCount))
+    .replace("{unparsed}", String(queue.unparsedCount))
+    .replace("{batches}", String(queue.batchCount));
+}
+
+export function capturedAlertQueueSources(queue: CapturedAlertQueueSummary, text: QueueText = (s) => s): string {
+  const labels = { email: "Email", shortcut: "Shortcut", sms_native: "SMS" };
+  return (Object.keys(labels) as CapturedAlert["source"][])
+    .filter((source) => queue.bySource[source] > 0)
+    .map((source) => `${text(labels[source])}: ${queue.bySource[source]}`).join(" · ");
+}
+
 export type TriageSuggestFn = (
   merchant: string | null,
   amountAed: number,

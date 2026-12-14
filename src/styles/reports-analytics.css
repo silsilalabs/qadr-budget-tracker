@@ -109,6 +109,69 @@
   border-bottom: 0;
 }
 
+.reports-category-button {
+  width: 100%;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  background: transparent;
+  color: var(--text);
+  text-align: start;
+  font: inherit;
+  cursor: pointer;
+}
+
+.reports-category-button:last-child {
+  border-bottom: 0;
+}
+
+.reports-category-button:hover,
+.reports-category-button:focus-visible,
+.reports-drill-row:hover,
+.reports-drill-row:focus-within {
+  background: var(--hover-surface);
+}
+
+.reports-drill-row {
+  cursor: pointer;
+}
+
+.reports-drill-button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sl-space-2);
+  max-width: 100%;
+  padding: var(--sl-space-1);
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.reports-drill-button:hover,
+.reports-drill-button:focus-visible {
+  color: var(--brand);
+  background: var(--hover-surface);
+}
+
+.reports-drill-chevron {
+  flex: 0 0 auto;
+  color: var(--muted);
+  opacity: 0.65;
+}
+
+[dir="rtl"] .reports-drill-chevron {
+  transform: rotate(180deg);
+}
+
+.reports-drill-button:disabled,
+.reports-category-button:disabled {
+  cursor: default;
+}
+
 .reports-table tfoot td {
   border-top: 1px solid var(--line);
   border-bottom: 0;

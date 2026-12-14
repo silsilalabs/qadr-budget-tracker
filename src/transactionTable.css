@@ -1,3 +1,19 @@
+.tx-drill-filter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--sl-space-3);
+  padding-block: var(--sl-space-3);
+  border-bottom: 1px solid var(--line);
+  background: var(--soft-surface);
+}
+
+.tx-drill-filter > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
 .tx-table-wrap {
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;

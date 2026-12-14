@@ -44,6 +44,51 @@ export interface NetWorthItem {
   linked_account_id?: string | null;
 }
 
+export const DEFAULT_STALE_VALUATION_DAYS = 90;
+export const STALE_VALUATION_DAY_PRESETS = [30, 60, 90, 180] as const;
+export type StaleValuationDays = (typeof STALE_VALUATION_DAY_PRESETS)[number];
+
+/** Calendar-day age in UTC; future valuations have not aged yet. */
+export function valuationAgeDays(
+  asOfDate: string,
+  todayIso: string,
+): number | null {
+  if (!isIsoCalendarDate(asOfDate) || !isIsoCalendarDate(todayIso)) return null;
+  return Math.max(
+    0,
+    Math.round((Date.parse(todayIso) - Date.parse(asOfDate)) / 86_400_000),
+  );
+}
+
+export function isValuationStale(
+  item: NetWorthItem,
+  todayIso: string,
+  thresholdDays = DEFAULT_STALE_VALUATION_DAYS,
+): boolean {
+  if (item.linked_account_id) return false;
+  const age = valuationAgeDays(item.as_of_date, todayIso);
+  const threshold =
+    Number.isFinite(thresholdDays) && thresholdDays > 0
+      ? thresholdDays
+      : DEFAULT_STALE_VALUATION_DAYS;
+  return age !== null && age >= threshold;
+}
+
+/** A review reminder only: age does not imply an inaccurate valuation. */
+export function staleManualValuations(
+  items: readonly NetWorthItem[],
+  todayIso: string,
+  thresholdDays = DEFAULT_STALE_VALUATION_DAYS,
+): (NetWorthItem & { ageDays: number })[] {
+  return items
+    .filter((item) => isValuationStale(item, todayIso, thresholdDays))
+    .map((item) => ({
+      ...item,
+      ageDays: valuationAgeDays(item.as_of_date, todayIso)!,
+    }))
+    .sort((a, b) => b.ageDays - a.ageDays || a.id.localeCompare(b.id));
+}
+
 export interface NetWorthSnapshot {
   id: string;
   item_id: string;

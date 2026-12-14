@@ -112,6 +112,180 @@ export interface IntelligentForecast {
   };
 }
 
+export type ForecastHorizonDays = 30 | 60 | 90;
+
+export interface LowBalanceWarning {
+  accountId: string;
+  accountName: string;
+  currency: string;
+  currentBalance: number;
+  // True for credit cards: balances are available credit (limit + balance), not the card balance.
+  availableCredit: boolean;
+  threshold: number;
+  lowestProjectedExpected: number;
+  lowestProjectedWorst: number;
+  lowestProjectedBest: number;
+  firstDipDate: string;
+  horizonDays: ForecastHorizonDays;
+  hasVariableItems: boolean;
+  hasEstimatedFx: boolean;
+  hasUnavailableFx: boolean;
+  /** Outgoing occurrences through the first possible dip, in account minor units. */
+  causingSchedules: {
+    scheduleId: string;
+    name: string;
+    date: string;
+    amount: number;
+  }[];
+}
+
+/**
+ * Walk daily balances, not just horizon endpoints. Same-day payments are netted
+ * because schedules have no time of day. Predicted dates drive timing; overdue
+ * unconfirmed occurrences are assumed payable today. Confirmed payments are
+ * already in current balances and must never be applied again.
+ * Thresholds and all returned amounts use each account's native minor units.
+ */
+export function lowBalanceWarnings(
+  accounts: readonly Pick<
+    AccountBalanceProjection,
+    "account" | "currentBalance"
+  >[],
+  items: readonly ForecastItem[],
+  asOfDate: string,
+  horizonDays: ForecastHorizonDays,
+  threshold = 0,
+  options?: {
+    thresholdsByCurrency?: Readonly<Record<string, number>>;
+    rateLookup?: RateLookupFn;
+  },
+): LowBalanceWarning[] {
+  const toDate = addDays(asOfDate, horizonDays);
+  const accountById = new Map(
+    accounts.map(({ account }) => [account.id, account]),
+  );
+  const warnings: LowBalanceWarning[] = [];
+  for (const { account, currentBalance } of accounts) {
+    if (account.is_loan) continue;
+    // Cards carry a negative balance by design, so project their available credit; without a limit there is nothing to measure.
+    const creditLimit =
+      account.type === "credit_card" && typeof account.credit_limit === "number" && account.credit_limit > 0
+        ? Math.trunc(account.credit_limit)
+        : 0;
+    if (account.type === "credit_card" && !creditLimit) continue;
+    const startBalance = currentBalance + creditLimit;
+    const currency = accountCurrency(account);
+    const buffer = options?.thresholdsByCurrency?.[currency] ?? threshold;
+    const accountThreshold =
+      Number.isSafeInteger(buffer) && buffer >= 0 ? buffer : 0;
+    const days = new Map<
+      string,
+      { expected: number; worst: number; best: number }
+    >();
+    const outflows: LowBalanceWarning["causingSchedules"] = [];
+    let hasVariableItems = false;
+    let hasEstimatedFx = false;
+    let hasUnavailableFx = false;
+    for (const item of items) {
+      const s = item.schedule;
+      if (item.isConfirmed || s.status !== "active") continue;
+      const outgoing = s.account_id === account.id && s.type !== "income";
+      const incoming =
+        (s.account_id === account.id && s.type === "income") ||
+        (s.type === "transfer" && s.to_account_id === account.id);
+      if (!incoming && !outgoing) continue;
+      const date =
+        item.predictedDate < asOfDate ? asOfDate : item.predictedDate;
+      if (date > toDate) continue;
+      const fromCurrency =
+        item.currency ??
+        s.currency ??
+        accountCurrency(accountById.get(s.account_id));
+      const convert = (amount: number) => {
+        const result = convertAmountToReporting(
+          amount,
+          fromCurrency,
+          currency,
+          asOfDate,
+          options?.rateLookup,
+        );
+        hasEstimatedFx ||= result.estimated;
+        hasUnavailableFx ||= result.unavailable;
+        return result.amount;
+      };
+      const expected = convert(item.expectedAmount);
+      const low = convert(item.lowAmount);
+      const high = convert(item.highAmount);
+      hasVariableItems ||= item.hasRange || s.amount_type === "variable";
+      const delta = days.get(date) ?? { expected: 0, worst: 0, best: 0 };
+      // Self-transfers have no effect on a balance.
+      if (incoming && outgoing) continue;
+      delta.expected += incoming ? expected : -expected;
+      delta.worst += incoming ? low : -high;
+      delta.best += incoming ? high : -low;
+      days.set(date, delta);
+      if (outgoing)
+        outflows.push({
+          scheduleId: s.id,
+          name: s.name,
+          date,
+          amount: expected,
+        });
+    }
+    let expected = startBalance;
+    let worst = startBalance;
+    let best = startBalance;
+    let lowestProjectedExpected = expected;
+    let lowestProjectedWorst = worst;
+    let lowestProjectedBest = best;
+    let firstDipDate = startBalance < accountThreshold ? asOfDate : null;
+    for (const [date, delta] of [...days].sort(([a], [b]) =>
+      a.localeCompare(b),
+    )) {
+      expected += delta.expected;
+      worst += delta.worst;
+      best += delta.best;
+      lowestProjectedExpected = Math.min(lowestProjectedExpected, expected);
+      lowestProjectedWorst = Math.min(lowestProjectedWorst, worst);
+      lowestProjectedBest = Math.min(lowestProjectedBest, best);
+      if (firstDipDate === null && worst < accountThreshold)
+        firstDipDate = date;
+    }
+    if (firstDipDate === null) continue;
+    warnings.push({
+      accountId: account.id,
+      accountName: account.name,
+      currency,
+      currentBalance: startBalance,
+      availableCredit: creditLimit > 0,
+      threshold: accountThreshold,
+      lowestProjectedExpected,
+      lowestProjectedWorst,
+      lowestProjectedBest,
+      firstDipDate,
+      horizonDays,
+      hasVariableItems,
+      hasEstimatedFx,
+      hasUnavailableFx,
+      causingSchedules:
+        startBalance < accountThreshold
+          ? []
+          : outflows
+              .filter((item) => item.date <= firstDipDate)
+              .sort(
+                (a, b) =>
+                  a.date.localeCompare(b.date) ||
+                  a.scheduleId.localeCompare(b.scheduleId),
+              ),
+    });
+  }
+  return warnings.sort(
+    (a, b) =>
+      a.firstDipDate.localeCompare(b.firstDipDate) ||
+      a.accountId.localeCompare(b.accountId),
+  );
+}
+
 export function monthlyMultiplier(frequency: RecurringFrequency): number {
   switch (frequency) {
     case "daily":

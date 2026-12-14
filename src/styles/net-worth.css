@@ -1,4 +1,19 @@
 /* Net Worth, Assets & Liabilities */
+.nw-reminder-controls {
+  flex-wrap: wrap;
+  gap: var(--sl-space-4);
+}
+.nw-reminder-controls label {
+  display: grid;
+  gap: var(--sl-space-2);
+  min-inline-size: 10rem;
+}
+.nw-kind-pill.nw-valuation-age {
+  white-space: normal;
+  padding: var(--sl-space-2) var(--sl-space-3);
+  background: var(--soft-surface);
+  color: var(--text-soft);
+}
 .nw-page {
   display: grid;
   gap: 22px;

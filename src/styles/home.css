@@ -134,3 +134,11 @@
 .home-accounts .m-hscroll {
   margin-block-start: var(--sl-space-2);
 }
+
+.review-next { margin-block: var(--sl-space-4); }
+.review-next-row { display: flex; align-items: center; gap: var(--sl-space-3); flex-wrap: wrap; }
+.review-next-row + .review-next-row { border-block-start: 1px solid var(--line); margin-block-start: var(--sl-space-3); padding-block-start: var(--sl-space-3); }
+.review-next-copy { flex: 1 1 16rem; min-inline-size: 0; overflow-wrap: anywhere; }
+.review-next-copy p { margin-block: var(--sl-space-1) 0; }
+.review-next-actions { display: flex; align-items: center; gap: var(--sl-space-2); flex-wrap: wrap; }
+.web-home-first:has(> :only-child) { grid-template-columns: minmax(0, 1fr); }

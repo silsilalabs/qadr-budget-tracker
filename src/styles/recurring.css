@@ -938,3 +938,44 @@
   white-space: nowrap;
 }
 
+/* Locally configured account balance reminders. */
+.recurring-balance-controls,
+.recurring-buffer-form {
+  display: flex;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: var(--sl-space-3);
+}
+.recurring-balance-controls label {
+  display: grid;
+  gap: var(--sl-space-2);
+  min-inline-size: 0;
+}
+.recurring-buffer-form input {
+  inline-size: 10rem;
+  max-inline-size: 100%;
+}
+.recurring-balance-controls > small,
+.recurring-buffer-form > small {
+  flex-basis: 100%;
+}
+.recurring-balance-warnings,
+.recurring-balance-causes {
+  display: grid;
+  gap: var(--sl-space-3);
+}
+.recurring-balance-warning {
+  border-inline-start: 3px solid var(--accent);
+  padding-inline-start: var(--sl-space-4);
+  overflow-wrap: anywhere;
+  min-inline-size: 0;
+}
+.recurring-balance-warning h3,
+.recurring-balance-warning p {
+  margin-block: 0 var(--sl-space-2);
+}
+.recurring-balance-causes .text-button {
+  justify-content: start;
+  text-align: start;
+  white-space: normal;
+}

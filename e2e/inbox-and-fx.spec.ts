@@ -67,14 +67,15 @@ test.describe("Inbox (triage) page", () => {
   });
 
   test("opens from the sidebar with one page title and the staged merchant groups", async ({ page }) => {
+    // The badge counts the 7 staged imports and the demo's 3 unparsed formats.
     await expect(
       page.locator("aside nav").getByRole("button", { name: /^Inbox/ }).locator(".web-nav-badge"),
-    ).toHaveText("7");
+    ).toHaveText("10");
     await openInbox(page);
 
     // The page title appears once, at any heading level.
     await expect(page.getByRole("heading", { name: "Inbox", exact: true })).toHaveCount(1);
-    await expect(page.getByText("Import Triage Inbox", { exact: true })).toBeVisible();
+    await expect(page.getByText("Review 10 imports", { exact: true })).toBeVisible();
 
     await expect(page.getByRole("button", { name: /Staged Inbox \(7\)/ })).toBeVisible();
     await expect(page.getByRole("button", { name: /Uncategorised in Ledger \(0\)/ })).toBeVisible();
@@ -90,8 +91,11 @@ test.describe("Inbox (triage) page", () => {
     await expect(stagedCard(page, CARD_PAYMENT).getByText("Card payment / transfer")).toBeVisible();
   });
 
-  test("Home review queue opens the Inbox", async ({ page }) => {
-    await page.getByRole("region", { name: "Review queue" }).getByRole("button").click();
+  test("Home review card opens the Inbox", async ({ page }) => {
+    await page
+      .getByRole("region", { name: "Review next" })
+      .getByRole("button", { name: /Review \d+ imports/ })
+      .click();
     await expect(
       page.getByRole("heading", { level: 1, name: "Inbox", exact: true }),
     ).toBeVisible();
@@ -209,7 +213,7 @@ test.describe("Inbox (triage) page", () => {
     await expect(page.getByRole("button", { name: /Staged Inbox \(4\)/ })).toBeVisible();
     await expect(
       page.locator("aside nav").getByRole("button", { name: /^Inbox/ }).locator(".web-nav-badge"),
-    ).toHaveText("4");
+    ).toHaveText("7");
 
     await navTo(page, "Activity");
     const row = page
@@ -377,9 +381,10 @@ test.describe("Inbox (triage) page", () => {
     await expect(page.getByRole("heading", { name: "Staged inbox is clear" })).toBeVisible();
     await expect(page.getByRole("button", { name: /Staged Inbox \(0\)/ })).toBeVisible();
     await expect(page.getByLabel("Filter by account")).toHaveCount(0);
-    await expect(page.locator("aside nav .web-nav-badge")).toHaveCount(0);
+    // Only the 3 unparsed formats are left to review.
+    await expect(page.locator("aside nav .web-nav-badge")).toHaveText("3");
     await expect(
-      page.locator("aside nav").getByRole("button", { name: "Inbox", exact: true }),
+      page.locator("aside nav").getByRole("button", { name: "Inbox: Review 3 imports" }),
     ).toBeVisible();
 
     await page.getByRole("button", { name: /Uncategorised in Ledger \(0\)/ }).click();

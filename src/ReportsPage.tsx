@@ -1,6 +1,6 @@
 import { translateText as uiText } from "./i18n";
 import { useMemo, useState } from "react";
-import { Download, Printer, Tags } from "lucide-react";
+import { ChevronRight, Download, Printer, Tags } from "lucide-react";
 import { budgetReport } from "./budgets";
 import { BudgetReportPanel, monthLabel } from "./BudgetsView";
 import { reportingCurrency, today, type Ledger } from "./domain";
@@ -16,6 +16,7 @@ import {
   type PeriodRange,
 } from "./reportsAnalytics";
 import { Empty } from "./TransactionList";
+import type { ReportTransactionDrillThrough } from "./reportsDrillThrough";
 import "./styles/reports-analytics.css";
 import { brandFilePrefix } from "./brand";
 
@@ -52,6 +53,7 @@ export function ReportsPage({
   spending,
   concealed,
   onManageBudgets,
+  onOpenTransactions,
 }: {
   ledger: Ledger;
   budgetRangeStart: string;
@@ -62,6 +64,7 @@ export function ReportsPage({
   spending: SpendingItem[];
   concealed: (v: number, currency?: string) => string;
   onManageBudgets: () => void;
+  onOpenTransactions?: (filter: ReportTransactionDrillThrough) => void;
 }) {
   const [payeeKind, setPayeeKind] = useState<"expense" | "income">("expense");
   const repCurr = reportingCurrency(ledger);
@@ -111,6 +114,23 @@ export function ReportsPage({
     return `${v > 0 ? "+" : "−"}${concealed(Math.abs(v), repCurr)}`;
   };
   const estimatedCount = summary.estimatedCount ?? yoy.current.estimatedCount ?? 0;
+  const reportPeriod = {
+    fromMonth: periodRange.firstMonth ?? undefined,
+    toMonth: periodRange.firstMonth ? periodRange.lastMonth : undefined,
+  };
+  const openCategory = (
+    categoryId: string,
+    label: string,
+    fromMonth?: string,
+    toMonth?: string,
+  ) =>
+    onOpenTransactions?.({
+      categoryId: categoryId === "__uncategorized__" ? "uncategorized" : categoryId,
+      kind: "expense",
+      fromMonth,
+      toMonth,
+      label,
+    });
 
   return (
     <>
@@ -212,31 +232,45 @@ export function ReportsPage({
           </div>
         </div>
 
-        {spending.map((c) => (
-          <div className="category-item" key={c.id}>
-            <span className="category-symbol" style={{ color: c.color }}>
-              <Tags size={20} />
-            </span>
-            <div>
-              <b>{c.name}</b>
-              <p>
-                {((c.total / summary.expense) * 100).toFixed(1)}
-                {uiText("% of spending")}
-              </p>
-              <progress
-                aria-label={`${c.name} share of spending`}
-                value={c.total}
-                max={summary.expense}
-              />
-            </div>
-            <strong>{concealed(c.total)}</strong>
-          </div>
-        ))}
+        <div className="panel-bleed">
+          {spending.map((c) => (
+            <button
+              type="button"
+              className="category-item reports-category-button"
+              key={c.id}
+              disabled={!onOpenTransactions}
+              onClick={() =>
+                openCategory(c.id, c.name, reportPeriod.fromMonth, reportPeriod.toMonth)
+              }
+              aria-label={`${uiText("View transactions for")} ${c.name}`}
+            >
+              <span className="category-symbol" style={{ color: c.color }}>
+                <Tags size={20} />
+              </span>
+              <div>
+                <b>{c.name}</b>
+                <p>
+                  {((c.total / summary.expense) * 100).toFixed(1)}
+                  {uiText("% of spending")}
+                </p>
+                <progress
+                  aria-label={`${c.name} share of spending`}
+                  value={c.total}
+                  max={summary.expense}
+                />
+              </div>
+              <strong>{concealed(c.total)}</strong>
+              <ChevronRight className="reports-drill-chevron no-print" size={16} aria-hidden />
+            </button>
+          ))}
+        </div>
         {!spending.length && (
-          <Empty
-            title={uiText("No spending in this period")}
-            text="Choose another date range to explore your spending."
-          />
+          <div className="panel-body">
+            <Empty
+              title={uiText("No spending in this period")}
+              text={uiText("Choose another date range to explore your spending.")}
+            />
+          </div>
         )}
       </section>
 
@@ -398,8 +432,27 @@ export function ReportsPage({
               </thead>
               <tbody>
                 {payees.items.map((item) => (
-                  <tr key={item.payee}>
-                    <td>{item.payee}</td>
+                  <tr
+                    className={onOpenTransactions ? "reports-drill-row" : ""}
+                    key={item.payee}
+                    onClick={() => onOpenTransactions?.({
+                      payee: item.payee,
+                      kind: payeeKind,
+                      ...reportPeriod,
+                      label: item.payee,
+                    })}
+                  >
+                    <td>
+                      <button
+                        type="button"
+                        className="reports-drill-button"
+                        disabled={!onOpenTransactions}
+                        aria-label={`${uiText("View transactions for")} ${item.payee}`}
+                      >
+                        {item.payee}
+                        <ChevronRight className="reports-drill-chevron no-print" size={15} aria-hidden />
+                      </button>
+                    </td>
                     <td className="num">{item.count}</td>
                     <td className="num">{concealed(item.averageFils)}</td>
                     <td className="num">
@@ -455,23 +508,52 @@ export function ReportsPage({
               </thead>
               <tbody>
                 {trends.categories.map((cat) => (
-                  <tr key={cat.categoryId}>
+                  <tr
+                    className={onOpenTransactions ? "reports-drill-row" : ""}
+                    key={cat.categoryId}
+                    onClick={() => openCategory(
+                      cat.categoryId,
+                      cat.name,
+                      trends.months[0],
+                      trends.months[trends.months.length - 1],
+                    )}
+                  >
                     <td>
-                      <span className="reports-cat-name">
+                      <button
+                        type="button"
+                        className="reports-drill-button reports-cat-name"
+                        disabled={!onOpenTransactions}
+                        aria-label={`${uiText("View transactions for")} ${cat.name}`}
+                      >
                         <span
                           className="reports-cat-dot"
                           style={{ background: cat.color }}
                           aria-hidden
                         />
                         {cat.name}
-                      </span>
+                        <ChevronRight className="reports-drill-chevron no-print" size={15} aria-hidden />
+                      </button>
                     </td>
                     {cat.monthlyFils.map((val, idx) => {
                       const pct =
                         trends.maxFils > 0 ? (val / trends.maxFils) * 100 : 0;
                       return (
                         <td className="num" key={trends.months[idx]}>
-                          <div className="reports-trend-cell">
+                          <button
+                            type="button"
+                            className="reports-drill-button reports-trend-cell"
+                            disabled={!onOpenTransactions}
+                            aria-label={`${uiText("View transactions for")} ${cat.name}, ${formatShortMonth(trends.months[idx])}`}
+                            onClick={(event) => {
+                              event.stopPropagation();
+                              openCategory(
+                                cat.categoryId,
+                                cat.name,
+                                trends.months[idx],
+                                trends.months[idx],
+                              );
+                            }}
+                          >
                             <span>{val > 0 ? concealed(val) : "—"}</span>
                             <span className="reports-trend-track" aria-hidden>
                               <span
@@ -482,7 +564,7 @@ export function ReportsPage({
                                 }}
                               />
                             </span>
-                          </div>
+                          </button>
                         </td>
                       );
                     })}

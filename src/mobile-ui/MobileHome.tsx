@@ -1,3 +1,4 @@
+import { capturedAlertQueueLabel, type CapturedAlertQueueSummary } from "../triageInbox";
 import { compareTxNewestFirst } from "../ordering";
 import { sortByBudget } from "../offBudget";
 import { useMemo, useState, type ReactNode } from "react";
@@ -42,7 +43,7 @@ export function MobileHome({
   monthly,
   spending,
   hidden,
-  pendingAlertCount,
+  queueSummary,
   pendingAlertPreview,
   estimatedCount = 0,
   error,
@@ -71,7 +72,7 @@ export function MobileHome({
   monthly: Transaction[];
   spending: SpendingItem[];
   hidden: boolean;
-  pendingAlertCount: number;
+  queueSummary: CapturedAlertQueueSummary;
   pendingAlertPreview: string;
   estimatedCount?: number;
   error: string;
@@ -488,7 +489,7 @@ export function MobileHome({
             </div>
             <div style={{ minWidth: 0 }}>
               <div style={{ fontSize: 12.5, fontWeight: 800, color: "var(--m-text)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-                {pendingAlertCount > 0 ? <>{pendingAlertCount} {uiText("bank SMS ready to review")}</> : uiText("SMS Inbox & Auto-Capture")}
+                {queueSummary.totalNeedsReview > 0 ? capturedAlertQueueLabel(queueSummary.totalNeedsReview, uiText) : uiText("SMS Inbox & Auto-Capture")}
               </div>
               {pendingAlertPreview && (
                 <div style={{ fontSize: 11, color: "var(--m-text-2)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>

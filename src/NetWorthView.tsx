@@ -30,6 +30,10 @@ import {
   type Transaction,
 } from "./domain";
 import {
+  DEFAULT_STALE_VALUATION_DAYS,
+  STALE_VALUATION_DAY_PRESETS,
+  staleManualValuations,
+  type StaleValuationDays,
   NET_WORTH_ASSET_CATEGORIES,
   NET_WORTH_CATEGORIES,
   NET_WORTH_LIABILITY_CATEGORIES,
@@ -67,6 +71,20 @@ const NW_COLORS = [
   "#b3543b",
   "#c06c4c",
 ];
+
+const VALUATION_REMINDER_KEY = "qadr.netWorth.staleValuationDays.v1";
+
+function readValuationReminderDays(): StaleValuationDays {
+  try {
+    const saved = Number(localStorage.getItem(VALUATION_REMINDER_KEY));
+    return (
+      STALE_VALUATION_DAY_PRESETS.find((days) => days === saved) ??
+      DEFAULT_STALE_VALUATION_DAYS
+    );
+  } catch {
+    return DEFAULT_STALE_VALUATION_DAYS;
+  }
+}
 
 function formatDateShort(iso: string): string {
   return new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-GB", {
@@ -276,12 +294,17 @@ export function NetWorthPage({
   const [kindFilter, setKindFilter] = useState<"all" | NetWorthKind>("all");
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [showBreakdown, setShowBreakdown] = useState(false);
+  const [staleDays, setStaleDays] = useState(readValuationReminderDays);
 
   const items = ledger.net_worth_items ?? [];
   const snapshots = ledger.net_worth_snapshots ?? [];
   const inclusions = ledger.net_worth_account_inclusions ?? [];
   const loanPlans = ledger.loan_payoff_plans ?? [];
   const todayIso = today();
+  const staleItems = staleManualValuations(items, todayIso, staleDays);
+  const staleAgeById = new Map(
+    staleItems.map((item) => [item.id, item.ageDays]),
+  );
   const repCurr = reportingCurrency(ledger);
 
   const accountById = useMemo(
@@ -802,6 +825,48 @@ export function NetWorthPage({
         </section>
       )}
 
+      <section className="panel" aria-label={uiText("Valuation reminders")}>
+        <div className="panel-heading nw-reminder-controls">
+          <div>
+            <h2>{uiText("Valuation reminders")}</h2>
+            <p>
+              {uiText(
+                "A friendly reminder to review manual valuations. Age does not mean a valuation is inaccurate.",
+              )}
+            </p>
+          </div>
+          <label>
+            {uiText("Remind me after")}
+            <select
+              value={staleDays}
+              onChange={(event) => {
+                const days = Number(event.target.value) as StaleValuationDays;
+                setStaleDays(days);
+                try {
+                  localStorage.setItem(VALUATION_REMINDER_KEY, String(days));
+                } catch {
+                  /* Device storage may be unavailable. */
+                }
+              }}
+            >
+              {STALE_VALUATION_DAY_PRESETS.map((days) => (
+                <option key={days} value={days}>
+                  {days} {uiText("days")}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+        {staleItems.length > 0 && (
+          <div className="panel-body" role="status">
+            <strong>
+              {staleItems.length}{" "}
+              {uiText("manual valuations are ready for a review.")}
+            </strong>
+          </div>
+        )}
+      </section>
+
       {filteredItems.length === 0 && !showLoanAccounts && (
         <section className="panel">
           <div className="empty">
@@ -928,6 +993,12 @@ export function NetWorthPage({
                 {item.notes && <p className="muted">{item.notes}</p>}
 
                 <div className="nw-card-footer">
+                  {staleAgeById.has(item.id) && (
+                    <span className="nw-kind-pill nw-valuation-age">
+                      {uiText("Last valued")} {staleAgeById.get(item.id)}{" "}
+                      {uiText("days ago")}
+                    </span>
+                  )}
                   <button
                     type="button"
                     className="secondary"

@@ -60,6 +60,10 @@ import {
 } from "./sms/e2eCrypto";
 import type { TeachSmsTarget } from "./TeachSmsModal";
 import {
+  capturedAlertQueueLabel,
+  capturedAlertQueueDetail,
+  capturedAlertQueueSources,
+  summarizeCapturedAlertQueue,
   buildImportTransactionsForStagedGroup,
   findHighConfidenceStagedGroups,
   groupStagedAlertsByMerchant,
@@ -132,6 +136,7 @@ export function TriageInboxPage({
   onOpenSmsAutoCapture?: () => void;
   onOpenHelpArticle?: (articleId: string) => void;
 }) {
+  const queueSummary = summarizeCapturedAlertQueue(ledger.captured_alerts, unparsedItems.length);
   const [tab, setTab] = useState<TriageTab>("staged");
   const [viewMode, setViewMode] = useState<"grouped" | "individual">("grouped");
   const [search, setSearch] = useState("");
@@ -855,9 +860,11 @@ export function TriageInboxPage({
           <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
             <Inbox size={18} />
             <strong style={{ fontSize: "1.02rem" }}>
-              {uiText("Import Triage Inbox")}
+              {capturedAlertQueueLabel(queueSummary.totalNeedsReview, uiText)}
             </strong>
           </div>
+          <span className="muted">{capturedAlertQueueDetail(queueSummary, uiText)}</span>
+          <span className="muted">{capturedAlertQueueSources(queueSummary, uiText)}</span>
           <span className="muted" style={{ fontSize: "0.86rem" }}>
             {uiText(
               "Sort scanned bank transactions at your own pace, grouped by merchant. Progress saves automatically on every action.",

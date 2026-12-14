@@ -6,7 +6,7 @@ import {
   Eye,
   EyeOff,
   Globe2,
-  Inbox,
+  X,
   Plus,
   Pencil,
   Tags,
@@ -16,6 +16,7 @@ import {
   accountCurrency,
   balance,
   reportingCurrency,
+  uaeToday,
   type Account,
   type Ledger,
   type SavingsGoal,
@@ -29,9 +30,51 @@ import { Empty, TransactionList } from "./TransactionList";
 import { HomeAccountPicker, useHomeAccountPicks } from "./HomeAccountPicker";
 import { HomeNetWorthChart } from "./HomeNetWorthChart";
 import { homeNetWorthSeries } from "./homeNetWorth";
-import { useLocale } from "./i18n";
+import { translateText as uiText, useLocale } from "./i18n";
 import { WorkspacePlaceholder, type WorkspacePending } from "./WorkspacePlaceholder";
 import { workspaceSectionPage, type WorkspaceSection } from "./workspaceData";
+
+import { buildReviewNext, type ReviewNextItem } from "./reviewNext";
+
+function ReviewNextCard({ ledger, scopeKey, unparsedCount, fxRevision, onNavigate }: {
+  ledger: Ledger;
+  scopeKey: string;
+  unparsedCount: number;
+  fxRevision: number;
+  onNavigate: (target: ReviewNextItem["target"]) => void;
+}) {
+  const { locale } = useLocale();
+  const todayIso = uaeToday();
+  const storageKey = `qadr.reviewNext:${scopeKey}`;
+  const [dismissed, setDismissed] = useState<string[]>(() => {
+    try {
+      const saved: unknown = JSON.parse(sessionStorage.getItem(storageKey) ?? "[]");
+      return Array.isArray(saved) ? saved.filter((id): id is string => typeof id === "string") : [];
+    } catch { return []; }
+  });
+  const items = useMemo(
+    () => buildReviewNext(ledger, todayIso, { unparsedCount, dismissedIds: dismissed, text: uiText }),
+    [ledger, todayIso, unparsedCount, dismissed, locale, fxRevision],
+  );
+  if (!items.length) return null;
+  return <section className="panel review-next" aria-labelledby="review-next-title">
+    <div className="panel-heading"><h2 id="review-next-title">{uiText("Review next")}</h2></div>
+    <div className="panel-body">
+      {items.map((item) => <div className="review-next-row" key={item.id}>
+        <div className="review-next-copy"><strong>{item.title}</strong><p className="muted">{item.detail}</p></div>
+        <div className="review-next-actions">
+          <button type="button" className="secondary" onClick={() => onNavigate(item.target)}>{item.actionLabel}</button>
+          <button type="button" className="icon-button" aria-label={`${uiText("Dismiss for this session")}: ${item.title}`}
+            onClick={() => {
+              const next = [...dismissed, item.id];
+              setDismissed(next);
+              try { sessionStorage.setItem(storageKey, JSON.stringify(next)); } catch { /* Memory-only if storage is unavailable. */ }
+            }}><X size={16} aria-hidden /></button>
+        </div>
+      </div>)}
+    </div>
+  </section>;
+}
 
 function DeferredDashboard({
   section,
@@ -104,7 +147,7 @@ export function OverviewPage({
   month,
   busy,
   estimatedCount = 0,
-  webInboxCount = 0,
+  unparsedSmsCount = 0,
   topBanner,
   onOpenConfirmAmounts,
   onNavigate,
@@ -135,7 +178,7 @@ export function OverviewPage({
   month: string;
   busy: boolean;
   estimatedCount?: number;
-  webInboxCount?: number;
+  unparsedSmsCount?: number;
   topBanner?: ReactNode;
   onOpenConfirmAmounts?: (txId?: string) => void;
   onNavigate: (
@@ -144,6 +187,7 @@ export function OverviewPage({
       | "Transactions"
       | "Accounts"
       | "Reports"
+      | "Budgets"
       | "Inbox"
       | "Recurring"
       | "Goals"
@@ -247,18 +291,10 @@ export function OverviewPage({
             />
           ) : <p>{t("home.noWorthHistory")}</p>)}
         </section>
-        <section className="web-review-card" aria-labelledby="web-review-title">
-          <div className="web-review-heading">
-            <Inbox size={19} aria-hidden />
-            <h2 id="web-review-title">{t("web.reviewQueue")}</h2>
-          </div>
-          <p>{webInboxCount > 0 ? t("web.reviewBody") : t("web.noReview")}</p>
-          <button type="button" className="secondary" onClick={() => onNavigate("Inbox")}>
-            {webInboxCount > 0 ? t("web.reviewCount", { count: webInboxCount }) : t("nav.Inbox")}
-            <ArrowRight size={15} aria-hidden className="rtl-flip" />
-          </button>
-        </section>
+
       </div>
+      <ReviewNextCard key={homeScopeKey} ledger={ledger} scopeKey={homeScopeKey} unparsedCount={unparsedSmsCount} fxRevision={fxRevision}
+        onNavigate={(target) => target === "Recurring" ? onOpenRecurring("upcoming") : onNavigate(target)} />
       <section className="section home-accounts" aria-labelledby="home-accounts-title">
         <div className="section-title">
           <h2 id="home-accounts-title">

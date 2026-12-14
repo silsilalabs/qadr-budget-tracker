@@ -3,6 +3,11 @@ import test from "node:test";
 import { demoLedger } from "../src/demo.ts";
 import type { Account, Transaction } from "../src/domain.ts";
 import {
+  DEFAULT_STALE_VALUATION_DAYS,
+  STALE_VALUATION_DAY_PRESETS,
+  valuationAgeDays,
+  isValuationStale,
+  staleManualValuations,
   accountBalanceAsOf,
   buildNetWorthSeries,
   computeNetWorthSummary,
@@ -11,6 +16,77 @@ import {
   type NetWorthItem,
   type NetWorthSnapshot,
 } from "../src/netWorth.ts";
+
+const manualValuation: NetWorthItem = {
+  id: "manual-investment",
+  name: "Demo investment",
+  kind: "asset",
+  category: "investment",
+  current_value: 100_000,
+  as_of_date: "2026-01-01",
+  notes: "",
+  color: "#1d5b48",
+};
+
+test("valuation age uses calendar days, including leap years and future dates", () => {
+  assert.equal(valuationAgeDays("2026-01-01", "2026-04-01"), 90);
+  assert.equal(valuationAgeDays("2024-02-28", "2024-03-01"), 2);
+  assert.equal(valuationAgeDays("2026-03-08", "2026-03-09"), 1);
+  assert.equal(valuationAgeDays("2026-04-02", "2026-04-01"), 0);
+});
+
+test("manual valuation reminder begins at the threshold, with configurable presets", () => {
+  assert.equal(DEFAULT_STALE_VALUATION_DAYS, 90);
+  assert.deepEqual(STALE_VALUATION_DAY_PRESETS, [30, 60, 90, 180]);
+  assert.equal(isValuationStale(manualValuation, "2026-03-31"), false);
+  assert.equal(isValuationStale(manualValuation, "2026-04-01"), true);
+  assert.equal(isValuationStale(manualValuation, "2026-04-01", 180), false);
+  assert.equal(isValuationStale(manualValuation, "2026-01-31", 30), true);
+});
+
+test("valuation reminders skip linked accounts and sort stalest first without mutation", () => {
+  const items = [
+    manualValuation,
+    {
+      ...manualValuation,
+      id: "older",
+      kind: "liability" as const,
+      as_of_date: "2025-12-01",
+    },
+    { ...manualValuation, id: "linked", linked_account_id: "account-1" },
+    { ...manualValuation, id: "recent", as_of_date: "2026-03-01" },
+  ];
+  assert.equal(isValuationStale(items[2], "2026-04-01"), false);
+  assert.deepEqual(
+    staleManualValuations(items, "2026-04-01").map(({ id, ageDays }) => ({
+      id,
+      ageDays,
+    })),
+    [
+      { id: "older", ageDays: 121 },
+      { id: "manual-investment", ageDays: 90 },
+    ],
+  );
+  assert.equal(items[0], manualValuation);
+  assert.equal("ageDays" in manualValuation, false);
+});
+
+test("invalid calendar dates cannot produce valuation reminders", () => {
+  for (const date of [
+    "",
+    "invalid",
+    "2026-02-30",
+    "2026-13-01",
+    "2026-01-01T00:00:00Z",
+  ]) {
+    assert.equal(valuationAgeDays(date, "2026-04-01"), null);
+    assert.equal(valuationAgeDays("2026-01-01", date), null);
+    assert.equal(
+      isValuationStale({ ...manualValuation, as_of_date: date }, "2026-04-01"),
+      false,
+    );
+  }
+});
 
 const checking: Account = {
   id: "acc-chk",

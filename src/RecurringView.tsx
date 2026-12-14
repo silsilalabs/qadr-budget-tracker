@@ -459,7 +459,7 @@ export function RecurringPage({
   onRunReconciliation,
 }: {
   ledger: Ledger;
-  concealed: (v: number) => string;
+  concealed: (v: number, currency?: string) => string;
   busy: boolean;
   initialTab?: RecurringTab;
   initialFilter?: "all" | "active" | "overdue" | "paused";
@@ -860,6 +860,12 @@ export function RecurringPage({
           forecast={forecast}
           commitments={commitments}
           concealed={concealed}
+          onOpenSchedule={(scheduleId) => {
+            const schedule = ledger.recurring?.find(
+              (item) => item.id === scheduleId,
+            );
+            if (schedule) onEditSchedule(schedule);
+          }}
         />
       )}
     </>
