@@ -389,7 +389,7 @@ test.describe("Activity page", () => {
     await quickAdd.locator('select[name="category_id"]').selectOption({ label: "Groceries" });
     await quickAdd.locator('input[name="payee"]').fill("Test handover market");
     await quickAdd.getByRole("button", { name: "More details", exact: true }).click();
-    await expect(quickAdd).toHaveCount(0);
+    await expect(page.locator(".quick-add-modal")).toHaveCount(0);
 
     const editor = page.locator(".record-editor-modal");
     await expect(editor.getByRole("heading", { name: "Add transaction" })).toBeVisible();

@@ -2388,7 +2388,7 @@ export function Editor({
           >
             {busy
               ? uiText("Saving…")
-              : item
+              : editId
                 ? uiText("Save changes")
                 : `Add ${modal.kind}`}
             <Check size={16} />
