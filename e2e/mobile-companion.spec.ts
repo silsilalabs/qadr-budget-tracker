@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { deleteSampleHousehold } from "./householdTabs";
 
 for (const [width, theme] of [[320, "light"], [390, "dark"]] as const) {
   test(`companion navigation and transaction entry at ${width}px in ${theme}`, async ({ page }, testInfo) => {
@@ -65,6 +66,7 @@ test("native More opens the whole household page", async ({ page }) => {
   await nav.getByRole("button", { name: "More", exact: true }).click();
   await page.getByRole("button", { name: "Household", exact: true }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Household", exact: true })).toBeVisible();
+  await deleteSampleHousehold(page);
   await page.getByLabel("New household name", { exact: true }).fill("Phone home");
   await page.getByRole("button", { name: "Create household", exact: true }).click();
   await page.getByRole("button", { name: "Create household account" }).click();

@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { openHouseholdTab } from "./householdTabs";
+import { deleteSampleHousehold, openHouseholdTab } from "./householdTabs";
 
 test("Household panels keep a top inset and sharing controls have matching tap targets", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1000 });
@@ -7,6 +7,7 @@ test("Household panels keep a top inset and sharing controls have matching tap t
   await page.getByRole("button", { name: /explore the demo/i }).click();
   const nav = page.getByRole("navigation", { name: "Workspace navigation" });
   await openHouseholdTab(page, "Members");
+  await deleteSampleHousehold(page);
   await page.getByRole("textbox", { name: "New household name" }).fill("Test Home");
   await page.getByRole("button", { name: "Create household", exact: true }).click();
   await openHouseholdTab(page, "Joint accounts");

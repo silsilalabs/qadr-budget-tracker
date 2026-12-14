@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { openHouseholdTab } from "./householdTabs";
+import { deleteSampleHousehold, openHouseholdTab, startWithoutSampleHousehold } from "./householdTabs";
 
 /** Long-press / right-click menus, drag to reorder and bulk add (demo mode). */
 
@@ -39,6 +39,8 @@ test("right-click a category opens its menu and Duplicate fills the editor", asy
 });
 
 test("categories sort A to Z, and a column heading flips the order", async ({ page }) => {
+  // Household-owned categories are listed in their own group, so sort only your own.
+  await startWithoutSampleHousehold(page);
   await goTo(page, "Categories");
   const names = await categoryNames(page);
   const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
@@ -106,6 +108,7 @@ test("right-click a transaction offers edit, duplicate and delete", async ({ pag
 test("edit an expense into a same-currency joint account transfer", async ({ page }) => {
   const workspace = page.getByRole("navigation", { name: "Workspace navigation" });
   await openHouseholdTab(page, "Members");
+  await deleteSampleHousehold(page);
   await page.getByRole("textbox", { name: "New household name" }).fill("Test home");
   await page.getByRole("button", { name: "Create household", exact: true }).click();
   await openHouseholdTab(page, "Joint accounts");

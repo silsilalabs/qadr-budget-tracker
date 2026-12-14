@@ -2,18 +2,18 @@ import { expect, test, type Page } from "@playwright/test";
 import { enterDemo, navTo, topDialog } from "./demoHelpers";
 import { openHouseholdTab } from "./householdTabs";
 
-// The demo's sample household (src/household.ts demoSampleHousehold): "Our flat",
-// you and a made-up partner (sam@example.com), split evenly between members.
+// The demo's household (src/demoHousehold.ts demoSampleHousehold): "Our flat",
+// you and a made-up partner (sam@example.com), split between members. It is
+// there as soon as the demo opens. This month you owe Sam; last month is settled.
 const HOME = "Our flat";
 const PARTNER = "sam@example.com";
 
-/** Opens the web demo and adds the sample household from the Members tab. */
+/** Opens the web demo, which starts with the sample household. */
 async function startSampleHousehold(page: Page) {
   await enterDemo(page);
   await openHouseholdTab(page, "Members");
-  await page.getByRole("button", { name: "Try a sample household" }).click();
   await expect(
-    page.getByText("Added a sample household. Everything in it is made up."),
+    page.locator(".household-card-title").getByText(HOME, { exact: true }),
   ).toBeVisible();
 }
 
@@ -42,7 +42,7 @@ test("every Household tab renders for the sample household without errors", asyn
       check: async () => {
         await expect(
           sharedExpensesPanel(page).getByText(
-            new RegExp(`^${PARTNER.replace(/\./g, "\\.")} owe\\(s\\) you `),
+            new RegExp(`^You owe\\(s\\) ${PARTNER.replace(/\./g, "\\.")} `),
           ),
         ).toBeVisible();
         await expect(monthClosePanel(page)).toBeVisible();
@@ -116,6 +116,13 @@ test("Shared budgets: sharing a budget shows it as shared in Budgets and in the 
   await expect(groceries).not.toBeChecked();
   await expect(row.getByText("Shared", { exact: true })).toHaveCount(0);
 
+  // The household's own budgets are already marked as shared in on Budgets.
+  await navTo(page, "Budgets");
+  await expect(page.getByRole("button", { name: /^Edit Groceries budget / }).first()).toBeVisible();
+  const sharedIn = page.getByText("Shared-in", { exact: true });
+  const ownedCount = await sharedIn.count();
+  await openHouseholdTab(page, "Shared budgets");
+
   await groceries.check();
   await expect(groceries).toBeChecked();
   await expect(row.getByText("Shared", { exact: true })).toBeVisible();
@@ -129,7 +136,7 @@ test("Shared budgets: sharing a budget shows it as shared in Budgets and in the 
 
   // The Budgets page marks it as shared in.
   await navTo(page, "Budgets");
-  await expect(page.getByText("Shared-in", { exact: true }).first()).toBeVisible();
+  await expect(sharedIn).toHaveCount(ownedCount + 1);
 
   // Unsharing takes it back out everywhere.
   await openHouseholdTab(page, "Shared budgets");
@@ -138,11 +145,13 @@ test("Shared budgets: sharing a budget shows it as shared in Budgets and in the 
   await expect(groceries).not.toBeChecked();
   await expect(row.getByText("Shared", { exact: true })).toHaveCount(0);
 
+  // The household's own budgets stay in the month close; Groceries leaves it.
   await openHouseholdTab(page, "Shared expenses");
-  await expect(monthClosePanel(page).getByText("Shared budgets", { exact: true })).toHaveCount(0);
+  await expect(monthClosePanel(page).getByText("Home groceries", { exact: true })).toBeVisible();
+  await expect(monthClosePanel(page).getByText("Groceries", { exact: true })).toHaveCount(0);
 
   await navTo(page, "Budgets");
-  await expect(page.getByText("Shared-in", { exact: true })).toHaveCount(0);
+  await expect(sharedIn).toHaveCount(ownedCount);
 });
 
 test("Shared budgets: editing a shared budget's limit keeps it shared with the household", async ({ page }) => {
@@ -166,15 +175,13 @@ test("Shared budgets: editing a shared budget's limit keeps it shared with the h
   await expect(groceries).toBeChecked();
 });
 
-test.fixme("Settle up: opening it and recording a settlement lists the settle-up", async ({ page }) => {
-  // Not reachable in the demo yet: the sample household splits between
-  // members and the demo user is owed money, while Settle up is offered only
-  // to the member who owes (src/SharedExpensesPanel.tsx:409), and the demo
-  // cannot switch to "Household pays back" (onSetSettleMode is server-only in
-  // src/HouseholdPage.tsx:269). Enable once the sample has a debt the user owes.
+test("Settle up: opening it and recording a settlement lists the settle-up", async ({ page }) => {
+  // This month the demo user owes the partner, so Settle up is offered.
   await startSampleHousehold(page);
   await openHouseholdTab(page, "Shared expenses");
   const panel = sharedExpensesPanel(page);
+  const paid = panel.getByText(`You paid ${PARTNER}`, { exact: true });
+  await expect(paid).toHaveCount(1);
 
   await panel.getByRole("button", { name: "Settle up", exact: true }).click();
   const form = panel.locator(".household-leave-panel");
@@ -184,7 +191,7 @@ test.fixme("Settle up: opening it and recording a settlement lists the settle-up
   await form.getByRole("button", { name: "Record settle-up" }).click();
 
   await expect(form).toHaveCount(0);
-  await expect(panel.getByText(`You paid ${PARTNER}`, { exact: true })).toBeVisible();
+  await expect(paid).toHaveCount(2);
 });
 
 test("Month close: the current month is open, and an earlier month with nothing owed is marked settled", async ({ page }) => {
@@ -198,15 +205,18 @@ test("Month close: the current month is open, and an earlier month with nothing 
   const next = close.getByRole("button", { name: "Next month" });
   const previous = close.getByRole("button", { name: "Previous month" });
 
-  // Every sample expense is dated on or before today, so the current month
-  // still has the partner's open balance.
+  // This month you still owe the partner.
   await expect(close.getByText("Open", { exact: true })).toBeVisible();
   await expect(close.getByText("Settled", { exact: true })).toHaveCount(0);
-  await expect(close.getByText(`${PARTNER} owes you`, { exact: true })).toBeVisible();
+  await expect(close.getByText(`you owe(s) ${PARTNER}`, { exact: true })).toBeVisible();
   await expect(next).toBeDisabled();
 
-  // Sample items are at most 12 days old, so two months back has none.
+  // Last month has shared expenses and was settled up.
   await previous.click();
+  await expect(close.getByText("Settled", { exact: true })).toBeVisible();
+  await expect(close.getByText("No shared expenses this month.")).toHaveCount(0);
+
+  // The sample goes back one month, so two months back has nothing.
   await previous.click();
   await expect(monthLabel).not.toHaveText(current);
   await expect(close.getByText("Settled", { exact: true })).toBeVisible();
@@ -222,11 +232,8 @@ test("Month close: the current month is open, and an earlier month with nothing 
   await expect(next).toBeDisabled();
 });
 
-test.fixme("Me / Home / Everything changes what Activity lists after trying the sample household", async ({ page }) => {
-  // Not reachable in the demo yet: the demo passes no households to the
-  // switch (src/main.tsx:4303) and resolves the scope with none
-  // (src/main.tsx:2553-2559), so the switch never renders there.
-  await startSampleHousehold(page);
+test("Me / Home / Everything changes what Activity lists in the demo", async ({ page }) => {
+  await enterDemo(page);
   await navTo(page, "Activity");
 
   // Show every date so the check doesn't depend on today's date.

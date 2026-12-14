@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { openHouseholdTab } from "./householdTabs";
+import { deleteSampleHousehold, openHouseholdTab } from "./householdTabs";
 
 test("an account name can be reused in another ownership scope but not the same scope", async ({ page }) => {
   await page.goto("/?login=1");
@@ -16,6 +16,7 @@ test("an account name can be reused in another ownership scope but not the same 
   await editor.getByRole("button", { name: "Close dialog" }).click();
 
   await openHouseholdTab(page, "Members");
+  await deleteSampleHousehold(page);
   await page.getByRole("textbox", { name: "New household name" }).fill("Test home");
   await page.getByRole("button", { name: "Create household", exact: true }).click();
   await openHouseholdTab(page, "Joint accounts");
