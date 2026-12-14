@@ -6,8 +6,8 @@ import { buildLearnedTemplateFromSpans } from "../src/sms/learned.ts";
 import { smsRecordId } from "../src/sms/hash.ts";
 
 test("Supabase backfill recovers a partial batch without local receipts or overwriting a saved row", async () => {
-  const key = process.env.FULOOS_LOCAL_ANON_KEY;
-  assert.ok(key, "Set FULOOS_LOCAL_ANON_KEY from the disposable local stack");
+  const key = process.env.QADR_LOCAL_ANON_KEY;
+  assert.ok(key, "Set QADR_LOCAL_ANON_KEY from the disposable local stack");
   const api = new SupabaseBackend("http://127.0.0.1:54321", key, undefined, undefined,
     { autoRefreshToken: false, detectSessionInUrl: false });
   const auth = await api.signUp(`sms-${randomUUID()}@example.test`, randomUUID());
@@ -40,7 +40,7 @@ test("Supabase backfill recovers a partial batch without local receipts or overw
 });
 
 test("taught alerts confirm owner-visible hashes and recover a partial write", async () => {
-  const key = process.env.FULOOS_LOCAL_ANON_KEY!;
+  const key = process.env.QADR_LOCAL_ANON_KEY!;
   const signIn = async () => {
     const api = new SupabaseBackend("http://127.0.0.1:54321", key, undefined, undefined,
       { autoRefreshToken: false, detectSessionInUrl: false });
@@ -70,7 +70,7 @@ test("taught alerts confirm owner-visible hashes and recover a partial write", a
   // Seed an existing remote record directly in the disposable fixture. The app only reads it.
   const session = await owner.getSession();
   assert.ok(session);
-  const seed = await fetch("http://127.0.0.1:54321/rest/v1/fuloos_learned_templates", {
+  const seed = await fetch("http://127.0.0.1:54321/rest/v1/qadr_learned_templates", {
     method: "POST", headers: {apikey: key, Authorization: `Bearer ${session.token}`, "Content-Type": "application/json"},
     body: JSON.stringify({...template, user_id: session.user.id}),
   });

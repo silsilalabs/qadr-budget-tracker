@@ -1,8 +1,8 @@
 {
   "id": "/",
-  "name": "Qadr Budget Tracker",
-  "short_name": "Qadr",
-  "description": "AED personal finance tracker — accounts, income, expenses, budgets and recurring bills.",
+  "name": "Sifr Budget Tracker",
+  "short_name": "Sifr",
+  "description": "AED personal finance tracker: accounts, income, expenses, budgets and recurring bills.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

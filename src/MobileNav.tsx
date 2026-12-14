@@ -1,6 +1,8 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import {
   BarChart3,
+  CircleHelp,
+  Globe2,
   House,
   Inbox,
   Landmark,
@@ -14,6 +16,7 @@ import {
   Tags,
   Target,
   User,
+  Users,
   Wallet,
   Wand2,
   X,
@@ -32,11 +35,13 @@ const PRIMARY_TABS = [
 
 const MORE_PAGES = [
   { name: "Inbox", icon: Inbox },
+  { name: "FX review", icon: Globe2 },
   { name: "Recurring", icon: Repeat },
   { name: "Goals", icon: Target },
   { name: "Net Worth", icon: Landmark },
   { name: "Budgets", icon: PiggyBank },
   { name: "Categories", icon: Tags },
+  { name: "Household", icon: Users },
 ] as const;
 
 const MORE_PAGE_SET = new Set<string>(MORE_PAGES.map((p) => p.name));
@@ -221,6 +226,15 @@ export function MobileNav({
               >
                 <Wand2 size={18} />
                 <span>{t("common.manageRules")}</span>
+              </button>
+
+              <button
+                type="button"
+                className="mobile-sheet-row"
+                onClick={() => go("Help")}
+              >
+                <CircleHelp size={18} />
+                <span>{t("nav.Help")}</span>
               </button>
 
               <button

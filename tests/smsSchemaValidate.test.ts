@@ -12,12 +12,12 @@ import type { SmsType } from "../src/ledger/sms.ts";
 
 const SCHEMA = JSON.parse(
   readFileSync(
-    new URL("../docs/fuloos-sms-v1.schema.json", import.meta.url),
+    new URL("../docs/qadr-sms-v1.schema.json", import.meta.url),
     "utf8",
   ),
 ) as Record<string, unknown>;
 
-/** Minimal Draft 2020-12 JSON Schema subset validator covering every keyword used in fuloos-sms-v1.schema.json. */
+/** Minimal Draft 2020-12 JSON Schema subset validator covering every keyword used in qadr-sms-v1.schema.json. */
 function assertMatchesSchema(
   value: unknown,
   schemaNode: Record<string, unknown>,
@@ -123,7 +123,7 @@ function assertMatchesSchema(
 
 function sampleParsed(overrides: Partial<ParsedSmsV1> = {}): ParsedSmsV1 {
   return {
-    schema: "fuloos.sms/1",
+    schema: "qadr.sms/1",
     kind: "transaction",
     direction: "debit",
     txn_type: "purchase",
@@ -150,7 +150,7 @@ function sampleParsed(overrides: Partial<ParsedSmsV1> = {}): ParsedSmsV1 {
   };
 }
 
-test("all 17 legacy SmsType values map cleanly onto fuloos.sms/1", () => {
+test("all 17 legacy SmsType values map cleanly onto qadr.sms/1", () => {
   const allLegacy: SmsType[] = [
     "purchase",
     "bill_payment",
@@ -184,7 +184,7 @@ test("all 17 legacy SmsType values map cleanly onto fuloos.sms/1", () => {
   }
 });
 
-test("sample fuloos.sms/1 payloads validate against docs/fuloos-sms-v1.schema.json", () => {
+test("sample qadr.sms/1 payloads validate against docs/qadr-sms-v1.schema.json", () => {
   const tx = sampleParsed();
   const otp = sampleParsed({
     kind: "otp",

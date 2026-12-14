@@ -168,7 +168,7 @@ export function PeriodPicker({
   }
 
   return (
-    <div className="period-picker" ref={root}>
+    <div className="period-picker" data-tour="period-picker" ref={root}>
       <div className="period-bar">
         <button
           type="button"

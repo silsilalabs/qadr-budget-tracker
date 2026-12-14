@@ -1,12 +1,13 @@
 import { expect, test } from "@playwright/test";
 import { createDefaultSmsLink } from "../src/mobile/smsLinks";
+import { BRAND } from "./brand";
 
 for (const width of [320, 390]) {
   test(`native Bank Links actions and a private 373-message backfill at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 745 });
     const link = { ...createDefaultSmsLink("current", ["DIB"], "DIB"), id: "fixture-dib-link" };
     const otherLink = { ...createDefaultSmsLink("usd_travel", ["DIB"], "DIB", "9182"), id: "fixture-other-card" };
-    await page.addInitScript(links => localStorage.setItem("fuloos.mobile.smsLinks.v1:demo", JSON.stringify(links)), [link, otherLink]);
+    await page.addInitScript(links => localStorage.setItem("qadr.mobile.smsLinks.v1:demo", JSON.stringify(links)), [link, otherLink]);
 
     const messages = Array.from({ length: 372 }, (_, i) => {
       const amount = `AED ${i + 1}.34`;
@@ -52,7 +53,7 @@ for (const width of [320, 390]) {
     await expect(page.locator(".sms-stat-tile").filter({ hasText: "Duplicates" }).locator("strong")).toHaveText("1");
     await expect(page.getByText("Transfer details to verify", { exact: true }).first()).toBeVisible();
     await expect(page.getByText("Fee details to verify", { exact: true }).first()).toBeVisible();
-    await expect(page.getByRole("button", { name: "Teach Qadr" }).first()).toBeVisible();
+    await expect(page.getByRole("button", { name: `Teach ${BRAND.name}` }).first()).toBeVisible();
     await page.getByText("236 duplicates and other excluded messages", { exact: true }).click();
     await expect(page.getByText(/one-time|OTPs/i).first()).toBeVisible();
     await expect(page.getByText(/other cards on same sender/i)).toBeVisible();
@@ -61,7 +62,7 @@ for (const width of [320, 390]) {
     await expect(page.getByRole("button", { name: "Send 43 to Triage Inbox" })).toBeVisible();
     await page.getByRole("button", { name: "Send 43 to Triage Inbox" }).click();
     await expect(page.getByRole("status").filter({ hasText: /Sent 43 transactions/ })).toBeVisible();
-    let stored = await page.evaluate(() => JSON.parse(localStorage.getItem("fuloos.mobile.smsLinks.v1:demo")!));
+    let stored = await page.evaluate(() => JSON.parse(localStorage.getItem("qadr.mobile.smsLinks.v1:demo")!));
     expect(stored[0].last_synced_at).toBe(0);
     await page.getByRole("button", { name: "Back to Bank Links" }).click();
     await account.getByRole("button", { name: "Backfill" }).click();
@@ -76,7 +77,7 @@ for (const width of [320, 390]) {
     await account.getByRole("button", { name: "Remove", exact: true }).click();
     await account.getByRole("button", { name: "Remove link" }).click();
     await expect(account).toHaveCount(0);
-    stored = await page.evaluate(() => JSON.parse(localStorage.getItem("fuloos.mobile.smsLinks.v1:demo")!));
+    stored = await page.evaluate(() => JSON.parse(localStorage.getItem("qadr.mobile.smsLinks.v1:demo")!));
     expect(stored.map((item: { id: string }) => item.id)).toEqual([otherLink.id]);
   });
 }
@@ -85,7 +86,7 @@ for (const width of [320, 390]) {
   test(`review an individual skipped OTP and unskip a category without staging real OTPs at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 745 });
     const link = { ...createDefaultSmsLink("current", ["ADCB"], "ADCB"), id: "manual-otp-review" };
-    await page.addInitScript(link => localStorage.setItem("fuloos.mobile.smsLinks.v1:demo", JSON.stringify([link])), link);
+    await page.addInitScript(link => localStorage.setItem("qadr.mobile.smsLinks.v1:demo", JSON.stringify([link])), link);
     const rows = [
       "AED 31.20 spent on your ADCB Card XX8273 at Sample Orchard CAFE on 04/12/2026. Ref OTP-7224. Avl Bal is AED 400.",
       "Use OTP 839227 to authorize a payment of AED 20.",
@@ -129,8 +130,8 @@ for (const width of [320, 390]) {
     await notices.locator("summary").click();
     await notices.getByRole("checkbox", { name: "Unskip category for review" }).check();
     await expect(notices.getByRole("status").filter({ hasText: /Still excluded/ })).toHaveCount(1);
-    await expect(page.getByRole("button", { name: "Teach Qadr" })).toBeVisible();
-    await page.getByRole("button", { name: "Teach Qadr" }).click();
+    await expect(page.getByRole("button", { name: `Teach ${BRAND.name}` })).toBeVisible();
+    await page.getByRole("button", { name: `Teach ${BRAND.name}` }).click();
     await expect(page.getByRole("dialog", { name: "Teach this message format" })).toBeVisible();
     await page.getByRole("button", { name: "Cancel", exact: true }).click();
 

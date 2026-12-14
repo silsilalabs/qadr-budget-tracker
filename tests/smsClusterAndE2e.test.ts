@@ -8,6 +8,8 @@ import {
   decryptClusterPayload,
   encryptClusterPayload,
   generatePairingPassphrase,
+  PASSPHRASE_WORDS,
+  WORDLIST,
   type EncryptedClusterPayload,
 } from "../src/sms/e2eCrypto.ts";
 
@@ -61,7 +63,7 @@ test("clusterUnparsedSms collapses 90 repetitive unparsed SMSes into 3 distinct 
 
 test("E2E cluster crypto (AES-256-GCM + PBKDF2): round-trips, hides plaintext, and rejects wrong passphrase", async () => {
   const pass = generatePairingPassphrase();
-  assert.match(pass, /^[a-z]+-[a-z]+-[a-z]+-[a-z]+$/);
+  assert.match(pass, /^[a-z]+(?:-[a-z]+){7}$/);
 
   const payload: EncryptedClusterPayload = {
     v: 1,
@@ -117,4 +119,26 @@ test("encrypted samples retain their own staging receipts and older samples rema
   payload.sample_receipts = encryptedSampleReceipts(payload.sample_bodies,items);
   const samples = encryptedTeachSamples(payload);
   assert.deepEqual(samples.map(s=>[s.body,s.sms_hash,s.received_at,s.previewOnly]),[["B","hash1","2026-11-02",false],["A","hash0","2026-11-01",false]]);
+});
+
+test("pairing passphrases carry at least 64 bits and legacy 4-word passphrases still decrypt", async () => {
+  assert.equal(new Set(WORDLIST).size, WORDLIST.length);
+  assert.ok(WORDLIST.every((w) => /^[a-z]+$/.test(w)));
+  assert.ok(Math.log2(WORDLIST.length) * PASSPHRASE_WORDS >= 64);
+  const pass = generatePairingPassphrase().split("-");
+  assert.equal(pass.length, PASSPHRASE_WORDS);
+  assert.ok(pass.every((w) => (WORDLIST as readonly string[]).includes(w)));
+
+  const legacy = "amber-cedar-falcon-harbor";
+  const payload: EncryptedClusterPayload = {
+    v: 1,
+    sender: "SAMPLE BANK",
+    sender_norm: "SAMPLE BANK",
+    cluster_hash: "legacy",
+    count: 1,
+    newest_received_at: "2026-11-12T08:40:00Z",
+    sample_bodies: ["SAMPLE BANK Alert: 1.00 AED"],
+  };
+  const env = await encryptClusterPayload(payload, legacy);
+  assert.deepEqual(await decryptClusterPayload(env, " Amber Cedar Falcon Harbor "), payload);
 });

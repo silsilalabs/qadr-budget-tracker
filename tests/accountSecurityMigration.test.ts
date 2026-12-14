@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { runInNewContext } from "node:vm";
 
-test("account security migration configures opt-in MFA and Email OTP on fuloos_users", async () => {
+test("account security migration configures opt-in MFA and Email OTP on qadr_users", async () => {
   const fields: Record<string, unknown>[] = [];
   const users: {
     name: string;
@@ -15,7 +15,7 @@ test("account security migration configures opt-in MFA and Email OTP on fuloos_u
       removeByName: (name: string) => void;
     };
   } = {
-    name: "fuloos_users",
+    name: "qadr_users",
     otp: { enabled: false },
     mfa: { enabled: false, rule: "" },
     fields: {
@@ -33,7 +33,7 @@ test("account security migration configures opt-in MFA and Email OTP on fuloos_u
   let downFn!: (app: unknown) => void;
   const app = {
     findCollectionByNameOrId: (name: string) => {
-      assert.equal(name, "fuloos_users");
+      assert.equal(name, "qadr_users");
       return users;
     },
     save: (c: unknown) => {

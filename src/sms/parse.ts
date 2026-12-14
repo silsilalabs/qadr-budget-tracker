@@ -1,4 +1,4 @@
-/* Cascading SMS parser outputting validated `fuloos.sms/1` objects.
+/* Cascading SMS parser outputting validated `qadr.sms/1` objects.
    Cascade order:
      1. Learned on-device templates (Phase 3)
      2. Bank templates (hand-written + rules.generated.ts) — ONLY when bank is known from link or sender
@@ -210,7 +210,7 @@ function makeNonTx(
   const accCurr = String(ctx.account_currency || "AED").trim().toUpperCase();
   const balVal = extractBalanceAfter(norm);
   const candidate: ParsedSmsV1 = {
-    schema: "fuloos.sms/1",
+    schema: "qadr.sms/1",
     kind,
     direction: null,
     txn_type: null,
@@ -353,7 +353,7 @@ function tryBankTemplates(
           : 0.75;
 
       const parsed: ParsedSmsV1 = {
-        schema: "fuloos.sms/1",
+        schema: "qadr.sms/1",
         kind: "transaction",
         direction: mapped.direction,
         txn_type: mapped.txn_type,
@@ -411,7 +411,7 @@ export function hasMoneyAndTransactionVerb(text: string): boolean {
 }
 
 /**
- * Parse a bank SMS through the validated `fuloos.sms/1` cascade:
+ * Parse a bank SMS through the validated `qadr.sms/1` cascade:
  *   1. Learned on-device templates (sender + skeleton)
  *   2. Bank templates (ONLY when bank is known from link or sender)
  *   3. Universal field extractor (Phase 2)

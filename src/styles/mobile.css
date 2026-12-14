@@ -1,4 +1,4 @@
-/* Mobile-first native shell & SMS Auto-Capture styles (consistent with Fuloos design tokens). */
+/* Mobile-first native shell & SMS Auto-Capture styles (consistent with Qadr design tokens). */
 
 .mobile-bottom-nav {
   display: none;
@@ -74,7 +74,7 @@
     height: 16px;
     padding: 0 4px;
     border-radius: 999px;
-    background: #b94a3c;
+    background: var(--sl-expense);
     color: #fff;
     font-size: 10px;
     font-weight: 700;
@@ -90,7 +90,7 @@
     width: 7px;
     height: 7px;
     border-radius: 50%;
-    background: #b94a3c;
+    background: var(--sl-expense);
   }
 
   .quick-add-fab {
@@ -144,7 +144,7 @@
 }
 
 .mobile-sheet-head h3 {
-  font-size: 20px;
+  font-size: var(--sl-text-3xl);
 }
 
 .mobile-sheet-grid {
@@ -165,7 +165,7 @@
   border: 1px solid var(--line);
   background: var(--soft-surface);
   color: var(--text-soft);
-  font-size: 12px;
+  font-size: var(--sl-text-sm);
   font-weight: 600;
 }
 
@@ -193,7 +193,7 @@
   border-bottom: 1px solid var(--line);
   background: var(--surface);
   color: var(--text);
-  font-size: 14px;
+  font-size: var(--sl-text-md);
   font-weight: 550;
   text-align: left;
 }
@@ -211,7 +211,7 @@
   background: var(--brand);
   color: #fff;
   border-radius: 999px;
-  font-size: 11px;
+  font-size: var(--sl-text-xs);
   font-weight: 700;
   padding: 2px 8px;
 }
@@ -262,7 +262,7 @@
   .accounts-summary-actions button {
     flex: 1 1 auto;
     justify-content: center;
-    font-size: 13px;
+    font-size: var(--sl-text-base);
     padding: 9px 12px;
   }
 
@@ -289,7 +289,7 @@
 
   .compact-row.accounts .num {
     white-space: nowrap;
-    font-size: 13.5px;
+    font-size: var(--sl-text-md);
   }
 
   .compact-row.accounts .compact-actions {
@@ -417,7 +417,7 @@
   gap: 4px;
   padding: 2px 8px;
   border-radius: 999px;
-  font-size: 11px;
+  font-size: var(--sl-text-xs);
   font-weight: 600;
   background: var(--active-surface);
   color: var(--brand);
@@ -437,7 +437,7 @@
 
 .sms-android-settings h4 {
   margin: 0 0 10px;
-  font-size: 13px;
+  font-size: var(--sl-text-base);
   color: var(--muted);
 }
 
@@ -516,7 +516,7 @@
   color: var(--text-soft);
   border-radius: 999px;
   padding: 4px 10px;
-  font-size: 12px;
+  font-size: var(--sl-text-sm);
   font-weight: 550;
 }
 
@@ -550,12 +550,12 @@
 }
 
 .sms-stat-tile span {
-  font-size: 11px;
+  font-size: var(--sl-text-xs);
   color: var(--muted);
 }
 
 .sms-stat-tile strong {
-  font-size: 18px;
+  font-size: var(--sl-text-2xl);
 }
 
 .sms-stat-tile.is-good strong {
@@ -587,16 +587,16 @@
 }
 
 .sms-checkbox-row input[type="checkbox"] {
-  width: 16px !important;
-  height: 16px !important;
-  min-width: 16px;
+  width: var(--sl-checkbox-size-sm) !important;
+  height: var(--sl-checkbox-size-sm) !important;
+  min-width: var(--sl-checkbox-size-sm);
   flex-shrink: 0;
   margin: 0;
 }
 
 .sms-merchant-review h4 {
   margin: 0 0 8px;
-  font-size: 14px;
+  font-size: var(--sl-text-md);
 }
 
 .sms-merchant-list {
@@ -640,7 +640,7 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font-size: 11px;
+  font-size: var(--sl-text-xs);
   font-weight: 600;
   padding: 2px 8px;
   border-radius: 999px;

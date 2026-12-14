@@ -1,3 +1,4 @@
+import { AccountOptions } from "./AccountOptions";
 import type { TeachSmsTarget } from "./TeachSmsModal";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -70,6 +71,9 @@ import {
   backfillReviewBody,
   computeSmsHash,
 } from "./mobile/smsPipeline";
+import { HelpContextButton } from "./help/ContextualHelp";
+import { CategoryOptions } from "./CategoryOptions";
+import { CATEGORY_EMPTY_LABELS } from "./categoryOptions";
 
 type ModalView = "overview" | "link_form" | "backfill";
 
@@ -104,6 +108,7 @@ export function SmsAutoCaptureModal({
   onTeach,
   onUnparsedAdded,
   onOpenCaptureAlerts,
+  onOpenHelpArticle,
   onClose,
 }: {
   demo: boolean;
@@ -117,6 +122,7 @@ export function SmsAutoCaptureModal({
   backendKind: "supabase" | "pocketbase";
   savedGroup?: { items: UnparsedSmsItem[]; link: SmsAccountLink } | null;
   onLinksChange: (next: SmsAccountLink[]) => Promise<void>;
+  onOpenHelpArticle?: (articleId: string) => void;
   onImportTransactions: (
     rows: ImportTransaction[],
     progress: (n: number) => void,
@@ -969,14 +975,23 @@ export function SmsAutoCaptureModal({
             {view === "backfill" && uiText("Scan Historical SMS")}
           </h2>
         </div>
-        <button
-          className="icon-button"
-          disabled={busy}
-          onClick={onClose}
-          aria-label={uiText("Close SMS Auto-Capture")}
-        >
-          <X size={18} />
-        </button>
+        <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+          {onOpenHelpArticle && (
+            <HelpContextButton
+              articleId="android-sms-capture"
+              topicLabel={uiText("SMS Auto-Capture")}
+              onOpenHelpArticle={onOpenHelpArticle}
+            />
+          )}
+          <button
+            className="icon-button"
+            disabled={busy}
+            onClick={onClose}
+            aria-label={uiText("Close SMS Auto-Capture")}
+          >
+            <X size={18} />
+          </button>
+        </div>
       </div>
 
       <div className="csv-body">
@@ -999,7 +1014,7 @@ export function SmsAutoCaptureModal({
                 <strong>{uiText("On-device privacy first")}</strong>
                 <p className="muted small">
                   {uiText(
-                    "Raw bank SMS messages are parsed and categorized strictly on your phone. High-confidence transactions are added straight to your Qadr account; low-confidence items sync masked previews so you can confirm them on mobile or web.",
+                    "Raw bank SMS messages are parsed and categorized strictly on your phone. High-confidence transactions are added straight to your {app} account; low-confidence items sync masked previews so you can confirm them on mobile or web.",
                   )}
                 </p>
               </div>
@@ -1025,7 +1040,7 @@ export function SmsAutoCaptureModal({
                   <strong>{uiText("Grant Android SMS & Notification Access")}</strong>
                   <p className="muted small">
                     {uiText(
-                      "Allow Qadr to read bank senders for one-time historical import and listen for incoming alerts in the background.",
+                      "Allow {app} to read bank senders for one-time historical import and listen for incoming alerts in the background.",
                     )}
                   </p>
                 </div>
@@ -1055,7 +1070,7 @@ export function SmsAutoCaptureModal({
                           "Try linking an account to sample UAE bank senders (ADCB with card routing, or Liv) and run the merchant-grouped backfill wizard right here.",
                         )
                       : uiText(
-                          "Install the Qadr Android APK to link bank SMS senders and automatically import transactions in the background. Low-confidence SMS drafts synced from your phone appear in Captured Alerts on desktop web.",
+                          "Install the {app} Android APK to link bank SMS senders and automatically import transactions in the background. Low-confidence SMS drafts synced from your phone appear in Captured Alerts on desktop web.",
                         )}
                   </p>
                 </div>
@@ -1193,7 +1208,7 @@ export function SmsAutoCaptureModal({
                       className="secondary"
                       onClick={() =>
                         void platformBridge.openNotificationSettings(
-                          "fuloos_tx_review",
+                          "qadr_tx_review",
                         )
                       }
                     >
@@ -1204,7 +1219,7 @@ export function SmsAutoCaptureModal({
                       className="secondary"
                       onClick={() =>
                         void platformBridge.openNotificationSettings(
-                          "fuloos_tx_auto",
+                          "qadr_tx_auto",
                         )
                       }
                     >
@@ -1232,17 +1247,12 @@ export function SmsAutoCaptureModal({
         {view === "link_form" && (
           <div className="sms-form">
             <label>
-              {uiText("Qadr account")}
+              {uiText("{app} account")}
               <select
                 value={accountId}
                 onChange={(e) => setAccountId(e.target.value)}
               >
-                {ledger.accounts.map((a) => (
-                  <option key={a.id} value={a.id}>
-                    {a.emoji ? `${a.emoji} ` : ""}
-                    {a.name}
-                  </option>
-                ))}
+                <AccountOptions accounts={ledger.accounts} />
               </select>
             </label>
 
@@ -1424,7 +1434,7 @@ export function SmsAutoCaptureModal({
                   />
                   <span className="muted small">
                     {uiText(
-                      "Below this confidence, Qadr sends a quick-categorize notification and syncs a draft to your Qadr account.",
+                      "Below this confidence, {app} sends a quick-categorize notification and syncs a draft to your {app} account.",
                     )}
                   </span>
                 </label>
@@ -1551,7 +1561,7 @@ export function SmsAutoCaptureModal({
 
                 {reviewGroups.length > 0 && <section className="sms-skip-breakdown">
                   <h4>{uiText("Check transaction formats")}</h4>
-                  <p className="muted small">{uiText("Select matching transactions together, or teach Qadr when the amount, merchant or transfer details are unclear.")}</p>
+                  <p className="muted small">{uiText("Select matching transactions together, or teach {app} when the amount, merchant or transfer details are unclear.")}</p>
                   {reviewGroups.map(group => {
                     const ready = group.items.filter(row => row.label === "Ready").map(row => row.d);
                     const samples = group.items.filter(row => row.label === "Needs amount or format review" && backfillRawByHash[row.sms_hash])
@@ -1574,7 +1584,7 @@ export function SmsAutoCaptureModal({
                         {selected === ready.length ? "Clear selection" : "Select " + ready.length + " ready"} ({selected} selected)
                       </button>}
                       {onTeach && backfillAccount && samples.length > 0 && <button type="button" className="secondary"
-                        onClick={() => onTeach({...samples[0], samples, accountId: backfillAccount.id, currency: backfillAccount.currency ?? "AED"})}>Teach Qadr</button>}
+                        onClick={() => onTeach({...samples[0], samples, accountId: backfillAccount.id, currency: backfillAccount.currency ?? "AED"})}>{uiText("Teach {app}")}</button>}
                       <details><summary>{uiText("Preview messages")}</summary>
                         {group.items.slice(0, 5).map(({ d, label, body }, i) => <div key={i} className="sms-format-sample">
                           <strong>{label}</strong> {d.skipReason}
@@ -1677,14 +1687,9 @@ export function SmsAutoCaptureModal({
                                 }
                               >
                                 <option value="">
-                                  {uiText("Leave uncategorised")}
+                                  {uiText(CATEGORY_EMPTY_LABELS.none)}
                                 </option>
-                                {ledger.categories.map((c) => (
-                                  <option key={c.id} value={c.id}>
-                                    {c.emoji ? `${c.emoji} ` : ""}
-                                    {c.name}
-                                  </option>
-                                ))}
+                                <CategoryOptions categories={ledger.categories} />
                               </select>
                             </div>
                             {g.topSuggestions.length > 0 && (

@@ -3,6 +3,8 @@ import React, { useEffect, useRef, useState } from "react";
 import { AlertTriangle } from "lucide-react";
 import { errorMessage, plural, type Category } from "./domain";
 import type { CategoryDeletionPlan } from "./categoryDeletion";
+import { CategoryOptions } from "./CategoryOptions";
+import { CATEGORY_EMPTY_LABELS } from "./categoryOptions";
 
 const UNCATEGORISED = "";
 const SHOWN_NAMES = 6;
@@ -128,13 +130,8 @@ export function DeleteCategoriesDialog({
                 disabled={busy}
                 onChange={(e) => setTarget(e.target.value)}
               >
-                <option value={UNCATEGORISED}>{uiText("Uncategorized")}</option>
-                {remaining.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.emoji ? `${c.emoji} ` : ""}
-                    {c.name}
-                  </option>
-                ))}
+                <option value={UNCATEGORISED}>{uiText(CATEGORY_EMPTY_LABELS.none)}</option>
+                <CategoryOptions categories={remaining} />
               </select>
             </label>
           )}

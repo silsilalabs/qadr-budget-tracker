@@ -7,6 +7,8 @@ on:
   pull_request:
     paths:
       - "android/**"
+      - "brand/**"
+      - "scripts/brand/**"
       - "src/mobile/**"
       - "src/mobile-ui/**"
       - "src/SmsAutoCaptureModal.tsx"
@@ -135,7 +137,7 @@ jobs:
           if [ "$CANDIDATE" != "true" ]; then
             echo "mode=debug" >> "$GITHUB_OUTPUT"
           elif [ -n "$KEYSTORE_B64" ] && [ -n "$KEYSTORE_PASSWORD" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_PASSWORD" ]; then
-            KEYSTORE_FILE="${RUNNER_TEMP}/fuloos-release.keystore"
+            KEYSTORE_FILE="${RUNNER_TEMP}/qadr-release.keystore"
             printf '%s' "$KEYSTORE_B64" | base64 --decode > "$KEYSTORE_FILE"
             chmod 600 "$KEYSTORE_FILE"
             echo "mode=release" >> "$GITHUB_OUTPUT"
@@ -145,12 +147,12 @@ jobs:
             exit 1
           fi
 
-      - name: Build Android APK (direct) and verify play flavor
+      - name: Build Android APK (direct) and Play Store bundle (play flavor)
         working-directory: android
         env:
           SIGNING_MODE: ${{ steps.signing.outputs.mode }}
-          FULOOS_VERSION_CODE: ${{ steps.meta.outputs.version_code }}
-          FULOOS_VERSION_NAME: ${{ steps.meta.outputs.version_name }}
+          QADR_VERSION_CODE: ${{ steps.meta.outputs.version_code }}
+          QADR_VERSION_NAME: ${{ steps.meta.outputs.version_name }}
           ANDROID_KEYSTORE_PATH: ${{ steps.signing.outputs.keystore_path }}
           ANDROID_KEYSTORE_PASSWORD: ${{ github.event_name == 'workflow_dispatch' && inputs.operation == 'candidate' && github.ref == 'refs/heads/main' && secrets.ANDROID_KEYSTORE_PASSWORD || '' }}
           ANDROID_KEY_ALIAS: ${{ github.event_name == 'workflow_dispatch' && inputs.operation == 'candidate' && github.ref == 'refs/heads/main' && secrets.ANDROID_KEY_ALIAS || '' }}
@@ -158,9 +160,44 @@ jobs:
         run: |
           chmod +x gradlew
           if [ "$SIGNING_MODE" = "release" ]; then
-            ./gradlew --no-daemon assembleDirectRelease compilePlayReleaseKotlin
+            ./gradlew --no-daemon assembleDirectRelease bundlePlayRelease
           else
-            ./gradlew --no-daemon assembleDirectDebug compilePlayDebugKotlin
+            ./gradlew --no-daemon assembleDirectDebug bundlePlayDebug
+          fi
+
+      - name: Check the Play Store bundle
+        env:
+          SIGNING_MODE: ${{ steps.signing.outputs.mode }}
+          RELEASE_TAG: ${{ steps.meta.outputs.release_tag }}
+          EXPECTED_CERT: ${{ vars.ANDROID_RELEASE_CERT_SHA256 }}
+        run: |
+          VARIANT="$([ "$SIGNING_MODE" = release ] && echo playRelease || echo playDebug)"
+          AAB="android/app/build/outputs/bundle/${VARIANT}/app-play-$([ "$SIGNING_MODE" = release ] && echo release || echo debug).aab"
+          [ -f "$AAB" ] || { echo "::error::Expected bundle not found at $AAB"; find android/app/build/outputs/bundle -type f || true; exit 1; }
+
+          # What Play Console will ask about: every permission in the play flavor's merged manifest.
+          MANIFEST="$(find android/app/build/intermediates -path "*merged_manifest*${VARIANT}*" -name AndroidManifest.xml | head -1)"
+          [ -f "$MANIFEST" ] || { echo "::error::Merged manifest for ${VARIANT} not found"; exit 1; }
+          echo "### Play bundle permissions (${VARIANT})" >> "$GITHUB_STEP_SUMMARY"
+          grep -o 'uses-permission[^>]*android:name="[^"]*"' "$MANIFEST" | sed 's/.*android:name="\([^"]*\)"/\1/' | sort -u | while read -r perm; do
+            echo "::notice title=Play permission::$perm"
+            echo "- \`$perm\`" >> "$GITHUB_STEP_SUMMARY"
+          done
+          if grep -q 'android.permission.READ_SMS\|android.permission.RECEIVE_SMS' "$MANIFEST"; then
+            echo "::error::The Play Store bundle must not ask for SMS permissions"
+            exit 1
+          fi
+
+          if [ "$SIGNING_MODE" = release ]; then
+            keytool -printcert -jarfile "$AAB" > "$RUNNER_TEMP/aab-cert"
+            CERT="$(sed -n 's/^[[:space:]]*SHA256: //p' "$RUNNER_TEMP/aab-cert" | head -1 | tr -d ':' | tr 'A-F' 'a-f')"
+            PIN="${EXPECTED_CERT//:/}"
+            [[ "$CERT" == "${PIN,,}" ]] || { echo "::error::Bundle signer differs from ANDROID_RELEASE_CERT_SHA256 or pin missing"; exit 1; }
+            mkdir -p play-dist
+            NAME="$(jq -r .name brand/brand.config.json | tr 'A-Z' 'a-z')-play-${RELEASE_TAG}.aab"
+            cp "$AAB" "play-dist/$NAME"
+            (cd play-dist && sha256sum "$NAME" > "$NAME.sha256")
+            echo "Play bundle \`$NAME\` (upload key SHA-256 \`$CERT\`)" >> "$GITHUB_STEP_SUMMARY"
           fi
 
       - name: Package APK and SHA-256 checksum
@@ -190,16 +227,17 @@ jobs:
           BUILD_TOOLS="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)"
           "$BUILD_TOOLS/aapt" dump badging "$SRC_APK" > "$RUNNER_TEMP/apk-badging"
           python - "$RUNNER_TEMP/apk-badging" <<'PYTHON'
-          import os, shlex, sys
+          import json, os, shlex, sys
+          label = json.load(open("brand/brand.config.json", encoding="utf-8"))["fullName"]
           lines = open(sys.argv[1], encoding="utf-8").read().splitlines()
           package, = (line for line in lines if line.startswith("package:"))
           fields = dict(item.split("=", 1) for item in shlex.split(package)[1:] if "=" in item)
-          for field, expected in (("name", "dev.danishali.qadr"), ("versionCode", os.environ["EXPECTED_CODE"]), ("versionName", os.environ["EXPECTED_NAME"])):
+          for field, expected in (("name", "com.silsilalabs.qadr"), ("versionCode", os.environ["EXPECTED_CODE"]), ("versionName", os.environ["EXPECTED_NAME"])):
               actual = fields.get(field)
               print(f"APK {field}={actual!r} expected={expected!r}", flush=True)
               if actual != expected:
                   sys.exit(f"Unexpected {field}")
-          if "application-label:'Qadr Budget Tracker'" not in lines:
+          if f"application-label:'{label}'" not in lines:
               sys.exit("Unexpected launcher label")
           if os.environ["SIGNING_MODE"] == "release" and any(line.startswith("application-debuggable") for line in lines):
               sys.exit("Release APK is debuggable")
@@ -221,6 +259,9 @@ jobs:
 
           cp "$SRC_APK" "release-dist/${ASSET_NAME}"
           (cd release-dist && sha256sum "${ASSET_NAME}" > "${SHA_NAME}")
+          APK_SHA="$(cut -d' ' -f1 "release-dist/${SHA_NAME}")"
+          echo "APK SHA-256: $APK_SHA"
+          echo "APK \`${ASSET_NAME}\` SHA-256: \`$APK_SHA\` (use as tested_sha256 when publishing)" >> "$GITHUB_STEP_SUMMARY"
 
           echo "asset_name=${ASSET_NAME}" >> "$GITHUB_OUTPUT"
           echo "sha_name=${SHA_NAME}" >> "$GITHUB_OUTPUT"
@@ -234,11 +275,11 @@ jobs:
           # Disposable legacy-ID fixture tests Android storage isolation and callback routing.
           cp app/build.gradle "$RUNNER_TEMP/qadr-app.gradle"
           trap 'cp "$RUNNER_TEMP/qadr-app.gradle" app/build.gradle' EXIT
-          sed -i 's/applicationId "dev.danishali.qadr"/applicationId "dev.danishali.fuloos"/' app/build.gradle
+          sed -i 's/applicationId "com.silsilalabs.qadr"/applicationId "dev.danishali.qadr"/' app/build.gradle
           ./gradlew --no-daemon assembleDirectDebug
           cp app/build/outputs/apk/direct/debug/app-direct-debug.apk "$RUNNER_TEMP/legacy-id-fixture.apk"
           cp "$RUNNER_TEMP/qadr-app.gradle" app/build.gradle
-          FULOOS_VERSION_CODE=$((CANDIDATE_CODE - 1)) FULOOS_VERSION_NAME=upgrade-fixture ./gradlew --no-daemon assembleDirectDebug
+          QADR_VERSION_CODE=$((CANDIDATE_CODE - 1)) QADR_VERSION_NAME=upgrade-fixture ./gradlew --no-daemon assembleDirectDebug
 
       - name: Enable emulator acceleration
         if: steps.signing.outputs.mode == 'debug'
@@ -255,20 +296,20 @@ jobs:
           arch: x86_64
           script: |
             adb install "$RUNNER_TEMP/legacy-id-fixture.apk"
-            adb shell run-as dev.danishali.fuloos mkdir -p files
-            adb shell 'run-as dev.danishali.fuloos sh -c "echo legacy-only > files/legacy-record"'
-            adb install android/app/build/outputs/apk/direct/debug/app-direct-debug.apk
             adb shell run-as dev.danishali.qadr mkdir -p files
-            adb shell 'run-as dev.danishali.qadr sh -c "echo local-upgrade-record > files/update-test"'
+            adb shell 'run-as dev.danishali.qadr sh -c "echo legacy-only > files/legacy-record"'
+            adb install android/app/build/outputs/apk/direct/debug/app-direct-debug.apk
+            adb shell run-as com.silsilalabs.qadr mkdir -p files
+            adb shell 'run-as com.silsilalabs.qadr sh -c "echo local-upgrade-record > files/update-test"'
             adb install -r release-dist/*.apk
-            test "$(adb shell run-as dev.danishali.qadr cat files/update-test | tr -d '\r')" = local-upgrade-record
-            test "$(adb shell run-as dev.danishali.fuloos cat files/legacy-record | tr -d '\r')" = legacy-only
-            adb shell run-as dev.danishali.qadr test ! -e files/legacy-record
-            adb shell am start -W -n dev.danishali.qadr/dev.danishali.fuloos.MainActivity
-            adb shell cmd package query-activities --brief -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d fuloos://auth-callback > "$RUNNER_TEMP/callback-handlers"
+            test "$(adb shell run-as com.silsilalabs.qadr cat files/update-test | tr -d '\r')" = local-upgrade-record
+            test "$(adb shell run-as dev.danishali.qadr cat files/legacy-record | tr -d '\r')" = legacy-only
+            adb shell run-as com.silsilalabs.qadr test ! -e files/legacy-record
+            adb shell am start -W -n com.silsilalabs.qadr/com.silsilalabs.qadr.MainActivity
+            adb shell cmd package query-activities --brief -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d qadr://auth-callback > "$RUNNER_TEMP/callback-handlers"
+            grep -F "com.silsilalabs.qadr/" "$RUNNER_TEMP/callback-handlers"
             grep -F "dev.danishali.qadr/" "$RUNNER_TEMP/callback-handlers"
-            grep -F "dev.danishali.fuloos/" "$RUNNER_TEMP/callback-handlers"
-            adb shell cmd package resolve-activity --brief -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d fuloos://auth-callback
+            adb shell cmd package resolve-activity --brief -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d qadr://auth-callback
 
       - name: Clean up temporary keystore
         if: always() && steps.signing.outputs.keystore_path != ''
@@ -282,6 +323,14 @@ jobs:
           name: qadr-android-${{ steps.signing.outputs.mode }}-apk
           path: release-dist/*
           retention-days: 14
+
+      - name: Upload Play Store bundle artifact
+        if: steps.signing.outputs.mode == 'release'
+        uses: actions/upload-artifact@v7
+        with:
+          name: android-play-release-aab
+          path: play-dist/*
+          retention-days: 30
 
   publish-release:
     name: Publish APK to GitHub Release
@@ -342,7 +391,7 @@ jobs:
           (cd release-dist && sha256sum -c "$ASSET_NAME.sha256")
           BUILD_TOOLS="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)"
           "$BUILD_TOOLS/aapt" dump badging "$APK_PATH" > "$RUNNER_TEMP/tested-apk-badging"
-          grep -F "package: name='dev.danishali.qadr' versionCode='$VERSION_CODE'" "$RUNNER_TEMP/tested-apk-badging"
+          grep -F "package: name='com.silsilalabs.qadr' versionCode='$VERSION_CODE'" "$RUNNER_TEMP/tested-apk-badging"
           "$BUILD_TOOLS/apksigner" verify --print-certs --print-certs-pem "$APK_PATH" > "$RUNNER_TEMP/signer"
           [[ "$(grep -c '^-----BEGIN CERTIFICATE-----' "$RUNNER_TEMP/signer")" == 1 ]]
           CERT="$(openssl x509 -in "$RUNNER_TEMP/signer" -outform DER | sha256sum | cut -d' ' -f1)"
@@ -368,7 +417,7 @@ jobs:
             gh release edit "$RELEASE_TAG" --notes-file "$RUNNER_TEMP/existing-notes.md"
             gh release upload "$RELEASE_TAG" "$APK_PATH" "$SHA_PATH"
           else
-            ARGS=(--target "$COMMIT_SHA" --title "Qadr Budget Tracker $RELEASE_TAG" --notes-file "$NOTES_FILE")
+            ARGS=(--target "$COMMIT_SHA" --title "$(jq -r .fullName brand/brand.config.json) $RELEASE_TAG" --notes-file "$NOTES_FILE")
             if [[ "$RELEASE_TAG" == *-* ]]; then ARGS+=(--prerelease); fi
             gh release create "$RELEASE_TAG" "$APK_PATH" "$SHA_PATH" "${ARGS[@]}"
           fi

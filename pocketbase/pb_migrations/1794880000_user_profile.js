@@ -1,5 +1,5 @@
 /// <reference path="../pb_data/types.d.ts" />
-// Additive upgrade: User profile fields on fuloos_users (display_name, bio, avatar_data, avatar_accent).
+// Additive upgrade: User profile fields on qadr_users (display_name, bio, avatar_data, avatar_accent).
 migrate(
   (app) => {
     const makeTextField = (opts) =>
@@ -7,7 +7,7 @@ migrate(
         ? new TextField(opts)
         : { type: "text", ...opts };
 
-    const users = app.findCollectionByNameOrId("fuloos_users");
+    const users = app.findCollectionByNameOrId("qadr_users");
     users.fields.add(makeTextField({ name: "display_name", max: 60 }));
     users.fields.add(makeTextField({ name: "bio", max: 90 }));
     users.fields.add(makeTextField({ name: "avatar_data", max: 150000 }));
@@ -15,7 +15,7 @@ migrate(
     app.save(users);
   },
   (app) => {
-    const users = app.findCollectionByNameOrId("fuloos_users");
+    const users = app.findCollectionByNameOrId("qadr_users");
     users.fields.removeByName("display_name");
     users.fields.removeByName("bio");
     users.fields.removeByName("avatar_data");

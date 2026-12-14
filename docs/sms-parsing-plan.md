@@ -1,20 +1,20 @@
-# Reliable SMS Parsing Plan (`fuloos.sms/1` — Phases 1 to 3)
+# Reliable SMS Parsing Plan (`qadr.sms/1` — Phases 1 to 3)
 
 ## Overview
 
-This plan replaces fragile bank-gated SMS regexes with a layered, validated parsing pipeline (`src/sms/`) that outputs one canonical schema (`fuloos.sms/1`) and keeps all raw SMS text strictly on the device.
+This plan replaces fragile bank-gated SMS regexes with a layered, validated parsing pipeline (`src/sms/`) that outputs one canonical schema (`qadr.sms/1`) and keeps all raw SMS text strictly on the device.
 
 Every parser layer returns `ParsedSmsV1` (validated by `src/sms/validate.ts`). Downstream code (FX conversion, de-duplication, rules, ML categorisation, review drafts, and Android notifications) reads only structured fields from `ParsedSmsV1`, never raw SMS text.
 
 ### Hard Invariants
-- **Privacy:** Raw SMS bodies never leave the device. `buildCapturedAlertDraft` for `source = "sms_native"` never sends SMS text (or substrings of the message) to Supabase. Local tables (`processed_sms`, `unparsed_sms`, `learned_templates`) stay on-device in SQLite (`FuloosLocalDb`) or browser IndexedDB.
-- **Sandbox purity:** `src/sms/*`, `src/ledger/sms.ts`, `src/mobile/smsPipeline.ts`, and `src/mobile/headlessEntry.ts` remain pure TypeScript with zero DOM, React, `i18n.ts`, Node, or network dependencies so `android/app/src/main/assets/fuloos-sms-engine.js` evaluates cleanly inside Jetpack `JavaScriptSandbox` and Node `vm.runInNewContext`.
+- **Privacy:** Raw SMS bodies never leave the device. `buildCapturedAlertDraft` for `source = "sms_native"` never sends SMS text (or substrings of the message) to Supabase. Local tables (`processed_sms`, `unparsed_sms`, `learned_templates`) stay on-device in SQLite (`QadrLocalDb`) or browser IndexedDB.
+- **Sandbox purity:** `src/sms/*`, `src/ledger/sms.ts`, `src/mobile/smsPipeline.ts`, and `src/mobile/headlessEntry.ts` remain pure TypeScript with zero DOM, React, `i18n.ts`, Node, or network dependencies so `android/app/src/main/assets/qadr-sms-engine.js` evaluates cleanly inside Jetpack `JavaScriptSandbox` and Node `vm.runInNewContext`.
 - **Generated rules untouched:** `src/ledger/rules.generated.ts` is never hand-edited. All new hand-written bank templates live in `src/sms/bankTemplates.ts`.
 - **Multi-currency compatibility:** All ISO 4217 currency handling, 0/2/3-decimal exponents, labelled balance/limit exclusion, `billed_amount`, and FX metadata from PR #65 remain intact.
 
 ---
 
-## Core Foundation: `fuloos.sms/1` Schema, Validator & Golden Fixtures
+## Core Foundation: `qadr.sms/1` Schema, Validator & Golden Fixtures
 
 ### New files
 - `src/sms/types.ts` — `ParsedSmsV1`, `SmsKind`, `SmsTxnType`, `Money`, `ParseContext`, `LearnedTemplate` (`template_version: 1`), and `mapLegacySmsType` mapping all 17 legacy `SmsType` values to `SmsTxnType`.
@@ -24,8 +24,8 @@ Every parser layer returns `ParsedSmsV1` (validated by `src/sms/validate.ts`). D
   - Validates calendar dates (must be real dates within `[received - 400d, received + 2d]`, else falls back to received date with `date_out_of_range`).
   - Requires non-null `direction` when `kind === "transaction"`.
   - Computes `confidence.overall = min(field confidences) * layerFactor` (`learned: 1.0`, `template: 0.95`, `universal: <= 0.9`).
-- `docs/fuloos-sms-v1.schema.json` — JSON Schema Draft 2020-12 contract for `fuloos.sms/1`.
-- `tests/smsSchemaValidate.test.ts` — Validates sample `ParsedSmsV1` payloads against `docs/fuloos-sms-v1.schema.json` and exercises every validator rule.
+- `docs/qadr-sms-v1.schema.json` — JSON Schema Draft 2020-12 contract for `qadr.sms/1`.
+- `tests/smsSchemaValidate.test.ts` — Validates sample `ParsedSmsV1` payloads against `docs/qadr-sms-v1.schema.json` and exercises every validator rule.
 - `tests/fixtures/sms-golden.json` — 65+ synthetic messages covering Liv, ADCB, DIB, FAB, and ENBD across debit card, credit card, account debit/credit, salary, transfers, ATM, refund, bill payment, fee, OTP, declined, promo, balance-only notices, foreign currencies (GBP, EUR, INR, JPY, KWD), and credit-limit-only AED figures.
 - `tests/smsGolden.test.ts` — Runs every golden fixture through `parseSmsV1` and `processSingleSms`, printing a per-bank accuracy table on failure.
 
@@ -37,7 +37,7 @@ Every parser layer returns `ParsedSmsV1` (validated by `src/sms/validate.ts`). D
 1. **Bank identity from link or sender only** — Never guess bank from message body during parsing decisions. Extend `bankFromSender` with `DIB` (`/\bDIB\b|dubai ?islamic/i`, non-colliding with `ADIB`) and `ENBD` (`/enbd|emirates ?nbd/i`). Keep `bankForMessage` / `detectBankForSenderOrText` only as onboarding sender-discovery hints. Add `DIB` and `ENBD` to link picker UI.
 2. **Hand-written bank templates (`src/sms/bankTemplates.ts`)** — Tolerant templates for DIB (account debit/credit, salary, transfer, card payment, finance repayment, ATM), ENBD (card purchase, refund, account debit/credit), and ADCB debit-card purchases (`XXX1234` and `****1234` masks).
 3. **Cascade (`src/sms/parse.ts`)** — `parseSmsV1(text, ctx)` runs Learned Templates → Bank Templates (only when bank is known from link or sender) → Universal Extractor, returning the first validator-accepted `transaction` or best non-transaction kind.
-4. **No silent skips & local "Couldn't read" list** — Only `otp`, `declined`, and `promo` skip silently. Messages with a money figure + debit/credit verb that fail full parsing route to `needs_review` with `low_confidence_parse`. Other unrecognised messages from linked senders emit `action: "unparsed"` (`kind: "unknown"`), stored locally on-device in SQLite table `unparsed_sms` (`FuloosLocalDb` DB v4, non-destructive upgrade) and surfaced via `FuloosSmsPlugin.kt` + `platformBridge.ts` + `UnparsedSmsModal` / `MobileMore.tsx` (with Dismiss and Teach Fuloos actions).
+4. **No silent skips & local "Couldn't read" list** — Only `otp`, `declined`, and `promo` skip silently. Messages with a money figure + debit/credit verb that fail full parsing route to `needs_review` with `low_confidence_parse`. Other unrecognised messages from linked senders emit `action: "unparsed"` (`kind: "unknown"`), stored locally on-device in SQLite table `unparsed_sms` (`QadrLocalDb` DB v4, non-destructive upgrade) and surfaced via `QadrSmsPlugin.kt` + `platformBridge.ts` + `UnparsedSmsModal` / `MobileMore.tsx` (with Dismiss and Teach Qadr actions).
 5. **De-duplicate by SMS identity** — Primary de-duplication is `smsHash` (sender + body + timestamp to the minute) in `processed_sms`. `transactionKey` checks only non-SMS (manual/CSV) ledger transactions and flags matches as `needs_review` with warning `possible_duplicate` instead of silently skipping. Two identical SMS arriving at different minutes create two transactions.
 6. **Better payees** — Extract counterparties from `towards / to / from / by / for` phrases cleaned via `cleanName` before falling back to generic labels (`Transfer out`, `Bank debit`).
 7. **Zero SMS text in Supabase** — For `source = "sms_native"`, `buildCapturedAlertDraft` sets `raw_text` to `""` (empty string) and keeps all parsed fields (`parsed_amount`, `parsed_payee`, etc.). Local device retains the SMS body in `processed_sms` / `unparsed_sms` for on-device review. Email and Shortcut alerts remain untouched. Verified by an automated test checking no substring > 6 chars of the SMS body appears in the draft payload.
@@ -48,10 +48,10 @@ Every parser layer returns `ParsedSmsV1` (validated by `src/sms/validate.ts`). D
 - `src/ledger/sms.ts` (extend `bankFromSender` with DIB/ENBD; export helpers cleanly)
 - `src/mobile/smsLinks.ts`, `src/mobile/smsPipeline.ts`, `src/mobile/headlessEntry.ts`, `src/mobile/platformBridge.ts`, `src/mobile/useNativeMobile.ts`
 - `src/SmsAutoCaptureModal.tsx`, `src/CaptureAlertsModal.tsx`, `src/mobile-ui/MobileMore.tsx`, `src/mobile-ui/MobileAppShell.tsx`, `src/Settings.tsx`, `src/AppModals.tsx`, `src/main.tsx`
-- `android/app/src/main/java/dev/danishali/fuloos/sms/FuloosLocalDb.kt` (DB v4: `unparsed_sms` + optional local body column on `processed_sms`)
-- `android/app/src/main/java/dev/danishali/fuloos/sms/SmsProcessWorker.kt` (persist `unparsed_sms` locally when `action == "unparsed"`)
-- `android/app/src/main/java/dev/danishali/fuloos/sms/FuloosSmsPlugin.kt` (expose `getUnparsedSms`, `dismissUnparsedSms`, `runInboxDryRun`)
-- `android/app/src/main/assets/fuloos-sms-engine.js` (rebuilt)
+- `android/app/src/main/java/com/silsilalabs/qadr/sms/QadrLocalDb.kt` (DB v4: `unparsed_sms` + optional local body column on `processed_sms`)
+- `android/app/src/main/java/com/silsilalabs/qadr/sms/SmsProcessWorker.kt` (persist `unparsed_sms` locally when `action == "unparsed"`)
+- `android/app/src/main/java/com/silsilalabs/qadr/sms/QadrSmsPlugin.kt` (expose `getUnparsedSms`, `dismissUnparsedSms`, `runInboxDryRun`)
+- `android/app/src/main/assets/qadr-sms-engine.js` (rebuilt)
 - `tests/smsGolden.test.ts`, `tests/smsSchemaValidate.test.ts`, `tests/mobileSms.test.ts`, `tests/sms.test.ts`
 
 ---
@@ -76,23 +76,23 @@ With bank templates disabled, `universal.ts` alone achieves **≥ 95%** accuracy
 - `src/sms/universal.ts`
 - `src/sms/parse.ts` (wire universal layer as final cascade fallback)
 - `tests/smsGolden.test.ts` (add universal-only benchmark & assertions)
-- `android/app/src/main/assets/fuloos-sms-engine.js` (rebuilt)
+- `android/app/src/main/assets/qadr-sms-engine.js` (rebuilt)
 
 ---
 
 ## Phase 3: Teach It Once (Learned On-Device Templates)
 
 ### Goals
-Allow users to teach Fuloos any unfamiliar bank SMS wording once on-device without ever storing user amounts, merchant names, or account/card digits in the template.
+Allow users to teach Qadr any unfamiliar bank SMS wording once on-device without ever storing user amounts, merchant names, or account/card digits in the template.
 
 - **Pure module (`src/sms/learned.ts`):**
   - Tokenises an SMS into interactive chips (amounts, currencies, dates, times, card masks, balance figures, numbers, and merchant/text spans).
   - Builds a wording-only skeleton replacing dynamic spans with typed slot markers (`{AMOUNT}`, `{CUR}`, `{DATE}`, `{TIME}`, `{CARD}`, `{MERCHANT}`, `{BAL}`, `{NUM}`), hashes the slotted skeleton (`skeleton_hash`), and compiles a tolerant regex matcher (flexible whitespace, optional punctuation, lazy `{MERCHANT}` up to the next fixed token).
   - Matches on normalised sender first, then skeleton. Validated through `validateParsedSmsV1` with confidence `1.0` for taught fields.
   - Self-contained versioned JSON format (`template_version: 1`).
-- **On-device storage (`src/sms/learnedStore.ts` + `FuloosLocalDb.kt`):**
-  - Android: `learned_templates` table in `FuloosLocalDb.kt` (included in DB v4 schema alongside `unparsed_sms`) exposed via `FuloosSmsPlugin.kt` (`getLearnedTemplates`, `saveLearnedTemplate`, `deleteLearnedTemplate`, `recordTemplateHit`) and injected into `buildEffectiveEngineContextJson`.
-  - Web: IndexedDB store (`fuloos-sms-learned-v1`, with in-memory/localStorage fallback) for web SMS import & demo mode.
+- **On-device storage (`src/sms/learnedStore.ts` + `QadrLocalDb.kt`):**
+  - Android: `learned_templates` table in `QadrLocalDb.kt` (included in DB v4 schema alongside `unparsed_sms`) exposed via `QadrSmsPlugin.kt` (`getLearnedTemplates`, `saveLearnedTemplate`, `deleteLearnedTemplate`, `recordTemplateHit`) and injected into `buildEffectiveEngineContextJson`.
+  - Web: IndexedDB store (`qadr-sms-learned-v1`, with in-memory/localStorage fallback) for web SMS import & demo mode.
   - **Not synced to Supabase.**
 - **Teach UI & Corrections:**
   - `src/TeachSmsModal.tsx` — Tappable-chip UI pre-filled from `universal.ts` best guess so most messages are confirmed in one tap ("Looks right" / "Save format"). Saves template, re-parses the message and any other matching "Couldn't read" messages with the same skeleton, and routes them according to the link's settings.
@@ -106,6 +106,6 @@ Learned templates intentionally use a self-contained, versioned JSON schema (`te
 - `src/sms/learned.ts`, `src/sms/learnedStore.ts`, `src/sms/parse.ts`
 - `src/TeachSmsModal.tsx`, `src/UnparsedSmsModal.tsx`, `src/Settings.tsx`, `src/SmsAutoCaptureModal.tsx`, `src/CaptureAlertsModal.tsx`, `src/mobile-ui/MobileMore.tsx`, `src/mobile-ui/MobileAppShell.tsx`, `src/AppModals.tsx`, `src/main.tsx`, `src/demo.ts`
 - `src/mobile/platformBridge.ts`, `src/mobile/useNativeMobile.ts`, `src/mobile/smsPipeline.ts`
-- `android/app/src/main/java/dev/danishali/fuloos/sms/FuloosLocalDb.kt`, `FuloosSmsPlugin.kt`, `SmsProcessWorker.kt`
-- `android/app/src/main/assets/fuloos-sms-engine.js` (rebuilt)
+- `android/app/src/main/java/com/silsilalabs/qadr/sms/QadrLocalDb.kt`, `QadrSmsPlugin.kt`, `SmsProcessWorker.kt`
+- `android/app/src/main/assets/qadr-sms-engine.js` (rebuilt)
 - `tests/smsLearned.test.ts` (verifies zero PII/values in stored templates and "SAMPLE BANK" 1-teach → 3-messages full-confidence parsing)

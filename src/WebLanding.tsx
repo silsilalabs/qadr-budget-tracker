@@ -6,7 +6,7 @@ import { useLocale } from "./i18n";
 // Keep the portal at the existing origin and path. OAuth allowlists, application
 // links and the PWA start URL all continue to resolve to the same application.
 export const WEB_LOGIN_URL = "/?login=1";
-const RELEASES = "https://github.com/danishali-codes/fuloos/releases/latest";
+const RELEASES = "https://github.com/silsilalabs/qadr-budget-tracker/releases/latest";
 
 export function isPublicWebEntry(
   location: Pick<Location, "pathname" | "search" | "hash">,
@@ -68,6 +68,7 @@ export function WebLanding({ onDemo }: { onDemo: () => void }) {
         <div className="public-qadr-details">
           <div><h2>{t("web.browserTitle")}</h2><p>{t("web.browserBody")}</p></div>
           <div><h2>{t("web.androidTitle")}</h2><p>{t("web.androidBody")}</p></div>
+          <div><h2>{t("web.householdTitle")}</h2><p>{t("web.householdBody")}</p></div>
         </div>
       </main>
     </div>

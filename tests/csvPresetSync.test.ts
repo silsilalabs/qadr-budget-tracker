@@ -281,7 +281,7 @@ test("CSV preset migration scopes presets to their owner and enforces unique nam
   const db = new DatabaseSync(":memory:");
   const collections: Record<string, unknown>[] = [];
   db.exec(
-    `CREATE TABLE fuloos_csv_presets(id TEXT PRIMARY KEY,user_id TEXT,name TEXT,name_key TEXT,config JSON);`,
+    `CREATE TABLE qadr_csv_presets(id TEXT PRIMARY KEY,user_id TEXT,name TEXT,name_key TEXT,config JSON);`,
   );
   const app = {
     findCollectionByNameOrId: (name: string) => ({ id: `${name}_id` }),
@@ -312,7 +312,7 @@ test("CSV preset migration scopes presets to their owner and enforces unique nam
   );
   assert.equal(collections.length, 1);
   const c = collections[0];
-  assert.equal(c.name, "fuloos_csv_presets");
+  assert.equal(c.name, "qadr_csv_presets");
   assert.match(String(c.listRule), /user_id = @request.auth.id/);
   assert.match(
     String(c.createRule),
@@ -327,7 +327,7 @@ test("CSV preset migration scopes presets to their owner and enforces unique nam
 
   const insert = (id: string, user: string, name: string, config = "{}") =>
     db
-      .prepare("INSERT INTO fuloos_csv_presets VALUES(?,?,?,?,?)")
+      .prepare("INSERT INTO qadr_csv_presets VALUES(?,?,?,?,?)")
       .run(id, user, name, name.trim().toLowerCase(), config);
 
   insert("p1", "user-a", "ADCB");
@@ -340,14 +340,14 @@ test("CSV preset migration scopes presets to their owner and enforces unique nam
   insert("p8", "user-a", "FAB");
   assert.throws(
     () =>
-      db.exec("UPDATE fuloos_csv_presets SET user_id='user-b' WHERE id='p8'"),
+      db.exec("UPDATE qadr_csv_presets SET user_id='user-b' WHERE id='p8'"),
     /ownership cannot be changed/,
   );
   db.exec(
-    "UPDATE fuloos_csv_presets SET name='ADCB Main', name_key='adcb main' WHERE id='p1'",
+    "UPDATE qadr_csv_presets SET name='ADCB Main', name_key='adcb main' WHERE id='p1'",
   );
   assert.equal(
-    db.prepare("SELECT count(*) AS n FROM fuloos_csv_presets").get()?.n,
+    db.prepare("SELECT count(*) AS n FROM qadr_csv_presets").get()?.n,
     3,
   );
 });

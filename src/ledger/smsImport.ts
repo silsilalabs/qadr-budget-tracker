@@ -1,4 +1,4 @@
-/* Turns bank SMS into reviewable Fuloos transactions. Everything here runs in the browser; only the transactions the
+/* Turns bank SMS into reviewable Qadr transactions. Everything here runs in the browser; only the transactions the
    user confirms are saved, and the SMS text itself is never stored. */
 import {
   computeImpliedRate,

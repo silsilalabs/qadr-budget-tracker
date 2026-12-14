@@ -2,51 +2,51 @@
    Scoped cleanly under .m-app, .m-auth, .m-dock-wrap, .m-sheet, and .m-apk-root so web browsers stay untouched. */
 
 :root {
-  --m-bg: #FBF7F1;
-  --m-surface: #ffffff;
-  --m-surface-2: #EADBED;
-  --m-glass: rgba(255, 255, 255, 0.9);
-  --m-border: rgba(15, 30, 22, 0.08);
-  --m-border-strong: rgba(15, 30, 22, 0.14);
-  --m-text: #251C28;
-  --m-text-2: #55455A;
-  --m-muted: #5D5261;
-  --m-accent: #54245F;
-  --m-accent-2: #381442;
-  --m-accent-soft: rgba(84, 36, 95, 0.11);
-  --m-accent-on: #FDF8F0;
-  --m-exp: #cf473c;
-  --m-exp-soft: rgba(207, 71, 60, 0.11);
-  --m-warn: #b87616;
-  --m-warn-soft: rgba(184, 118, 22, 0.13);
-  --m-trf: #435bc2;
-  --m-trf-soft: rgba(67, 91, 194, 0.12);
-  --m-dock-shadow: 0 10px 28px rgba(15, 30, 22, 0.12);
-  --m-grid-line: rgba(15, 30, 22, 0.06);
+  --m-bg: var(--sl-canvas);
+  --m-surface: var(--sl-surface);
+  --m-surface-2: var(--sl-secondary);
+  --m-glass: rgba(255, 255, 255, 0.92);
+  --m-border: var(--sl-line);
+  --m-border-strong: var(--sl-control-border);
+  --m-text: var(--sl-text);
+  --m-text-2: var(--sl-on-secondary);
+  --m-muted: var(--sl-muted);
+  --m-accent: var(--sl-primary);
+  --m-accent-2: var(--sl-icon-bg);
+  --m-accent-soft: color-mix(in srgb, var(--sl-primary) 11%, transparent);
+  --m-accent-on: var(--sl-on-primary);
+  --m-exp: var(--sl-danger-fg);
+  --m-exp-soft: var(--sl-danger-bg);
+  --m-warn: var(--sl-warning-fg);
+  --m-warn-soft: var(--sl-warning-bg);
+  --m-trf: var(--sl-info-fg);
+  --m-trf-soft: var(--sl-info-bg);
+  --m-dock-shadow: 0 10px 28px color-mix(in srgb, var(--sl-shadow) 12%, transparent);
+  --m-grid-line: color-mix(in srgb, var(--sl-shadow) 8%, transparent);
 }
 
 :root[data-theme="dark"] {
-  --m-bg: #17131A;
-  --m-surface: #211B24;
-  --m-surface-2: #3C2743;
-  --m-glass: rgba(18, 23, 20, 0.88);
-  --m-border: rgba(255, 255, 255, 0.08);
-  --m-border-strong: rgba(255, 255, 255, 0.14);
-  --m-text: #F7EFF8;
-  --m-text-2: #C8B8CC;
-  --m-muted: #BFB3C2;
-  --m-accent: #E3B4EF;
-  --m-accent-2: #E3B4EF;
-  --m-accent-soft: rgba(227, 180, 239, 0.14);
-  --m-accent-on: #2C1232;
-  --m-exp: #f26c63;
-  --m-exp-soft: rgba(242, 108, 99, 0.14);
-  --m-warn: #f0b14b;
-  --m-warn-soft: rgba(240, 177, 75, 0.15);
-  --m-trf: #7c98ff;
-  --m-trf-soft: rgba(124, 152, 255, 0.14);
+  --m-bg: var(--sl-canvas);
+  --m-surface: var(--sl-surface);
+  --m-surface-2: var(--sl-secondary);
+  --m-glass: color-mix(in srgb, var(--sl-canvas) 90%, transparent);
+  --m-border: var(--sl-line);
+  --m-border-strong: var(--sl-control-border);
+  --m-text: var(--sl-text);
+  --m-text-2: var(--sl-on-secondary);
+  --m-muted: var(--sl-muted);
+  --m-accent: var(--sl-primary);
+  --m-accent-2: var(--sl-primary);
+  --m-accent-soft: color-mix(in srgb, var(--sl-primary) 14%, transparent);
+  --m-accent-on: var(--sl-on-primary);
+  --m-exp: var(--sl-danger-fg);
+  --m-exp-soft: var(--sl-danger-bg);
+  --m-warn: var(--sl-warning-fg);
+  --m-warn-soft: var(--sl-warning-bg);
+  --m-trf: var(--sl-info-fg);
+  --m-trf-soft: var(--sl-info-bg);
   --m-dock-shadow: 0 12px 32px rgba(0, 0, 0, 0.56);
-  --m-grid-line: rgba(255, 255, 255, 0.06);
+  --m-grid-line: color-mix(in srgb, var(--sl-text) 8%, transparent);
 }
 
 /* Global APK body lock so no accidental horizontal scroll happens on narrow phones */
@@ -81,6 +81,26 @@ body.is-apk-mode dialog.modal .modal-actions {
 }
 
 /* ---------- Shared utilities ---------- */
+
+.m-scope-picker {
+  box-sizing: border-box;
+  max-inline-size: 520px;
+  margin-inline: auto;
+  padding: var(--sl-space-2) var(--sl-space-4) 0;
+}
+
+.m-scope-picker:empty { display: none; }
+
+.m-scope-picker .household-scope {
+  margin-block-end: 0;
+  max-inline-size: 100%;
+}
+
+.m-scope-picker .segmented-btn {
+  min-block-size: 48px;
+  padding-inline: var(--sl-space-3);
+  overflow-wrap: anywhere;
+}
 
 .m-num {
   font-variant-numeric: tabular-nums;
@@ -275,12 +295,12 @@ body.is-apk-mode dialog.modal .modal-actions {
   justify-content: center;
   background: var(--m-accent-soft);
   color: var(--m-accent);
-  border: 1px solid rgba(227, 180, 239, 0.25);
+  border: 1px solid color-mix(in srgb, var(--sl-primary) 25%, transparent);
   margin-bottom: 8px;
 }
 
 .m-auth-wordmark {
-  font-family: Manrope, "DM Sans", sans-serif;
+  font-family: var(--sl-font-ui);
   font-size: 28px;
   font-weight: 800;
   letter-spacing: -0.04em;
@@ -510,7 +530,9 @@ body.is-apk-mode dialog.modal .modal-actions {
   color: var(--m-text);
   display: flex;
   flex-direction: column;
-  overflow-x: hidden;
+  /* clip, not hidden: hidden turns .m-app into a scroll container, which
+     stops the sticky title bars from sticking to the viewport. */
+  overflow-x: clip;
 }
 
 .m-page {
@@ -565,7 +587,7 @@ body.is-apk-mode dialog.modal .modal-actions {
 }
 
 .m-welcome-name {
-  font-family: Manrope, "DM Sans", sans-serif;
+  font-family: var(--sl-font-ui);
   font-size: 16px;
   font-weight: 800;
   color: var(--m-text);
@@ -631,7 +653,7 @@ body.is-apk-mode dialog.modal .modal-actions {
 }
 
 .m-arc-hero-amt {
-  font-family: Manrope, "DM Sans", sans-serif;
+  font-family: var(--sl-font-ui);
   font-size: 28px;
   font-weight: 800;
   line-height: 1.12;
@@ -987,11 +1009,18 @@ body.is-apk-mode dialog.modal .modal-actions {
 
 .m-sms-body {
   flex: 1;
+  min-height: 0;
   overflow-y: auto;
   padding: 14px 16px;
   display: flex;
   flex-direction: column;
   gap: 13px;
+}
+
+/* Children keep their full height so the body scrolls; otherwise flex
+   squeezes a long list (like 5+ bank links) and clips its bottom rows. */
+.m-sms-body > * {
+  flex-shrink: 0;
 }
 
 .m-sms-footer {
@@ -1049,7 +1078,7 @@ body.is-apk-mode dialog.modal .modal-actions {
 }
 
 .m-page-title {
-  font-family: Manrope, "DM Sans", sans-serif;
+  font-family: var(--sl-font-ui);
   font-size: 20px;
   font-weight: 800;
   letter-spacing: -0.03em;
@@ -1264,13 +1293,21 @@ body.is-apk-mode dialog.modal .modal-actions {
 /* ---------- FLOATING GLASS PILL DOCK + DETACHED + FAB (NEVER SQUISHES) ---------- */
 
 .m-companion-header {
+  position: sticky;
+  top: 0;
+  z-index: 20;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  width: min(100%, 520px);
-  margin-inline: auto;
-  padding: calc(12px + env(safe-area-inset-top, 0px)) 16px 0;
+  /* Full-width background so content never shows behind the title while
+     scrolling; the side padding keeps the title in the 520px column. */
+  width: 100%;
+  min-height: calc(60px + env(safe-area-inset-top, 0px));
+  padding: calc(6px + env(safe-area-inset-top, 0px)) max(16px, calc((100% - 520px) / 2 + 16px)) 6px;
+  background: var(--m-bg);
+  border-bottom: 1px solid var(--m-border);
+  box-sizing: border-box;
 }
 .m-companion-header .m-page-title { font-size: 1.75rem; line-height: 1.2; }
 .m-add-action {
@@ -1458,7 +1495,7 @@ body.is-apk-mode dialog.modal .modal-actions {
 }
 
 .m-qa-amount-num {
-  font-family: Manrope, "DM Sans", sans-serif;
+  font-family: var(--sl-font-ui);
   font-size: 32px;
   font-weight: 800;
   line-height: 1.05;
@@ -1515,6 +1552,10 @@ body.is-apk-mode dialog.modal .modal-actions {
   color: var(--m-muted);
   margin-bottom: 5px;
   padding: 0 2px;
+}
+
+.m-qa-cat-group + .m-qa-cat-group {
+  margin-top: 8px;
 }
 
 .m-qa-chip {
@@ -1936,3 +1977,10 @@ body.is-apk-mode dialog.modal :is(input:not([type=checkbox]):not([type=radio]), 
 .m-sms-link-actions > button, .m-sms-link-confirm > button { min-block-size: 40px; }
 .m-sms-link-confirm { border-block-start: 1px solid var(--m-line); padding-block-start: 8px; }
 .m-sms-link-confirm > p { inline-size: 100%; margin: 0; font-size: 12px; }
+
+/* Accounts: on-budget list, then a separate off-budget section. */
+.m-acc-list { display: flex; flex-direction: column; gap: var(--sl-space-3); }
+.m-acc-section { display: flex; flex-direction: column; gap: var(--sl-space-2); margin-block-start: var(--sl-space-2); }
+.m-acc-section .m-section-head { align-items: baseline; }
+.m-acc-section .m-section-title { margin-block: 0; }
+.m-acc-section > .m-page-sub { margin-block: 0; }

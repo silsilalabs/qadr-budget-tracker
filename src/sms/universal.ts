@@ -870,7 +870,7 @@ export function parseSmsUniversal(
       : 0.65;
 
   const candidate: ParsedSmsV1 = {
-    schema: "fuloos.sms/1",
+    schema: "qadr.sms/1",
     kind: "transaction",
     direction: cls.direction,
     txn_type: cls.txnType,
@@ -915,7 +915,7 @@ function buildNonTxUniversal(
 ): ParsedSmsV1 {
   const { date, time } = extractUniversalDateAndTime(norm, 0);
   const candidate: ParsedSmsV1 = {
-    schema: "fuloos.sms/1",
+    schema: "qadr.sms/1",
     kind,
     direction: null,
     txn_type: null,

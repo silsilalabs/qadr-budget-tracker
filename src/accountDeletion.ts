@@ -30,7 +30,7 @@ export function planAccountDeletion(
     transactionIds: transactions.map((t) => t.id),
     transferCount: transactions.filter((t) => t.type === "transfer").length,
     recurringIds: (ledger.recurring ?? [])
-      .filter((r) => r.account_id === accountId)
+      .filter((r) => r.account_id === accountId || r.to_account_id === accountId)
       .map((r) => r.id),
   };
 }

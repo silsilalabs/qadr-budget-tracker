@@ -1,4 +1,11 @@
 /* Budgets */
+/* One workspace's budgets (tiles + grid); Everything stacks several. */
+.budget-workspace {
+  min-width: 0;
+}
+.budget-workspace + .budget-workspace {
+  margin-block-start: var(--sl-space-6);
+}
 .budget-grid {
   grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
   align-items: start;
@@ -23,16 +30,16 @@
   flex-wrap: wrap;
 }
 .budget-status {
-  font-size: 12px;
+  font-size: var(--sl-text-sm);
   font-weight: 600;
   color: var(--link);
 }
 .budget-status.near {
-  color: #a57434;
+  color: var(--sl-warning-fg);
 }
 .budget-status.over,
 .budget-over-text {
-  color: #b5524a !important;
+  color: var(--sl-expense) !important;
 }
 .budget-bar {
   height: 8px;
@@ -45,14 +52,14 @@
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: #5d8d65;
+  background: var(--sl-income);
   transition: width 0.3s;
 }
 .budget-bar > span.near {
-  background: #c9944f;
+  background: var(--sl-warning-fg);
 }
 .budget-bar > span.over {
-  background: #c0625a;
+  background: var(--sl-expense);
 }
 .modal label.budget-check {
   flex-direction: row;
@@ -63,21 +70,9 @@
 .budget-check input[type="checkbox"] {
   width: auto;
 }
-[data-theme="dark"] .budget-status.near {
-  color: #e0b373;
-}
 [data-theme="dark"] .budget-status.over,
 [data-theme="dark"] .budget-over-text {
-  color: #ec958c !important;
-}
-[data-theme="dark"] .budget-bar > span {
-  background: #8fbf95;
-}
-[data-theme="dark"] .budget-bar > span.near {
-  background: #d9a865;
-}
-[data-theme="dark"] .budget-bar > span.over {
-  background: #dc7d73;
+  color: var(--sl-expense) !important;
 }
 @media (max-width: 1100px) {
   .budget-grid {
@@ -124,7 +119,7 @@
   margin-top: 4px;
 }
 .sms-modal tr.sms-review td:last-child {
-  color: var(--warning, #b45309);
+  color: var(--sl-warning-fg);
   font-weight: 600;
 }
 
@@ -158,10 +153,10 @@
   }
 }
 :root[data-theme="dark"] .modal {
-  box-shadow: 0 25px 100px #00000080;
+  box-shadow: 0 25px 100px color-mix(in srgb, var(--sl-shadow) 50%, transparent);
 }
 :root[data-theme="dark"] .modal::backdrop {
-  background: #050b0899;
+  background: var(--backdrop);
 }
 
 /* The app's own confirm dialog, used in place of window.confirm(). */
@@ -182,18 +177,18 @@
   background: var(--active-surface);
 }
 .confirm-modal.danger .confirm-icon {
-  color: #9e493e;
-  background: #f8eeeb;
+  color: var(--sl-expense);
+  background: var(--sl-danger-bg);
 }
 .confirm-modal h2 {
-  font-size: 21px;
+  font-size: var(--sl-text-3xl);
   line-height: 1.3;
   overflow-wrap: anywhere;
 }
 .confirm-modal p {
   margin-top: 10px;
   color: var(--text-soft);
-  font-size: 14px;
+  font-size: var(--sl-text-md);
   line-height: 1.6;
 }
 .confirm-actions {
@@ -203,8 +198,7 @@
   margin-top: 24px;
 }
 :root[data-theme="dark"] .confirm-modal.danger .confirm-icon {
-  color: #f0a597;
-  background: #3a2420;
+  color: var(--sl-expense);
 }
 :root[data-theme="dark"] .confirm-icon {
   color: var(--brand);
@@ -225,11 +219,11 @@
 }
 /* Keep destructive buttons red in dark mode (the dark .primary rule won). */
 :root[data-theme="dark"] .primary.danger {
-  color: #ffffff;
-  background: #a9544a;
+  color: var(--sl-on-danger);
+  background: var(--sl-danger-solid);
 }
 :root[data-theme="dark"] .primary.danger:hover {
-  background: #8f4339;
+  background: var(--sl-danger-solid-hover);
 }
 
 /* Typed confirmation for deleting a money account (built on the shared confirm dialog). */
@@ -241,7 +235,7 @@
 }
 .typed-confirm .typed-confirm-warning {
   margin-top: 12px;
-  color: #9e493e;
+  color: var(--sl-expense);
   font-weight: 600;
   text-align: center;
 }
@@ -257,14 +251,14 @@
   user-select: all;
 }
 :root[data-theme="dark"] .typed-confirm .typed-confirm-warning {
-  color: #f0a597;
+  color: var(--sl-expense);
 }
 .typed-confirm .typed-confirm-list {
   margin: 10px 0 0;
   padding-left: 22px;
   text-align: left;
   color: var(--text-soft);
-  font-size: 14px;
+  font-size: var(--sl-text-md);
   line-height: 1.6;
 }
 .typed-confirm .typed-confirm-list li + li {
@@ -272,12 +266,12 @@
 }
 .typed-confirm .typed-confirm-countdown {
   margin: 0 0 4px;
-  color: #9e493e;
+  color: var(--sl-expense);
   font-weight: 600;
   text-align: center;
 }
 :root[data-theme="dark"] .typed-confirm .typed-confirm-countdown {
-  color: #f0a597;
+  color: var(--sl-expense);
 }
 
 /* Background save queue */
@@ -291,11 +285,11 @@
   color: var(--text);
   border: 1px solid var(--line);
   border-radius: 16px;
-  box-shadow: 0 12px 32px rgba(20, 40, 30, 0.16);
+  box-shadow: 0 12px 32px color-mix(in srgb, var(--sl-shadow) 16%, transparent);
   overflow: hidden;
 }
 .queue-dock.has-failed {
-  border-color: #d59b94;
+  border-color: color-mix(in srgb, var(--sl-danger-fg) 50%, transparent);
 }
 .queue-dock-head {
   display: flex;
@@ -305,7 +299,7 @@
   padding: 12px 14px;
   border: 0;
   background: transparent;
-  font-size: 14px;
+  font-size: var(--sl-text-md);
   font-weight: 600;
   text-align: left;
 }
@@ -337,7 +331,7 @@
 }
 .queue-task {
   padding: 10px 0;
-  font-size: 13px;
+  font-size: var(--sl-text-base);
 }
 .queue-task + .queue-task {
   border-top: 1px solid var(--line);
@@ -363,11 +357,7 @@
 }
 .queue-task.failed .queue-task-state,
 .queue-task-error {
-  color: #b5524a;
-}
-[data-theme="dark"] .queue-task.failed .queue-task-state,
-[data-theme="dark"] .queue-task-error {
-  color: #ec9a91;
+  color: var(--sl-expense);
 }
 .queue-task-error {
   margin: 6px 0 0;
@@ -421,7 +411,7 @@
   padding: 10px 14px 12px;
   border-top: 1px solid var(--line);
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--sl-text-sm);
   line-height: 1.4;
 }
 @media (max-width: 650px) {
@@ -522,7 +512,7 @@
 }
 .emoji-heading {
   margin: 0;
-  font-size: 12px;
+  font-size: var(--sl-text-sm);
   font-weight: 600;
   color: var(--muted);
 }
@@ -550,23 +540,23 @@
   outline: 2px solid var(--brand);
 }
 .emoji-custom {
-  font-size: 13px;
+  font-size: var(--sl-text-base);
   color: var(--text-soft);
 }
 .emoji-custom input {
   max-width: 140px;
 }
 .emoji-label {
-  font-size: 14px;
+  font-size: var(--sl-text-md);
   font-weight: 600;
 }
 .emoji-label > .muted {
   font-weight: 400;
-  font-size: 12px;
+  font-size: var(--sl-text-sm);
 }
 .modal label.emoji-custom {
   margin-bottom: 0;
   font-weight: 500;
-  font-size: 13px;
+  font-size: var(--sl-text-base);
 }
 

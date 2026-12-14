@@ -4,7 +4,7 @@
   if (typeof module === "object" && module.exports) {
     module.exports = factory();
   } else {
-    root.FuloosNotifications = factory();
+    root.QadrNotifications = factory();
   }
 })(typeof globalThis !== "undefined" ? globalThis : this, function () {
   "use strict";
@@ -610,8 +610,8 @@
     var footerHtml = manageUrl
       ? '<p style="margin-top:24px;font-size:12px;color:#5f6b63;">Manage or unsubscribe from these emails in <a href="' +
         escapeHtml(manageUrl) +
-        '" style="color:#1d5b48;">Fuloos Notification Settings</a>.</p>'
-      : '<p style="margin-top:24px;font-size:12px;color:#5f6b63;">You can manage or turn off these emails anytime in Fuloos Settings → Notifications.</p>';
+        '" style="color:#1d5b48;">Qadr Notification Settings</a>.</p>'
+      : '<p style="margin-top:24px;font-size:12px;color:#5f6b63;">You can manage or turn off these emails anytime in Qadr Settings → Notifications.</p>';
     return (
       '<!doctype html><html><body style="font-family:-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;color:#1b241e;line-height:1.5;max-width:560px;margin:0 auto;padding:20px;">' +
       '<h2 style="margin:0 0 12px;font-size:18px;color:#1d5b48;">' +
@@ -626,7 +626,7 @@
   function wrapEmailText(bodyText, manageUrl) {
     var footer = manageUrl
       ? "\n\nManage or unsubscribe: " + manageUrl
-      : "\n\nManage or unsubscribe in Fuloos Settings -> Notifications.";
+      : "\n\nManage or unsubscribe in Qadr Settings -> Notifications.";
     return bodyText + footer;
   }
 
@@ -649,7 +649,7 @@
           p.scheduleType === "income"
             ? "Upcoming recurring income"
             : "Upcoming bill due";
-        subject = "Fuloos: " + p.scheduleName + " " + when;
+        subject = "Qadr: " + p.scheduleName + " " + when;
         text =
           label +
           ": " +
@@ -669,7 +669,7 @@
         break;
       }
       case "overdue_bill": {
-        subject = "Fuloos: Overdue recurring item — " + p.scheduleName;
+        subject = "Qadr: Overdue recurring item — " + p.scheduleName;
         text =
           "Unconfirmed recurring item: " +
           p.scheduleName +
@@ -694,7 +694,7 @@
         var pct80 =
           p.budget > 0 ? Math.round((p.actual / p.budget) * 100) : 100;
         subject =
-          "Fuloos: " +
+          "Qadr: " +
           p.categoryName +
           " budget at " +
           pct80 +
@@ -728,7 +728,7 @@
       }
       case "budget_100": {
         subject =
-          "Fuloos: " + p.categoryName + " budget exceeded (" + p.month + ")";
+          "Qadr: " + p.categoryName + " budget exceeded (" + p.month + ")";
         text =
           "Your " +
           p.categoryName +
@@ -752,7 +752,7 @@
       }
       case "weekly_digest": {
         subject =
-          "Fuloos: Weekly summary (" + p.fromDate + " to " + p.toDate + ")";
+          "Qadr: Weekly summary (" + p.fromDate + " to " + p.toDate + ")";
         text =
           "Weekly summary (" +
           p.fromDate +
@@ -803,11 +803,11 @@
       }
       case "test":
       default: {
-        subject = "Fuloos: Test notification email";
+        subject = "Qadr: Test notification email";
         text =
-          "This is a test email from your Fuloos account confirming that email notifications are configured.";
+          "This is a test email from your Qadr account confirming that email notifications are configured.";
         htmlBody =
-          "<p>This is a test email from your Fuloos account confirming that email notifications are configured.</p>";
+          "<p>This is a test email from your Qadr account confirming that email notifications are configured.</p>";
         break;
       }
     }
@@ -822,10 +822,10 @@
   function buildPushMessage(notification) {
     var p = (notification && notification.payload) || {};
     var eventType = (notification && notification.eventType) || "test";
-    var title = "Fuloos";
+    var title = "Qadr";
     var body = "You have a new financial alert.";
     var url = "/?settings=notifications";
-    var tag = "fuloos-" + eventType;
+    var tag = "qadr-" + eventType;
 
     switch (eventType) {
       case "upcoming_bill": {
@@ -876,16 +876,16 @@
         break;
       }
       case "weekly_digest": {
-        title = "Fuloos weekly summary";
+        title = "Qadr weekly summary";
         body =
           (p.txCount || 0) +
-          " transaction(s) recorded this week. Open Fuloos to review.";
+          " transaction(s) recorded this week. Open Qadr to review.";
         url = "/";
         break;
       }
       case "test":
       default: {
-        title = "Fuloos: Test notification";
+        title = "Qadr: Test notification";
         body = "Web Push notifications are working for this browser.";
         url = "/?settings=notifications";
         break;

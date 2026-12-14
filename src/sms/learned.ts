@@ -693,7 +693,7 @@ export function matchLearnedTemplates(
         : bank;
 
     const candidate: ParsedSmsV1 = {
-      schema: "fuloos.sms/1",
+      schema: "qadr.sms/1",
       kind: "transaction",
       direction: tpl.direction,
       txn_type: tpl.txn_type,

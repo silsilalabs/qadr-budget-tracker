@@ -40,16 +40,40 @@ const PBKDF2_ITERATIONS = 310_000;
 const SALT_BYTES = 16;
 const IV_BYTES = 12;
 
-const WORDLIST = [
-  "amber", "atlas", "birch", "breeze", "canyon", "cedar", "citrus", "cloud",
-  "cobalt", "coral", "crest", "cypress", "dawn", "delta", "dune", "ember",
-  "falcon", "fern", "fjord", "flint", "forest", "garnet", "glacier", "grove",
-  "harbor", "hazel", "horizon", "indigo", "island", "ivory", "jasper", "juniper",
-  "kelp", "lagoon", "lantern", "laurel", "linen", "lotus", "maple", "meadow",
-  "mesa", "mint", "mist", "nectar", "oasis", "olive", "onyx", "orchid",
-  "osprey", "palm", "pebble", "pine", "plume", "quartz", "raven", "reef",
-  "ridge", "river", "saffron", "sage", "sand", "sequoia", "sierra", "silver",
-  "slate", "solstice", "spruce", "summit", "timber", "topaz", "valley", "willow",
+// 256 words so one random byte picks a word with no modulo bias (8 bits each).
+export const WORDLIST = [
+  "acorn", "alder", "almond", "amber", "anchor", "apple", "apricot", "arbor",
+  "arch", "aspen", "atlas", "aurora", "autumn", "azure", "badger", "bamboo",
+  "banner", "barley", "basil", "basin", "bay", "beacon", "beech", "berry",
+  "birch", "bison", "blossom", "bluff", "bramble", "breeze", "bronze", "brook",
+  "buckle", "bud", "cactus", "camel", "candle", "canoe", "canyon", "cape",
+  "cardinal", "cargo", "carrot", "cashew", "castle", "cavern", "cedar", "cherry",
+  "chestnut", "cinder", "citrus", "clay", "cloud", "clover", "cobalt", "comet",
+  "compass", "copper", "coral", "cotton", "cove", "crane", "creek", "crest",
+  "cricket", "crystal", "cumin", "cypress", "dahlia", "daisy", "dawn", "deer",
+  "delta", "desert", "dolphin", "dove", "dragon", "drift", "dune", "eagle",
+  "echo", "elm", "ember", "emerald", "falcon", "falls", "feather", "fern",
+  "fig", "finch", "firefly", "fjord", "flame", "flint", "flora", "forest",
+  "fox", "frost", "gale", "garnet", "gazelle", "gecko", "ginger", "glacier",
+  "glade", "granite", "grape", "gravel", "grove", "gull", "harbor", "harvest",
+  "hawk", "hazel", "heron", "hill", "honey", "horizon", "hornet", "indigo",
+  "iris", "island", "ivory", "jade", "jaguar", "jasper", "juniper", "kelp",
+  "kestrel", "kite", "koala", "lagoon", "lake", "lantern", "lark", "laurel",
+  "lava", "leaf", "lemon", "lilac", "lily", "lime", "linen", "lion",
+  "lotus", "lynx", "magnet", "mango", "maple", "marble", "marsh", "meadow",
+  "mesa", "meteor", "mica", "mint", "mist", "moon", "moss", "nebula",
+  "nectar", "nutmeg", "oak", "oasis", "ocean", "olive", "onyx", "opal",
+  "orbit", "orchid", "osprey", "otter", "owl", "palm", "panda", "paper",
+  "parrot", "peach", "pearl", "pebble", "pepper", "pigeon", "pine", "planet",
+  "plum", "plume", "pond", "poppy", "prairie", "puffin", "quail", "quartz",
+  "quill", "rain", "rapids", "raven", "reed", "reef", "ridge", "river",
+  "robin", "rocket", "rose", "ruby", "saffron", "sage", "salmon", "sand",
+  "satin", "sequoia", "shell", "shore", "sierra", "silver", "sky", "slate",
+  "snow", "solstice", "sparrow", "spring", "spruce", "star", "stone", "storm",
+  "summit", "sun", "swan", "thistle", "thunder", "tide", "tiger", "timber",
+  "topaz", "toucan", "trail", "tulip", "tundra", "turtle", "umber", "valley",
+  "vapor", "velvet", "violet", "walnut", "walrus", "wave", "whale", "wheat",
+  "willow", "wind", "wren", "yarrow", "yew", "zebra", "zenith", "zephyr",
 ] as const;
 
 function getSubtle(): SubtleCrypto {
@@ -78,11 +102,14 @@ function base64ToBytes(b64: string): Uint8Array<ArrayBuffer> {
   return out;
 }
 
-/** Generate a memorable 4-word pairing passphrase using CSPRNG. */
+/** Words per generated passphrase: 8 x 8 bits = 64 bits of entropy. */
+export const PASSPHRASE_WORDS = 8;
+
+/** Generate a pairing passphrase using CSPRNG. Older 4-word passphrases still decrypt. */
 export function generatePairingPassphrase(): string {
-  const rand = new Uint32Array(4);
+  const rand = new Uint8Array(PASSPHRASE_WORDS);
   globalThis.crypto.getRandomValues(rand);
-  return Array.from(rand, (n) => WORDLIST[n % WORDLIST.length]).join("-");
+  return Array.from(rand, (n) => WORDLIST[n]).join("-");
 }
 
 /** Normalize user-entered pairing passphrase (trim + lowercase + collapse whitespace). */

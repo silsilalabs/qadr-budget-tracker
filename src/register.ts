@@ -1,3 +1,4 @@
+import { compareTxChrono } from "./ordering.ts";
 import {
   accountCurrency,
   reportingCurrency,
@@ -75,9 +76,7 @@ export function buildRegister(
       );
     }, 0);
 
-  const ordered = [...ledger.transactions].sort(
-    (a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id),
-  );
+  const ordered = [...ledger.transactions].sort(compareTxChrono);
   const entries: RegisterEntry[] = [];
   const push = (
     entry: Omit<RegisterEntry, "balance" | "seq" | "key" | "currency" | "balanceCurrency">,

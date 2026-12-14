@@ -75,7 +75,7 @@ test("SAMPLE BANK: 1 teach action makes the next 3 messages of that shape parse 
   });
   assert.equal(before.kind, "unknown");
 
-  // 2. Teach Fuloos once using pre-filled suggestions + user direction choice
+  // 2. Teach Qadr once using pre-filled suggestions + user direction choice
   const suggestion = suggestTeachSelections(firstSms, "SAMPLE BANK");
   assert.ok(suggestion.amountSpan, "suggestTeachSelections should pre-select amountSpan");
   assert.ok(suggestion.merchantSpan, "suggestTeachSelections should pre-select merchantSpan");

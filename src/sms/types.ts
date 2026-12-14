@@ -1,4 +1,4 @@
-/* Canonical on-device SMS parsing schema (`fuloos.sms/1`).
+/* Canonical on-device SMS parsing schema (`qadr.sms/1`).
    Pure TypeScript, sandbox-safe (no DOM, React, Node, or i18n imports). */
 import { getCurrencyDecimals } from "../currency.ts";
 import type { SmsType } from "../ledger/sms.ts";
@@ -74,7 +74,7 @@ export interface ParseConfidence {
 }
 
 export interface ParsedSmsV1 {
-  schema: "fuloos.sms/1";
+  schema: "qadr.sms/1";
   kind: SmsKind;
   direction: "debit" | "credit" | null;
   txn_type: SmsTxnType | null;
@@ -169,7 +169,7 @@ export interface LegacyTypeMapping {
   direction: "debit" | "credit" | null;
 }
 
-/** Map any of the 17 legacy SmsType values onto canonical `fuloos.sms/1` fields. */
+/** Map any of the 17 legacy SmsType values onto canonical `qadr.sms/1` fields. */
 export function mapLegacySmsType(type: SmsType): LegacyTypeMapping {
   switch (type) {
     case "purchase":
@@ -209,7 +209,7 @@ export function mapLegacySmsType(type: SmsType): LegacyTypeMapping {
   }
 }
 
-/** Map canonical `fuloos.sms/1` fields back to legacy SmsType for adapters. */
+/** Map canonical `qadr.sms/1` fields back to legacy SmsType for adapters. */
 export function mapV1ToLegacySmsType(
   kind: SmsKind,
   txnType: SmsTxnType | null,

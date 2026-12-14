@@ -1,3 +1,4 @@
+import { compareTxChrono } from "./ordering";
 import { translateText as uiText } from "./i18n";
 import { useMemo } from "react";
 import {
@@ -64,7 +65,7 @@ export function TransactionList({
     );
     // IDs provide a consistent order where only a transaction date is available.
     for (const t of [...ledger.transactions].sort(
-      (a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id),
+      compareTxChrono,
     )) {
       running.set(
         t.account_id,
@@ -154,18 +155,28 @@ export function TransactionList({
                 </small>
               </span>
               <span className="transaction-value">
-                <small>
-                  {account?.name}:{" "}
-                  {concealed(balances.get(t.id)?.source ?? 0, accCurr)}{" "}
-                  {uiText("balance")}{" "}
-                </small>
-                {t.to_account_id && (
+                {account ? (
                   <small>
-                    {toAccount?.name}:{" "}
-                    {concealed(balances.get(t.id)?.destination ?? 0, toAccCurr)}{" "}
+                    {account.name}:{" "}
+                    {concealed(balances.get(t.id)?.source ?? 0, accCurr)}{" "}
                     {uiText("balance")}{" "}
                   </small>
+                ) : (
+                  <small>{uiText("From a household member's account")}</small>
                 )}
+                {t.to_account_id &&
+                  (toAccount ? (
+                    <small>
+                      {toAccount.name}:{" "}
+                      {concealed(
+                        balances.get(t.id)?.destination ?? 0,
+                        toAccCurr,
+                      )}{" "}
+                      {uiText("balance")}{" "}
+                    </small>
+                  ) : (
+                    <small>{uiText("To a household member's account")}</small>
+                  ))}
                 <b className={t.type === "income" ? "green-text" : ""}>
                   {isEst ? "≈ " : ""}
                   {t.type === "income" ? "+" : t.type === "expense" ? "−" : ""}

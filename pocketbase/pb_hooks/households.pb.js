@@ -1,5 +1,5 @@
 /// <reference path="../pb_data/types.d.ts" />
-// Fuloos household invite & join hooks for PocketBase (v0.23+ / v0.40+).
+// Qadr household invite & join hooks for PocketBase (v0.23+ / v0.40+).
 
 onRecordAfterCreateSuccess((e) => {
   const household = e.record;
@@ -11,7 +11,7 @@ onRecordAfterCreateSuccess((e) => {
 
   try {
     const existing = $app.findRecordsByFilter(
-      "fuloos_household_members",
+      "qadr_household_members",
       "household_id = {:hid} && user_id = {:uid}",
       "",
       1,
@@ -22,13 +22,13 @@ onRecordAfterCreateSuccess((e) => {
 
     let ownerEmail = "";
     try {
-      const user = $app.findRecordById("fuloos_users", ownerId);
+      const user = $app.findRecordById("qadr_users", ownerId);
       ownerEmail = user.getString("email") || "";
     } catch (_) {
       ownerEmail = "";
     }
 
-    const membersCol = $app.findCollectionByNameOrId("fuloos_household_members");
+    const membersCol = $app.findCollectionByNameOrId("qadr_household_members");
     const rec = new Record(membersCol);
     rec.set("household_id", householdId);
     rec.set("user_id", ownerId);
@@ -42,20 +42,20 @@ onRecordAfterCreateSuccess((e) => {
   }
 
   return e.next();
-}, "fuloos_households");
+}, "qadr_households");
 
 routerAdd(
   "POST",
-  "/api/fuloos/households/invite",
+  "/api/qadr/households/invite",
   (e) => {
     const auth = e.auth;
-    if (!auth || auth.collection().name !== "fuloos_users") {
+    if (!auth || auth.collection().name !== "qadr_users") {
       return e.unauthorizedError("Authentication required.", null);
     }
 
     let membersCol;
     try {
-      membersCol = $app.findCollectionByNameOrId("fuloos_household_members");
+      membersCol = $app.findCollectionByNameOrId("qadr_household_members");
     } catch (_) {
       return e.json(404, {
         message: "Household features are not installed on the server yet.",
@@ -78,7 +78,7 @@ routerAdd(
 
     let household;
     try {
-      household = $app.findRecordById("fuloos_households", householdId);
+      household = $app.findRecordById("qadr_households", householdId);
     } catch (_) {
       return e.json(404, { message: "Household not found." });
     }
@@ -112,20 +112,20 @@ routerAdd(
       member_email: "",
     });
   },
-  $apis.requireAuth("fuloos_users"),
+  $apis.requireAuth("qadr_users"),
 );
 
 routerAdd(
   "POST",
-  "/api/fuloos/households/join",
+  "/api/qadr/households/join",
   (e) => {
     const auth = e.auth;
-    if (!auth || auth.collection().name !== "fuloos_users") {
+    if (!auth || auth.collection().name !== "qadr_users") {
       return e.unauthorizedError("Authentication required.", null);
     }
 
     try {
-      $app.findCollectionByNameOrId("fuloos_household_members");
+      $app.findCollectionByNameOrId("qadr_household_members");
     } catch (_) {
       return e.json(404, {
         message: "Household features are not installed on the server yet.",
@@ -148,7 +148,7 @@ routerAdd(
     }
 
     const invites = $app.findRecordsByFilter(
-      "fuloos_household_members",
+      "qadr_household_members",
       "invite_code = {:code} && status = 'pending'",
       "",
       1,
@@ -161,7 +161,7 @@ routerAdd(
 
     const invite = invites[0];
     const householdId = invite.getString("household_id");
-    const household = $app.findRecordById("fuloos_households", householdId);
+    const household = $app.findRecordById("qadr_households", householdId);
 
     if (household.getString("owner_id") === auth.id) {
       return e.json(400, {
@@ -170,7 +170,7 @@ routerAdd(
     }
 
     const existing = $app.findRecordsByFilter(
-      "fuloos_household_members",
+      "qadr_household_members",
       "household_id = {:hid} && user_id = {:uid} && status = 'active'",
       "",
       1,
@@ -206,5 +206,5 @@ routerAdd(
       },
     });
   },
-  $apis.requireAuth("fuloos_users"),
+  $apis.requireAuth("qadr_users"),
 );

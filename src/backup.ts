@@ -1,4 +1,8 @@
-import type { FuloosBackend } from "./backendTypes.ts";
+import { BRAND } from "./brand.ts";
+import { LOAN_EXPENSE_HISTORY_REASON, matchesRecurringTransfer } from "./recurring.ts";
+import type { QadrBackend } from "./backendTypes.ts";
+import { accountNameKey } from "./accountNames.ts";
+import { uniqueCategoryName } from "./categoryNames.ts";
 import { validateSavingsGoal, validateGoalContribution } from "./goals.ts";
 import {
   validateNetWorthItem,
@@ -88,7 +92,7 @@ const ACCOUNT_TYPES = new Set<AccountType>([
   "other",
 ]);
 const TX_KINDS = new Set<Kind>(["expense", "income", "transfer"]);
-const RECURRING_KINDS = new Set<RecurringKind>(["expense", "income"]);
+const RECURRING_KINDS = new Set<RecurringKind>(["expense", "income", "transfer"]);
 const RECURRING_FREQUENCIES = new Set<RecurringFrequency>([
   "daily",
   "weekly",
@@ -111,9 +115,9 @@ const HEX_COLOR_RE = /^#[0-9A-Fa-f]{6}$/;
  * to a user's consent state, and `ml_settings` contains `category_map` tied to
  * original account category IDs and consent timestamps.
  */
-export interface FuloosBackup {
+export interface QadrBackup {
   format_version: 1 | 2;
-  app: "fuloos";
+  app: "qadr";
   exported_at: string;
   currency: string;
   excluded: readonly string[];
@@ -254,14 +258,44 @@ function optionalEmoji(value: unknown, label: string): string | undefined {
   return value;
 }
 
+const OWNED_CATEGORY_BACKUP_ERROR =
+  "JSON backup and restore cannot safely copy this household workspace yet. Keep it in place until ownership-aware backups are available.";
+
+function assertNoOwnedRecords(records: readonly { household_owned?: unknown }[]) {
+  if (records.some((record) => record?.household_owned === true)) {
+    throw new BackupValidationError(OWNED_CATEGORY_BACKUP_ERROR);
+  }
+}
+
+export async function assertPortableBackupSupported(
+  backend?: Pick<QadrBackend, "canRoundTripPortableBackup"> | null,
+) {
+  if (backend?.canRoundTripPortableBackup && !await backend.canRoundTripPortableBackup()) {
+    throw new BackupValidationError(OWNED_CATEGORY_BACKUP_ERROR);
+  }
+}
+
 export function createBackup(
   ledger: Ledger,
   csvPresets: CsvPreset[] = [],
   exportedAt = new Date().toISOString(),
-): FuloosBackup {
+): QadrBackup {
+  assertNoOwnedRecords(ledger.categories);
+  assertNoOwnedRecords(ledger.budgets ?? []);
+  const legacyCategoryIds = new Set(ledger.categories.map((c) => c.id));
+  if (
+    ledger.transactions.some(
+      (t) =>
+        t.share_household_id &&
+        t.category_id &&
+        !legacyCategoryIds.has(t.category_id),
+    )
+  ) {
+    throw new BackupValidationError(OWNED_CATEGORY_BACKUP_ERROR);
+  }
   return {
     format_version: BACKUP_FORMAT_VERSION,
-    app: "fuloos",
+    app: "qadr",
     exported_at: exportedAt,
     currency: reportingCurrency(ledger),
     excluded: [...BACKUP_EXCLUSIONS],
@@ -306,12 +340,12 @@ export function createBackup(
   };
 }
 
-export function serializeBackup(backup: FuloosBackup): string {
+export function serializeBackup(backup: QadrBackup): string {
   return JSON.stringify(backup, null, 2);
 }
 
 export function parseAndValidateBackup(rawText: string): {
-  backup: FuloosBackup;
+  backup: QadrBackup;
   preview: BackupPreview;
 } {
   if (typeof rawText !== "string" || !rawText.trim()) {
@@ -340,8 +374,11 @@ export function parseAndValidateBackup(rawText: string): {
       `Unsupported backup format_version: ${String(parsed.format_version ?? "missing")}.`,
     );
   }
-  if (parsed.app !== undefined && parsed.app !== "fuloos") {
-    fail("Backup file is not a Qadr backup.");
+  if (
+    parsed.app !== undefined &&
+    parsed.app !== "qadr"
+  ) {
+    fail(`Backup file is not a ${BRAND.name} backup.`);
   }
   let backupCurrency: string = DEFAULT_CURRENCY;
   if (parsed.currency !== undefined && parsed.currency !== null && parsed.currency !== "") {
@@ -457,12 +494,17 @@ export function parseAndValidateBackup(rawText: string): {
       ...(typeof raw.household_id === "string" && raw.household_id
         ? { household_id: raw.household_id }
         : {}),
+      ...(raw.off_budget === true ? { off_budget: true } : {}),
+      ...(raw.is_loan === true ? { is_loan: true } : {}),
+      ...(raw.household_owned === true ? { household_owned: true } : {}),
+      ...(typeof raw.user_id === "string" && raw.user_id ? { user_id: raw.user_id } : {}),
     };
   });
 
   const categoryIds = new Set<string>();
   const categories: Category[] = (d.categories as unknown[]).map((raw, i) => {
     if (!isPlainObject(raw)) fail(`Category #${i + 1} must be an object.`);
+    assertNoOwnedRecords([raw]);
     const id = requireId(raw.id, `Category #${i + 1}`, categoryIds);
     const name = requireString(raw.name, `Category #${i + 1} name`, {
       min: 1,
@@ -806,6 +848,19 @@ export function parseAndValidateBackup(rawText: string): {
         }
         recCurrency = normalizeCurrencyCode(raw.currency);
       }
+      let destination: string | undefined;
+      if (raw.type === "transfer") {
+        const source = accounts.find((a) => a.id === raw.account_id);
+        const receiving = accounts.find((a) => a.id === raw.to_account_id);
+        if (!source || !receiving || source.id === receiving.id ||
+            normalizeCurrencyCode(source.currency) !== normalizeCurrencyCode(receiving.currency) ||
+            (recCurrency && recCurrency !== normalizeCurrencyCode(source.currency)) ||
+            categoryId || raw.amount_type !== "fixed")
+          fail(`Recurring transfer "${name}" requires two different same-currency accounts and no category.`);
+        destination = receiving.id;
+      } else if (raw.to_account_id) {
+        fail(`Recurring schedule "${name}" cannot have a receiving account.`);
+      }
       const schedule: RecurringSchedule = {
         id,
         name,
@@ -814,6 +869,7 @@ export function parseAndValidateBackup(rawText: string): {
         ...(recCurrency ? { currency: recCurrency } : {}),
         amount_type: raw.amount_type as RecurringAmountType,
         account_id: raw.account_id,
+        ...(destination ? { to_account_id: destination } : {}),
         category_id: categoryId,
         frequency: raw.frequency as RecurringFrequency,
         start_date,
@@ -863,6 +919,8 @@ export function parseAndValidateBackup(rawText: string): {
         `Recurring occurrence #${i + 1} links a ${tx.type} transaction to a ${schedule.type} schedule.`,
       );
     }
+    if (schedule.type === "transfer" && !matchesRecurringTransfer(schedule, tx))
+      fail(`Recurring occurrence #${i + 1} does not match the scheduled transfer accounts.`);
     const schedDateKey = `${raw.recurring_id}|${occurrence_date}`;
     if (seenScheduleDate.has(schedDateKey)) {
       fail(
@@ -900,6 +958,7 @@ export function parseAndValidateBackup(rawText: string): {
   const budgetsByCategory = new Map<string, Budget[]>();
   const budgets: Budget[] = (d.budgets as unknown[]).map((raw, i) => {
     if (!isPlainObject(raw)) fail(`Budget #${i + 1} must be an object.`);
+    assertNoOwnedRecords([raw]);
     const id = requireId(raw.id, `Budget #${i + 1}`, budgetIds);
     if (
       typeof raw.category_id !== "string" ||
@@ -1025,9 +1084,9 @@ export function parseAndValidateBackup(rawText: string): {
     };
   }
 
-  const backup: FuloosBackup = {
+  const backup: QadrBackup = {
     format_version: parsed.format_version as 1 | 2,
-    app: "fuloos",
+    app: "qadr",
     exported_at: exportedAt,
     currency: backupCurrency,
     excluded: [...BACKUP_EXCLUSIONS],
@@ -1091,7 +1150,7 @@ export function isLedgerEmpty(ledger: Ledger): boolean {
 function accountMatchKey(
   a: Pick<Account, "name" | "type" | "currency">,
 ): string {
-  return `${a.name.trim().toLowerCase()}|${a.type}|${a.currency || "AED"}`;
+  return JSON.stringify([accountNameKey(a.name), a.type, normalizeCurrencyCode(a.currency)]);
 }
 
 function categoryMatchKey(c: Pick<Category, "name">): string {
@@ -1101,13 +1160,14 @@ function categoryMatchKey(c: Pick<Category, "name">): string {
 function recurringMatchKey(
   r: Pick<
     RecurringSchedule,
-    "name" | "type" | "account_id" | "frequency" | "start_date"
+    "name" | "type" | "account_id" | "to_account_id" | "frequency" | "start_date"
   >,
 ): string {
   return JSON.stringify([
     r.name.trim().toLowerCase(),
     r.type,
     r.account_id,
+    r.to_account_id ?? null,
     r.frequency,
     r.start_date,
   ]);
@@ -1129,10 +1189,10 @@ function transactionFingerprint(t: Omit<Transaction, "id">): string {
   ]);
 }
 
-export type RestoreBackend = Pick<FuloosBackend, "save" | "createMany"> &
+export type RestoreBackend = Pick<QadrBackend, "save" | "createMany" | "supportsRecurringTransfers" | "supportsAccountLoanClassification" | "supportsLoanExpenseHistory"> &
   Partial<
     Pick<
-      FuloosBackend,
+      QadrBackend,
       | "saveTransactionWithReceipt"
       | "createHousehold"
       | "shareAccountWithHousehold"
@@ -1142,6 +1202,7 @@ export type RestoreBackend = Pick<FuloosBackend, "save" | "createMany"> &
       | "saveUserSettings"
       | "loadHouseholds"
       | "getSession"
+      | "canRoundTripPortableBackup"
     >
   >;
 
@@ -1165,7 +1226,7 @@ export interface RestoreResult {
 }
 
 export async function executeRestore(params: {
-  backup: FuloosBackup;
+  backup: QadrBackup;
   mode: RestoreMode;
   existingLedger: Ledger;
   existingPresets: CsvPreset[];
@@ -1173,6 +1234,7 @@ export async function executeRestore(params: {
   backend?: RestoreBackend;
   demo: boolean;
   demoId: () => string;
+  viewerId?: string;
   shouldContinue?: () => boolean;
   onProgress?: (done: number, total: number) => void;
 }): Promise<{ ledger: Ledger; result: RestoreResult }> {
@@ -1185,9 +1247,16 @@ export async function executeRestore(params: {
     backend,
     demo,
     demoId,
+    viewerId,
     shouldContinue = () => true,
     onProgress,
   } = params;
+
+  assertNoOwnedRecords(backup.data.categories);
+  assertNoOwnedRecords(existingLedger.categories);
+  assertNoOwnedRecords(backup.data.budgets);
+  assertNoOwnedRecords(existingLedger.budgets ?? []);
+  if (!demo) await assertPortableBackupSupported(backend);
 
   if (mode === "empty" && !isLedgerEmpty(existingLedger)) {
     throw new BackupValidationError(
@@ -1196,6 +1265,26 @@ export async function executeRestore(params: {
   }
   if (!demo && !backend) {
     throw new Error("Please sign in.");
+  }
+  if (!demo && backup.data.recurring.some((s) => s.type === "transfer") &&
+      !(await backend?.supportsRecurringTransfers?.())) {
+    throw new BackupValidationError(
+      "This server does not support recurring transfers yet. No backup data was restored.",
+    );
+  }
+
+  if (!demo && backup.data.accounts.some((account) => account.is_loan === true) &&
+      !(await backend?.supportsAccountLoanClassification?.())) {
+    throw new BackupValidationError(
+      "This server does not support loan classification yet. No backup data was restored.",
+    );
+  }
+
+  if (!demo && backup.data.recurring_occurrences.some((occ) => occ.match_reason === LOAN_EXPENSE_HISTORY_REASON) &&
+      !(await backend?.supportsLoanExpenseHistory?.())) {
+    throw new BackupValidationError(
+      "This server does not support linked loan expense history yet. No backup data was restored.",
+    );
   }
 
   const totalSteps =
@@ -1221,48 +1310,119 @@ export async function executeRestore(params: {
     }
   };
 
+  // The portable restore protocol does not yet recreate joint ownership or
+  // preserve the author of a member's transactions. Refuse rather than
+  // flattening accounts into the importing user's personal workspace.
+  if (backup.data.accounts.some((a) => a.household_owned)) {
+    throw new BackupValidationError(
+      `This backup contains household-owned accounts. ${BRAND.name} cannot restore their ownership and history safely yet. Nothing was imported.`,
+    );
+  }
+  if (backup.data.accounts.some((a) => a.household_id)) {
+    throw new BackupValidationError(
+      `This backup contains accounts shared with a household. ${BRAND.name} cannot safely recreate access or transaction authorship yet; nothing was imported.`,
+    );
+  }
+  if (new Set(backup.data.accounts.map((a) => a.user_id).filter(Boolean)).size > 1) {
+    throw new BackupValidationError(
+      "This backup contains personal accounts from different owners. Nothing was imported.",
+    );
+  }
+
   const accountIdMap = new Map<string, string>();
-  const existingAccountsByKey = new Map(
-    existingLedger.accounts.map((a) => [accountMatchKey(a), a.id]),
-  );
+  const existingByName = new Map<string, Account[]>();
+  for (const a of existingLedger.accounts) {
+    if (a.household_owned || (a.user_id && a.user_id !== viewerId)) continue;
+    const key = accountNameKey(a.name);
+    const group = existingByName.get(key);
+    if (group) group.push(a);
+    else existingByName.set(key, [a]);
+  }
+  const plannedNames = new Set<string>();
+  const usedTargets = new Set<string>();
   const accountsToCreate: { oldId: string; value: Omit<Account, "id"> }[] = [];
   let accountsSkipped = 0;
+  function failAccountMatch(name: string): never {
+    throw new BackupValidationError(
+      `Account "${name}" conflicts with another personal account. Rename one before importing; nothing was imported.`,
+    );
+  }
 
   for (const a of backup.data.accounts) {
-    const existingId =
-      mode === "merge"
-        ? existingAccountsByKey.get(accountMatchKey(a))
-        : undefined;
-    if (existingId) {
-      accountIdMap.set(a.id, existingId);
+    const key = accountNameKey(a.name);
+    if (!key) throw new BackupValidationError("Enter a name for each imported account.");
+    const candidates = mode === "merge" ? existingByName.get(key) ?? [] : [];
+    if (candidates.length) {
+      const existing = candidates.find((candidate) => candidate.id === a.id) ??
+        (candidates.length === 1 ? candidates[0] : undefined);
+      if (!existing || accountMatchKey(existing) !== accountMatchKey(a) || usedTargets.has(existing.id))
+        failAccountMatch(a.name);
+      if (a.is_loan === true && existing.is_loan !== true) {
+        throw new BackupValidationError(
+          `The loan "${a.name}" matches an account that is not classified as a loan. Check the account or rename it before restoring.`,
+        );
+      }
+      usedTargets.add(existing.id);
+      accountIdMap.set(a.id, existing.id);
       accountsSkipped++;
-    } else {
-      const { id: oldId, ...value } = a;
-      delete value.household_id;
-      accountsToCreate.push({ oldId, value });
+      continue;
     }
+    if (plannedNames.has(key)) failAccountMatch(a.name);
+    plannedNames.add(key);
+    const { id: oldId, ...value } = a;
+    delete value.household_id;
+    delete value.household_owned;
+    delete value.user_id;
+    accountsToCreate.push({ oldId, value });
   }
 
   const categoryIdMap = new Map<string, string>();
-  const existingCategoriesByKey = new Map(
-    existingLedger.categories.map((c) => [categoryMatchKey(c), c.id]),
-  );
+  const existingCategoriesByKey = new Map<string, string[]>();
+  for (const c of existingLedger.categories) {
+    const key = categoryMatchKey(c);
+    existingCategoriesByKey.set(key, [...(existingCategoriesByKey.get(key) ?? []), c.id]);
+  }
+  const usedCategoryIds = new Set<string>();
+  // A backup with two "Food" categories restores the second as "Food (2)"
+  // (below), so a later merge of the same backup looks for "Food", then
+  // "Food (2)", "Food (3)"… and takes the first one not matched yet. That
+  // keeps the same category ids on every run, so transactions still dedupe.
+  function matchExistingCategory(name: string): string | undefined {
+    const base = name.trim();
+    for (let n = 1; ; n++) {
+      const ids = existingCategoriesByKey.get(
+        categoryMatchKey({ name: n === 1 ? base : `${base} (${n})` }),
+      );
+      if (!ids) return undefined;
+      const free = ids.find((id) => !usedCategoryIds.has(id));
+      if (free) return free;
+    }
+  }
   const categoriesToCreate: { oldId: string; value: Omit<Category, "id"> }[] =
     [];
   let categoriesSkipped = 0;
 
+  // Personal category names are unique per person on the server, so a backup
+  // that holds two "Food" categories (allowed before) restores the second as
+  // "Food (2)" instead of failing part way.
+  const takenCategoryNames = new Set(
+    existingLedger.categories
+      .filter((c) => !c.household_owned)
+      .map((c) => accountNameKey(c.name)),
+  );
   for (const c of backup.data.categories) {
     const existingId =
-      mode === "merge"
-        ? existingCategoriesByKey.get(categoryMatchKey(c))
-        : undefined;
+      mode === "merge" ? matchExistingCategory(c.name) : undefined;
     if (existingId) {
+      usedCategoryIds.add(existingId);
       categoryIdMap.set(c.id, existingId);
       categoriesSkipped++;
     } else {
       const { id: oldId, ...value } = c;
       delete value.household_id;
       delete value.user_id;
+      value.name = uniqueCategoryName(value.name, takenCategoryNames);
+      takenCategoryNames.add(accountNameKey(value.name));
       categoriesToCreate.push({ oldId, value });
     }
   }
@@ -1442,6 +1602,7 @@ export async function executeRestore(params: {
       ...(r.currency ? { currency: r.currency } : {}),
       amount_type: r.amount_type,
       account_id: accountIdMap.get(r.account_id) ?? r.account_id,
+      ...(r.to_account_id ? { to_account_id: accountIdMap.get(r.to_account_id) ?? r.to_account_id } : {}),
       category_id: r.category_id
         ? (categoryIdMap.get(r.category_id) ?? r.category_id)
         : null,
@@ -1663,7 +1824,7 @@ export async function executeRestore(params: {
     await restoreBackupExtensions(
       backup,
       existingLedger,
-      { accountIdMap, categoryIdMap, txIdMap, budgetIdMap },
+      { accountIdMap, categoryIdMap, txIdMap, budgetIdMap, recurringIdMap },
       backend,
       demo,
       demoId,
@@ -1751,7 +1912,7 @@ export async function executeRestore(params: {
 function validateBackupExtensions(
   d: Record<string, unknown>,
   ledger: Pick<Ledger, "accounts" | "categories" | "transactions">,
-): Partial<FuloosBackup["data"]> {
+): Partial<QadrBackup["data"]> {
   const read = <T extends { id: string }>(
     key: string,
     fields: string[],
@@ -1791,6 +1952,7 @@ function validateBackupExtensions(
       "current_amount",
       "target_date",
       "account_id",
+      "recurring_schedule_id",
       "color",
       "emoji",
       "kind",
@@ -1832,6 +1994,7 @@ function validateBackupExtensions(
       "color",
       "emoji",
       "notes",
+      "linked_account_id",
     ],
     validateNetWorthItem,
   );
@@ -1901,6 +2064,22 @@ function validateBackupExtensions(
         "created_at_iso",
       ] as const)
         requireString(a[key], key, { max: key === "raw_text" ? 64000 : 1000 });
+      for (const key of ["account_id", "suggested_category_id"] as const)
+        if (a[key] != null && typeof a[key] !== "string")
+          fail("Invalid captured alert " + key + ".");
+      // Suggestions are advisory: drop malformed entries instead of rejecting the backup.
+      if (a.top_suggestions !== undefined)
+        a.top_suggestions = (
+          Array.isArray(a.top_suggestions) ? a.top_suggestions : []
+        )
+          .filter(
+            (s) =>
+              isPlainObject(s) &&
+              typeof s.category_id === "string" &&
+              typeof s.name === "string" &&
+              typeof s.confidence === "number",
+          )
+          .slice(0, 20);
     },
   );
   const households = read<Household>(
@@ -1996,13 +2175,14 @@ function validateBackupExtensions(
 }
 
 async function restoreBackupExtensions(
-  backup: FuloosBackup,
+  backup: QadrBackup,
   existing: Ledger,
   maps: {
     accountIdMap: Map<string, string>;
     categoryIdMap: Map<string, string>;
     txIdMap: Map<string, string>;
     budgetIdMap: Map<string, string>;
+    recurringIdMap: Map<string, string>;
   },
   backend: RestoreBackend | undefined,
   demo: boolean,
@@ -2056,18 +2236,33 @@ async function restoreBackupExtensions(
         ),
       );
     const used = new Set<string>();
+    const toCreate: { oldId: string; value: Record<string, unknown> }[] = [];
     for (const original of values) {
       check();
       const value = rewrite(original);
       const match = result.find(
         (r) => !used.has(r.id) && fingerprint(clean(r)) === fingerprint(value),
       );
-      const saved =
-        match ??
-        (demo ? { ...value, id: demoId() } : await backend!.save(table, value));
-      used.add(saved.id);
-      if (!match) result.push(saved as T);
-      map.set(original.id, saved.id);
+      if (match) {
+        used.add(match.id);
+        map.set(original.id, match.id);
+      } else toCreate.push({ oldId: original.id, value });
+    }
+    const keep = (saved: { id: string }, i: number) => {
+      result.push(saved as T);
+      map.set(toCreate[i].oldId, saved.id);
+    };
+    if (demo) toCreate.forEach((x, i) => keep({ ...x.value, id: demoId() }, i));
+    else if (toCreate.length) {
+      let idx = 0;
+      await backend!.createMany(
+        table,
+        toCreate.map((x) => x.value) as never,
+        (_saved, records) => {
+          for (const rec of records) keep(rec, idx++);
+        },
+        () => (check(), true),
+      );
     }
     return { records: result, map };
   }
@@ -2075,7 +2270,18 @@ async function restoreBackupExtensions(
     "goals",
     backup.data.goals ?? [],
     existing.goals ?? [],
-    (g) => ({ ...clean(g), account_id: remap(accounts, g.account_id) }),
+    (g) => {
+      const { recurring_schedule_id, ...rest } = clean(g);
+      // Only send the link when it survives the restore, so older databases without the column still accept goals.
+      const scheduleId = recurring_schedule_id
+        ? maps.recurringIdMap.get(recurring_schedule_id)
+        : undefined;
+      return {
+        ...rest,
+        account_id: remap(accounts, g.account_id),
+        ...(scheduleId ? { recurring_schedule_id: scheduleId } : {}),
+      };
+    },
   );
   const contributions = await rows(
     "goal_contributions",
@@ -2100,7 +2306,12 @@ async function restoreBackupExtensions(
     "net_worth_items",
     backup.data.net_worth_items ?? [],
     existing.net_worth_items ?? [],
-    (i) => ({ ...clean(i) }),
+    (i) => ({
+      ...clean(i),
+      ...(i.linked_account_id
+        ? { linked_account_id: remap(accounts, i.linked_account_id) }
+        : {}),
+    }),
   );
   const snapshots = await rows(
     "net_worth_snapshots",
@@ -2112,7 +2323,22 @@ async function restoreBackupExtensions(
     "captured_alerts",
     backup.data.captured_alerts ?? [],
     existing.captured_alerts ?? [],
-    (a) => ({ ...clean(a) }),
+    // Unmapped references become null so the FK constraints never reject the row.
+    (a) => ({
+      ...clean(a),
+      account_id: a.account_id ? (accounts.get(a.account_id) ?? null) : null,
+      suggested_category_id: a.suggested_category_id
+        ? (categories.get(a.suggested_category_id) ?? null)
+        : null,
+      ...(a.top_suggestions
+        ? {
+            top_suggestions: a.top_suggestions.flatMap((s) => {
+              const category_id = categories.get(s.category_id);
+              return category_id ? [{ ...s, category_id }] : [];
+            }),
+          }
+        : {}),
+    }),
   );
   const householdMap = new Map<string, string>();
   const currentHouseholds =
@@ -2146,15 +2372,6 @@ async function restoreBackupExtensions(
       if (!backend?.shareBudgetWithHousehold)
         throw new Error("Budget sharing restore is unavailable.");
       await backend.shareBudgetWithHousehold(id, hid);
-    }
-  }
-  for (const a of backup.data.accounts) {
-    const hid = a.household_id ? householdMap.get(a.household_id) : undefined;
-    const id = accounts.get(a.id);
-    if (hid && id && !demo) {
-      if (!backend?.shareAccountWithHousehold)
-        throw new Error("Household sharing restore is unavailable.");
-      await backend.shareAccountWithHousehold(id, hid);
     }
   }
   if (backup.data.notification_prefs && !demo) {

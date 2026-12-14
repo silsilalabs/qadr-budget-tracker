@@ -1,11 +1,11 @@
-// Presets are stored per account in PocketBase (fuloos_csv_presets) when signed in.
+// Presets are stored per account in PocketBase (qadr_csv_presets) when signed in.
 // localStorage is used in demo mode, when no backend is configured, and as a
 // fallback until the server migration is installed. Presets left in
 // localStorage by older versions are uploaded to the account on first load.
 import { parseCsv, type CsvOptions } from "./csv.ts";
 import { plural } from "./domain.ts";
 
-export const PRESET_STORAGE_KEY = "fuloos-csv-presets";
+export const PRESET_STORAGE_KEY = "qadr-csv-presets";
 export const MAX_PRESET_NAME_LENGTH = 80;
 export const MAX_PRESET_SKIP = 10000;
 

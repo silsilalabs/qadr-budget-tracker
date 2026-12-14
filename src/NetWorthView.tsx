@@ -4,8 +4,12 @@ import {
   ArrowDownLeft,
   ArrowRight,
   ArrowUpRight,
+  ChevronDown,
+  ChevronUp,
   History,
+  Info,
   Landmark,
+  Link2,
   Pencil,
   Plus,
   RefreshCw,
@@ -14,28 +18,43 @@ import {
   X,
 } from "lucide-react";
 import { confirmDialog } from "./dialogStore";
+import { isOffBudget } from "./offBudget";
 import {
   accountCurrency,
-  balance,
   errorMessage,
   minor,
   reportingCurrency,
   today,
+  type Account,
   type Ledger,
+  type Transaction,
 } from "./domain";
 import {
   NET_WORTH_ASSET_CATEGORIES,
   NET_WORTH_CATEGORIES,
   NET_WORTH_LIABILITY_CATEGORIES,
+  accountBalanceAsOf,
+  accountLastActivityDate,
   buildNetWorthSeries,
+  computeNetWorthBreakdown,
   computeNetWorthSummary,
+  findDuplicateLinkedAccount,
   validateNetWorthItem,
+  validateNetWorthItemLink,
   validateNetWorthSnapshot,
+  type NetWorthAccountInclusion,
   type NetWorthCategory,
   type NetWorthItem,
   type NetWorthKind,
   type NetWorthSnapshot,
 } from "./netWorth";
+import {
+  computeLoanPayoffEstimate,
+  type LoanPayoffPlan,
+} from "./loanPayoff";
+import { LoanAccountCard } from "./LoanPayoffSection";
+import { buildIntelligentForecast } from "./recurringForecast";
+import { buildCashFlowCommitments } from "./cashFlowCommitments";
 
 export type NetWorthItemDraft = Omit<NetWorthItem, "id">;
 
@@ -122,7 +141,7 @@ function NetWorthTrendChart({
           <span className="nw-chart-legend-item">
             <span
               className="nw-legend-swatch"
-              style={{ background: "#1d5b48" }}
+              style={{ background: "var(--accent)" }}
             />
             <strong>{formatMonthShort(active.point.month)}:</strong>{" "}
             {concealed(active.point.netWorth)}
@@ -148,8 +167,8 @@ function NetWorthTrendChart({
         >
           <defs>
             <linearGradient id="nwAreaGrad" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#1d5b48" stopOpacity="0.24" />
-              <stop offset="100%" stopColor="#1d5b48" stopOpacity="0.01" />
+              <stop offset="0%" stopColor="var(--accent)" stopOpacity="0.24" />
+              <stop offset="100%" stopColor="var(--accent)" stopOpacity="0.01" />
             </linearGradient>
           </defs>
           {[0.25, 0.5, 0.75].map((frac) => {
@@ -181,7 +200,7 @@ function NetWorthTrendChart({
             <path
               d={linePath}
               fill="none"
-              stroke="#1d5b48"
+              stroke="var(--accent)"
               strokeWidth="2.5"
               strokeLinejoin="round"
               strokeLinecap="round"
@@ -199,8 +218,8 @@ function NetWorthTrendChart({
                   cx={c.x}
                   cy={c.y}
                   r={isSelected ? 5.5 : 3.5}
-                  fill={isSelected ? "#1d5b48" : "var(--surface, #fff)"}
-                  stroke="#1d5b48"
+                  fill={isSelected ? "var(--accent)" : "var(--surface, #fff)"}
+                  stroke="var(--accent)"
                   strokeWidth="2"
                 />
                 {(idx % labelStep === 0 || idx === coords.length - 1) && (
@@ -224,6 +243,7 @@ function NetWorthTrendChart({
 
 export function NetWorthPage({
   ledger,
+  accountLedger,
   concealed,
   busy,
   onAddItem,
@@ -232,51 +252,158 @@ export function NetWorthPage({
   onUpdateValuation,
   onDeleteSnapshot,
   onNavigateAccounts,
+  onToggleAccountInclusion,
+  onEditLoanPlan,
+  onDeleteLoanPlan,
+  onNavigateCashFlow,
 }: {
   ledger: Ledger;
+  accountLedger: Pick<Ledger, "accounts" | "transactions">;
   concealed: (v: number, currency?: string) => string;
   busy: boolean;
-  onAddItem: () => void;
+  onAddItem?: () => void;
   onEditItem: (item: NetWorthItem) => void;
   onDeleteItem: (item: NetWorthItem) => void;
   onUpdateValuation: (item: NetWorthItem) => void;
   onDeleteSnapshot: (snapshot: NetWorthSnapshot) => void;
   onNavigateAccounts: () => void;
+  onToggleAccountInclusion?: (account: Account, include: boolean) => void;
+  onEditLoanPlan?: (account: Account, existing?: LoanPayoffPlan | null) => void;
+  onDeleteLoanPlan?: (account: Account) => void;
+  onNavigateCashFlow?: () => void;
 }) {
   const [months, setMonths] = useState<6 | 12 | 24>(12);
   const [kindFilter, setKindFilter] = useState<"all" | NetWorthKind>("all");
   const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [showBreakdown, setShowBreakdown] = useState(false);
 
   const items = ledger.net_worth_items ?? [];
   const snapshots = ledger.net_worth_snapshots ?? [];
+  const inclusions = ledger.net_worth_account_inclusions ?? [];
+  const loanPlans = ledger.loan_payoff_plans ?? [];
   const todayIso = today();
   const repCurr = reportingCurrency(ledger);
 
-  const summary = useMemo(
+  const accountById = useMemo(
+    () => new Map(accountLedger.accounts.map((a) => [a.id, a])),
+    [accountLedger.accounts],
+  );
+  const loanPlanByAccountId = useMemo(
+    () => new Map(loanPlans.map((p) => [p.account_id, p])),
+    [loanPlans],
+  );
+
+  const breakdown = useMemo(
     () =>
-      computeNetWorthSummary(
-        ledger.accounts,
-        ledger.transactions,
+      computeNetWorthBreakdown(
+        accountLedger.accounts,
+        accountLedger.transactions,
         items,
         todayIso,
-        { reportingCurrency: repCurr },
+        { reportingCurrency: repCurr, inclusions },
       ),
-    [ledger.accounts, ledger.transactions, items, todayIso, repCurr],
+    [accountLedger.accounts, accountLedger.transactions, items, todayIso, repCurr, inclusions],
   );
+  const summary = breakdown.summary;
+
+  const includedTrackingSet = useMemo(
+    () => new Set(breakdown.includedTrackingAccountIds),
+    [breakdown.includedTrackingAccountIds],
+  );
+  const supersededSet = useMemo(
+    () => new Set(breakdown.supersededAccountIds),
+    [breakdown.supersededAccountIds],
+  );
+
+  const loanAccounts = useMemo(
+    () => accountLedger.accounts.filter((account) => account.is_loan),
+    [accountLedger.accounts],
+  );
+  const includedNonLoanAccounts = useMemo(
+    () =>
+      accountLedger.accounts.filter(
+        (account) =>
+          !account.is_loan &&
+          !supersededSet.has(account.id) &&
+          (!isOffBudget(account) || includedTrackingSet.has(account.id)),
+      ),
+    [accountLedger.accounts, supersededSet, includedTrackingSet],
+  );
+  const showLoanAccounts = kindFilter !== "asset" && loanAccounts.length > 0;
 
   const series = useMemo(
     () =>
       buildNetWorthSeries(
-        ledger.accounts,
-        ledger.transactions,
+        accountLedger.accounts,
+        accountLedger.transactions,
         items,
         snapshots,
         months,
         todayIso,
-        { reportingCurrency: repCurr },
+        { reportingCurrency: repCurr, inclusions },
       ),
-    [ledger.accounts, ledger.transactions, items, snapshots, months, todayIso, repCurr],
+    [
+      accountLedger.accounts,
+      accountLedger.transactions,
+      items,
+      snapshots,
+      months,
+      todayIso,
+      repCurr,
+      inclusions,
+    ],
   );
+
+  const loanEstimates = useMemo(() => {
+    const map = new Map<string, ReturnType<typeof computeLoanPayoffEstimate>>();
+    for (const acc of loanAccounts) {
+      const bal = accountBalanceAsOf(acc, accountLedger.transactions, todayIso);
+      map.set(
+        acc.id,
+        computeLoanPayoffEstimate({
+          loanAccount: acc,
+          currentBalanceFils: bal,
+          plan: loanPlanByAccountId.get(acc.id) ?? null,
+          accounts: accountLedger.accounts,
+          schedules: ledger.recurring ?? [],
+          asOfDate: todayIso,
+        }),
+      );
+    }
+    return map;
+  }, [
+    loanAccounts,
+    accountLedger.accounts,
+    accountLedger.transactions,
+    loanPlanByAccountId,
+    ledger.recurring,
+    todayIso,
+  ]);
+
+  const cashFlowCommitments = useMemo(() => {
+    if (!(ledger.recurring ?? []).length) return null;
+    const forecastLedger: Ledger = {
+      ...ledger,
+      accounts: accountLedger.accounts,
+      transactions: accountLedger.transactions,
+    };
+    const forecast = buildIntelligentForecast(forecastLedger, todayIso, {
+      reportingCurrency: repCurr,
+    });
+    const summaryCommitments = buildCashFlowCommitments(
+      forecastLedger,
+      forecast,
+      todayIso,
+      { reportingCurrency: repCurr, loanPlans },
+    );
+    if (
+      summaryCommitments.housingRent.schedules.length === 0 &&
+      summaryCommitments.debtPayments.schedules.length === 0
+    ) {
+      return null;
+    }
+    return summaryCommitments;
+  }, [ledger, accountLedger.accounts, accountLedger.transactions, todayIso, repCurr, loanPlans]);
 
   const filteredItems = useMemo(() => {
     const list =
@@ -300,6 +427,14 @@ export function NetWorthPage({
     return map;
   }, [snapshots]);
 
+  const accountAssetCount = breakdown.assets.filter(
+    (e) => e.bucket === "account_asset",
+  ).length;
+  const trackedAssetCount = breakdown.assets.filter(
+    (e) => e.bucket === "tracked_asset",
+  ).length;
+  const excludedCount = breakdown.excludedAccounts.length;
+
   return (
     <div className="nw-page">
       <section className="stats nw-stats">
@@ -316,8 +451,11 @@ export function NetWorthPage({
             {" "}
             {uiText("Assets minus liabilities")}{" "}
             <span>
-              {ledger.accounts.length} {uiText("accounts ·")} {items.length}{" "}
-              {uiText("tracked items")}{" "}
+              {summary.includedAccountCount ?? includedNonLoanAccounts.length}{" "}
+              {uiText("accounts ·")} {items.length} {uiText("tracked items")}
+              {excludedCount > 0
+                ? ` · ${excludedCount} ${uiText("excluded")}`
+                : ""}
             </span>
           </small>
           <div className="stat-decoration" />
@@ -333,8 +471,8 @@ export function NetWorthPage({
           <h2>{concealed(summary.totalAssets)}</h2>
           <small>
             {" "}
-            {uiText("Cash")} {concealed(summary.cashAssets)}{" "}
-            {uiText("· Tracked")} {concealed(summary.trackedAssets)}
+            {uiText("Account-backed")} {concealed(summary.cashAssets)}{" "}
+            {uiText("· Separately valued")} {concealed(summary.trackedAssets)}
           </small>
         </article>
         <article className="stat">
@@ -348,13 +486,180 @@ export function NetWorthPage({
           <h2>{concealed(summary.totalLiabilities)}</h2>
           <small>
             {" "}
-            {uiText("Cards")} {concealed(summary.accountLiabilities)}{" "}
-            {uiText("· Loans")} {concealed(summary.trackedLiabilities)}
+            {uiText("Other account debt")}{" "}
+            {concealed(summary.accountLiabilities - summary.loanAccountLiabilities)}{" "}
+            {uiText("· Loan accounts")} {concealed(summary.loanAccountLiabilities)}{" "}
+            {uiText("· Tracked liabilities")} {concealed(summary.trackedLiabilities)}
           </small>
         </article>
       </section>
 
-      <section className="panel">
+      <section
+        className="panel nw-explain-panel"
+        aria-label={uiText("How Net Worth is calculated")}
+      >
+        <div className="panel-heading">
+          <div>
+            <h2>{uiText("How Net Worth is calculated")}</h2>
+            <p className="muted">
+              {uiText(
+                "On-budget accounts count once by live balance. Tracking accounts stay excluded unless you opt them in, and linked valuations replace their account balance.",
+              )}
+            </p>
+          </div>
+          <button
+            type="button"
+            className="text-button"
+            aria-expanded={showBreakdown}
+            onClick={() => setShowBreakdown((prev) => !prev)}
+          >
+            {showBreakdown ? (
+              <>
+                <ChevronUp size={15} /> {uiText("Hide breakdown")}
+              </>
+            ) : (
+              <>
+                <ChevronDown size={15} /> {uiText("Line-by-line breakdown")}
+              </>
+            )}
+          </button>
+        </div>
+        <div className="panel-body nw-formula-grid">
+          <div className="nw-formula-box">
+            <span className="muted">{uiText("Assets")}</span>
+            <strong>{concealed(summary.totalAssets)}</strong>
+            <small className="muted">
+              {accountAssetCount} {uiText("account-backed")} (
+              {concealed(summary.cashAssets)}) · {trackedAssetCount}{" "}
+              {uiText("separately valued")} ({concealed(summary.trackedAssets)})
+            </small>
+          </div>
+          <div className="nw-formula-box">
+            <span className="muted">{uiText("Liabilities")}</span>
+            <strong className="terracotta-text">
+              {concealed(summary.totalLiabilities)}
+            </strong>
+            <small className="muted">
+              {uiText("Loans")} {concealed(summary.loanAccountLiabilities)} ·{" "}
+              {uiText("Other debt")}{" "}
+              {concealed(
+                summary.accountLiabilities - summary.loanAccountLiabilities,
+              )}{" "}
+              · {uiText("Tracked")} {concealed(summary.trackedLiabilities)}
+            </small>
+          </div>
+          <div className="nw-formula-box">
+            <span className="muted">{uiText("Excluded accounts")}</span>
+            <strong>{excludedCount}</strong>
+            <small className="muted">
+              {excludedCount === 0
+                ? uiText("All accounts in scope are currently included")
+                : `${breakdown.excludedAccounts.filter((e) => e.reason === "off_budget_tracking").length} ${uiText("tracking only")} · ${breakdown.supersededAccountIds.length} ${uiText("linked to separate valuation")}`}
+            </small>
+          </div>
+        </div>
+
+        {showBreakdown && (
+          <div className="panel-body nw-breakdown-detail">
+            <div className="nw-breakdown-group">
+              <h3>
+                {uiText("Assets")} ({breakdown.assets.length})
+              </h3>
+              {breakdown.assets.length === 0 ? (
+                <small className="muted">{uiText("No assets included.")}</small>
+              ) : (
+                <div className="nw-breakdown-rows">
+                  {breakdown.assets.map((entry) => (
+                    <div key={entry.id} className="nw-breakdown-row">
+                      <div>
+                        <strong>
+                          {entry.emoji ? `${entry.emoji} ` : ""}
+                          {entry.label}
+                        </strong>
+                        <small className="muted">
+                          {uiText(entry.sourceLabel)} · {uiText("As of")}{" "}
+                          {formatDateShort(entry.asOfDate)}
+                          {entry.positiveLoanNote
+                            ? ` · ${uiText("Positive loan balance — counted as asset, not debt")}`
+                            : ""}
+                        </small>
+                      </div>
+                      <strong className="nw-breakdown-amount">
+                        {concealed(entry.amount)}
+                      </strong>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div className="nw-breakdown-group">
+              <h3>
+                {uiText("Liabilities")} ({breakdown.liabilities.length})
+              </h3>
+              {breakdown.liabilities.length === 0 ? (
+                <small className="muted">
+                  {uiText("No liabilities included.")}
+                </small>
+              ) : (
+                <div className="nw-breakdown-rows">
+                  {breakdown.liabilities.map((entry) => (
+                    <div key={entry.id} className="nw-breakdown-row">
+                      <div>
+                        <strong>
+                          {entry.emoji ? `${entry.emoji} ` : ""}
+                          {entry.label}
+                        </strong>
+                        <small className="muted">
+                          {uiText(entry.sourceLabel)} · {uiText("As of")}{" "}
+                          {formatDateShort(entry.asOfDate)}
+                        </small>
+                      </div>
+                      <strong className="nw-breakdown-amount terracotta-text">
+                        −{concealed(entry.amount)}
+                      </strong>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div className="nw-breakdown-group">
+              <h3>
+                {uiText("Excluded from Net Worth")} (
+                {breakdown.excludedAccounts.length})
+              </h3>
+              {breakdown.excludedAccounts.length === 0 ? (
+                <small className="muted">
+                  {uiText("No excluded accounts.")}
+                </small>
+              ) : (
+                <div className="nw-breakdown-rows">
+                  {breakdown.excludedAccounts.map((ex) => (
+                    <div key={ex.account.id} className="nw-breakdown-row">
+                      <div>
+                        <strong>
+                          {ex.account.emoji ? `${ex.account.emoji} ` : ""}
+                          {ex.account.name}
+                        </strong>
+                        <small className="muted">
+                          {uiText(ex.reasonLabel)} · {uiText("As of")}{" "}
+                          {formatDateShort(ex.asOfDate)}
+                        </small>
+                      </div>
+                      <strong className="nw-breakdown-amount muted">
+                        {concealed(ex.balance, ex.currency)}
+                      </strong>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+      </section>
+
+      <section className="panel card">
         <div className="nw-chart-head">
           <div>
             <h2>{uiText("Net Worth trend")}</h2>
@@ -393,15 +698,17 @@ export function NetWorthPage({
         >
           <button
             type="button"
+            aria-pressed={kindFilter === "all"}
             className={kindFilter === "all" ? "active" : ""}
             onClick={() => setKindFilter("all")}
           >
             {" "}
             {uiText("All (")}
-            {items.length})
+            {items.length + loanAccounts.length})
           </button>
           <button
             type="button"
+            aria-pressed={kindFilter === "asset"}
             className={kindFilter === "asset" ? "active" : ""}
             onClick={() => setKindFilter("asset")}
           >
@@ -411,53 +718,126 @@ export function NetWorthPage({
           </button>
           <button
             type="button"
+            aria-pressed={kindFilter === "liability"}
             className={kindFilter === "liability" ? "active" : ""}
             onClick={() => setKindFilter("liability")}
           >
             {" "}
             {uiText("Liabilities (")}
-            {items.filter((i) => i.kind === "liability").length})
+            {items.filter((i) => i.kind === "liability").length +
+              loanAccounts.length}
+            )
           </button>
         </div>
-        <button
-          type="button"
-          className="primary"
-          disabled={busy}
-          onClick={onAddItem}
-        >
-          <Plus size={16} /> {uiText("Add asset or liability")}{" "}
-        </button>
+        {onAddItem && (
+          <button
+            type="button"
+            className="primary"
+            disabled={busy}
+            onClick={onAddItem}
+          >
+            <Plus size={16} /> {uiText("Add asset or liability")}{" "}
+          </button>
+        )}
       </div>
 
-      {filteredItems.length === 0 ? (
+      {showLoanAccounts && (
+        <section
+          className="panel nw-accounts-strip"
+          aria-label={uiText("Loan accounts")}
+        >
+          <div className="panel-heading">
+            <div>
+              <h2>{uiText("Loan accounts")}</h2>
+              <p className="muted">
+                {uiText(
+                  "Negative balances on budget or opted into Net Worth count toward total liabilities. Payoff plans forecast without posting transactions.",
+                )}
+              </p>
+            </div>
+            <button
+              type="button"
+              className="text-button"
+              onClick={onNavigateAccounts}
+            >
+              {uiText("Manage accounts")} <ArrowRight size={15} />
+            </button>
+          </div>
+          <div className="panel-body nw-loan-list">
+            {loanAccounts.map((account) => {
+              const est = loanEstimates.get(account.id)!;
+              const lastDate = accountLastActivityDate(
+                account,
+                accountLedger.transactions,
+                todayIso,
+              );
+              const included =
+                !supersededSet.has(account.id) &&
+                (!isOffBudget(account) || includedTrackingSet.has(account.id));
+              return (
+                <LoanAccountCard
+                  key={account.id}
+                  account={account}
+                  estimate={est}
+                  lastActivityDate={lastDate}
+                  includedInNetWorth={included}
+                  concealed={concealed}
+                  busy={busy}
+                  onEditPlan={(acc, plan) => onEditLoanPlan?.(acc, plan)}
+                  onDeletePlan={async (acc) => {
+                    const ok = await confirmDialog({
+                      title: `Remove payoff plan for "${acc.name}"?`,
+                      message:
+                        "This removes the payoff forecast only. Your loan account, balance, and transaction history remain unchanged.",
+                      confirmLabel: "Remove plan",
+                      tone: "danger",
+                    });
+                    if (ok) onDeleteLoanPlan?.(acc);
+                  }}
+                  onToggleInclusion={onToggleAccountInclusion}
+                />
+              );
+            })}
+          </div>
+        </section>
+      )}
+
+      {filteredItems.length === 0 && !showLoanAccounts && (
         <section className="panel">
           <div className="empty">
             <Landmark size={26} />
             <h3>{uiText("No tracked assets or liabilities yet")}</h3>
-            <p>
-              {" "}
-              {uiText(
-                "Add investments, gold, property, crypto, or loans to track your full Net Worth beyond everyday cash accounts.",
-              )}{" "}
-            </p>
-            <button
-              type="button"
-              className="primary"
-              disabled={busy}
-              onClick={onAddItem}
-            >
-              <Plus size={16} /> {uiText("Add asset or liability")}{" "}
-            </button>
+            {onAddItem && (
+              <p>
+                {uiText(
+                  "Add investments, gold, property, crypto, or loans to track your full Net Worth beyond everyday cash accounts.",
+                )}
+              </p>
+            )}
+            {onAddItem && (
+              <button
+                type="button"
+                className="primary"
+                disabled={busy}
+                onClick={onAddItem}
+              >
+                <Plus size={16} /> {uiText("Add asset or liability")}{" "}
+              </button>
+            )}
           </div>
         </section>
-      ) : (
+      )}
+      {filteredItems.length > 0 && (
         <section className="nw-grid">
           {filteredItems.map((item) => {
             const cat = NET_WORTH_CATEGORIES[item.category];
             const history = snapshotsByItem.get(item.id) ?? [];
             const isExpanded = expandedId === item.id;
+            const linkedAccount = item.linked_account_id
+              ? accountById.get(item.linked_account_id)
+              : undefined;
             return (
-              <article key={item.id} className="panel nw-card">
+              <article key={item.id} className="panel card nw-card">
                 <div className="nw-card-head">
                   <div className="nw-title-wrap">
                     <span
@@ -478,6 +858,16 @@ export function NetWorthPage({
                         </span>
                         <span className="nw-kind-pill">
                           {cat?.label ?? item.category}
+                        </span>
+                        <span className="nw-kind-pill">
+                          {linkedAccount ? (
+                            <>
+                              <Link2 size={11} />{" "}
+                              {uiText("Valued separately")}
+                            </>
+                          ) : (
+                            uiText("Manual valuation")
+                          )}
                         </span>
                       </div>
                       <h3>{item.name}</h3>
@@ -521,9 +911,19 @@ export function NetWorthPage({
                   </span>
                   <small className="muted">
                     {" "}
-                    {uiText("As of")} {formatDateShort(item.as_of_date)}
+                    {uiText("Last valued")} {formatDateShort(item.as_of_date)}
                   </small>
                 </div>
+
+                {linkedAccount && (
+                  <small className="muted nw-linked-note">
+                    <Link2 size={12} /> {uiText("Linked to")}{" "}
+                    <b>{linkedAccount.name}</b> —{" "}
+                    {uiText(
+                      "account balance is excluded from Net Worth to prevent double-counting.",
+                    )}
+                  </small>
+                )}
 
                 {item.notes && <p className="muted">{item.notes}</p>}
 
@@ -562,13 +962,7 @@ export function NetWorthPage({
                               <span className="muted"> · {snap.notes}</span>
                             )}
                           </div>
-                          <div
-                            style={{
-                              display: "flex",
-                              gap: 6,
-                              alignItems: "center",
-                            }}
-                          >
+                          <div className="nw-history-row-actions">
                             <span>{concealed(snap.value)}</span>
                             <button
                               type="button"
@@ -591,14 +985,19 @@ export function NetWorthPage({
         </section>
       )}
 
-      {ledger.accounts.length > 0 && (
-        <section className="panel nw-accounts-strip">
+      {includedNonLoanAccounts.length > 0 && (
+        <section
+          className="panel nw-accounts-strip"
+          aria-label={uiText("Included cash & credit accounts")}
+        >
           <div className="panel-heading">
             <div>
               <h2>{uiText("Included cash & credit accounts")}</h2>
               <p className="muted">
                 {" "}
-                {uiText("Automatically included in your Net Worth total")}{" "}
+                {uiText(
+                  "Counted once by live account balance in your Net Worth total",
+                )}{" "}
               </p>
             </div>
             <button
@@ -610,21 +1009,149 @@ export function NetWorthPage({
               {uiText("Manage accounts")} <ArrowRight size={15} />
             </button>
           </div>
-          <div className="nw-accounts-list">
-            {ledger.accounts.map((acc) => {
-              const bal = balance(acc, ledger.transactions);
+          <div className="panel-body nw-accounts-list">
+            {includedNonLoanAccounts.map((acc) => {
+              const bal = accountBalanceAsOf(
+                acc,
+                accountLedger.transactions,
+                todayIso,
+              );
+              const lastDate = accountLastActivityDate(
+                acc,
+                accountLedger.transactions,
+                todayIso,
+              );
+              const optedIn = isOffBudget(acc) && includedTrackingSet.has(acc.id);
               return (
                 <div key={acc.id} className="nw-account-chip">
-                  <span>
-                    {acc.emoji ? `${acc.emoji} ` : ""}
-                    {acc.name}
-                  </span>
-                  <strong style={{ color: bal < 0 ? "#b5524a" : undefined }}>
-                    {concealed(bal, accountCurrency(acc))}
-                  </strong>
+                  <div className="nw-account-chip-info">
+                    <span>
+                      {acc.emoji ? `${acc.emoji} ` : ""}
+                      {acc.name}
+                    </span>
+                    <small className="muted">
+                      {optedIn
+                        ? uiText("Tracking only · Included in Net Worth")
+                        : acc.type === "savings"
+                          ? uiText("Savings · Account balance")
+                          : uiText("Account balance")}{" "}
+                      · {formatDateShort(lastDate)}
+                    </small>
+                  </div>
+                  <div className="nw-account-chip-right">
+                    <strong className={bal < 0 ? "terracotta-text" : undefined}>
+                      {concealed(bal, accountCurrency(acc))}
+                    </strong>
+                    {optedIn && onToggleAccountInclusion && (
+                      <button
+                        type="button"
+                        className="text-button nw-inline-action"
+                        disabled={busy}
+                        onClick={() => onToggleAccountInclusion(acc, false)}
+                      >
+                        {uiText("Exclude")}
+                      </button>
+                    )}
+                  </div>
                 </div>
               );
             })}
+          </div>
+        </section>
+      )}
+
+      {breakdown.excludedAccounts.length > 0 && (
+        <section
+          className="panel nw-accounts-strip"
+          aria-label={uiText("Excluded from Net Worth")}
+        >
+          <div className="panel-heading">
+            <div>
+              <h2>{uiText("Excluded from Net Worth")}</h2>
+              <p className="muted">
+                {uiText(
+                  "Tracking-only accounts stay out of spending and Net Worth unless you explicitly include them. Linked accounts are excluded so they are not counted twice.",
+                )}
+              </p>
+            </div>
+          </div>
+          <div className="panel-body nw-accounts-list">
+            {breakdown.excludedAccounts.map((ex) => (
+              <div key={ex.account.id} className="nw-account-chip excluded">
+                <div className="nw-account-chip-info">
+                  <span>
+                    {ex.account.emoji ? `${ex.account.emoji} ` : ""}
+                    {ex.account.name}
+                  </span>
+                  <small className="muted">
+                    {uiText(ex.reasonLabel)} · {formatDateShort(ex.asOfDate)}
+                  </small>
+                </div>
+                <div className="nw-account-chip-right">
+                  <strong className="muted">
+                    {concealed(ex.balance, ex.currency)}
+                  </strong>
+                  {ex.canIncludeInNetWorth && onToggleAccountInclusion && (
+                    <button
+                      type="button"
+                      className="secondary nw-chip-action"
+                      disabled={busy}
+                      onClick={() => onToggleAccountInclusion(ex.account, true)}
+                    >
+                      {uiText("Include in Net Worth")}
+                    </button>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {cashFlowCommitments && (
+        <section
+          className="panel nw-accounts-strip"
+          aria-label={uiText("Forward cash flow commitments")}
+        >
+          <div className="panel-heading">
+            <div>
+              <h2>{uiText("Forward cash flow commitments")}</h2>
+              <p className="muted">
+                {uiText(
+                  "Recurring rent is a housing cash-flow commitment, not a loan, and does not lower today's Net Worth. Paid rent lowers cash as an expense when recorded.",
+                )}
+              </p>
+            </div>
+            {onNavigateCashFlow && (
+              <button
+                type="button"
+                className="text-button"
+                onClick={onNavigateCashFlow}
+              >
+                {uiText("Cash flow forecast")} <ArrowRight size={15} />
+              </button>
+            )}
+          </div>
+          <div className="panel-body nw-formula-grid">
+            <div className="nw-formula-box">
+              <span className="muted">{uiText("Housing / Rent (monthly)")}</span>
+              <strong>{concealed(cashFlowCommitments.housingRent.monthlyFils)}</strong>
+              <small className="muted">
+                {uiText("Next 30d:")}{" "}
+                {concealed(cashFlowCommitments.housingRent.horizons[30])} ·{" "}
+                {uiText("Not a liability")}
+              </small>
+            </div>
+            <div className="nw-formula-box">
+              <span className="muted">{uiText("Debt payments (monthly)")}</span>
+              <strong>{concealed(cashFlowCommitments.debtPayments.monthlyFils)}</strong>
+              <small className="muted">
+                {uiText("Next 30d:")}{" "}
+                {concealed(cashFlowCommitments.debtPayments.horizons[30])} ·{" "}
+                {cashFlowCommitments.debtPayments.schedules.length}{" "}
+                {uiText("schedule(s)")}
+              </small>
+            </div>
           </div>
         </section>
       )}
@@ -634,25 +1161,27 @@ export function NetWorthPage({
 
 export function DashboardNetWorth({
   ledger,
+  accountLedger,
   concealed,
   onOpenNetWorth,
 }: {
   ledger: Ledger;
+  accountLedger?: Pick<Ledger, "accounts" | "transactions">;
   concealed: (v: number, currency?: string) => string;
   onOpenNetWorth: () => void;
 }) {
   const items = ledger.net_worth_items ?? [];
+  const inclusions = ledger.net_worth_account_inclusions ?? [];
+  const accounts = accountLedger?.accounts ?? ledger.accounts;
+  const transactions = accountLedger?.transactions ?? ledger.transactions;
   const repCurr = reportingCurrency(ledger);
   const summary = useMemo(
     () =>
-      computeNetWorthSummary(
-        ledger.accounts,
-        ledger.transactions,
-        items,
-        today(),
-        { reportingCurrency: repCurr },
-      ),
-    [ledger.accounts, ledger.transactions, items, repCurr],
+      computeNetWorthSummary(accounts, transactions, items, today(), {
+        reportingCurrency: repCurr,
+        inclusions,
+      }),
+    [accounts, transactions, items, repCurr, inclusions],
   );
 
   return (
@@ -662,8 +1191,9 @@ export function DashboardNetWorth({
         <h3>{concealed(summary.netWorth)}</h3>
         <small className="muted">
           {" "}
-          {uiText("Includes")} {ledger.accounts.length} {uiText("accounts &")}{" "}
-          {items.length} {uiText("tracked assets/liabilities")}{" "}
+          {uiText("Includes")} {summary.includedAccountCount ?? accounts.length}{" "}
+          {uiText("accounts &")} {items.length}{" "}
+          {uiText("tracked assets/liabilities")}{" "}
         </small>
       </div>
       <div className="nw-overview-metrics">
@@ -686,16 +1216,31 @@ export function DashboardNetWorth({
 
 export function NetWorthItemEditorModal({
   item,
+  accounts = [],
+  existingItems = [],
+  inclusions = [],
+  transactions = [],
+  concealed,
   busy,
   onClose,
   onSave,
+  onIncludeAccountInNetWorth,
 }: {
   item?: NetWorthItem;
+  accounts?: readonly Account[];
+  existingItems?: readonly NetWorthItem[];
+  inclusions?: readonly NetWorthAccountInclusion[];
+  transactions?: readonly Transaction[];
+  concealed?: (v: number, currency?: string) => string;
   busy: boolean;
   onClose: () => void;
   onSave: (draft: NetWorthItemDraft, id?: string) => Promise<void>;
+  onIncludeAccountInNetWorth?: (account: Account) => Promise<void>;
 }) {
   const initialKind: NetWorthKind = item?.kind ?? "asset";
+  const [sourceMode, setSourceMode] = useState<"separate" | "account_balance">(
+    "separate",
+  );
   const [name, setName] = useState(item?.name ?? "");
   const [kind, setKind] = useState<NetWorthKind>(initialKind);
   const [category, setCategory] = useState<NetWorthCategory>(
@@ -708,6 +1253,12 @@ export function NetWorthItemEditorModal({
   const [color, setColor] = useState(item?.color ?? NW_COLORS[0]);
   const [emoji, setEmoji] = useState(item?.emoji ?? "📈");
   const [notes, setNotes] = useState(item?.notes ?? "");
+  const [linkedAccountId, setLinkedAccountId] = useState(
+    item?.linked_account_id ?? "",
+  );
+  const [selectedBalanceAccountId, setSelectedBalanceAccountId] = useState(
+    accounts[0]?.id ?? "",
+  );
   const [err, setErr] = useState("");
   const nameRef = useRef<HTMLInputElement>(null);
 
@@ -720,8 +1271,33 @@ export function NetWorthItemEditorModal({
       ? NET_WORTH_ASSET_CATEGORIES
       : NET_WORTH_LIABILITY_CATEGORIES;
 
+  const includedTrackingSet = useMemo(
+    () =>
+      new Set(
+        inclusions.filter((x) => x.include_in_net_worth).map((x) => x.account_id),
+      ),
+    [inclusions],
+  );
+
+  const selectedBalanceAccount = useMemo(
+    () => accounts.find((a) => a.id === selectedBalanceAccountId) ?? null,
+    [accounts, selectedBalanceAccountId],
+  );
+  const selectedBalanceAccountLink = useMemo(
+    () =>
+      selectedBalanceAccount
+        ? findDuplicateLinkedAccount(existingItems, selectedBalanceAccount.id)
+        : null,
+    [existingItems, selectedBalanceAccount],
+  );
+  const selectedBalanceAlreadyIncluded = selectedBalanceAccount
+    ? !isOffBudget(selectedBalanceAccount) ||
+      includedTrackingSet.has(selectedBalanceAccount.id)
+    : false;
+
   function handleKindChange(nextKind: NetWorthKind) {
     setKind(nextKind);
+    if (nextKind === "liability") setSourceMode("separate");
     const defaultCat: NetWorthCategory =
       nextKind === "asset" ? "investment" : "mortgage";
     setCategory(defaultCat);
@@ -742,6 +1318,27 @@ export function NetWorthItemEditorModal({
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setErr("");
+    if (sourceMode === "account_balance") {
+      if (!selectedBalanceAccount) {
+        setErr("Choose an account.");
+        return;
+      }
+      if (
+        isOffBudget(selectedBalanceAccount) &&
+        !includedTrackingSet.has(selectedBalanceAccount.id) &&
+        onIncludeAccountInNetWorth
+      ) {
+        try {
+          await onIncludeAccountInNetWorth(selectedBalanceAccount);
+          onClose();
+        } catch (error) {
+          setErr(errorMessage(error));
+        }
+      } else {
+        onClose();
+      }
+      return;
+    }
     try {
       const val = minor(valueInput || "0");
       const draft: NetWorthItemDraft = {
@@ -753,8 +1350,16 @@ export function NetWorthItemEditorModal({
         notes: notes.trim(),
         color,
         emoji: emoji.trim() || undefined,
+        linked_account_id: linkedAccountId || null,
       };
       validateNetWorthItem(draft);
+      if (linkedAccountId && accounts.length > 0) {
+        validateNetWorthItemLink(
+          { linked_account_id: linkedAccountId, id: item?.id },
+          existingItems,
+          accounts,
+        );
+      }
       await onSave(draft, item?.id);
     } catch (error) {
       setErr(errorMessage(error));
@@ -804,108 +1409,248 @@ export function NetWorthItemEditorModal({
               <option value="liability">{uiText("Liability (you owe)")}</option>
             </select>
           </label>
-          <label>
-            {" "}
-            {uiText("Category")}{" "}
-            <select
-              value={category}
-              onChange={(e) =>
-                handleCategoryChange(e.target.value as NetWorthCategory)
-              }
-            >
-              {availableCategories.map((c) => (
-                <option key={c} value={c}>
-                  {NET_WORTH_CATEGORIES[c].emoji}{" "}
-                  {uiText(NET_WORTH_CATEGORIES[c].label)}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            {" "}
-            {uiText("Name")}{" "}
-            <input
-              ref={nameRef}
-              required
-              maxLength={80}
-              placeholder={
-                kind === "asset"
-                  ? "e.g. Global ETF Portfolio"
-                  : "e.g. Auto Loan"
-              }
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-            />
-          </label>
-          <label>
-            {" "}
-            {uiText("Current value (AED)")}{" "}
-            <input
-              required
-              inputMode="decimal"
-              placeholder="0.00"
-              value={valueInput}
-              onChange={(e) => setValueInput(e.target.value)}
-            />
-          </label>
-          <label>
-            {" "}
-            {uiText("As of date")}{" "}
-            <input
-              type="date"
-              required
-              value={asOfDate}
-              onChange={(e) => setAsOfDate(e.target.value)}
-            />
-          </label>
-          <div
-            style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}
-          >
-            <label>
-              {" "}
-              {uiText("Emoji")}{" "}
-              <input
-                maxLength={16}
-                value={emoji}
-                onChange={(e) => setEmoji(e.target.value)}
-              />
-            </label>
-            <label>
-              {" "}
-              {uiText("Color")}{" "}
-              <input
-                type="color"
-                value={color}
-                onChange={(e) => setColor(e.target.value)}
-              />
-            </label>
-          </div>
-          <label>
-            {" "}
-            {uiText("Notes")}{" "}
-            <textarea
-              rows={2}
-              maxLength={500}
-              placeholder={uiText(
-                "Optional details (institution, weight, rate...)",
+
+          {!item && kind === "asset" && accounts.length > 0 && (
+            <div>
+              <span className="field-label">{uiText("Valuation source")}</span>
+              <div
+                className="segmented"
+                role="group"
+                aria-label={uiText("Valuation source")}
+              >
+                <button
+                  type="button"
+                  className={`segmented-btn${sourceMode === "separate" ? " active" : ""}`}
+                  aria-pressed={sourceMode === "separate"}
+                  onClick={() => setSourceMode("separate")}
+                >
+                  {uiText("Separate valuation")}
+                </button>
+                <button
+                  type="button"
+                  className={`segmented-btn${sourceMode === "account_balance" ? " active" : ""}`}
+                  aria-pressed={sourceMode === "account_balance"}
+                  onClick={() => setSourceMode("account_balance")}
+                >
+                  {uiText("Existing account balance")}
+                </button>
+              </div>
+            </div>
+          )}
+
+          {sourceMode === "account_balance" ? (
+            <>
+              <label>
+                {uiText("Account")}
+                <select
+                  value={selectedBalanceAccountId}
+                  onChange={(e) => setSelectedBalanceAccountId(e.target.value)}
+                >
+                  {accounts.map((acc) => (
+                    <option key={acc.id} value={acc.id}>
+                      {acc.name} ({accountCurrency(acc)}
+                      {isOffBudget(acc) ? ` · ${uiText("Off budget")}` : ""})
+                    </option>
+                  ))}
+                </select>
+              </label>
+              {selectedBalanceAccount && (
+                <div className="nw-loan-banner info" role="status">
+                  <Info size={16} />
+                  <div>
+                    {selectedBalanceAccountLink ? (
+                      <p>
+                        {uiText("This account is already linked to")}{" "}
+                        <b>{selectedBalanceAccountLink.name}</b>.{" "}
+                        {uiText(
+                          "Its separate valuation counts in Net Worth instead of its account balance.",
+                        )}
+                      </p>
+                    ) : selectedBalanceAlreadyIncluded ? (
+                      <p>
+                        {uiText(
+                          "Already counted once in Net Worth as an account-backed balance",
+                        )}
+                        {concealed
+                          ? ` (${concealed(
+                              accountBalanceAsOf(
+                                selectedBalanceAccount,
+                                transactions,
+                                today(),
+                              ),
+                              accountCurrency(selectedBalanceAccount),
+                            )})`
+                          : ""}
+                        . {uiText("No duplicate entry is needed.")}
+                      </p>
+                    ) : (
+                      <p>
+                        {uiText(
+                          "This off-budget tracking account is currently excluded from Net Worth. Include it to count its balance once in Net Worth while keeping it off budget (not spending money).",
+                        )}
+                      </p>
+                    )}
+                  </div>
+                </div>
               )}
-              value={notes}
-              onChange={(e) => setNotes(e.target.value)}
-            />
-          </label>
-          <div className="modal-actions">
-            <button type="button" className="secondary" onClick={onClose}>
-              {" "}
-              {uiText("Cancel")}{" "}
-            </button>
-            <button type="submit" className="primary" disabled={busy}>
-              {busy
-                ? uiText("Saving…")
-                : item
-                  ? uiText("Save changes")
-                  : uiText("Add item")}
-            </button>
-          </div>
+              <div className="modal-actions">
+                <button type="button" className="secondary" onClick={onClose}>
+                  {uiText("Close")}
+                </button>
+                {selectedBalanceAccount &&
+                  !selectedBalanceAccountLink &&
+                  !selectedBalanceAlreadyIncluded &&
+                  onIncludeAccountInNetWorth && (
+                    <button type="submit" className="primary" disabled={busy}>
+                      {busy
+                        ? uiText("Saving…")
+                        : uiText("Include in Net Worth")}
+                    </button>
+                  )}
+              </div>
+            </>
+          ) : (
+            <>
+              <label>
+                {" "}
+                {uiText("Category")}{" "}
+                <select
+                  value={category}
+                  onChange={(e) =>
+                    handleCategoryChange(e.target.value as NetWorthCategory)
+                  }
+                >
+                  {availableCategories.map((c) => (
+                    <option key={c} value={c}>
+                      {NET_WORTH_CATEGORIES[c].emoji}{" "}
+                      {uiText(NET_WORTH_CATEGORIES[c].label)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                {" "}
+                {uiText("Name")}{" "}
+                <input
+                  ref={nameRef}
+                  required
+                  maxLength={80}
+                  placeholder={
+                    kind === "asset"
+                      ? "e.g. Global ETF Portfolio"
+                      : "e.g. Auto Loan"
+                  }
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                />
+              </label>
+              <label>
+                {" "}
+                {uiText("Current value (AED)")}{" "}
+                <input
+                  required
+                  inputMode="decimal"
+                  placeholder="0.00"
+                  value={valueInput}
+                  onChange={(e) => setValueInput(e.target.value)}
+                />
+              </label>
+              <label>
+                {" "}
+                {uiText("As of date")}{" "}
+                <input
+                  type="date"
+                  required
+                  value={asOfDate}
+                  onChange={(e) => setAsOfDate(e.target.value)}
+                />
+              </label>
+              {accounts.length > 0 && (
+                <label>
+                  {uiText("Link to existing account (optional)")}
+                  <select
+                    value={linkedAccountId}
+                    onChange={(e) => setLinkedAccountId(e.target.value)}
+                  >
+                    <option value="">
+                      {uiText("None — standalone valuation")}
+                    </option>
+                    {accounts.map((acc) => {
+                      const conflict = findDuplicateLinkedAccount(
+                        existingItems,
+                        acc.id,
+                        item?.id,
+                      );
+                      return (
+                        <option
+                          key={acc.id}
+                          value={acc.id}
+                          disabled={Boolean(conflict)}
+                        >
+                          {acc.name} ({accountCurrency(acc)}
+                          {conflict
+                            ? ` · ${uiText("linked to")} ${conflict.name}`
+                            : ""}
+                          )
+                        </option>
+                      );
+                    })}
+                  </select>
+                  <small className="muted">
+                    {uiText(
+                      "Linking replaces that account's balance in Net Worth with this valuation history so it is never counted twice.",
+                    )}
+                  </small>
+                </label>
+              )}
+              <div className="form-row">
+                <label>
+                  {" "}
+                  {uiText("Emoji")}{" "}
+                  <input
+                    maxLength={16}
+                    value={emoji}
+                    onChange={(e) => setEmoji(e.target.value)}
+                  />
+                </label>
+                <label>
+                  {" "}
+                  {uiText("Color")}{" "}
+                  <input
+                    type="color"
+                    value={color}
+                    onChange={(e) => setColor(e.target.value)}
+                  />
+                </label>
+              </div>
+              <label>
+                {" "}
+                {uiText("Notes")}{" "}
+                <textarea
+                  rows={2}
+                  maxLength={500}
+                  placeholder={uiText(
+                    "Optional details (institution, weight, rate...)",
+                  )}
+                  value={notes}
+                  onChange={(e) => setNotes(e.target.value)}
+                />
+              </label>
+              <div className="modal-actions">
+                <button type="button" className="secondary" onClick={onClose}>
+                  {" "}
+                  {uiText("Cancel")}{" "}
+                </button>
+                <button type="submit" className="primary" disabled={busy}>
+                  {busy
+                    ? uiText("Saving…")
+                    : item
+                      ? uiText("Save changes")
+                      : uiText("Add item")}
+                </button>
+              </div>
+            </>
+          )}
         </form>
       </div>
     </div>

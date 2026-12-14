@@ -39,7 +39,7 @@ export const FX_SOURCES: readonly FxSource[] = [
 
 export const FX_STATUSES: readonly FxStatus[] = ["exact", "estimated"] as const;
 
-/** Full list of ISO 4217 currencies supported by Fuloos. */
+/** Full list of ISO 4217 currencies supported by Qadr. */
 export const SUPPORTED_CURRENCIES: readonly CurrencyMeta[] = ISO_4217_CURRENCIES;
 
 const CURRENCY_MAP = new Map<string, CurrencyMeta>(

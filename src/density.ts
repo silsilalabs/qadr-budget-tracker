@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
  */
 export type Density = "compact" | "relaxed";
 
-export const DENSITY_KEY = "fuloos-density";
+export const DENSITY_KEY = "qadr-density";
 export const DEFAULT_DENSITY: Density = "compact";
 
 export function parseDensity(value: unknown): Density {

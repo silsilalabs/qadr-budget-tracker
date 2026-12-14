@@ -1,0 +1,12 @@
+{
+  "name": "Sifr",
+  "nameAr": "صفر",
+  "fullName": "Sifr Budget Tracker",
+  "fullNameAr": "صفر",
+  "tagline": "A clearer picture of your money.",
+  "description": "Track accounts, income, expenses and transfers in AED.",
+  "storeDescription": "AED personal finance tracker: accounts, income, expenses, budgets and recurring bills.",
+  "siteUrl": "https://qadr.silsilalabs.com",
+  "logo": "logo.svg",
+  "logoMaskable": "logo-maskable.svg"
+}

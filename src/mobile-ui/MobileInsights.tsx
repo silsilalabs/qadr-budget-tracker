@@ -1,10 +1,13 @@
 import { useMemo, useState } from "react";
-import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
+import { ChevronLeft, ChevronRight, ListPlus, Plus } from "lucide-react";
 import {
   budgetForMonth,
   budgetReport,
   unbudgetedCategories,
 } from "../budgets";
+import { standardItemMenu, stepMoves, useItemActions } from "../itemActions";
+import { compareOrder } from "../ordering";
+import { itemMenuProps } from "../ui/ItemMenu";
 import {
   money,
   reportingCurrency,
@@ -14,6 +17,7 @@ import {
   type Transaction,
 } from "../domain";
 import { translateText as uiText } from "../i18n";
+import { HelpContextButton } from "../help/ContextualHelp";
 import type { SpendingItem } from "../OverviewPage";
 import { hexAlpha } from "./isMobileApkMode";
 import {
@@ -32,6 +36,8 @@ export function MobileInsights({
   onChangeMonth,
   onAddBudget,
   onEditBudget,
+  onBulkAddBudgets,
+  onOpenHelpArticle,
 }: {
   ledger: Ledger;
   monthly: Transaction[];
@@ -40,8 +46,10 @@ export function MobileInsights({
   hidden: boolean;
   initialSubTab?: "analytics" | "budgets";
   onChangeMonth: (next: string) => void;
-  onAddBudget: (categoryId?: string) => void;
+  onAddBudget?: (categoryId?: string) => void;
   onEditBudget: (budget: Budget) => void;
+  onBulkAddBudgets?: () => void;
+  onOpenHelpArticle?: (articleId: string) => void;
 }) {
   const repCurr = reportingCurrency(ledger);
   const [subTab, setSubTab] = useState<"analytics" | "budgets">(initialSubTab);
@@ -75,6 +83,24 @@ export function MobileInsights({
     () => budgetReport(ledger, month, month),
     [ledger, month],
   );
+  const itemActions = useItemActions();
+  // Budget rows in their manual order (the same order as on the web).
+  const orderedRows = useMemo(
+    () =>
+      report.rows
+        .map((row, i) => ({
+          row,
+          i,
+          b: budgetForMonth(ledger.budgets ?? [], row.category.id, month),
+        }))
+        .sort((x, y) => (x.b && y.b ? compareOrder(x.b, y.b) : 0) || x.i - y.i)
+        .map((x) => x.row),
+    [report.rows, ledger.budgets, month],
+  );
+  const orderedBudgets = orderedRows.flatMap((row) => {
+    const b = budgetForMonth(ledger.budgets ?? [], row.category.id, month);
+    return b ? [b] : [];
+  });
   const unbudgeted = useMemo(
     () => unbudgetedCategories(ledger, month),
     [ledger, month],
@@ -100,7 +126,11 @@ export function MobileInsights({
     <div className="m-page">
       {/* Header + Graphs / Budgets Segmented Switch */}
       <div className="m-page-head">
-        <div className="m-seg-pill" role="tablist">
+        <div
+          className="m-seg-pill"
+          data-tour="apk-insights-tabs"
+          role="tablist"
+        >
           <button
             type="button"
             role="tab"
@@ -113,6 +143,7 @@ export function MobileInsights({
           <button
             type="button"
             role="tab"
+            data-tour="apk-budgets-tab"
             aria-selected={subTab === "budgets"}
             className={subTab === "budgets" ? "is-active" : ""}
             onClick={() => setSubTab("budgets")}
@@ -120,6 +151,13 @@ export function MobileInsights({
             {uiText("Budgets")}
           </button>
         </div>
+        {subTab === "budgets" && onOpenHelpArticle && (
+          <HelpContextButton
+            articleId="budgets-vs-actual"
+            topicLabel={uiText("Budgets")}
+            onOpenHelpArticle={onOpenHelpArticle}
+          />
+        )}
       </div>
 
       {/* Month Switcher + Add Budget when on Budgets tab */}
@@ -143,13 +181,24 @@ export function MobileInsights({
         </div>
 
         {subTab === "budgets" && (
-          <button
-            type="button"
-            className="m-pill-btn is-brand"
-            onClick={() => onAddBudget()}
-          >
-            <Plus size={14} /> {uiText("Add Budget")}
-          </button>
+          <div style={{ display: "flex", gap: 6 }}>
+            {onBulkAddBudgets && (
+              <button
+                type="button"
+                className="m-pill-btn is-soft"
+                onClick={onBulkAddBudgets}
+              >
+                <ListPlus size={14} /> {uiText("Several")}
+              </button>
+            )}
+            {onAddBudget && <button
+              type="button"
+              className="m-pill-btn is-brand"
+              onClick={() => onAddBudget()}
+            >
+              <Plus size={14} /> {uiText("Add Budget")}
+            </button>}
+          </div>
         )}
       </div>
 
@@ -453,17 +502,17 @@ export function MobileInsights({
               <div style={{ fontSize: 14, fontWeight: 800, color: "var(--m-text)" }}>
                 {uiText("No budgets set for this month")}
               </div>
-              <button
+              {onAddBudget && <button
                 type="button"
                 className="m-pill-btn is-brand"
                 onClick={() => onAddBudget()}
               >
                 <Plus size={14} /> {uiText("Create first budget")}
-              </button>
+              </button>}
             </div>
           ) : (
             <div className="m-list-card">
-              {report.rows.map((row) => {
+              {orderedRows.map((row) => {
                 const pct =
                   row.budget > 0
                     ? Math.round((row.actual / row.budget) * 100)
@@ -486,6 +535,17 @@ export function MobileInsights({
                     onClick={() => {
                       if (budgetRec) onEditBudget(budgetRec);
                     }}
+                    {...itemMenuProps(
+                      () =>
+                        standardItemMenu(
+                          itemActions,
+                          "budget",
+                          budgetRec!,
+                          `${row.category.name} ${uiText("budget")}`,
+                          stepMoves(itemActions, "budget", orderedBudgets, orderedBudgets.findIndex((b) => b.id === budgetRec?.id)),
+                        ),
+                      { disabled: !budgetRec },
+                    )}
                   >
                     <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
                       <div style={{ display: "flex", alignItems: "center", gap: 9, minWidth: 0 }}>
@@ -557,13 +617,13 @@ export function MobileInsights({
                         {fmt(actual)} {uiText("spent")}
                       </div>
                     </div>
-                    <button
+                    {onAddBudget && <button
                       type="button"
                       className="m-pill-btn is-soft"
                       onClick={() => onAddBudget(category.id)}
                     >
                       + {uiText("Budget")}
-                    </button>
+                    </button>}
                   </div>
                 ))}
               </div>
