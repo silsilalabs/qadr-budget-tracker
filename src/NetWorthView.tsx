@@ -61,6 +61,22 @@ import {
   type LoanPayoffPlan,
 } from "./loanPayoff";
 import { LoanAccountCard } from "./LoanPayoffSection";
+import {
+  METAL_NAMES,
+  METAL_STANDARDS,
+  METALS,
+  defaultFineness,
+  formatGrams,
+  holdingGain,
+  holdingValueIn,
+  isMetal,
+  parseGrams,
+  purityLabel,
+  type Metal,
+  type MetalHolding,
+  type MetalHoldingInput,
+  type MetalPrices,
+} from "./metalHoldings";
 import { buildIntelligentForecast } from "./recurringForecast";
 import { buildCashFlowCommitments } from "./cashFlowCommitments";
 
@@ -278,6 +294,7 @@ export function NetWorthPage({
   onEditLoanPlan,
   onDeleteLoanPlan,
   onNavigateCashFlow,
+  metalHoldings = [],
 }: {
   ledger: Ledger;
   accountLedger: Pick<Ledger, "accounts" | "transactions">;
@@ -293,6 +310,8 @@ export function NetWorthPage({
   onEditLoanPlan?: (account: Account, existing?: LoanPayoffPlan | null) => void;
   onDeleteLoanPlan?: (account: Account) => void;
   onNavigateCashFlow?: () => void;
+  /** Items valued from a metal's weight. */
+  metalHoldings?: readonly MetalHolding[];
 }) {
   const [months, setMonths] = useState<6 | 12 | 24>(12);
   const [kindFilter, setKindFilter] = useState<"all" | NetWorthKind>("all");
@@ -305,7 +324,16 @@ export function NetWorthPage({
   const inclusions = ledger.net_worth_account_inclusions ?? [];
   const loanPlans = ledger.loan_payoff_plans ?? [];
   const todayIso = today();
-  const staleItems = staleManualValuations(items, todayIso, staleDays);
+  const holdingByItem = useMemo(
+    () => new Map(metalHoldings.map((h) => [h.item_id, h])),
+    [metalHoldings],
+  );
+  // Items valued by weight follow the live price, so they never need a valuation reminder.
+  const staleItems = staleManualValuations(
+    items.filter((i) => !holdingByItem.has(i.id)),
+    todayIso,
+    staleDays,
+  );
   const staleAgeById = new Map(
     staleItems.map((item) => [item.id, item.ageDays]),
   );
@@ -905,6 +933,11 @@ export function NetWorthPage({
             const linkedAccount = item.linked_account_id
               ? accountById.get(item.linked_account_id)
               : undefined;
+            const holding = holdingByItem.get(item.id);
+            // Totals use the stored valuation, which takes today's price once a day; the card matches it.
+            const shownValue = item.current_value;
+            const pricedToday = Boolean(holding) && item.as_of_date === todayIso;
+            const gain = holding ? holdingGain(shownValue, holding.cost) : null;
             return (
               <article key={item.id} className="panel card nw-card">
                 <div className="nw-card-head">
@@ -934,6 +967,8 @@ export function NetWorthPage({
                               <Link2 size={11} />{" "}
                               {uiText("Valued separately")}
                             </>
+                          ) : holding ? (
+                            uiText("Valued by weight")
                           ) : (
                             uiText("Manual valuation")
                           )}
@@ -976,13 +1011,33 @@ export function NetWorthPage({
                 <div className="nw-value-row">
                   <span className={`nw-value ${item.kind}`}>
                     {item.kind === "liability" ? "-" : ""}
-                    {concealed(item.current_value)}
+                    {concealed(shownValue)}
                   </span>
                   <small className="muted">
                     {" "}
-                    {uiText("Last valued")} {formatDateShort(item.as_of_date)}
+                    {pricedToday
+                      ? uiText("At today's price")
+                      : `${uiText("Last valued")} ${formatDateShort(item.as_of_date)}`}
                   </small>
                 </div>
+
+                {holding && (
+                  <p className="muted nw-metal-line">
+                    {purityLabel(holding.metal, holding.fineness)}{" "}
+                    {uiText(METAL_NAMES[holding.metal]).toLowerCase()} ·{" "}
+                    {formatGrams(holding.weight_mg)}
+                    {holding.cost !== null && gain !== null && (
+                      <>
+                        {" "}
+                        · {uiText("Paid")} {concealed(holding.cost)} ·{" "}
+                        <span className={gain >= 0 ? "nw-gain" : "nw-loss"}>
+                          {gain >= 0 ? "+" : "-"}
+                          {concealed(Math.abs(gain))}
+                        </span>
+                      </>
+                    )}
+                  </p>
+                )}
 
                 {linkedAccount && (
                   <small className="muted nw-linked-note">
@@ -1003,14 +1058,16 @@ export function NetWorthPage({
                       {uiText("days ago")}
                     </span>
                   )}
-                  <button
-                    type="button"
-                    className="secondary"
-                    disabled={busy}
-                    onClick={() => onUpdateValuation(item)}
-                  >
-                    <RefreshCw size={14} /> {uiText("Update valuation")}{" "}
-                  </button>
+                  {!holding && (
+                    <button
+                      type="button"
+                      className="secondary"
+                      disabled={busy}
+                      onClick={() => onUpdateValuation(item)}
+                    >
+                      <RefreshCw size={14} /> {uiText("Update valuation")}{" "}
+                    </button>
+                  )}
                   <button
                     type="button"
                     className="text-button"
@@ -1301,6 +1358,10 @@ export function NetWorthItemEditorModal({
   onClose,
   onSave,
   onIncludeAccountInNetWorth,
+  metalHolding = null,
+  metalPrices = null,
+  metalPriceError = "",
+  reportingCurrency: valueCurrency = currency,
 }: {
   item?: NetWorthItem;
   accounts?: readonly Account[];
@@ -1312,8 +1373,17 @@ export function NetWorthItemEditorModal({
   currency?: string;
   busy: boolean;
   onClose: () => void;
-  onSave: (draft: NetWorthItemDraft, id?: string) => Promise<void>;
+  onSave: (
+    draft: NetWorthItemDraft,
+    id?: string,
+    metal?: MetalHoldingInput | null,
+  ) => Promise<void>;
   onIncludeAccountInNetWorth?: (account: Account) => Promise<void>;
+  /** The item's metal by weight, if it's valued that way. */
+  metalHolding?: MetalHolding | null;
+  metalPrices?: MetalPrices | null;
+  metalPriceError?: string;
+  reportingCurrency?: string;
 }) {
   const initialKind: NetWorthKind = item?.kind ?? "asset";
   const [sourceMode, setSourceMode] = useState<"separate" | "account_balance">(
@@ -1339,6 +1409,33 @@ export function NetWorthItemEditorModal({
   );
   const [err, setErr] = useState("");
   const nameRef = useRef<HTMLInputElement>(null);
+  // Gold & Precious Metals can be valued from weight and purity at the live price.
+  const [byWeight, setByWeight] = useState(
+    Boolean(metalHolding) || (!item && category === "gold"),
+  );
+  const [metal, setMetal] = useState<Metal>(metalHolding?.metal ?? "gold");
+  const [fineness, setFineness] = useState(
+    metalHolding?.fineness ?? defaultFineness("gold"),
+  );
+  const [gramsInput, setGramsInput] = useState(
+    metalHolding ? String(metalHolding.weight_mg / 1000) : "",
+  );
+  const [paidInput, setPaidInput] = useState(
+    metalHolding?.cost != null
+      ? formatCurrencyInput(metalHolding.cost, currency)
+      : "",
+  );
+  const weighed = kind === "asset" && category === "gold" && byWeight;
+  const weightMg = parseGrams(gramsInput);
+  const liveValue =
+    weighed && weightMg
+      ? holdingValueIn(
+          { metal, fineness, weight_mg: weightMg },
+          metalPrices,
+          valueCurrency,
+          today(),
+        )
+      : null;
 
   useEffect(() => {
     nameRef.current?.focus();
@@ -1387,6 +1484,7 @@ export function NetWorthItemEditorModal({
 
   function handleCategoryChange(nextCat: NetWorthCategory) {
     setCategory(nextCat);
+    if (nextCat === "gold" && !item) setByWeight(true);
     if (!item) {
       setColor(NET_WORTH_CATEGORIES[nextCat].color);
       setEmoji(NET_WORTH_CATEGORIES[nextCat].emoji);
@@ -1418,13 +1516,30 @@ export function NetWorthItemEditorModal({
       return;
     }
     try {
-      const val = parseCurrencyMinor(valueInput || "0", currency);
+      let metalInput: MetalHoldingInput | null = null;
+      if (weighed) {
+        if (!weightMg) throw new Error("Enter the weight in grams, like 12.5.");
+        if (liveValue === null)
+          throw new Error(
+            `Today's ${METAL_NAMES[metal].toLowerCase()} price isn't available yet, so the value can't be worked out. Try again in a moment, or enter a value instead.`,
+          );
+        metalInput = {
+          metal,
+          fineness,
+          weight_mg: weightMg,
+          cost: paidInput.trim() ? parseCurrencyMinor(paidInput, currency) : null,
+        };
+      }
+      const val =
+        weighed && liveValue !== null
+          ? liveValue
+          : parseCurrencyMinor(valueInput || "0", currency);
       const draft: NetWorthItemDraft = {
         name: name.trim(),
         kind,
         category,
         current_value: val,
-        as_of_date: asOfDate,
+        as_of_date: weighed ? today() : asOfDate,
         notes: notes.trim(),
         color,
         emoji: emoji.trim() || undefined,
@@ -1438,7 +1553,7 @@ export function NetWorthItemEditorModal({
           accounts,
         );
       }
-      await onSave(draft, item?.id);
+      await onSave(draft, item?.id, metalInput ?? (metalHolding ? null : undefined));
     } catch (error) {
       setErr(errorMessage(error));
     }
@@ -1622,27 +1737,128 @@ export function NetWorthItemEditorModal({
                   onChange={(e) => setName(e.target.value)}
                 />
               </label>
-              <label>
-                {" "}
-                {uiText("Current value")} ({currency}){" "}
-                <input
-                  required
-                  inputMode="decimal"
-                  placeholder={formatCurrencyInput(0, currency)}
-                  value={valueInput}
-                  onChange={(e) => setValueInput(e.target.value)}
-                />
-              </label>
-              <label>
-                {" "}
-                {uiText("As of date")}{" "}
-                <input
-                  type="date"
-                  required
-                  value={asOfDate}
-                  onChange={(e) => setAsOfDate(e.target.value)}
-                />
-              </label>
+              {kind === "asset" && category === "gold" && (
+                <div>
+                  <span className="field-label">{uiText("How to value it")}</span>
+                  <div
+                    className="segmented"
+                    role="group"
+                    aria-label={uiText("How to value it")}
+                  >
+                    <button
+                      type="button"
+                      className={`segmented-btn${byWeight ? " active" : ""}`}
+                      aria-pressed={byWeight}
+                      onClick={() => setByWeight(true)}
+                    >
+                      {uiText("By weight, at today's price")}
+                    </button>
+                    <button
+                      type="button"
+                      className={`segmented-btn${!byWeight ? " active" : ""}`}
+                      aria-pressed={!byWeight}
+                      onClick={() => setByWeight(false)}
+                    >
+                      {uiText("Enter a value")}
+                    </button>
+                  </div>
+                </div>
+              )}
+              {weighed ? (
+                <>
+                  <div className="form-row">
+                    <label>
+                      {uiText("Metal")}
+                      <select
+                        value={metal}
+                        onChange={(e) => {
+                          const next = isMetal(e.target.value) ? e.target.value : "gold";
+                          setMetal(next);
+                          if (!METAL_STANDARDS[next].some((s) => s.fineness === fineness))
+                            setFineness(defaultFineness(next));
+                        }}
+                      >
+                        {METALS.map((m) => (
+                          <option key={m} value={m}>
+                            {uiText(METAL_NAMES[m])}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <label>
+                      {metal === "gold" ? uiText("Karat") : uiText("Purity")}
+                      <select
+                        value={String(fineness)}
+                        onChange={(e) => setFineness(Number(e.target.value))}
+                      >
+                        {METAL_STANDARDS[metal].map((s) => (
+                          <option key={s.fineness} value={String(s.fineness)}>
+                            {s.label}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  </div>
+                  <div className="form-row">
+                    <label>
+                      {uiText("Weight (g)")}
+                      <input
+                        required
+                        inputMode="decimal"
+                        placeholder="0.000"
+                        value={gramsInput}
+                        onChange={(e) => setGramsInput(e.target.value)}
+                      />
+                    </label>
+                    <label>
+                      {uiText("Paid (optional)")}
+                      <input
+                        inputMode="decimal"
+                        placeholder={formatCurrencyInput(0, currency)}
+                        value={paidInput}
+                        onChange={(e) => setPaidInput(e.target.value)}
+                      />
+                    </label>
+                  </div>
+                  <div className="nw-loan-banner info" role="status">
+                    <Info size={16} />
+                    <p>
+                      {liveValue !== null && concealed
+                        ? `${uiText("Worth about")} ${concealed(liveValue)} ${uiText("at today's price.")}`
+                        : weightMg
+                          ? metalPriceError || uiText("Loading today's price…")
+                          : uiText("Enter the weight to see what it's worth today.")}{" "}
+                      {uiText(
+                        "The value follows the live price each day. Stones and making charges aren't included.",
+                      )}
+                    </p>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <label>
+                    {" "}
+                    {uiText("Current value")} ({currency}){" "}
+                    <input
+                      required
+                      inputMode="decimal"
+                      placeholder={formatCurrencyInput(0, currency)}
+                      value={valueInput}
+                      onChange={(e) => setValueInput(e.target.value)}
+                    />
+                  </label>
+                  <label>
+                    {" "}
+                    {uiText("As of date")}{" "}
+                    <input
+                      type="date"
+                      required
+                      value={asOfDate}
+                      onChange={(e) => setAsOfDate(e.target.value)}
+                    />
+                  </label>
+                </>
+              )}
               {accounts.length > 0 && (
                 <label>
                   {uiText("Link to existing account (optional)")}

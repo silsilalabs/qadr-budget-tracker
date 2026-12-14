@@ -13,6 +13,7 @@ import type {
   NetWorthSnapshot,
 } from "./netWorth.ts";
 import type { LoanPayoffPlan } from "./loanPayoff.ts";
+import type { MetalHolding } from "./metalHoldings.ts";
 import type { OnboardingState } from "./onboarding/onboardingState.ts";
 
 export type { FxSource, FxStatus } from "./currency.ts";
@@ -444,6 +445,8 @@ export interface Ledger {
   net_worth_snapshots?: NetWorthSnapshot[];
   net_worth_account_inclusions?: NetWorthAccountInclusion[];
   loan_payoff_plans?: LoanPayoffPlan[];
+  /** Net Worth items valued from a metal's weight and purity. */
+  net_worth_metal_holdings?: MetalHolding[];
   /** Loaded on demand by the import history panel; not part of backups. */
   import_batches?: ImportBatch[];
 }
@@ -464,6 +467,7 @@ export const emptyLedger: Ledger = {
   net_worth_snapshots: [],
   net_worth_account_inclusions: [],
   loan_payoff_plans: [],
+  net_worth_metal_holdings: [],
 };
 export function minor(value: string): number {
   if (!/^-?\d+(\.\d{1,2})?$/.test(value.trim()))

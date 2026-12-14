@@ -44,6 +44,7 @@ import type {
   NetWorthSnapshot,
 } from "./netWorth.ts";
 import type { LoanPayoffPlan, LoanPayoffPlanDraft } from "./loanPayoff.ts";
+import type { MetalHolding, MetalHoldingDraft } from "./metalHoldings.ts";
 import type { NetWorthPlanningData } from "./netWorthPlanningStore.ts";
 import type { WorkspaceSection } from "./workspaceData.ts";
 import type { KeysetProgress } from "./keysetPages.ts";
@@ -357,6 +358,9 @@ export interface QadrBackend {
   ): Promise<NetWorthAccountInclusion>;
   saveLoanPayoffPlan?(draft: LoanPayoffPlanDraft): Promise<LoanPayoffPlan>;
   deleteLoanPayoffPlan?(accountId: string): Promise<void>;
+  /** Metal by weight on a Net Worth item. Absent where the backend can't store it. */
+  saveMetalHolding?(draft: MetalHoldingDraft): Promise<MetalHolding>;
+  deleteMetalHolding?(itemId: string): Promise<void>;
   saveTransactionWithReceipt(
     value: Record<string, unknown>,
     id?: string,
