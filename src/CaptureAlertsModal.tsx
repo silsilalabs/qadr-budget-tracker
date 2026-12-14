@@ -270,7 +270,7 @@ export function CaptureAlertsModal({
           effectiveType === "transfer"
             ? (d.to_account_id ?? transferDefaults?.toAccountId ?? null)
             : null,
-        category_id: effectiveType === "expense" ? d.category_id : null,
+        category_id: effectiveType === "transfer" ? null : d.category_id,
         type: effectiveType,
         amount,
         date: d.date ?? (alert.parsed_date || uaeToday()),
@@ -577,10 +577,14 @@ export function CaptureAlertsModal({
                 categoryIds.has(alert.suggested_category_id)
                   ? alert.suggested_category_id
                   : null;
+              // Income only takes a category the user picked: suggestions
+              // are learned from spending.
               const categoryId =
                 d.category_id !== undefined
                   ? (d.category_id ?? "")
-                  : (preSuggestedCategory ?? suggested.category_id ?? "");
+                  : type === "income"
+                    ? ""
+                    : (preSuggestedCategory ?? suggested.category_id ?? "");
               const payee = d.payee ?? suggested.payee;
               const date = d.date ?? (alert.parsed_date || uaeToday());
               const amountText =
@@ -780,7 +784,7 @@ export function CaptureAlertsModal({
                         }
                       />
                     </label>
-                    {type === "expense" && (
+                    {type !== "transfer" && (
                       <label>
                         {" "}
                         {uiText("Category")}{" "}

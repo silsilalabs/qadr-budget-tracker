@@ -775,7 +775,7 @@ export function SmsImport({
                             : "—"}
                         </td>
                         <td>
-                          {t?.type === "expense" ? (
+                          {t && t.type !== "transfer" ? (
                             <>
                               <select
                                 aria-label={`Category for message ${r.index + 1}`}
@@ -805,7 +805,7 @@ export function SmsImport({
                               )}
                             </>
                           ) : t ? (
-                            "Income"
+                            uiText("Transfer")
                           ) : (
                             "—"
                           )}

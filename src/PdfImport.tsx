@@ -94,7 +94,7 @@ export function PdfImport({
         ...r.transaction,
         ...patch,
         category_id:
-          patch.type === "income"
+          patch.type === "transfer"
             ? null
             : patch.category_id !== undefined
               ? patch.category_id
@@ -574,7 +574,7 @@ export function PdfImport({
                               : "—"}
                           </td>
                           <td>
-                            {t?.type === "expense" ? (
+                            {t && t.type !== "transfer" ? (
                               <select
                                 aria-label={`Category for row ${r.index + 1}`}
                                 value={t.category_id ?? ""}
@@ -594,10 +594,8 @@ export function PdfImport({
                                 </option>
                                 <CategoryOptions categories={ledger.categories} />
                               </select>
-                            ) : t?.type === "transfer" ? (
-                              "Transfer"
                             ) : t ? (
-                              "Income"
+                              uiText("Transfer")
                             ) : (
                               "—"
                             )}
