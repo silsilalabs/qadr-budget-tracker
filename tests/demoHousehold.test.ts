@@ -141,6 +141,50 @@ test("leaving the household drops what it owned and keeps your own data", () => 
   );
 });
 
+test("leaving the household drops its recurring schedules and their links", () => {
+  const ledger = demoLedger(TODAY);
+  const jointTx = ledger.transactions.find((t) => t.account_id === DEMO_JOINT_ACCOUNT_ID)!;
+  const homeCategory = ledger.categories.find((c) => c.household_owned)!;
+  const own = ledger.accounts.find((a) => !a.household_owned)!;
+  const ownTx = ledger.transactions.find((t) => t.account_id === own.id)!;
+  const schedule = (id: string, account_id: string, category_id: string | null) => ({
+    id,
+    name: id,
+    type: "expense" as const,
+    amount: 1000,
+    amount_type: "fixed" as const,
+    account_id,
+    to_account_id: null,
+    category_id,
+    frequency: "monthly" as const,
+    start_date: "2026-01-01",
+    end_date: null,
+    status: "active" as const,
+    notes: "",
+  });
+  const withSchedules = {
+    ...ledger,
+    recurring: [
+      ...(ledger.recurring ?? []),
+      schedule("r-joint", DEMO_JOINT_ACCOUNT_ID, homeCategory.id),
+      schedule("r-own", own.id, homeCategory.id),
+    ],
+    recurring_occurrences: [
+      ...(ledger.recurring_occurrences ?? []),
+      { id: "o-joint", recurring_id: "r-joint", occurrence_date: "2026-06-01", transaction_id: jointTx.id },
+      { id: "o-own", recurring_id: "r-own", occurrence_date: "2026-06-01", transaction_id: ownTx.id },
+    ],
+  } as typeof ledger;
+  const left = withoutDemoHousehold(withSchedules, DEMO_HOUSEHOLD_ID);
+  assert.ok(!(left.recurring ?? []).some((r) => r.id === "r-joint"));
+  const kept = (left.recurring ?? []).find((r) => r.id === "r-own");
+  assert.ok(kept, "a schedule on your own account stays");
+  assert.equal(kept.category_id, null, "it loses the home's category");
+  const links = (left.recurring_occurrences ?? []).map((o) => o.id);
+  assert.ok(!links.includes("o-joint"));
+  assert.ok(links.includes("o-own"));
+});
+
 test("seeding fills the shared store and clearing empties it", () => {
   seedDemoHousehold(TODAY);
   const view = demoHouseholdView();

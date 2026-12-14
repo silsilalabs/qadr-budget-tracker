@@ -407,7 +407,26 @@ function App() {
     setAccountHomes([]);
     setSharedExpenses([]);
     setScopeChoice(null);
+    setOwnedByHome({});
   }, [demo, demoHomeVersion]);
+  // In the demo, each home's own categories live in the ledger, and you can
+  // use them on that home's accounts like a member who can write.
+  useEffect(() => {
+    if (!demo) return;
+    const next: Record<string, OwnedHouseholdData> = {};
+    for (const home of scopeHouseholds) {
+      next[home.id] = {
+        enabled: true,
+        can_write: true,
+        can_assign_expenses: true,
+        can_attribute_personal_expenses: true,
+        categories: ledger.categories.filter(
+          (c) => c.household_owned === true && c.household_id === home.id,
+        ),
+      };
+    }
+    setOwnedByHome(next);
+  }, [demo, scopeHouseholds, ledger.categories]);
   const [attributionFilter, setAttributionFilter] = useState<
     "all" | "personal" | "household"
   >("all");

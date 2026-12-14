@@ -17,6 +17,8 @@ import type {
   HouseholdExpenseShare,
   HouseholdMember,
   HouseholdSettlement,
+  RecurringOccurrenceRecord,
+  RecurringSchedule,
   Transaction,
 } from "./domain.ts";
 
@@ -480,6 +482,8 @@ export function withoutDemoHousehold<
     categories: Category[];
     budgets?: Budget[];
     transactions: Transaction[];
+    recurring?: RecurringSchedule[];
+    recurring_occurrences?: RecurringOccurrenceRecord[];
   },
 >(ledger: L, householdId: string): L {
   const owned = <T extends { household_id?: string | null; household_owned?: boolean }>(x: T) =>
@@ -487,15 +491,31 @@ export function withoutDemoHousehold<
   const release = <T extends { household_id?: string | null }>(x: T): T =>
     x.household_id === householdId ? { ...x, household_id: null } : x;
   const gone = new Set(ledger.accounts.filter(owned).map((a) => a.id));
-  return {
+  const goneCategories = new Set(ledger.categories.filter(owned).map((c) => c.id));
+  const onGone = (x: { account_id: string; to_account_id?: string | null }) =>
+    gone.has(x.account_id) || Boolean(x.to_account_id && gone.has(x.to_account_id));
+  const keepCategory = <T extends { category_id: string | null }>(x: T): T =>
+    x.category_id && goneCategories.has(x.category_id) ? { ...x, category_id: null } : x;
+  const transactions = ledger.transactions.filter((t) => !onGone(t)).map(keepCategory);
+  const next: L = {
     ...ledger,
     accounts: ledger.accounts.filter((a) => !owned(a)).map(release),
     categories: ledger.categories.filter((c) => !owned(c)).map(release),
     budgets: (ledger.budgets ?? []).filter((b) => !owned(b)).map(release),
-    transactions: ledger.transactions.filter(
-      (t) => !gone.has(t.account_id) && !(t.to_account_id && gone.has(t.to_account_id)),
-    ),
+    transactions,
   };
+  // Recurring schedules on the home's accounts go with them, and so do the
+  // links between schedules and the transactions they made.
+  if (ledger.recurring || ledger.recurring_occurrences) {
+    const recurring = (ledger.recurring ?? []).filter((r) => !onGone(r)).map(keepCategory);
+    const schedules = new Set(recurring.map((r) => r.id));
+    const kept = new Set(transactions.map((t) => t.id));
+    next.recurring = recurring;
+    next.recurring_occurrences = (ledger.recurring_occurrences ?? []).filter(
+      (o) => schedules.has(o.recurring_id) && kept.has(o.transaction_id),
+    );
+  }
+  return next;
 }
 
 /**
@@ -509,6 +529,8 @@ export function withoutHouseholdOwned<
     categories: Category[];
     budgets?: Budget[];
     transactions: Transaction[];
+    recurring?: RecurringSchedule[];
+    recurring_occurrences?: RecurringOccurrenceRecord[];
   },
 >(ledger: L): L {
   const homes = new Set(
