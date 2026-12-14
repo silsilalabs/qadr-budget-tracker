@@ -77,6 +77,7 @@ import {
   type MetalHoldingInput,
   type MetalPrices,
 } from "./metalHoldings";
+import { zewarPieceCount, type ZewarHolding } from "./zewarLink";
 import { buildIntelligentForecast } from "./recurringForecast";
 import { buildCashFlowCommitments } from "./cashFlowCommitments";
 
@@ -295,6 +296,7 @@ export function NetWorthPage({
   onDeleteLoanPlan,
   onNavigateCashFlow,
   metalHoldings = [],
+  zewar = null,
 }: {
   ledger: Ledger;
   accountLedger: Pick<Ledger, "accounts" | "transactions">;
@@ -312,6 +314,8 @@ export function NetWorthPage({
   onNavigateCashFlow?: () => void;
   /** Items valued from a metal's weight. */
   metalHoldings?: readonly MetalHolding[];
+  /** The item that shows a connected Zewar portfolio. It is valued from Zewar, not edited here. */
+  zewar?: { itemId: string; holdings: readonly ZewarHolding[] } | null;
 }) {
   const [months, setMonths] = useState<6 | 12 | 24>(12);
   const [kindFilter, setKindFilter] = useState<"all" | NetWorthKind>("all");
@@ -330,7 +334,7 @@ export function NetWorthPage({
   );
   // Items valued by weight follow the live price, so they never need a valuation reminder.
   const staleItems = staleManualValuations(
-    items.filter((i) => !holdingByItem.has(i.id)),
+    items.filter((i) => !holdingByItem.has(i.id) && i.id !== zewar?.itemId),
     todayIso,
     staleDays,
   );
@@ -934,9 +938,10 @@ export function NetWorthPage({
               ? accountById.get(item.linked_account_id)
               : undefined;
             const holding = holdingByItem.get(item.id);
+            const fromZewar = zewar?.itemId === item.id ? zewar : null;
             // Totals use the stored valuation, which takes today's price once a day; the card matches it.
             const shownValue = item.current_value;
-            const pricedToday = Boolean(holding) && item.as_of_date === todayIso;
+            const pricedToday = Boolean(holding || fromZewar) && item.as_of_date === todayIso;
             const gain = holding ? holdingGain(shownValue, holding.cost) : null;
             return (
               <article key={item.id} className="panel card nw-card">
@@ -967,6 +972,8 @@ export function NetWorthPage({
                               <Link2 size={11} />{" "}
                               {uiText("Valued separately")}
                             </>
+                          ) : fromZewar ? (
+                            uiText("From Zewar")
                           ) : holding ? (
                             uiText("Valued by weight")
                           ) : (
@@ -978,15 +985,17 @@ export function NetWorthPage({
                     </div>
                   </div>
                   <div className="nw-card-actions">
-                    <button
-                      type="button"
-                      className="icon-button"
-                      aria-label={`Edit ${item.name}`}
-                      disabled={busy}
-                      onClick={() => onEditItem(item)}
-                    >
-                      <Pencil size={15} />
-                    </button>
+                    {!fromZewar && (
+                      <button
+                        type="button"
+                        className="icon-button"
+                        aria-label={`Edit ${item.name}`}
+                        disabled={busy}
+                        onClick={() => onEditItem(item)}
+                      >
+                        <Pencil size={15} />
+                      </button>
+                    )}
                     <button
                       type="button"
                       className="icon-button"
@@ -995,8 +1004,9 @@ export function NetWorthPage({
                       onClick={async () => {
                         const ok = await confirmDialog({
                           title: `Delete "${item.name}"?`,
-                          message:
-                            "This removes the item and all of its valuation snapshots.",
+                          message: fromZewar
+                            ? "This disconnects Zewar and removes the item and its valuation snapshots. Your pieces stay in Zewar."
+                            : "This removes the item and all of its valuation snapshots.",
                           confirmLabel: "Delete",
                           tone: "danger",
                         });
@@ -1039,6 +1049,13 @@ export function NetWorthPage({
                   </p>
                 )}
 
+                {fromZewar && (
+                  <p className="muted nw-metal-line">
+                    {zewarPieceCount(fromZewar.holdings)} {uiText("pieces")} ·{" "}
+                    {uiText("Add and edit them in Zewar.")}
+                  </p>
+                )}
+
                 {linkedAccount && (
                   <small className="muted nw-linked-note">
                     <Link2 size={12} /> {uiText("Linked to")}{" "}
@@ -1058,7 +1075,7 @@ export function NetWorthPage({
                       {uiText("days ago")}
                     </span>
                   )}
-                  {!holding && (
+                  {!holding && !fromZewar && (
                     <button
                       type="button"
                       className="secondary"

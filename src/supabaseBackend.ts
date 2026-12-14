@@ -54,6 +54,11 @@ import {
   type MetalHoldingDraft,
 } from "./metalHoldings.ts";
 import {
+  parseZewarStatus,
+  type ZewarLinkAction,
+  type ZewarLinkStatus,
+} from "./zewarLink.ts";
+import {
   loanPayoffPlanPayload,
   normalizeLoanPayoffPlan,
   normalizeNetWorthAccountInclusion,
@@ -121,6 +126,7 @@ import {
  * - `push-test` (POST, JWT) -> { ok, message }
  * - `inbound-capture` (POST, capture token) -> webhook endpoint shown in UI
  * - `fx-rate` (POST, JWT) -> { rate, rate_date, provider } (receives only { from, to, date })
+ * - `zewar-link` (POST, JWT) -> the person's Zewar link and its totals (src/zewarLink.ts)
  *
  * Storage bucket (Phase 1/2):
  * - `receipts` (private bucket, object key `<transaction_id>/<filename>`)
@@ -1910,6 +1916,14 @@ export class SupabaseBackend implements QadrBackend {
     });
 
     return { profile: normalized, syncedAvatar };
+  }
+
+  async zewarLink(
+    request: ZewarLinkAction,
+  ): Promise<ZewarLinkStatus & { moved?: string[] }> {
+    return parseZewarStatus(
+      await this.invokeFunction<unknown>("zewar-link", { ...request }),
+    );
   }
 
   async fetchFxRate(

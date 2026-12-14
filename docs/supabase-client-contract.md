@@ -144,6 +144,7 @@ still `pending`, and be safe to call twice (the Android workers retry it after n
 | `push-test` | user JWT | send a test Web Push, returns `{ ok, message }` |
 | `inbound-capture` | capture token in the body | email/Shortcut/Tasker alerts into `qadr_captured_alerts` |
 | `fx-rate` | user JWT | lookup/cache historical FX rate for `{ from, to, date }` (never accepts amounts, merchants, accounts, or user data); reads/writes `qadr_fx_rates` via service role and returns `{ rate, rate_date, provider }` |
+| `zewar-link` | user JWT | Connect Zewar: `{ action: "status" \| "connect" \| "attach" \| "move" \| "disconnect" }`. Trades Zewar's one-time code for a link token, keeps the token in `qadr_zewar_links` (service role only, never returned), and returns Zewar's totals by metal and purity for the app to value |
 
 ## Storage
 

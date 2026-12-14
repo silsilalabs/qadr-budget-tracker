@@ -51,6 +51,7 @@ export function SettingsDialog({
   notifications,
   smsSection,
   dataBackup,
+  connectedApps,
 }: {
   onClose: () => void;
   /** Only offered when signed in (not in the demo workspace). */
@@ -73,6 +74,7 @@ export function SettingsDialog({
   notifications?: ReactNode;
   smsSection?: ReactNode;
   dataBackup?: ReactNode;
+  connectedApps?: ReactNode;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [chapterPickerOpen, setChapterPickerOpen] = useState(false);
@@ -391,6 +393,7 @@ export function SettingsDialog({
       {onRunInboxDryRun && (
         <InboxDryRunSection onRun={onRunInboxDryRun} />
       )}
+      {connectedApps}
       {dataBackup}
       {(onOpenHelp || onRestartWalkthrough || onStartChapter) && (
         <div className="settings-danger" style={{ display: "grid", gap: "10px" }}>

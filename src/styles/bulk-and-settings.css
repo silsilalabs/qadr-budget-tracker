@@ -780,3 +780,14 @@ button.small-avatar:hover {
 .bulk-mode {
   margin-block-end: var(--sl-space-3);
 }
+.zewar-link-settings h3 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.zewar-link-settings input {
+  min-width: 0;
+  flex: 1 1 200px;
+  font-family: var(--mono, ui-monospace, monospace);
+  text-transform: uppercase;
+}

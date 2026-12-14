@@ -258,6 +258,16 @@ import { PwaBanners, QuickAddFab, QuickAddModal } from "./QuickAdd";
 import { parseQuickAddUrl, type QuickAddDraft } from "./quickAddLogic";
 import { LocaleProvider, useLocale } from "./i18n";
 import { useMetalPrices } from "./useMetalPrices";
+import { useZewarLink } from "./useZewarLink";
+import { ZewarLinkSettings } from "./ZewarLinkSettings";
+import {
+  readZewarValuedKey,
+  writeZewarValuedKey,
+  zewarHoldingsKey,
+  zewarMoveHoldings,
+  zewarNeedsValuation,
+  zewarValueIn,
+} from "./zewarLink";
 import {
   holdingsToReprice,
   holdingValueIn,
@@ -268,6 +278,16 @@ import {
 } from "./metalHoldings";
 
 const EMPTY_METAL_HOLDINGS: MetalHolding[] = [];
+/** The Net Worth item that shows a connected Zewar portfolio. */
+const ZEWAR_ITEM = {
+  name: "Zewar",
+  kind: "asset",
+  category: "gold",
+  notes: "",
+  color: "#b08448",
+  emoji: "💍",
+  linked_account_id: null,
+} as const;
 function demoId() {
   const bytes = crypto.getRandomValues(new Uint8Array(16));
   bytes[6] = (bytes[6] & 15) | 64;
@@ -808,8 +828,11 @@ function App() {
 
   // Items valued from a metal's weight take today's price once a day, as an ordinary valuation.
   const metalHoldings = ledger.net_worth_metal_holdings ?? EMPTY_METAL_HOLDINGS;
+  const zewarLink = useZewarLink(demo ? null : backend ?? null, demo ? null : session?.user.id ?? null);
+  const zewarStatus = zewarLink.status?.connected ? zewarLink.status : null;
+  const zewarItemId = zewarStatus?.itemId ?? null;
   const { prices: metalPrices, error: metalPriceError, fresh: metalPricesFresh } = useMetalPrices(
-    metalHoldings.length > 0 || netWorthModal !== null,
+    metalHoldings.length > 0 || netWorthModal !== null || zewarStatus !== null,
   );
   const repricedMetalItems = useRef(new Set<string>());
   useEffect(() => {
@@ -835,6 +858,97 @@ function App() {
       }
     })();
   }, [metalPrices, metalPricesFresh, metalHoldings, ledger.net_worth_items, loading, demo, session?.user.id, fxRevision]);
+
+  // Connect Zewar: one Net Worth item shows everything in Zewar. It is made once, then valued
+  // each day and whenever the pieces in Zewar change, at the same live price as other metals.
+  const zewarNetWorthReady = !lazyWorkspace || workspaceParts.netWorth === "ready";
+  useEffect(() => {
+    if (zewarStatus && lazyWorkspace) requestWorkspacePart("netWorth");
+  }, [zewarStatus !== null, lazyWorkspace, requestWorkspacePart]);
+  const zewarValuing = useRef<string | null>(null);
+  useEffect(() => {
+    if (demo || !backend || !session || loading || !zewarNetWorthReady) return;
+    // Totals Zewar hasn't sent yet aren't a portfolio of nothing, so nothing is recorded until they come.
+    if (!zewarStatus || !zewarStatus.ready || !metalPrices || !metalPricesFresh) return;
+    const api = backend;
+    const day = today();
+    const currency = reportingCurrency(ledger);
+    const value = zewarValueIn(zewarStatus.holdings, metalPrices, currency, day);
+    const key = zewarHoldingsKey(zewarStatus.holdings);
+    const items = ledger.net_worth_items ?? [];
+    const linkedItem = zewarItemId ? items.find((i) => i.id === zewarItemId) : undefined;
+    // An item made here earlier whose link to Zewar wasn't saved is used again, not doubled.
+    const orphan = linkedItem
+      ? undefined
+      : items.find(
+          (i) =>
+            i.name === ZEWAR_ITEM.name &&
+            i.category === ZEWAR_ITEM.category &&
+            i.emoji === ZEWAR_ITEM.emoji &&
+            !metalHoldings.some((h) => h.item_id === i.id),
+        );
+    const item = linkedItem ?? orphan;
+    // Saving the link is done on its own, so a failed attach is retried even when the value hasn't moved.
+    const needsAttach = Boolean(orphan);
+    const needsValue =
+      value !== null && (!item || zewarNeedsValuation(item, value, day, key, readZewarValuedKey(item.id)));
+    if (!needsAttach && !needsValue) return;
+    const marker = `${item?.id ?? "new"}:${needsAttach}:${day}:${key}:${value}`;
+    if (zewarValuing.current === marker) return;
+    zewarValuing.current = marker;
+    void (async () => {
+      try {
+        if (item) {
+          if (needsAttach && !(await zewarLink.attach(item.id))) throw new Error("attach failed");
+          if (needsValue && value !== null) {
+            await repriceMetalItem(item, value, day);
+            writeZewarValuedKey(item.id, day, key);
+          }
+          return;
+        }
+        if (value === null) return;
+        const current = generation.current;
+        const opKey = JSON.stringify(["zewar-item", session.user.id]);
+        const result = await api.saveNetWorthItemAtomic(
+          { ...ZEWAR_ITEM, current_value: value, as_of_date: day },
+          undefined,
+          operationKey(opKey),
+        );
+        mutationKeys.current.delete(opKey);
+        if (current !== generation.current) return;
+        setLedger((l) => ({
+          ...l,
+          net_worth_items: [...(l.net_worth_items ?? []), result.item],
+          net_worth_snapshots: [...(l.net_worth_snapshots ?? []), ...result.snapshots],
+        }));
+        writeZewarValuedKey(result.item.id, day, key);
+        // If this fails, the next pass finds the item by its name and attaches it.
+        if (!(await zewarLink.attach(result.item.id))) zewarValuing.current = null;
+      } catch {
+        // The item keeps its last value; the next visit tries again.
+        zewarValuing.current = null;
+      }
+    })();
+  }, [zewarStatus, zewarItemId, zewarNetWorthReady, metalPrices, metalPricesFresh, ledger.net_worth_items, metalHoldings, loading, demo, session?.user.id, fxRevision]);
+
+  /** Moves this app's metal holdings into Zewar, then removes the ones Zewar now has. */
+  async function moveMetalsToZewar() {
+    if (!backend || !session) return;
+    const items = ledger.net_worth_items ?? [];
+    const names = new Map(items.map((i) => [i.id, i.name]));
+    const holdings = zewarMoveHoldings(
+      metalHoldings.filter((h) => names.has(h.item_id)),
+      names,
+      reportingCurrency(ledger),
+      today(),
+    );
+    if (!holdings.length) return;
+    const moved = await zewarLink.move(holdings);
+    for (const id of moved) {
+      const item = items.find((i) => i.id === id);
+      if (item) await deleteNetWorthItem(item, { keepZewar: true });
+    }
+  }
 
   async function repriceMetalItem(item: NetWorthItem, value: number, day: string) {
     const notes = "Today's metal price";
@@ -1871,12 +1985,16 @@ function App() {
       setBusy(false);
     }
   }
-  async function deleteNetWorthItem(item: NetWorthItem) {
+  async function deleteNetWorthItem(item: NetWorthItem, options: { keepZewar?: boolean } = {}) {
     setBusy(true);
     setError("");
     try {
       if (!demo) {
         if (!backend || !session) throw new Error("Please sign in.");
+        // The Zewar item would come straight back while the link stands, so end the link first.
+        if (!options.keepZewar && item.id === zewarItemId && !(await zewarLink.disconnect())) {
+          throw new Error(uiText("Zewar couldn't be disconnected just now, so the item was kept. Please try again."));
+        }
         const current = generation.current;
         await backend.remove("net_worth_items", item.id);
         if (current !== generation.current) return;
@@ -2870,7 +2988,7 @@ function App() {
       }
     }
     // Metal prices are in AED, so weighed items need today's AED rate too.
-    if (repCurr !== "AED" && (metalHoldings.length > 0 || netWorthModal !== null)) {
+    if (repCurr !== "AED" && (metalHoldings.length > 0 || netWorthModal !== null || zewarStatus !== null)) {
       requests.push({ from: "AED", to: repCurr, date: todayIso });
     }
     if (!requests.length) return;
@@ -2881,7 +2999,7 @@ function App() {
     return () => {
       active = false;
     };
-  }, [ledger.accounts, monthly, repCurr, metalHoldings.length, netWorthModal !== null]);
+  }, [ledger.accounts, monthly, repCurr, metalHoldings.length, netWorthModal !== null, zewarStatus !== null]);
 
   async function handleSaveUserSettings(next: UserSettings) {
     const normalized: UserSettings = {
@@ -3814,6 +3932,11 @@ function App() {
               setPage("Recurring");
             }}
             metalHoldings={metalHoldings}
+            zewar={
+              zewarStatus?.ready && zewarItemId
+                ? { itemId: zewarItemId, holdings: zewarStatus.holdings }
+                : null
+            }
           />
         </Suspense>
       )}
@@ -4114,6 +4237,26 @@ function App() {
         saveRule={saveRule}
         deleteRule={deleteRule}
         restoreBackup={restoreBackup}
+        connectedApps={
+          <ZewarLinkSettings
+            link={zewarLink}
+            signedIn={!demo && Boolean(session)}
+            valueText={(() => {
+              if (!zewarStatus?.ready) return null;
+              const currency = reportingCurrency(ledger);
+              const value = zewarValueIn(zewarStatus.holdings, metalPrices, currency, today());
+              return value === null ? null : concealed(value, currency);
+            })()}
+            movable={
+              zewarNetWorthReady
+                ? metalHoldings.filter((h) =>
+                    (ledger.net_worth_items ?? []).some((i) => i.id === h.item_id),
+                  ).length
+                : 0
+            }
+            onMove={moveMetalsToZewar}
+          />
+        }
         security={
           !demo && session ? (
             <SecuritySettings
