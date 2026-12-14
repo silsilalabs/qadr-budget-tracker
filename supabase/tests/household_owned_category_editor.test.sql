@@ -16,10 +16,6 @@ insert into auth.users (id, email) values
  ('00000000-0000-0000-0000-00000000000d', 'd@example.test');
 create table fixture_category_codes (role text, code text);
 grant all on fixture_category_codes to authenticated;
-update public.qadr_owned_category_rollout
-  set enabled = false, expense_assignment_enabled = false, budget_enabled = false, auto_enroll_households = false
-  where singleton;
-delete from public.qadr_owned_household_allowlist;
 set role authenticated;
 select pg_temp.as_user('0a');
 insert into public.qadr_households (id, name) values ('10000000-0000-0000-0000-000000000001','Home');
@@ -27,19 +23,8 @@ insert into fixture_category_codes select 'editor', public.qadr_household_invite
 insert into fixture_category_codes select 'viewer', public.qadr_household_invite('10000000-0000-0000-0000-000000000001','viewer')->>'invite_code';
 insert into public.qadr_categories (id, name) values ('40000000-0000-0000-0000-000000000001','Groceries');
 insert into public.qadr_accounts (id, name) values ('20000000-0000-0000-0000-000000000001','Owner account');
-select pg_temp.expect(public.qadr_can_roundtrip_portable_backup(),'old personal/empty-household roundtrip still allowed while off');
-select pg_temp.expect(not (public.qadr_owned_category_capability('10000000-0000-0000-0000-000000000001')->>'enabled')::boolean,'capability is off by default');
-select pg_temp.fails($$select public.qadr_save_owned_category('10000000-0000-0000-0000-000000000001','Groceries')$$,'55000','owner cannot use write RPC until enabled');
-select pg_temp.fails($$update public.qadr_owned_category_rollout set enabled = true$$,'42501','API user cannot enable the rollout');
-reset role;
--- Enable ONLY in disposable test DB.
-insert into public.qadr_owned_household_allowlist
-  (household_id, verified_clients_at, verified_backups_at, expense_assignment_allowed, budgets_allowed) values
-  ('10000000-0000-0000-0000-000000000001',now(),now(),false,false);
-update public.qadr_owned_category_rollout set enabled = true;
-set role authenticated;
-select pg_temp.as_user('0a');
-select pg_temp.expect(not public.qadr_can_roundtrip_portable_backup(),'capability on blocks household portable roundtrip even before first category');
+select pg_temp.expect((public.qadr_owned_category_capability('10000000-0000-0000-0000-000000000001')->>'enabled')::boolean,'a new household has owned categories with no enrolment step');
+select pg_temp.expect(not public.qadr_can_roundtrip_portable_backup(),'household membership blocks portable roundtrip even before first category');
 select pg_temp.as_user('0b');
 select public.qadr_household_join((select code from fixture_category_codes where role = 'editor'));
 select pg_temp.expect((public.qadr_owned_category_capability('10000000-0000-0000-0000-000000000001')->>'can_write')::boolean,'active editor gets write capability');
@@ -84,9 +69,8 @@ select pg_temp.as_user('0b');
 select public.qadr_household_leave('10000000-0000-0000-0000-000000000001', null);
 reset role;
 delete from auth.users where id = '00000000-0000-0000-0000-00000000000b';
-update public.qadr_owned_category_rollout set enabled = false;
 set role authenticated;
 select pg_temp.as_user('0a');
-select pg_temp.expect((select count(*) from public.qadr_list_owned_categories('10000000-0000-0000-0000-000000000001')) = 1,'owned row survives creator departure, logout deletion and gate shutdown');
-select pg_temp.expect(not public.qadr_can_roundtrip_portable_backup(),'existing owned data blocks unfaithful portable export after disabling');
+select pg_temp.expect((select count(*) from public.qadr_list_owned_categories('10000000-0000-0000-0000-000000000001')) = 1,'owned row survives creator departure and logout deletion');
+select pg_temp.expect(not public.qadr_can_roundtrip_portable_backup(),'existing owned data blocks unfaithful portable export');
 reset role;

@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { AccountOptions } from "./AccountOptions";
 import { parseCurrencyMinor, formatCurrencyInput } from "./currency";
 import {
@@ -12,12 +12,17 @@ import {
   type HouseholdSettleMode,
   type HouseholdSettlement,
 } from "./domain";
-import type { SettleHouseholdInput } from "./backendTypes";
+import type { ExpenseSharesInput, SettleHouseholdInput } from "./backendTypes";
+import { confirmDialog } from "./dialogStore";
 import { translateText as uiText } from "./i18n";
 import {
+  hasCustomShares,
   openExpenses,
+  sharesRequest,
   reimburseBalances,
+  needsConvertedTotal,
   splitDebts,
+  type HouseholdBalances,
   type ReimburseBalance,
 } from "./sharedExpenses";
 
@@ -40,6 +45,8 @@ export function SharedExpensesPanel({
   onSettle,
   onDeleteSettlement,
   onSetSettleMode,
+  loadBalances,
+  onSetExpenseShares,
 }: {
   household: Household;
   /** Active members of this household. */
@@ -54,8 +61,15 @@ export function SharedExpensesPanel({
   disabled: boolean;
   memberLabel: (userId: string | null) => string;
   onSettle?: (input: SettleHouseholdInput) => Promise<void>;
-  onDeleteSettlement?: (id: string) => Promise<void>;
+  onDeleteSettlement?: (id: string, removeTransfer?: boolean) => Promise<void>;
   onSetSettleMode?: (mode: HouseholdSettleMode) => Promise<void>;
+  /** Server totals in the household's currency (null on older servers). */
+  loadBalances?: (householdId: string) => Promise<HouseholdBalances | null>;
+  /** Choose who shares one expense; null goes back to the usual split. */
+  onSetExpenseShares?: (
+    expenseId: string,
+    shares: ExpenseSharesInput | null,
+  ) => Promise<void>;
 }) {
   const mode: HouseholdSettleMode = household.settle_mode ?? "reimburse";
   const memberIds = members
@@ -77,6 +91,31 @@ export function SharedExpensesPanel({
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [household.id, memberIds.join(","), expenses, settlements, household.split],
   );
+  // Totals across currencies come from the server, which converts with the
+  // stored exchange rates. Refetch whenever the expenses or settle-ups change.
+  const [serverBalances, setServerBalances] =
+    useState<HouseholdBalances | null>(null);
+  useEffect(() => {
+    if (!loadBalances) return;
+    let live = true;
+    loadBalances(household.id)
+      .then((b) => {
+        if (live) setServerBalances(b);
+      })
+      .catch(() => {
+        if (live) setServerBalances(null);
+      });
+    return () => {
+      live = false;
+    };
+  }, [loadBalances, household.id, expenses, settlements, household.settle_mode]);
+  const converted =
+    serverBalances && serverBalances.householdId === household.id && needsConvertedTotal(serverBalances)
+      ? serverBalances
+      : null;
+  const missingRates = converted
+    ? [...new Set(converted.people.flatMap((p) => p.missing))].sort()
+    : [];
   const recent = useMemo(
     () => openExpenses(household.id, expenses).slice(0, 8),
     [household.id, expenses],
@@ -88,7 +127,13 @@ export function SharedExpensesPanel({
   const categoryName = (id: string | null) =>
     categories.find((c) => c.id === id)?.name ?? "";
 
-  const homeAccounts = accounts.filter((a) => a.household_id === household.id);
+  // Pay back from an account the household owns, or one of yours you shared:
+  // another member's shared card is theirs to move money from.
+  const homeAccounts = accounts.filter(
+    (a) =>
+      a.household_id === household.id &&
+      (a.household_owned || a.user_id === userId),
+  );
   const myAccounts = accounts.filter(
     (a) => !a.household_owned && (!a.user_id || a.user_id === userId),
   );
@@ -100,6 +145,11 @@ export function SharedExpensesPanel({
     fromAccountId: string;
     toAccountId: string;
     toUser: string;
+  } | null>(null);
+  const [sharing, setSharing] = useState<{
+    expense: HouseholdExpense;
+    exact: boolean;
+    rows: { userId: string; included: boolean; amountText: string }[];
   } | null>(null);
   const [working, setWorking] = useState(false);
   const [error, setError] = useState("");
@@ -151,6 +201,97 @@ export function SharedExpensesPanel({
       setSettling(null);
     } catch (e) {
       setError(errorMessage(e));
+    } finally {
+      setWorking(false);
+    }
+  }
+
+  // Undo keeps the transfer unless they choose to remove it: the money may
+  // really have moved between the accounts.
+  async function undoSettlement(s: HouseholdSettlement) {
+    if (!onDeleteSettlement) return;
+    const ok = await confirmDialog({
+      title: uiText("Undo this settle-up?"),
+      message: uiText("Balances go back to how they were before it."),
+      confirmLabel: uiText("Undo"),
+    });
+    if (!ok) return;
+    const removeTransfer = s.transaction_id
+      ? await confirmDialog({
+          title: uiText("Remove the transfer too?"),
+          message: uiText(
+            "This settle-up also recorded a transfer between accounts. Keep it if the money really moved.",
+          ),
+          confirmLabel: uiText("Remove transfer"),
+          cancelLabel: uiText("Keep transfer"),
+          tone: "danger",
+        })
+      : false;
+    await onDeleteSettlement(s.id, removeTransfer);
+  }
+
+  function startSharing(e: HouseholdExpense) {
+    setError("");
+    setSettling(null);
+    const people = [...memberIds];
+    if (e.paid_by && !people.includes(e.paid_by)) people.push(e.paid_by);
+    for (const part of e.shares ?? []) {
+      if (part.user_id && !people.includes(part.user_id)) people.push(part.user_id);
+    }
+    const parts = new Map((e.shares ?? []).map((p) => [p.user_id, p.amount]));
+    const exact = hasCustomShares(e, memberIds) && (e.shares ?? []).length > 1 &&
+      new Set((e.shares ?? []).map((p) => p.amount)).size > 1;
+    setSharing({
+      expense: e,
+      exact,
+      rows: people.map((id) => ({
+        userId: id,
+        included: e.shares?.length ? parts.has(id) : memberIds.includes(id),
+        amountText: formatCurrencyInput(parts.get(id) ?? 0, e.currency),
+      })),
+    });
+  }
+
+  async function submitSharing(reset = false) {
+    if (!sharing || !onSetExpenseShares) return;
+    setError("");
+    const e = sharing.expense;
+    let shares: ExpenseSharesInput | null = null;
+    if (!reset) {
+      const parse = (t: string) => {
+        try {
+          return parseCurrencyMinor(t || "0", e.currency);
+        } catch {
+          return null;
+        }
+      };
+      const request = sharesRequest(
+        e.amount,
+        sharing.rows.map((r) => ({
+          userId: r.userId,
+          included: r.included,
+          amount: sharing.exact ? parse(r.amountText) : null,
+        })),
+        sharing.exact,
+      );
+      if (!request.ok) {
+        setError(
+          request.reason === "nobody"
+            ? uiText("Choose at least one person to share this expense.")
+            : request.reason === "amount"
+              ? uiText("Enter an amount for each person, or untick them.")
+              : `${uiText("The amounts add up to")} ${money(request.sum ?? 0, e.currency)}. ${uiText("They need to add up to")} ${money(e.amount, e.currency)}.`,
+        );
+        return;
+      }
+      shares = request.shares;
+    }
+    setWorking(true);
+    try {
+      await onSetExpenseShares(e.id, shares);
+      setSharing(null);
+    } catch (err) {
+      setError(errorMessage(err));
     } finally {
       setWorking(false);
     }
@@ -286,6 +427,53 @@ export function SharedExpensesPanel({
         <p className="muted small">{uiText("All settled up.")}</p>
       )}
 
+
+      {converted && (
+        <div className="household-list">
+          <div className="household-section-label">
+            {uiText("In")} {converted.currency}
+          </div>
+          {converted.mode === "split" ? (
+            converted.debts.length ? (
+              converted.debts.map((d) => (
+                <div className="shared-balance" key={`total|${d.from}|${d.to}`}>
+                  <div className="shared-balance-head">
+                    <strong>
+                      {d.from === userId ? uiText("You") : memberLabel(d.from)}{" "}
+                      {uiText("owe(s)")}{" "}
+                      {d.to === userId ? uiText("you") : memberLabel(d.to)}{" "}
+                      {money(d.amount, d.currency)}
+                    </strong>
+                  </div>
+                </div>
+              ))
+            ) : (
+              <p className="muted small">{uiText("All settled up.")}</p>
+            )
+          ) : (
+            converted.people
+              .filter((p) => p.total !== 0)
+              .map((p) => (
+                <div className="shared-balance" key={`total|${p.userId}`}>
+                  <div className="shared-balance-head">
+                    <strong>
+                      {p.total > 0
+                        ? `${household.name} ${uiText("owes")} ${p.userId === userId ? uiText("you") : memberLabel(p.userId)} ${money(p.total, converted.currency)}`
+                        : `${p.userId === userId ? uiText("you") : memberLabel(p.userId)} ${uiText("was paid back")} ${money(-p.total, converted.currency)} ${uiText("too much")}`}
+                    </strong>
+                  </div>
+                </div>
+              ))
+          )}
+          {missingRates.length > 0 && (
+            <p className="muted small">
+              {uiText("No exchange rate yet for")} {missingRates.join(", ")}.{" "}
+              {uiText("Those amounts are left out of this total and shown in their own currency above.")}
+            </p>
+          )}
+        </div>
+      )}
+
       {settling && (
         <div className="household-leave-panel">
           <label>
@@ -338,7 +526,13 @@ export function SharedExpensesPanel({
                 }
               >
                 <option value="">{uiText("Choose a member")}</option>
-                {memberIds
+                {[
+                  ...new Set([
+                    ...memberIds,
+                    // Former members you still owe can be paid too.
+                    ...debts.filter((d) => d.from === userId).map((d) => d.to),
+                  ]),
+                ]
                   .filter((id) => id !== userId)
                   .map((id) => (
                     <option key={id} value={id}>
@@ -382,6 +576,98 @@ export function SharedExpensesPanel({
         </p>
       )}
 
+      {sharing && (
+        <div className="household-leave-panel">
+          <strong>
+            {sharing.expense.payee || uiText("Expense")} ·{" "}
+            {money(sharing.expense.amount, sharing.expense.currency)}
+          </strong>
+          <div
+            className="segmented"
+            role="group"
+            aria-label={uiText("How this expense is split")}
+          >
+            {[false, true].map((exact) => (
+              <button
+                key={String(exact)}
+                type="button"
+                disabled={busy}
+                aria-pressed={sharing.exact === exact}
+                className={`segmented-btn ${sharing.exact === exact ? "active" : ""}`}
+                onClick={() => setSharing({ ...sharing, exact })}
+              >
+                {exact ? uiText("Exact amounts") : uiText("Split evenly")}
+              </button>
+            ))}
+          </div>
+          {sharing.rows.map((r, i) => (
+            <label className="household-share-row" key={r.userId}>
+              <input
+                type="checkbox"
+                checked={r.included}
+                disabled={busy}
+                onChange={(ev) =>
+                  setSharing({
+                    ...sharing,
+                    rows: sharing.rows.map((x, j) =>
+                      j === i ? { ...x, included: ev.target.checked } : x,
+                    ),
+                  })
+                }
+              />
+              <span>{r.userId === userId ? uiText("You") : memberLabel(r.userId)}</span>
+              {sharing.exact && r.included && (
+                <input
+                  inputMode="decimal"
+                  aria-label={`${uiText("Amount")} (${sharing.expense.currency})`}
+                  value={r.amountText}
+                  disabled={busy}
+                  onChange={(ev) =>
+                    setSharing({
+                      ...sharing,
+                      rows: sharing.rows.map((x, j) =>
+                        j === i ? { ...x, amountText: ev.target.value } : x,
+                      ),
+                    })
+                  }
+                />
+              )}
+            </label>
+          ))}
+          {error && (
+            <div className="error" role="alert">
+              {error}
+            </div>
+          )}
+          <div className="household-card-actions">
+            <button
+              type="button"
+              className="primary"
+              disabled={busy}
+              onClick={() => void submitSharing()}
+            >
+              {uiText("Save changes")}
+            </button>
+            <button
+              type="button"
+              className="secondary"
+              disabled={busy}
+              onClick={() => void submitSharing(true)}
+            >
+              {uiText("Use the usual split")}
+            </button>
+            <button
+              type="button"
+              className="secondary"
+              disabled={working}
+              onClick={() => setSharing(null)}
+            >
+              {uiText("Cancel")}
+            </button>
+          </div>
+        </div>
+      )}
+
       {recent.length > 0 && (
         <div className="household-list">
           {recent.map((e) => (
@@ -399,8 +685,34 @@ export function SharedExpensesPanel({
                   {e.paid_from_label ?? uiText("Personal account")}
                   {e.category_id ? ` · ${categoryName(e.category_id)}` : ""}
                 </span>
+                {mode === "split" && hasCustomShares(e, memberIds) && (
+                  <span className="muted small">
+                    {uiText("Shared by")}{" "}
+                    {(e.shares ?? [])
+                      .map(
+                        (p) =>
+                          `${p.user_id === userId ? uiText("you") : memberLabel(p.user_id)} ${money(p.amount, e.currency)}`,
+                      )
+                      .join(" · ")}
+                  </span>
+                )}
               </div>
-              <span className="num">{money(e.amount, e.currency)}</span>
+              <div className="household-member-actions">
+                <span className="num">{money(e.amount, e.currency)}</span>
+                {mode === "split" &&
+                  canEdit &&
+                  onSetExpenseShares &&
+                  (e.paid_by === userId || isOwner) && (
+                    <button
+                      type="button"
+                      className="text-button"
+                      disabled={busy}
+                      onClick={() => startSharing(e)}
+                    >
+                      {uiText("Who shares this")}
+                    </button>
+                  )}
+              </div>
             </div>
           ))}
         </div>
@@ -425,7 +737,7 @@ export function SharedExpensesPanel({
                     type="button"
                     className="text-button"
                     disabled={busy}
-                    onClick={() => void onDeleteSettlement(s.id)}
+                    onClick={() => void undoSettlement(s)}
                   >
                     {uiText("Undo")}
                   </button>

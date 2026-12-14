@@ -2,6 +2,9 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import type { HouseholdExpense, HouseholdSettlement } from "../src/domain.ts";
 import {
+  attachShares,
+  needsConvertedTotal,
+  normalizeHouseholdBalances,
   normalizeHouseholdExpense,
   openExpenses,
   reimburseBalances,
@@ -148,6 +151,78 @@ test("split: custom weights (60/40)", () => {
   );
 });
 
+const NEW = "user-new";
+
+test("split history: a member joining later doesn't owe old expenses", () => {
+  const groceries = expense(30000, {
+    shares: [
+      { user_id: ME, amount: 15000 },
+      { user_id: PARTNER, amount: 15000 },
+    ],
+  });
+  // NEW is a member today but wasn't when the groceries were shared.
+  const debts = splitDebts(HOME, [ME, PARTNER, NEW], [groceries], []);
+  assert.deepEqual(debts, [
+    { from: PARTNER, to: ME, currency: "AED", amount: 15000 },
+  ]);
+});
+
+test("split history: a member who left keeps what they owe and are owed", () => {
+  const theyPaid = expense(10000, {
+    paid_by: PARTNER,
+    shares: [
+      { user_id: ME, amount: 5000 },
+      { user_id: PARTNER, amount: 5000 },
+    ],
+  });
+  const iPaid = expense(4000, {
+    shares: [
+      { user_id: ME, amount: 2000 },
+      { user_id: PARTNER, amount: 2000 },
+    ],
+  });
+  const partial = settlement(1000, { from_user: ME, to_user: PARTNER });
+  // PARTNER has left: only ME is a member today.
+  const debts = splitDebts(HOME, [ME], [theyPaid, iPaid], [partial]);
+  assert.deepEqual(debts, [
+    { from: ME, to: PARTNER, currency: "AED", amount: 2000 },
+  ]);
+});
+
+test("split history: changing the weights doesn't re-split old expenses", () => {
+  const rent = expense(10000, {
+    shares: [
+      { user_id: ME, amount: 5000 },
+      { user_id: PARTNER, amount: 5000 },
+    ],
+  });
+  const debts = splitDebts(HOME, [ME, PARTNER], [rent], [], {
+    [ME]: 60,
+    [PARTNER]: 40,
+  });
+  assert.deepEqual(debts, [
+    { from: PARTNER, to: ME, currency: "AED", amount: 5000 },
+  ]);
+});
+
+test("split history: attachShares puts saved parts on their expenses only", () => {
+  const a = expense(100);
+  const b = expense(200);
+  const [withParts, without] = attachShares(
+    [a, b],
+    [
+      { expense_id: a.id, user_id: ME, amount: 60 },
+      { expense_id: a.id, user_id: PARTNER, amount: 40 },
+      { expense_id: a.id, user_id: NEW, amount: 0 },
+    ],
+  );
+  assert.deepEqual(withParts.shares, [
+    { user_id: ME, amount: 60 },
+    { user_id: PARTNER, amount: 40 },
+  ]);
+  assert.equal(without.shares, undefined);
+});
+
 test("openExpenses lists open ones newest first; normalize fills defaults", () => {
   const a = expense(1, { date: "2026-12-01" });
   const b = expense(2, { date: "2026-12-05" });
@@ -187,4 +262,66 @@ test("Just me on an always-share category tells the server not to share", () => 
       share_opt_out: false,
     },
   );
+});
+
+test("server balances are read safely and only shown when currencies mix", () => {
+  const b = normalizeHouseholdBalances({
+    household_id: HOME,
+    currency: "AED",
+    mode: "split",
+    people: [
+      { user_id: ME, active: true, total: 3700, missing: [], by_currency: { USD: 1000 } },
+      { user_id: PARTNER, total: -3700, by_currency: { USD: -1000 } },
+      { total: 5 },
+    ],
+    debts: [
+      { from: PARTNER, to: ME, amount: 3700, currency: "AED" },
+      { from: PARTNER, to: ME, amount: 0 },
+    ],
+  });
+  assert.equal(b.people.length, 2);
+  assert.equal(b.people[1].active, true);
+  assert.deepEqual(b.debts, [{ from: PARTNER, to: ME, amount: 3700, currency: "AED" }]);
+  assert.equal(needsConvertedTotal(b), true, "USD in an AED household");
+
+  const same = normalizeHouseholdBalances({
+    household_id: HOME,
+    currency: "AED",
+    people: [{ user_id: ME, total: 500, by_currency: { AED: 500 } }],
+  });
+  assert.equal(same.mode, "reimburse");
+  assert.equal(needsConvertedTotal(same), false, "nothing to convert");
+
+  const missing = normalizeHouseholdBalances({
+    household_id: HOME,
+    currency: "AED",
+    people: [{ user_id: ME, total: 0, missing: ["EUR"], by_currency: { AED: 0 } }],
+  });
+  assert.equal(needsConvertedTotal(missing), true, "a missing rate is worth showing");
+  assert.equal(needsConvertedTotal(null), false);
+});
+
+test("sharesRequest builds a people or amounts request", async () => {
+  const { sharesRequest } = await import("../src/sharedExpenses.ts");
+  const rows = [
+    { userId: ME, included: true, amount: 300 },
+    { userId: PARTNER, included: true, amount: 700 },
+    { userId: "user-guest", included: false, amount: 50 },
+  ];
+  assert.deepEqual(sharesRequest(1000, rows, false), { ok: true, shares: { people: [ME, PARTNER] } });
+  assert.deepEqual(sharesRequest(1000, rows, true), { ok: true, shares: { amounts: { [ME]: 300, [PARTNER]: 700 } } });
+  assert.deepEqual(sharesRequest(900, rows, true), { ok: false, reason: "sum", sum: 1000 });
+  assert.deepEqual(sharesRequest(1000, rows.map((r) => ({ ...r, included: false })), false), { ok: false, reason: "nobody" });
+  assert.deepEqual(sharesRequest(1000, [{ userId: ME, included: true, amount: null }], true), { ok: false, reason: "amount" });
+  assert.deepEqual(sharesRequest(0, [{ userId: ME, included: true, amount: 0 }], true), { ok: false, reason: "nobody" });
+});
+
+test("hasCustomShares spots a split that isn't everyone evenly", async () => {
+  const { hasCustomShares } = await import("../src/sharedExpenses.ts");
+  const base = { id: "x", household_id: HOME, amount: 300, currency: "AED", status: "open" } as HouseholdExpense;
+  assert.equal(hasCustomShares(base, [ME, PARTNER]), false);
+  assert.equal(hasCustomShares({ ...base, shares: [{ user_id: ME, amount: 150 }, { user_id: PARTNER, amount: 150 }] }, [ME, PARTNER]), false);
+  assert.equal(hasCustomShares({ ...base, shares: [{ user_id: ME, amount: 101 }, { user_id: PARTNER, amount: 100 }] }, [ME, PARTNER]), false);
+  assert.equal(hasCustomShares({ ...base, shares: [{ user_id: ME, amount: 300 }] }, [ME, PARTNER]), true);
+  assert.equal(hasCustomShares({ ...base, shares: [{ user_id: ME, amount: 100 }, { user_id: PARTNER, amount: 200 }] }, [ME, PARTNER]), true);
 });

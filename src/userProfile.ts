@@ -1,3 +1,5 @@
+import { BRAND } from "./brand.ts";
+
 export interface UserProfile {
   display_name: string;
   bio: string;
@@ -6,7 +8,7 @@ export interface UserProfile {
 }
 
 export const AVATAR_ACCENTS = [
-  "#54245f", // Qadr Plum
+  "#54245f", // plum
   "#6d5bd0", // Iris
   "#2f6f8f", // Ocean
   "#1b623d", // Pine
@@ -146,13 +148,13 @@ export function resolveProfileDisplay(options: {
     if (demo) {
       displayName = demoLabel;
     } else if (sessionUser?.email) {
-      const localPart = sessionUser.email.split("@")[0] ?? "Qadr";
+      const localPart = sessionUser.email.split("@")[0] ?? BRAND.name;
       displayName = localPart
         .replace(/[._-]+/g, " ")
         .trim()
         .replace(/\b\w/g, (c) => c.toUpperCase());
     } else {
-      displayName = "Qadr";
+      displayName = BRAND.name;
     }
   }
 

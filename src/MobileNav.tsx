@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef, useState } from "react";
 import {
   BarChart3,
   CircleHelp,
+  Globe2,
   House,
   Inbox,
   Landmark,
@@ -34,6 +35,7 @@ const PRIMARY_TABS = [
 
 const MORE_PAGES = [
   { name: "Inbox", icon: Inbox },
+  { name: "FX review", icon: Globe2 },
   { name: "Recurring", icon: Repeat },
   { name: "Goals", icon: Target },
   { name: "Net Worth", icon: Landmark },

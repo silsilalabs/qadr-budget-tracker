@@ -1,13 +1,13 @@
 export const onboardingEn = {
   // Navigation & Help page header
   "nav.Help": "Help",
-  "header.subtitle.Help": "Guides, answers, and interactive walkthroughs for Qadr.",
+  "header.subtitle.Help": "Guides, answers, and interactive walkthroughs for {app}.",
 
   // Recommended categories
   "recCat.button": "Add recommended categories",
   "recCat.title": "Recommended categories",
   "recCat.subtitle":
-    "These 12 categories match Qadr's built-in categorisation model so bank SMS and import suggestions land in the right place straight away.",
+    "These 12 categories match {app}'s built-in categorisation model so bank SMS and import suggestions land in the right place straight away.",
   "recCat.alreadyHave": "Already have",
   "recCat.incomeExtraTitle": "Optional income category",
   "recCat.incomeExtraHint":
@@ -22,9 +22,9 @@ export const onboardingEn = {
   "recCat.queueLabel": "Add {count} recommended categories",
 
   // Onboarding welcome & chrome
-  "tour.welcomeTitle": "Welcome to Qadr",
+  "tour.welcomeTitle": "Welcome to {app}",
   "tour.welcomeBody":
-    "Qadr keeps your accounts, spending, and monthly budgets in one calm ledger. Let's set up the basics and take a quick look around.",
+    "{app} keeps your accounts, spending, and monthly budgets in one calm ledger. Let's set up the basics and take a quick look around.",
   "tour.welcomeEstimate": "About 3 minutes",
   "tour.start": "Start",
   "tour.later": "Later",
@@ -126,7 +126,7 @@ export const onboardingEn = {
   "tour.categories.existingNoteOne": "You already have 1 category.",
   "tour.categories.choiceRecommended": "Use recommended categories",
   "tour.categories.choiceRecommendedDesc":
-    "Adds the 12 categories Qadr's suggestion model knows, pre-linked for SMS and imports.",
+    "Adds the 12 categories {app}'s suggestion model knows, pre-linked for SMS and imports.",
   "tour.categories.choiceCustom": "Create my own",
   "tour.categories.choiceCustomDesc":
     "Type your own category names with an emoji and colour.",
@@ -162,7 +162,7 @@ export const onboardingEn = {
     "Bring in history using CSV import with saved bank presets, PDF statements, or pasted bank SMS messages.",
   "tour.step.txSmsAndroid.title": "Android SMS auto-capture",
   "tour.step.txSmsAndroid.body":
-    "Link your bank SMS senders to the accounts you just created so Qadr can stage transactions automatically on your phone.",
+    "Link your bank SMS senders to the accounts you just created so {app} can stage transactions automatically on your phone.",
   "tour.step.txSmsAndroid.cta": "Link bank SMS now",
   "tour.step.txRecurringIntro.title": "Track recurring bills",
   "tour.step.txRecurringIntro.body":
@@ -180,7 +180,7 @@ export const onboardingEn = {
     "Filter transactions by account, type, category, or tag, and select multiple rows to bulk edit or delete.",
   "tour.step.everydayInbox.title": "Sort new items in Inbox",
   "tour.step.everydayInbox.body":
-    "Staged holds bank alerts awaiting approval, Uncategorised groups ledger rows missing a category, and Unparsed collects SMS formats you can teach Qadr.",
+    "Staged holds bank alerts awaiting approval, Uncategorised groups ledger rows missing a category, and Unparsed collects SMS formats you can teach {app}.",
   "tour.step.everydayReports.title": "Spot trends in Reports",
   "tour.step.everydayReports.body":
     "Reports breaks down spending by category and shows how your actual spending compares to your budgets.",
@@ -202,7 +202,7 @@ export const onboardingEn = {
     "Create targets for trips, emergencies, or annual bills and log contributions at your own pace.",
   "tour.step.planningNetWorth.title": "Track total Net Worth",
   "tour.step.planningNetWorth.body":
-    "Combine your Qadr accounts with investments, gold, property, and liabilities to watch your net worth over time.",
+    "Combine your {app} accounts with investments, gold, property, and liabilities to watch your net worth over time.",
   "tour.step.planningRules.title": "Automate with Rules",
   "tour.step.planningRules.body":
     "Rules automatically assign categories, tags, or cleaner payee names when merchants match your criteria.",
@@ -257,13 +257,13 @@ export const onboardingEn = {
 export const onboardingAr: Record<keyof typeof onboardingEn, string> = {
   // Navigation & Help page header
   "nav.Help": "المساعدة",
-  "header.subtitle.Help": "أدلة وإجابات وجولات تفاعلية لاستخدام قدر.",
+  "header.subtitle.Help": "أدلة وإجابات وجولات تفاعلية لاستخدام {app}.",
 
   // Recommended categories
   "recCat.button": "إضافة الفئات الموصى بها",
   "recCat.title": "الفئات الموصى بها",
   "recCat.subtitle":
-    "تطابق هذه الفئات الـ 12 نموذج التصنيف المدمج في قدر حتى تصل اقتراحات رسائل البنك والاستيراد إلى الفئة الصحيحة مباشرة.",
+    "تطابق هذه الفئات الـ 12 نموذج التصنيف المدمج في {app} حتى تصل اقتراحات رسائل البنك والاستيراد إلى الفئة الصحيحة مباشرة.",
   "recCat.alreadyHave": "موجودة لديك",
   "recCat.incomeExtraTitle": "فئة دخل اختيارية",
   "recCat.incomeExtraHint":
@@ -278,9 +278,9 @@ export const onboardingAr: Record<keyof typeof onboardingEn, string> = {
   "recCat.queueLabel": "إضافة {count} فئات موصى بها",
 
   // Onboarding welcome & chrome
-  "tour.welcomeTitle": "مرحباً بك في قدر",
+  "tour.welcomeTitle": "مرحباً بك في {app}",
   "tour.welcomeBody":
-    "يجمع قدر حساباتك ومصروفاتك وميزانياتك الشهرية في دفتر واحد هادئ. لنضبط الأساسيات ونأخذ جولة سريعة.",
+    "يجمع {app} حساباتك ومصروفاتك وميزانياتك الشهرية في دفتر واحد هادئ. لنضبط الأساسيات ونأخذ جولة سريعة.",
   "tour.welcomeEstimate": "حوالي 3 دقائق",
   "tour.start": "ابدأ",
   "tour.later": "لاحقاً",
@@ -418,7 +418,7 @@ export const onboardingAr: Record<keyof typeof onboardingEn, string> = {
     "أدخل سجلك السابق عبر استيراد CSV مع قوالب البنوك المحفوظة، أو كشوف PDF، أو لصق رسائل البنك.",
   "tour.step.txSmsAndroid.title": "الالتقاط التلقائي لرسائل أندرويد",
   "tour.step.txSmsAndroid.body":
-    "اربط مرسلي رسائل البنك بالحسابات التي أنشأتها ليقوم قدر بتجهيز المعاملات تلقائياً على هاتفك.",
+    "اربط مرسلي رسائل البنك بالحسابات التي أنشأتها ليقوم {app} بتجهيز المعاملات تلقائياً على هاتفك.",
   "tour.step.txSmsAndroid.cta": "اربط رسائل البنك الآن",
   "tour.step.txRecurringIntro.title": "تتبع الفواتير المتكررة",
   "tour.step.txRecurringIntro.body":
@@ -436,7 +436,7 @@ export const onboardingAr: Record<keyof typeof onboardingEn, string> = {
     "صفِّ المعاملات حسب الحساب أو النوع أو الفئة أو الوسم، وحدد عدة صفوف لتعديلها أو حذفها دفعة واحدة.",
   "tour.step.everydayInbox.title": "فرز العناصر الجديدة في الوارد",
   "tour.step.everydayInbox.body":
-    "المعلّقة تحفظ تنبيهات البنك قبل الاعتماد، وغير المصنفة تجمع معاملات الدفتر بلا فئة، وغير المقروءة تجمع صيغ الرسائل التي يمكنك تعليمها لقدر.",
+    "المعلّقة تحفظ تنبيهات البنك قبل الاعتماد، وغير المصنفة تجمع معاملات الدفتر بلا فئة، وغير المقروءة تجمع صيغ الرسائل التي يمكنك تعليمها ل{app}.",
   "tour.step.everydayReports.title": "اكتشف الاتجاهات في التقارير",
   "tour.step.everydayReports.body":
     "توضح التقارير توزيع إنفاقك حسب الفئة ومقارنة إنفاقك الفعلي بميزانياتك.",
@@ -458,7 +458,7 @@ export const onboardingAr: Record<keyof typeof onboardingEn, string> = {
     "أنشئ أهدافاً للسفر أو الطوارئ أو الفواتير السنوية وسجّل مساهماتك بالوتيرة التي تناسبك.",
   "tour.step.planningNetWorth.title": "تتبع صافي الثروة الإجمالي",
   "tour.step.planningNetWorth.body":
-    "اجمع حساباتك في قدر مع الاستثمارات والذهب والعقارات والالتزامات لمتابعة صافي ثروتك بمرور الوقت.",
+    "اجمع حساباتك في {app} مع الاستثمارات والذهب والعقارات والالتزامات لمتابعة صافي ثروتك بمرور الوقت.",
   "tour.step.planningRules.title": "أتمتة التصنيف بالقواعد",
   "tour.step.planningRules.body":
     "تعين القواعد الفئات والوسوم وأسماء الجهات تلقائياً عند مطابقة شروطك.",

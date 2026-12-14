@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { openHouseholdTab } from "./householdTabs";
 
 /**
  * Layout guard: card content must not touch the card's edges, and no control may
@@ -21,8 +22,12 @@ async function openDemo(page: Page) {
   await expect(page.getByRole("heading", { name: "Home", exact: true })).toBeVisible();
 }
 
-/** Runs in the browser. Returns one line per problem found on the current screen. */
-function auditScreen(minInset: number): string[] {
+/**
+ * Runs in the browser. Returns one line per problem found on the current screen.
+ * With `scope` (a dialog), only cards inside that dialog are checked, and the
+ * dialog's own children must sit at least `minInset` from its edges too.
+ */
+function auditScreen([minInset, scope]: [number, string | null]): string[] {
   const problems: string[] = [];
   const describe = (el: Element) =>
     `${el.tagName.toLowerCase()}${[...el.classList].map((c) => `.${c}`).join("")}`;
@@ -33,8 +38,16 @@ function auditScreen(minInset: number): string[] {
   };
   const px = (v: string) => parseFloat(v) || 0;
 
-  for (const card of document.querySelectorAll(".panel, .card, .stat, .account-card, .horizon-card")) {
-    if (!visible(card) || card.closest(".modal, .mobile-sheet, [role='dialog']")) continue;
+  const root = scope ? document.querySelector(scope) : document;
+  if (!root) return [`${scope} is not on the screen`];
+  const frames = [...root.querySelectorAll(".panel, .card, .stat, .account-card, .horizon-card")].filter(
+    (card) => scope || !card.closest(".modal, .mobile-sheet, [role='dialog']"),
+  );
+  // A dialog pads itself: its padding counts toward its children's inset.
+  if (scope && root instanceof Element) frames.unshift(root);
+
+  for (const card of frames) {
+    if (!visible(card)) continue;
     const cr = card.getBoundingClientRect();
     const cs = getComputedStyle(card);
     const innerLeft = cr.left + px(cs.borderLeftWidth);
@@ -73,7 +86,12 @@ function auditScreen(minInset: number): string[] {
   return problems;
 }
 
-type Screen = { name: string; open: (page: Page) => Promise<void> };
+type Screen = {
+  name: string;
+  open: (page: Page) => Promise<void>;
+  /** CSS selector of a dialog to check instead of the page's cards. */
+  dialog?: string;
+};
 
 function navTo(label: string): Screen["open"] {
   return async (page) => {
@@ -111,11 +129,65 @@ const SCREENS: Screen[] = [
   },
   { name: "Net Worth", open: navTo("Net Worth") },
   { name: "Categories", open: navTo("Categories") },
+  { name: "FX review", open: navTo("FX review") },
+  { name: "Profile", open: sidebarButton("Profile") },
+  { name: "Help", open: sidebarButton("Help") },
+  // The sample household is added on the first Household tab, so these come after the
+  // personal pages above.
+  ...["Members", "Shared expenses", "Joint accounts", "Shared budgets", "Shared categories"].map<Screen>(
+    (tab) => ({
+      name: `Household > ${tab}`,
+      open: async (page) => {
+        await openHouseholdTab(page, tab);
+        const sample = page.getByRole("button", { name: "Try a sample household" });
+        if (await sample.isVisible()) {
+          await sample.click();
+          await expect(page.getByText("Added a sample household.", { exact: false })).toBeVisible();
+          await openHouseholdTab(page, tab);
+        }
+        await expect(page.locator("h1").first()).toBeVisible();
+      },
+    }),
+  ),
+  {
+    name: "Settings dialog",
+    dialog: "dialog[open]",
+    open: async (page) => {
+      await page.locator("main").getByRole("button", { name: "Settings", exact: true }).click();
+      await expect(page.getByRole("dialog")).toBeVisible();
+    },
+  },
+  {
+    name: "Add transaction dialog",
+    dialog: "dialog[open]",
+    open: async (page) => {
+      await navTo("Activity")(page);
+      await page.locator(".page-heading").getByRole("button", { name: "Add transaction" }).click();
+      await expect(page.getByRole("dialog")).toBeVisible();
+    },
+  },
+  {
+    name: "Add budget dialog",
+    dialog: "dialog[open]",
+    open: async (page) => {
+      await navTo("Budgets")(page);
+      await page.getByRole("button", { name: "Add budget" }).first().click();
+      await expect(page.getByRole("dialog")).toBeVisible();
+    },
+  },
 ];
+
+/** Opens a page from a sidebar button outside the main navigation (Profile, Help). */
+function sidebarButton(label: string): Screen["open"] {
+  return async (page) => {
+    await page.locator("aside").getByRole("button", { name: label, exact: true }).click();
+    await expect(page.locator("h1").first()).toBeVisible();
+  };
+}
 
 for (const theme of ["light", "dark"] as const) {
   test(`cards keep their padding and no control looks native (${theme})`, async ({ page }) => {
-    test.setTimeout(120_000);
+    test.setTimeout(240_000);
     await page.setViewportSize(VIEWPORTS[0]);
     await openDemo(page);
     await page.evaluate((t) => (document.documentElement.dataset.theme = t), theme);
@@ -126,9 +198,14 @@ for (const theme of ["light", "dark"] as const) {
       for (const viewport of VIEWPORTS) {
         await page.setViewportSize(viewport);
         await page.waitForTimeout(150);
-        for (const p of await page.evaluate(auditScreen, MIN_INSET)) {
+        const args: [number, string | null] = [MIN_INSET, screen.dialog ?? null];
+        for (const p of await page.evaluate(auditScreen, args)) {
           problems.push(`[${screen.name} @ ${viewport.name}] ${p}`);
         }
+      }
+      if (screen.dialog) {
+        await page.keyboard.press("Escape");
+        await expect(page.locator(screen.dialog)).toHaveCount(0);
       }
     }
     const unique = [...new Set(problems)];

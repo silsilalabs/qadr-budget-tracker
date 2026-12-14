@@ -14,6 +14,21 @@ const ownershipLabels = {
 
 type Ownership = keyof typeof ownershipLabels;
 
+/** Someone else's personal account shared with your household: you can see
+ * it, but only its owner adds or changes its transactions. */
+export function isReadOnlyAccount(
+  account: Pick<Account, "household_id" | "household_owned" | "user_id">,
+  viewerId: string | null | undefined,
+): boolean {
+  return (
+    !!viewerId &&
+    !!account.household_id &&
+    !account.household_owned &&
+    !!account.user_id &&
+    account.user_id !== viewerId
+  );
+}
+
 function ownership(account: PickerAccount): Ownership {
   if (account.household_owned) return "joint";
   return account.household_id ? "shared" : "personal";

@@ -59,7 +59,7 @@
   flex-wrap: wrap;
   gap: var(--sl-space-1) var(--sl-space-2);
   color: var(--muted);
-  font-size: 0.78rem;
+  font-size: var(--sl-text-sm);
 }
 
 .home-worth-trend output {

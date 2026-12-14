@@ -112,7 +112,7 @@ export interface IntelligentForecast {
   };
 }
 
-function monthlyMultiplier(frequency: RecurringFrequency): number {
+export function monthlyMultiplier(frequency: RecurringFrequency): number {
   switch (frequency) {
     case "daily":
       return 30.4375;

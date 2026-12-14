@@ -54,7 +54,7 @@ export interface InboxDryRunSenderStats {
 }
 
 export interface NativeDeepLinkEvent {
-  action: "open_review" | "open_transaction" | "open_sms_settings";
+  action: "open_review" | "open_transaction" | "open_sms_settings" | "open_household";
   alertId?: string;
   transactionId?: string;
 }
@@ -84,6 +84,7 @@ export interface NativeSmsProcessedEvent {
 interface QadrSmsPluginInterface {
   getPermissionStatus(): Promise<SmsPermissionStatus>;
   requestSmsPermissions(): Promise<SmsPermissionStatus>;
+  requestNotificationPermission(): Promise<SmsPermissionStatus>;
   listSmsSenders(): Promise<{ senders: DiscoveredSmsSender[] }>;
   readHistoricalSms(options: {
     senders: string[];
@@ -377,6 +378,18 @@ export const platformBridge = {
       return this.getPermissionStatus();
     }
     return QadrSmsNative.requestSmsPermissions();
+  },
+
+  /** Asks for Android's notification permission only (household activity alerts). */
+  async requestNotificationPermission(): Promise<SmsPermissionStatus> {
+    if (!isNativePlatform() || getPlatform() !== "android") {
+      return this.getPermissionStatus();
+    }
+    try {
+      return await QadrSmsNative.requestNotificationPermission();
+    } catch {
+      return this.getPermissionStatus();
+    }
   },
 
   async listSmsSenders(demoFallback = false): Promise<DiscoveredSmsSender[]> {

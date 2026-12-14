@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { BRAND } from "./brand";
 
 test("public landing keeps download and portal access distinct", async ({ page }) => {
   await page.goto("/");
@@ -6,14 +7,14 @@ test("public landing keeps download and portal access distinct", async ({ page }
   await expect(page.getByRole("link", { name: "Download for Android" })).toHaveAttribute(
     "href", "https://github.com/silsilalabs/qadr-budget-tracker/releases/latest",
   );
-  await expect(page.locator(".public-qadr-header .brand")).toHaveText("Qadr");
+  await expect(page.locator(".public-qadr-header .brand")).toHaveText(BRAND.name);
   await page.getByRole("link", { name: "Log in", exact: true }).click();
   await expect(page).toHaveURL(/\/\?login=1$/);
-  await expect(page.locator(".auth-story .brand")).toHaveText("Qadr");
+  await expect(page.locator(".auth-story .brand")).toHaveText(BRAND.name);
   await expect(page.getByLabel("Email address")).toBeVisible();
   await page.getByRole("button", { name: /explore the demo/i }).click();
   await expect(page.getByRole("heading", { name: "Home", exact: true })).toBeVisible();
-  await expect(page.locator(".sidebar .brand")).toHaveText("Qadr");
+  await expect(page.locator(".sidebar .brand")).toHaveText(BRAND.name);
   await expect(page.getByRole("navigation", { name: "Workspace navigation" }).getByRole("button", { name: "Home" })).toHaveAttribute("aria-current", "page");
   await page.getByRole("region", { name: "Review queue" }).getByRole("button").click();
   await expect(page.getByRole("heading", { name: "Inbox", exact: true })).toBeVisible();
@@ -77,7 +78,7 @@ test("Capacitor visual fixture keeps native sign-in and five native tabs", async
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("http://127.0.0.1:4184/?apk=1");
   await expect(page.locator(".m-auth")).toBeVisible();
-  await expect(page.locator(".m-auth-wordmark")).toHaveText("Qadr");
+  await expect(page.locator(".m-auth-wordmark")).toHaveText(BRAND.name);
   await expect(page.locator(".public-qadr")).toHaveCount(0);
   await page.getByRole("button", { name: /explore the demo/i }).click();
   await expect(page.locator(".m-dock-pill").getByRole("button")).toHaveText(["Home", "Activity", "Accounts", "Insights", "More"]);

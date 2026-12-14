@@ -50,6 +50,8 @@ select pg_temp.expect((select count(*) from public.qadr_household_members where 
 -- Re-running the migration must not bring the departed creator back.
 reset role;
 \ir ../migrations/20261210000000_household_roles.sql
+-- Later migrations replace some of its functions; bring those back too.
+\ir ../migrations/20261218000400_household_leave_with_balance.sql
 set role authenticated;
 select pg_temp.as_user('0a');
 select pg_temp.expect((select count(*) from public.qadr_households) = 0, 're-running the migration does not restore a departed creator');

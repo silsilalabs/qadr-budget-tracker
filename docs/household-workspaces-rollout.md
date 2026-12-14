@@ -8,11 +8,12 @@ Household workspaces give **Me**, each **Household**, and **Everything** separat
 ## Database migrations
 
 - `supabase/migrations/20261212001000_personal_card_household_attribution.sql`: installs `qadr_attribute_personal_expense(...)` and `qadr_create_personal_attributed_expense(...)`, extends `qadr_owned_category_capability(p_household_id)` with `can_attribute_personal_expenses`, and keeps older-client and portable JSON backup guards strict.
-- `supabase/migrations/20261214000000_auto_enroll_household_workspaces.sql`: turns on `qadr_owned_category_rollout` (`enabled`, `expense_assignment_enabled`, `budget_enabled`, `auto_enroll_households`), enrolls all existing households in `qadr_owned_household_allowlist`, and installs the `qadr_households_auto_enroll_workspace` trigger so every future household is automatically enabled on creation.
+- `supabase/migrations/20261214000000_auto_enroll_household_workspaces.sql`: enrolled every household in the pilot.
+- `supabase/migrations/20261218000800_remove_household_pilot_switches.sql`: removes the pilot switches (`qadr_owned_category_rollout`, `qadr_owned_household_allowlist` and the auto-enrol trigger). Access to household-owned categories, budgets, expense assignment and personal-card attribution now follows membership and role alone.
 
 ## Applying to Supabase
 
-Push migrations via `supabase db push` (or run `20261212001000_personal_card_household_attribution.sql` followed by `20261214000000_auto_enroll_household_workspaces.sql` in the SQL Editor). No per-household SQL is needed for existing or future households.
+Push migrations via `supabase db push` (or run the migrations in order in the SQL Editor). No per-household SQL is needed for existing or future households.
 
 Run the SQL authorization test suite against disposable Postgres:
 
@@ -28,22 +29,8 @@ PGHOST=<host> PGPORT=<port> PGUSER=postgres supabase/tests/run.sh
 - **Bulk imports (CSV / SMS / PDF) & bulk edit**: Untouched for household-owned categories; imported transactions continue using personal/legacy categories and can be attributed individually afterward.
 - **Unchanged domains**: Net Worth calculations, asset records, loan payoff, and recurring schedules are untouched.
 
-## Emergency stop / per-household opt-out
+## Pausing
 
-To pause writes for a single household without affecting existing data:
+There is no longer a pilot switch to pause household workspaces. To stop writes for everyone, revoke execute on the owned-item RPCs; to stop one household, its owner can remove its members or delete it.
 
-```sql
-update public.qadr_owned_household_allowlist
-set expense_assignment_allowed = false, budgets_allowed = false
-where household_id = '<home_uuid>';
-```
-
-To pause globally (and stop auto-enrolling newly created households):
-
-```sql
-update public.qadr_owned_category_rollout
-set enabled = false, expense_assignment_enabled = false, budget_enabled = false, auto_enroll_households = false
-where singleton;
-```
-
-Even after pausing or leaving a household, the personal card owner can still remove household attribution (`p_household_id => null`) via `qadr_attribute_personal_expense` to move their expense cleanly back to their personal workspace.
+Even after leaving a household, the personal card owner can still remove household attribution (`p_household_id => null`) via `qadr_attribute_personal_expense` to move their expense cleanly back to their personal workspace.

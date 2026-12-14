@@ -1,6 +1,17 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { shiftHeld, toggleWithRange } from "./rangeSelect";
+import {
+  loadCategorySort,
+  nextCategorySort,
+  saveCategorySort,
+  sortCategories,
+  type CategorySort,
+  type CategorySortKey,
+} from "./categorySort";
 import { translateText as uiText, useLocale } from "./i18n";
 import {
+  ArrowDown,
+  ArrowUp,
   GripVertical,
   ListPlus,
   Pencil,
@@ -19,6 +30,7 @@ import { Empty } from "./TransactionList";
 import { isHouseholdScope, type LedgerScope, type ScopeHousehold } from "./scope";
 import type { OwnedHouseholdData } from "./householdWorkspaces";
 import { WorkspaceItemEditor, type WorkspaceItemOperations } from "./WorkspaceItemEditor";
+import { CATEGORY_GROUP_LABELS } from "./categoryOptions";
 
 export function CategoriesPage({
   ledger,
@@ -39,6 +51,7 @@ export function CategoriesPage({
   toggleCategory,
   onDeleteCategories,
   onOpenModal,
+  onSelectCategory,
   onOpenRules,
   onOpenRecommendedCategories,
   onBulkAdd,
@@ -61,12 +74,33 @@ export function CategoriesPage({
   toggleCategory: (id: string) => void;
   onDeleteCategories: (ids: string[]) => void;
   onOpenModal: (modal: EditorModalState) => void;
+  /** Opens the transaction list filtered to this category. */
+  onSelectCategory?: (categoryId: string) => void;
   onOpenRules?: () => void;
   onOpenRecommendedCategories?: () => void;
   onBulkAdd?: () => void;
 }) {
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
   const actions = useItemActions();
+  const [sort, setSortState] = useState<CategorySort>(loadCategorySort);
+  const setSort = (next: CategorySort) => {
+    setSortState(next);
+    saveCategorySort(next);
+  };
+  const customOrder = sort.key === "custom";
+  const sortHead = (key: Exclude<CategorySortKey, "custom">, label: string, className?: string) => {
+    const active = sort.key === key;
+    return (
+      <span className={className}>
+        <button type="button" className={`sort-head ${active ? "is-active" : ""}`}
+          title={uiText("Sort by this column")} aria-pressed={active}
+          onClick={() => setSort(nextCategorySort(sort, key))}>
+          {label}
+          {active && (sort.dir === "asc" ? <ArrowUp size={12} aria-hidden /> : <ArrowDown size={12} aria-hidden />)}
+        </button>
+      </span>
+    );
+  };
   const [ownedTarget, setOwnedTarget] = useState<{
     householdId: string;
     category: Category | "new";
@@ -90,8 +124,19 @@ export function CategoriesPage({
     setBulkEditing(null);
     setOwnedError("");
   }, [scope]);
+  // Only a press of "Add category" made while this page shows this
+  // workspace opens the form, never a press remembered from earlier.
+  const handledCreateSignal = useRef(ownedCreateSignal);
+  const signalScope = useRef(scope);
   useEffect(() => {
-    if (ownedCreateSignal > 0 && inHouseholdWorkspace && canWriteActiveHomeOwned) {
+    if (signalScope.current !== scope) {
+      signalScope.current = scope;
+      handledCreateSignal.current = ownedCreateSignal;
+      return;
+    }
+    if (ownedCreateSignal === handledCreateSignal.current) return;
+    handledCreateSignal.current = ownedCreateSignal;
+    if (inHouseholdWorkspace && canWriteActiveHomeOwned) {
       setOwnedTarget({ householdId: scope, category: "new" });
       setOwnedError("");
     }
@@ -109,14 +154,15 @@ export function CategoriesPage({
   ];
   const batchSelection = editableCategories.filter((c) => selectedCategories.has(c.id));
   const includesOwnedSelection = batchSelection.some((c) => c.household_owned);
+  // Moving up or down only means something in your own order, not in a sorted view.
   const rowProps = (c: Category, index: number, list: Category[], group: string) => ({
-    ...reorderRowProps(c.id, group),
+    ...(customOrder ? reorderRowProps(c.id, group) : {}),
     ...itemMenuProps(() =>
-      standardItemMenu(actions, "category", c, c.name, stepMoves(actions, "category", list, index)),
+      standardItemMenu(actions, "category", c, c.name, customOrder ? stepMoves(actions, "category", list, index) : {}),
     ),
   });
   const handle = (c: Category, index: number, size: number, axis: "y" | "grid", list: Category[], group: string) =>
-    actions.canReorder && list.length > 1 ? (
+    actions.canReorder && customOrder && list.length > 1 ? (
       <button
         {...reorderHandleProps({
           id: c.id,
@@ -135,59 +181,118 @@ export function CategoriesPage({
         <GripVertical size={size} aria-hidden />
       </button>
     ) : null;
-  const renderList = (list: Category[], group: string, includeAddCard: boolean) =>
-    density === "compact" ? (
+  type OwnedListOptions = {
+    canSelect: boolean;
+    onRename?: (c: Category) => void;
+  };
+  const nameLabel = (c: Category, heading: boolean) => {
+    const text = heading ? c.name : <b>{c.name}</b>;
+    const content = onSelectCategory ? (
+      <button
+        type="button"
+        className="category-open"
+        title={uiText("Show transactions")}
+        onClick={() => onSelectCategory(c.id)}
+      >
+        {text}
+      </button>
+    ) : text;
+    return heading ? <h3>{content}</h3> : content;
+  };
+  // The last category ticked by hand, where a Shift-click range starts.
+  const selectAnchor = useRef<string | null>(null);
+  // Checkboxes in the order they show, for Shift-click ranges.
+  const checkboxOrder: string[] = [];
+  const checkbox = (c: Category, owned?: OwnedListOptions) => {
+    if (owned && !owned.canSelect) return null;
+    const disabled = busy || ownedSaving || (!owned && !canEditPersonal(c));
+    if (!disabled && !checkboxOrder.includes(c.id)) checkboxOrder.push(c.id);
+    return (
+      <input
+        type="checkbox"
+        className="transaction-select category-select"
+        aria-label={`${uiText("Select")} ${c.name}`}
+        disabled={disabled}
+        checked={selectedCategories.has(c.id)}
+        onChange={(event) => {
+          const shift = shiftHeld(event);
+          if (shift && selectAnchor.current)
+            setSelectedCategories(
+              toggleWithRange(selectedCategories, checkboxOrder, selectAnchor.current, c.id, true),
+            );
+          else toggleCategory(c.id);
+          selectAnchor.current = c.id;
+        }}
+      />
+    );
+  };
+  const editButton = (c: Category, size: number, owned?: OwnedListOptions) =>
+    owned ? (
+      owned.onRename ? (
+        <button
+          type="button"
+          className="icon-button"
+          disabled={busy || ownedSaving}
+          aria-label={`${uiText("Rename household category")}: ${c.name}`}
+          onClick={() => owned.onRename?.(c)}
+        >
+          <Pencil size={size} />
+        </button>
+      ) : null
+    ) : (
+      <button
+        className="icon-button"
+        aria-label={`Edit ${c.name}`}
+        onClick={() => onOpenModal({ kind: "category", item: c })}
+      >
+        <Pencil size={size} />
+      </button>
+    );
+  const deleteButton = (c: Category, size: number, owned?: OwnedListOptions) =>
+    owned ? null : (
+      <button
+        className="icon-button"
+        disabled={busy}
+        aria-label={`Delete ${c.name}`}
+        onClick={() => onDeleteCategories([c.id])}
+      >
+        <Trash2 size={size} />
+      </button>
+    );
+  const renderList = (unsorted: Category[], group: string, includeAddCard: boolean, owned?: OwnedListOptions) => {
+    const list = sortCategories(unsorted, sort, categoryCounts, locale);
+    return density === "compact" ? (
         <section className="panel compact-list">
-          <div className="compact-head categories" aria-hidden>
-            <span>{uiText("Category")}</span>
-            <span>{uiText("Description")}</span>
-            <span className="num">{uiText("Transactions")}</span>
-            <span />
+          <div className="panel-bleed compact-head categories">
+            {sortHead("name", uiText("Category"))}
+            {sortHead("description", uiText("Description"))}
+            {sortHead("count", uiText("Transactions"), "num")}
+            <span aria-hidden />
           </div>
           {list.map((c, index) => (
             <div
-              className={`compact-row categories ${selectedCategories.has(c.id) ? "is-selected" : ""}`}
+              className={`panel-bleed compact-row categories ${selectedCategories.has(c.id) ? "is-selected" : ""}`}
               key={c.id}
-              {...rowProps(c, index, list, group)}
+              {...(owned ? {} : rowProps(c, index, list, group))}
             >
               <span className="compact-name">
-                {handle(c, index, 14, "y", list, group)}
-                <input
-                  type="checkbox"
-                  className="transaction-select category-select"
-                  aria-label={`Select ${c.name}`}
-                  disabled={busy || !canEditPersonal(c)}
-                  checked={selectedCategories.has(c.id)}
-                  onChange={() => toggleCategory(c.id)}
-                />
+                {!owned && handle(c, index, 14, "y", list, group)}
+                {checkbox(c, owned)}
                 <span
                   className="compact-symbol"
                   style={{ color: c.color, background: c.color + "18" }}
                 >
                   {c.emoji || <Tags size={15} />}
                 </span>
-                <b>{c.name}</b>
+                {nameLabel(c, false)}
               </span>
               <span className="muted compact-text" title={c.description}>
                 {c.description || "—"}
               </span>
               <span className="num muted">{categoryCounts.get(c.id) ?? 0}</span>
               <span className="compact-actions">
-                <button
-                  className="icon-button"
-                  aria-label={`Edit ${c.name}`}
-                  onClick={() => onOpenModal({ kind: "category", item: c })}
-                >
-                  <Pencil size={14} />
-                </button>
-                <button
-                  className="icon-button"
-                  disabled={busy}
-                  aria-label={`Delete ${c.name}`}
-                  onClick={() => onDeleteCategories([c.id])}
-                >
-                  <Trash2 size={14} />
-                </button>
+                {editButton(c, 14, owned)}
+                {deleteButton(c, 14, owned)}
               </span>
             </div>
           ))}
@@ -198,18 +303,11 @@ export function CategoriesPage({
             <article
               className={`account-card ${selectedCategories.has(c.id) ? "is-selected" : ""}`}
               key={c.id}
-              {...rowProps(c, index, list, group)}
+              {...(owned ? {} : rowProps(c, index, list, group))}
             >
               <div className="account-top">
-                {handle(c, index, 16, "grid", list, group)}
-                <input
-                  type="checkbox"
-                  className="transaction-select category-select"
-                  aria-label={`Select ${c.name}`}
-                  disabled={busy || !canEditPersonal(c)}
-                  checked={selectedCategories.has(c.id)}
-                  onChange={() => toggleCategory(c.id)}
-                />
+                {!owned && handle(c, index, 16, "grid", list, group)}
+                {checkbox(c, owned)}
                 <span
                   className="account-symbol"
                   style={{ background: c.color + "18", color: c.color }}
@@ -217,24 +315,11 @@ export function CategoriesPage({
                   {c.emoji || <Tags size={20} />}
                 </span>
                 <div className="row-actions">
-                  <button
-                    className="icon-button"
-                    aria-label={`Edit ${c.name}`}
-                    onClick={() => onOpenModal({ kind: "category", item: c })}
-                  >
-                    <Pencil size={15} />
-                  </button>
-                  <button
-                    className="icon-button"
-                    disabled={busy}
-                    aria-label={`Delete ${c.name}`}
-                    onClick={() => onDeleteCategories([c.id])}
-                  >
-                    <Trash2 size={15} />
-                  </button>
+                  {editButton(c, 15, owned)}
+                  {deleteButton(c, 15, owned)}
                 </div>
               </div>
-              <h3>{c.name}</h3>
+              {nameLabel(c, true)}
               <p className="muted small category-card-text">
                 {c.description || "No description"}
               </p>
@@ -255,6 +340,7 @@ export function CategoriesPage({
           </button>}
         </div>
       );
+  };
   const ownedSections = households.flatMap((home) => {
     if (inHouseholdWorkspace && scope !== home.id) return [];
     if (scope === "me") return [];
@@ -305,47 +391,10 @@ export function CategoriesPage({
                   {uiText("Only household owners and editors can create or rename household categories.")}
                 </p>
               )}
-              {data.categories.length === 0 ? (
+              {data.categories.length === 0 && (
                 <p className="muted small">
                   {uiText("No household categories yet. Create one to track shared spending separately from your personal categories.")}
                 </p>
-              ) : (
-                data.categories.map((category) => (
-                  <div className="household-share-item" key={category.id}>
-                    <span>
-                      {canWrite && workspaceItemOperations && (
-                        <input type="checkbox" className="transaction-select category-select"
-                          aria-label={`${uiText("Select")} ${category.name}`}
-                          checked={selectedCategories.has(category.id)}
-                          disabled={busy || ownedSaving}
-                          onChange={() => toggleCategory(category.id)} />
-                      )}
-                      <b>{category.name}</b>{" "}
-                      <span className="shared-badge">
-                        {uiText("Owned by this household")}
-                      </span>
-                    </span>
-                    <div className="household-member-actions">
-                      <span className="muted small">
-                        {plural(categoryCounts.get(category.id) ?? 0, "transaction")}
-                      </span>
-                      {canWrite && (
-                        <button
-                          type="button"
-                          className="text-button"
-                          disabled={busy || ownedSaving}
-                          aria-label={`${uiText("Rename household category")}: ${category.name}`}
-                          onClick={() => {
-                            setOwnedTarget({ householdId: home.id, category });
-                            setOwnedError("");
-                          }}
-                        >
-                          {uiText("Rename")}
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                ))
               )}
               {canWrite && editingThisHome && (
                 <form
@@ -422,6 +471,16 @@ export function CategoriesPage({
             </div>
           </div>
         </div>
+        {data.categories.length > 0 &&
+          renderList(data.categories, `owned-${home.id}`, false, {
+            canSelect: canWrite && Boolean(workspaceItemOperations),
+            onRename: canWrite
+              ? (category) => {
+                  setOwnedTarget({ householdId: home.id, category });
+                  setOwnedError("");
+                }
+              : undefined,
+          })}
       </section>
     );
   };
@@ -438,127 +497,160 @@ export function CategoriesPage({
       ]
     : showScopeGroups
       ? [
-          { id: "personal", label: uiText("Personal categories"), list: visibleCategories.filter((c) => !c.household_id) },
-          { id: "shared", label: uiText("Shared categories"), list: visibleCategories.filter((c) => !!c.household_id) },
+          { id: "personal", label: uiText(CATEGORY_GROUP_LABELS.personal), list: visibleCategories.filter((c) => !c.household_id) },
+          { id: "shared", label: uiText(CATEGORY_GROUP_LABELS.sharedIn), list: visibleCategories.filter((c) => !!c.household_id) },
         ]
-      : [{ id: "categories", label: undefined, list: visibleCategories }];
+      : [{
+          id: "categories",
+          label: ownedSections.length ? uiText(CATEGORY_GROUP_LABELS.personal) : undefined,
+          list: visibleCategories,
+        }];
+
+  const renderGroup = ({ id, label, list }: (typeof groups)[number]) => (
+    <section key={id} aria-label={label}>
+      {label && (
+        <div className="accounts-section-head">
+          <h2>{label}</h2>
+        </div>
+      )}
+      {renderList(list, id, canAdd && id !== "shared")}
+    </section>
+  );
 
   return (
     <>
       {inHouseholdWorkspace && ownedSections.map(({ home, data }) => renderOwnedSection(home, data))}
       {(onOpenRules || onOpenRecommendedCategories || onBulkAdd) && (
-        <div className="panel bulk-toolbar category-toolbar">
-          <span className="muted small">
-            {" "}
-            {uiText(
-              "Automate categorization & tagging with deterministic rules.",
-            )}{" "}
-          </span>
-          <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
-            {onBulkAdd && (
-              <button
-                type="button"
-                className="secondary"
-                disabled={busy}
-                onClick={onBulkAdd}
-              >
-                <ListPlus size={15} /> {uiText("Add several")}
-              </button>
-            )}
-            {onOpenRecommendedCategories && (
-              <button
-                type="button"
-                className="secondary"
-                data-tour="categories-recommended"
-                disabled={busy}
-                onClick={onOpenRecommendedCategories}
-              >
-                <Sparkles size={15} /> {t("recCat.button")}
-              </button>
-            )}
-            {onOpenRules && (
-              <button
-                type="button"
-                className="secondary"
-                data-tour="categories-rules"
-                disabled={busy}
-                onClick={onOpenRules}
-              >
-                <Wand2 size={15} /> {uiText("Manage rules (")}
-                {ledger.rules?.length ?? 0})
-              </button>
-            )}
+        <div className="panel category-toolbar">
+          <div className="panel-inset bulk-toolbar">
+            <span className="muted small">
+              {" "}
+              {uiText(
+                "Automate categorization & tagging with deterministic rules.",
+              )}{" "}
+            </span>
+            <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
+              {onBulkAdd && (
+                <button
+                  type="button"
+                  className="secondary"
+                  disabled={busy}
+                  onClick={onBulkAdd}
+                >
+                  <ListPlus size={15} /> {uiText("Add several")}
+                </button>
+              )}
+              {onOpenRecommendedCategories && (
+                <button
+                  type="button"
+                  className="secondary"
+                  data-tour="categories-recommended"
+                  disabled={busy}
+                  onClick={onOpenRecommendedCategories}
+                >
+                  <Sparkles size={15} /> {t("recCat.button")}
+                </button>
+              )}
+              {onOpenRules && (
+                <button
+                  type="button"
+                  className="secondary"
+                  data-tour="categories-rules"
+                  disabled={busy}
+                  onClick={onOpenRules}
+                >
+                  <Wand2 size={15} /> {uiText("Manage rules (")}
+                  {ledger.rules?.length ?? 0})
+                </button>
+              )}
+            </div>
           </div>
         </div>
       )}
       {(visibleCategories.length > 0 || editableCategories.length > 0) && (
-        <div className="panel bulk-toolbar category-toolbar">
-          <label className="selection-label">
-            <input
-              type="checkbox"
-              disabled={busy}
-              checked={
-                selected.length === visibleCategories.length
-              }
-              ref={(el) => {
-                if (el)
-                  el.indeterminate =
-                    batchSelection.length > 0 && batchSelection.length < editableCategories.length;
-              }}
-              onChange={(e) =>
-                setSelectedCategories(
-                  e.target.checked
-                    ? new Set(editableCategories.map((c) => c.id))
-                    : new Set(),
+        <div className="panel category-toolbar">
+          <div className="panel-inset bulk-toolbar">
+            <label className="selection-label">
+              <input
+                type="checkbox"
+                disabled={busy}
+                checked={
+                  selected.length === visibleCategories.length
+                }
+                ref={(el) => {
+                  if (el)
+                    el.indeterminate =
+                      batchSelection.length > 0 && batchSelection.length < editableCategories.length;
+                }}
+                onChange={(e) =>
+                  setSelectedCategories(
+                    e.target.checked
+                      ? new Set(editableCategories.map((c) => c.id))
+                      : new Set(),
+                  )
+                }
+              />{" "}
+              {uiText("Select all")}{" "}
+            </label>
+            <span className="muted small">
+              {batchSelection.length} {uiText("selected")}
+            </span>
+            {workspaceItemOperations && (
+              <button type="button" className="secondary" disabled={busy || !batchSelection.length || batchSelection.length > 100}
+                onClick={() => setBulkEditing(batchSelection)}>
+                <Pencil size={15} /> {uiText("Edit or move selected")}
+              </button>
+            )}
+            {batchSelection.length > 100 && <span className="muted small">{uiText("Select at most 100 categories to edit at once.")}</span>}
+            <button
+              className="secondary danger-outline"
+              disabled={busy || !selected.length || includesOwnedSelection}
+              onClick={() =>
+                onDeleteCategories(
+                  selected.map((c) => c.id),
                 )
               }
-            />{" "}
-            {uiText("Select all")}{" "}
-          </label>
-          <span className="muted small">
-            {batchSelection.length} {uiText("selected")}
-          </span>
-          {workspaceItemOperations && (
-            <button type="button" className="secondary" disabled={busy || !batchSelection.length || batchSelection.length > 100}
-              onClick={() => setBulkEditing(batchSelection)}>
-              <Pencil size={15} /> {uiText("Edit or move selected")}
-            </button>
-          )}
-          {batchSelection.length > 100 && <span className="muted small">{uiText("Select at most 100 categories to edit at once.")}</span>}
-          <button
-            className="secondary danger-outline"
-            disabled={busy || !selected.length || includesOwnedSelection}
-            onClick={() =>
-              onDeleteCategories(
-                selected.map((c) => c.id),
-              )
-            }
-          >
-            <Trash2 size={15} /> {uiText("Delete selected")}{" "}
-          </button>
-          {(selected.length > 0 || batchSelection.length > 0) && (
-            <button
-              className="text-button"
-              disabled={busy}
-              onClick={() => setSelectedCategories(new Set())}
             >
-              {" "}
-              {uiText("Clear selection")}{" "}
+              <Trash2 size={15} /> {uiText("Delete selected")}{" "}
             </button>
-          )}
+            {(selected.length > 0 || batchSelection.length > 0) && (
+              <button
+                className="text-button"
+                disabled={busy}
+                onClick={() => setSelectedCategories(new Set())}
+              >
+                {" "}
+                {uiText("Clear selection")}{" "}
+              </button>
+            )}
+            <label className="category-sort">
+              {uiText("Sort by")}{" "}
+              <select
+                value={`${sort.key}:${sort.dir}`}
+                onChange={(e) => {
+                  const [key, dir] = e.target.value.split(":") as [CategorySortKey, CategorySort["dir"]];
+                  setSort({ key, dir });
+                }}
+              >
+                <option value="name:asc">{uiText("Name, A to Z")}</option>
+                <option value="name:desc">{uiText("Name, Z to A")}</option>
+                <option value="description:asc">{uiText("Description, A to Z")}</option>
+                <option value="description:desc">{uiText("Description, Z to A")}</option>
+                <option value="count:desc">{uiText("Most transactions")}</option>
+                <option value="count:asc">{uiText("Fewest transactions")}</option>
+                <option value="custom:asc">{uiText("Your own order")}</option>
+              </select>
+            </label>
+          </div>
         </div>
       )}
-      {groups.filter(({ list }) => list.length > 0).map(({ id, label, list }) => (
-        <section key={id} aria-label={label}>
-          {label && (
-            <div className="accounts-section-head">
-              <h2>{label}</h2>
-            </div>
-          )}
-          {renderList(list, id, canAdd && id !== "shared")}
-        </section>
-      ))}
+      {/* Same order as every category picker: personal, each home's own, then shared in. */}
+      {groups
+        .filter(({ id, list }) => list.length > 0 && (inHouseholdWorkspace || id !== "shared"))
+        .map(renderGroup)}
       {!inHouseholdWorkspace && ownedSections.map(({ home, data }) => renderOwnedSection(home, data))}
+      {!inHouseholdWorkspace &&
+        groups.filter(({ id, list }) => list.length > 0 && id === "shared").map(renderGroup)}
       {bulkEditing && workspaceItemOperations && (
         <WorkspaceItemEditor kind="categories" categories={bulkEditing} operations={workspaceItemOperations}
           homes={households} onClose={() => setBulkEditing(null)} />

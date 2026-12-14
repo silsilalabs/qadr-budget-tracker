@@ -54,7 +54,7 @@
   border-radius: var(--sl-radius-control, 12px);
   border: 2px solid var(--accent);
   box-shadow:
-    0 0 0 4px rgba(84, 36, 95, 0.22),
+    0 0 0 4px color-mix(in srgb, var(--sl-primary) 22%, transparent),
     0 8px 28px rgba(0, 0, 0, 0.25);
   transition:
     top 0.2s ease,
@@ -64,9 +64,9 @@
 }
 
 .tour-spotlight-ring.is-interactive {
-  border-color: var(--sl-amber, #f2b843);
+  border-color: var(--sl-highlight);
   box-shadow:
-    0 0 0 4px rgba(242, 184, 67, 0.28),
+    0 0 0 4px color-mix(in srgb, var(--sl-highlight) 28%, transparent),
     0 8px 28px rgba(0, 0, 0, 0.25);
 }
 
@@ -115,7 +115,7 @@
   width: 58px;
   height: 58px;
   border-radius: 16px;
-  background: var(--sl-icon-bg, #381442);
+  background: var(--sl-icon-bg);
   display: grid;
   place-items: center;
 }
@@ -303,9 +303,9 @@
 }
 
 .tour-chapter-row.is-done .tour-chapter-tick {
-  background: var(--sl-success-bg, #e4f4e8);
-  border-color: var(--sl-success-fg, #1b623d);
-  color: var(--sl-success-fg, #1b623d);
+  background: var(--sl-success-bg);
+  border-color: var(--sl-success-fg);
+  color: var(--sl-success-fg);
 }
 
 .tour-step-title {
@@ -421,8 +421,8 @@
   gap: 8px;
   padding: 9px 12px;
   border-radius: var(--sl-radius-control, 12px);
-  background: var(--sl-success-bg, #e4f4e8);
-  color: var(--sl-success-fg, #1b623d);
+  background: var(--sl-success-bg);
+  color: var(--sl-success-fg);
   font-size: 0.86rem;
   font-weight: 600;
 }
@@ -734,8 +734,8 @@
   gap: 3px;
   padding: 1px 7px;
   border-radius: 999px;
-  background: var(--sl-success-bg, #e4f4e8);
-  color: var(--sl-success-fg, #1b623d);
+  background: var(--sl-success-bg);
+  color: var(--sl-success-fg);
   font-size: 0.72rem;
   font-weight: 700;
 }
@@ -759,8 +759,8 @@
   gap: 6px;
   padding: 8px 10px;
   border-radius: var(--sl-radius-control, 12px);
-  background: var(--sl-success-bg, #e4f4e8);
-  color: var(--sl-success-fg, #1b623d);
+  background: var(--sl-success-bg);
+  color: var(--sl-success-fg);
   font-size: 0.86rem;
   font-weight: 600;
 }
@@ -874,7 +874,7 @@
   justify-content: space-between;
   gap: 14px;
   flex-wrap: wrap;
-  padding: 16px;
+  padding-block: var(--sl-space-4);
 }
 
 .help-walkthrough-info {
@@ -999,7 +999,12 @@
 .help-article-view {
   display: grid;
   gap: 14px;
-  padding: 20px;
+  padding-block: 20px;
+}
+
+.help-no-results {
+  padding-block-start: var(--panel-inset);
+  text-align: center;
 }
 
 .help-article-body {

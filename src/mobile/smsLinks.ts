@@ -1,3 +1,4 @@
+import { BRAND } from "../brand.ts";
 import type { Account } from "../domain.ts";
 import { DEFAULT_REVIEW_THRESHOLD } from "../ledger/categoriser.ts";
 import { bankFromSender } from "../ledger/sms.ts";
@@ -127,7 +128,7 @@ export function validateSmsLink(
   existingLinks: ReadonlyArray<SmsAccountLink> = [],
 ): void {
   if (!draft.account_id || !accounts.some((a) => a.id === draft.account_id)) {
-    throw new Error("Choose a valid Qadr account.");
+    throw new Error(`Choose a valid ${BRAND.name} account.`);
   }
   const senders = draft.senders
     .map(normalizeSender)

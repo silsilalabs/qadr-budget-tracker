@@ -39,6 +39,15 @@ class BackgroundSyncClient(
         data class Failure(val status: Int, val message: String) : ApiResult<Nothing>()
     }
 
+    /** Outcome of a read-only Supabase query from a background worker. */
+    sealed class ReadResult {
+        data class Rows(val rows: JSONArray) : ReadResult()
+        /** The table or column isn't on this server yet (an older database). */
+        object Missing : ReadResult()
+        object AuthExpired : ReadResult()
+        data class Failure(val status: Int, val message: String) : ReadResult()
+    }
+
     data class FxRateResponse(
         val from: String,
         val to: String,
@@ -484,6 +493,47 @@ class BackgroundSyncClient(
             if (obj.has(key) && (obj.isNull(key) || obj.optString(key, "").isBlank())) {
                 obj.put(key, JSONObject.NULL)
             }
+        }
+    }
+
+    /**
+     * GETs a PostgREST path (such as `/rest/v1/table?select=...`) with the stored
+     * Supabase session, refreshing it once on 401. Reads are never queued offline.
+     */
+    fun readSupabaseRows(path: String, retriedAuth: Boolean = false): ReadResult {
+        val session = activeSession(forceRefresh = retriedAuth) ?: return ReadResult.AuthExpired
+        if (!session.isSupabase) return ReadResult.Missing
+        val request = Request.Builder()
+            .url("${session.baseUrl}$path")
+            .header("Authorization", "Bearer ${session.token}")
+            .header("apikey", session.anonKey)
+            .header("Accept", "application/json")
+            .get()
+            .build()
+        return try {
+            client.newCall(request).execute().use { resp ->
+                val raw = resp.body?.string().orEmpty()
+                when {
+                    resp.isSuccessful -> try {
+                        ReadResult.Rows(JSONArray(raw))
+                    } catch (_: org.json.JSONException) {
+                        ReadResult.Failure(resp.code, "Unexpected response")
+                    }
+                    resp.code == 401 && !retriedAuth -> readSupabaseRows(path, retriedAuth = true)
+                    resp.code == 401 -> ReadResult.AuthExpired
+                    // PostgREST answers 404 (PGRST205) for a table it doesn't know and
+                    // 400 (42703 / PGRST204) for a missing column.
+                    resp.code == 404 ||
+                        (resp.code == 400 && (raw.contains("PGRST20") || raw.contains("42703") || raw.contains("42P01"))) ->
+                        ReadResult.Missing
+                    else -> {
+                        Log.w(TAG, "Supabase read failed (${resp.code}): ${raw.take(200)}")
+                        ReadResult.Failure(resp.code, raw.take(200))
+                    }
+                }
+            }
+        } catch (e: IOException) {
+            ReadResult.Failure(0, e.message ?: "Network error")
         }
     }
 

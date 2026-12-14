@@ -1,7 +1,7 @@
 -- Verifies that household workspaces (owned categories, owned budgets,
 -- household expense assignment, and personal-card attribution) are enabled
--- automatically for newly created households without manual SQL, while keeping
--- membership, role, privacy, and operator kill-switch guardrails intact.
+-- for newly created households without manual SQL, while keeping membership,
+-- role and privacy guardrails intact.
 \set ON_ERROR_STOP 1
 create function pg_temp.as_user(u text) returns void language sql as
   $$ select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000' || u, false) $$;
@@ -72,11 +72,10 @@ select pg_temp.expect(
   'owner can immediately create owned category, owned budget, and attributed personal-card expense'
 );
 
--- 2. API users still cannot touch rollout or allowlist tables directly.
-select pg_temp.fails($$update public.qadr_owned_category_rollout set enabled = false$$, '42501',
-  'authenticated user cannot modify global rollout switches');
-select pg_temp.fails($$delete from public.qadr_owned_household_allowlist$$, '42501',
-  'authenticated user cannot modify household allowlist');
+-- 2. The pilot switches are gone: access follows membership and role alone.
+select pg_temp.expect(to_regclass('public.qadr_owned_category_rollout') is null
+  and to_regclass('public.qadr_owned_household_allowlist') is null,
+  'no rollout switch or allowlist is left to drift from membership');
 
 -- 3. Viewer stays read-only and never sees private card; outsider has zero access.
 select pg_temp.as_user('0b');
@@ -96,20 +95,5 @@ select pg_temp.expect(
 select pg_temp.as_user('0c');
 select pg_temp.fails($$select public.qadr_owned_category_capability('10000000-0000-0000-0000-000000000011')$$, '42501',
   'outsider still has zero access to auto-enrolled household');
-
--- 4. Operator emergency kill-switch and per-household opt-out still work cleanly.
-reset role;
-update public.qadr_owned_category_rollout
-  set auto_enroll_households = false, enabled = false where singleton;
-set role authenticated;
-select pg_temp.as_user('0a');
-insert into public.qadr_households (id, name) values
-  ('10000000-0000-0000-0000-000000000012', 'Paused Home');
-select pg_temp.expect(
-  not (public.qadr_owned_category_capability('10000000-0000-0000-0000-000000000011')->>'enabled')::boolean
-  and not (public.qadr_owned_category_capability('10000000-0000-0000-0000-000000000012')->>'enabled')::boolean,
-  'global emergency switch stops both existing and newly created households'
-);
-reset role;
 
 do $$ begin raise notice 'ALL AUTO-ENROLL HOUSEHOLD WORKSPACE CHECKS PASSED'; end $$;

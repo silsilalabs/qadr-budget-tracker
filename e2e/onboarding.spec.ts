@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { BRAND } from "./brand";
 
 async function enterDemoWeb(page: Page, url = "/?onboarding=new") {
   await page.goto(url);
@@ -30,7 +31,7 @@ test.describe("Onboarding walkthrough, recommended categories, and Help", () => 
     await enterDemoWeb(page, "/?onboarding=new");
 
     // 1. Welcome card appears automatically for brand-new demo ledger
-    const welcome = page.getByRole("dialog", { name: "Welcome to Qadr" });
+    const welcome = page.getByRole("dialog", { name: `Welcome to ${BRAND.name}` });
     await expect(welcome).toBeVisible();
     await welcome.getByRole("button", { name: "Start", exact: true }).click();
 
@@ -121,7 +122,7 @@ test.describe("Onboarding walkthrough, recommended categories, and Help", () => 
     await page.setViewportSize({ width: 1280, height: 800 });
     await enterDemoWeb(page, "/?onboarding=new");
 
-    const welcome = page.getByRole("dialog", { name: "Welcome to Qadr" });
+    const welcome = page.getByRole("dialog", { name: `Welcome to ${BRAND.name}` });
     await expect(welcome).toBeVisible();
     await welcome.getByRole("button", { name: "Skip setup" }).click();
     await expect(welcome).toBeHidden();
@@ -136,7 +137,7 @@ test.describe("Onboarding walkthrough, recommended categories, and Help", () => 
 
     // Reload keeps walkthrough hidden
     await page.reload();
-    await expect(page.getByRole("dialog", { name: "Welcome to Qadr" })).toBeHidden();
+    await expect(page.getByRole("dialog", { name: `Welcome to ${BRAND.name}` })).toBeHidden();
     await expect(page.getByRole("heading", { name: "Ready when you are" })).toBeVisible();
   });
 
@@ -146,7 +147,7 @@ test.describe("Onboarding walkthrough, recommended categories, and Help", () => 
     await page.setViewportSize({ width: 390, height: 844 });
     await enterDemoApk(page, "http://127.0.0.1:4184/?apk=1&onboarding=new");
 
-    const welcome = page.getByRole("dialog", { name: "Welcome to Qadr" });
+    const welcome = page.getByRole("dialog", { name: `Welcome to ${BRAND.name}` });
     await expect(welcome).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
     await welcome.getByRole("button", { name: "Start", exact: true }).click();

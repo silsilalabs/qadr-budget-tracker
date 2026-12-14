@@ -1,9 +1,14 @@
 import { translateText as uiText } from "./i18n";
 import { useCallback, useEffect, useState } from "react";
-import type { SettleHouseholdInput } from "./backendTypes";
+import type { ExpenseSharesInput, SettleHouseholdInput } from "./backendTypes";
 import { OwnedHouseholdCategories, type OwnedCategoryBackend } from "./OwnedHouseholdCategories";
 import { SharedExpensesPanel } from "./SharedExpensesPanel";
+import type { HouseholdBalances } from "./sharedExpenses";
+import { HouseholdActivityFeed } from "./HouseholdActivityFeed";
+import { HouseholdMonthClosePanel } from "./HouseholdMonthClosePanel";
 import { confirmDialog } from "./dialogStore";
+import { downloadBlob } from "./export";
+import { householdToCsv } from "./householdExport";
 import {
   Check,
   Copy,
@@ -15,10 +20,15 @@ import {
 } from "lucide-react";
 import {
   errorMessage,
+  money,
+  today,
   type Account,
   type Budget,
   type Category,
   type Household,
+  type HouseholdDeparture,
+  type HouseholdDeleteRequest,
+  type HouseholdActivity,
   type HouseholdExpense,
   type HouseholdMember,
   type HouseholdRole,
@@ -29,6 +39,7 @@ import {
   HOUSEHOLD_ROLE_LABELS,
   canChangeRole,
   createDemoHouseholdState,
+  demoSampleHousehold,
   generateDemoInviteCode,
   householdMembersFor,
   inviteDaysLeft,
@@ -58,6 +69,8 @@ export function HouseholdSettings({
   onJoinHousehold,
   onLeaveHousehold,
   onDeleteHousehold,
+  onLoadDeleteRequests,
+  onCancelDelete,
   onSetMemberRole,
   onRemoveMember,
   onToggleAccountShare,
@@ -67,10 +80,14 @@ export function HouseholdSettings({
   onToggleCategoryShare,
   ownedCategoryBackend,
   onReloadLedger,
+  onDemoSample,
   onLoadSharedExpenses,
+  onLoadActivity,
   onSettle,
   onDeleteSettlement,
   onSetSettleMode,
+  onLoadBalances,
+  onSetExpenseShares,
   section,
   onOpenBudgets,
 }: {
@@ -107,13 +124,19 @@ export function HouseholdSettings({
   onLeaveHousehold?: (
     householdId: string,
     successorMemberId?: string,
+    keepBalance?: boolean,
   ) => Promise<void>;
-  onDeleteHousehold?: (householdId: string) => Promise<void>;
+  onDeleteHousehold?: (
+    householdId: string,
+    confirmName: string,
+  ) => Promise<{ deleted: boolean; waitingFor: string[] }>;
+  onLoadDeleteRequests?: () => Promise<HouseholdDeleteRequest[]>;
+  onCancelDelete?: (householdId: string) => Promise<void>;
   onSetMemberRole?: (
     memberId: string,
     role: HouseholdRole,
   ) => Promise<HouseholdMember>;
-  onRemoveMember?: (memberId: string) => Promise<void>;
+  onRemoveMember?: (memberId: string, keepBalance?: boolean) => Promise<void>;
   onToggleAccountShare: (
     accountId: string,
     householdId: string | null,
@@ -129,17 +152,27 @@ export function HouseholdSettings({
     householdId: string | null,
   ) => Promise<void>;
   onReloadLedger?: () => Promise<void>;
+  /** Demo only: add the sample household's joint account to the ledger. */
+  onDemoSample?: () => void;
   onLoadSharedExpenses?: () => Promise<{
     expenses: HouseholdExpense[];
     settlements: HouseholdSettlement[];
+    departures?: HouseholdDeparture[];
     supported: boolean;
   }>;
+  onLoadActivity?: (householdId: string) => Promise<HouseholdActivity[] | null>;
   onSettle?: (input: SettleHouseholdInput) => Promise<void>;
-  onDeleteSettlement?: (id: string) => Promise<void>;
+  onDeleteSettlement?: (id: string, removeTransfer?: boolean) => Promise<void>;
+  onSetExpenseShares?: (
+    expenseId: string,
+    shares: ExpenseSharesInput | null,
+  ) => Promise<void>;
   onSetSettleMode?: (
     householdId: string,
     mode: HouseholdSettleMode,
   ) => Promise<Household>;
+  /** Balances worked out on the server, in the household's currency. */
+  onLoadBalances?: (householdId: string) => Promise<HouseholdBalances | null>;
 }) {
   const effectiveUserId = demo ? "demo-user" : (userId ?? "");
   const effectiveEmail = demo ? "demo@qadr.local" : (userEmail ?? "");
@@ -160,6 +193,20 @@ export function HouseholdSettings({
   const [leavingId, setLeavingId] = useState<string | null>(null);
   const [successorId, setSuccessorId] = useState("");
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [deleteName, setDeleteName] = useState("");
+  const [deleteRequests, setDeleteRequests] = useState<HouseholdDeleteRequest[]>([]);
+  const refreshDeleteRequests = useCallback(async () => {
+    if (demo || !onLoadDeleteRequests) return;
+    try {
+      setDeleteRequests(await onLoadDeleteRequests());
+    } catch {
+      setDeleteRequests([]);
+    }
+  }, [demo, onLoadDeleteRequests]);
+  useEffect(() => {
+    void refreshDeleteRequests();
+  }, [refreshDeleteRequests]);
   const [status, setStatus] = useState("");
   const [error, setError] = useState("");
 
@@ -190,15 +237,22 @@ export function HouseholdSettings({
     };
   }, [demo, onLoadHouseholds]);
 
+  const [activityKey, setActivityKey] = useState(0);
   const [shared, setShared] = useState<{
     expenses: HouseholdExpense[];
     settlements: HouseholdSettlement[];
-  } | null>(null);
+    departures?: HouseholdDeparture[];
+  } | null>(() => (demo ? (demoStore.shared ?? null) : null));
+  // True once shared expenses have loaded (or don't apply), so a copy made
+  // before then can't leave them out.
+  const [sharedReady, setSharedReady] = useState(demo || !onLoadSharedExpenses);
   const refreshShared = useCallback(async () => {
     if (demo || !onLoadSharedExpenses) return;
     try {
       const res = await onLoadSharedExpenses();
       setShared(res.supported ? res : null);
+      setSharedReady(true);
+      setActivityKey((k) => k + 1);
     } catch (e) {
       setError(errorMessage(e));
     }
@@ -206,6 +260,41 @@ export function HouseholdSettings({
   useEffect(() => {
     void refreshShared();
   }, [refreshShared]);
+
+  // The demo has no server, so it offers a made-up household to look around.
+  function loadDemoSample() {
+    const sample = demoSampleHousehold(effectiveUserId, effectiveEmail, today());
+    demoStore.households = [...demoStore.households, ...sample.households];
+    demoStore.members = [...demoStore.members, ...sample.members];
+    demoStore.shared = sample.shared;
+    setHouseholds([...demoStore.households]);
+    setMembers([...demoStore.members]);
+    setShared(sample.shared);
+    onDemoSample?.();
+    setStatus(uiText("Added a sample household. Everything in it is made up."));
+  }
+
+  async function demoSettle(input: SettleHouseholdInput) {
+    const settlement: HouseholdSettlement = {
+      id: `demo-settle-${Date.now()}`,
+      household_id: input.householdId,
+      created_by: effectiveUserId,
+      from_user: input.fromUser ?? effectiveUserId,
+      to_user: input.toUser ?? null,
+      for_account_id: input.forAccountId ?? null,
+      amount: Math.trunc(input.amount),
+      currency: input.currency ?? "AED",
+      date: input.date ?? today(),
+      transaction_id: null,
+      note: input.note ?? "",
+    };
+    const next = {
+      expenses: shared?.expenses ?? [],
+      settlements: [...(shared?.settlements ?? []), settlement],
+    };
+    demoStore.shared = next;
+    setShared(next);
+  }
 
   const disabled = Boolean(busy || loading || working || !supported);
   const show = (part: HouseholdSection) => !section || section === part;
@@ -357,6 +446,60 @@ export function HouseholdSettings({
     );
   }
 
+  // What someone still owes or is owed in a household, per currency, from
+  // the server. Empty when nothing is open or the server can't say.
+  async function openBalance(
+    householdId: string,
+    uid: string | null,
+  ): Promise<{ amount: number; currency: string }[]> {
+    if (demo || !onLoadBalances || !uid) return [];
+    try {
+      const b = await onLoadBalances(householdId);
+      const p = b?.people.find((x) => x.userId === uid);
+      return p
+        ? Object.entries(p.byCurrency)
+            .filter(([, v]) => v !== 0)
+            .map(([currency, amount]) => ({ amount, currency }))
+        : [];
+    } catch {
+      return [];
+    }
+  }
+
+  function balanceSentence(
+    open: { amount: number; currency: string }[],
+    who: string | null,
+  ): string {
+    return open
+      .map(({ amount, currency }) =>
+        who === null
+          ? amount > 0
+            ? `${uiText("You're owed")} ${money(amount, currency)}.`
+            : `${uiText("You owe")} ${money(-amount, currency)}.`
+          : amount > 0
+            ? `${who} ${uiText("is owed")} ${money(amount, currency)}.`
+            : `${who} ${uiText("owes")} ${money(-amount, currency)}.`,
+      )
+      .join(" ");
+  }
+
+  // Leaving with money still owed asks first. Returns null when they cancel.
+  async function confirmLeaveWithBalance(
+    householdId: string,
+  ): Promise<boolean | null> {
+    const open = await openBalance(householdId, effectiveUserId);
+    if (!open.length) return false;
+    const ok = await confirmDialog({
+      title: uiText("You still have an open balance"),
+      message: `${balanceSentence(open, null)} ${uiText(
+        "Settle up first, or leave now and keep the balance on record so the others can still settle with you.",
+      )}`,
+      confirmLabel: uiText("Leave and keep the balance"),
+      tone: "danger",
+    });
+    return ok ? true : null;
+  }
+
   async function startLeave(household: Household) {
     setError("");
     setStatus("");
@@ -365,6 +508,14 @@ export function HouseholdSettings({
       setLeavingId(household.id);
       setSuccessorId(plan.candidates[0]?.id ?? "");
       return;
+    }
+    if (plan.kind !== "last-member") {
+      const keep = await confirmLeaveWithBalance(household.id);
+      if (keep === null) return;
+      if (keep) {
+        await finishLeave(household, undefined, true);
+        return;
+      }
     }
     const ok = await confirmDialog({
       title: uiText("Leave household?"),
@@ -382,7 +533,17 @@ export function HouseholdSettings({
     if (ok) await finishLeave(household, undefined);
   }
 
-  async function finishLeave(household: Household, successor?: string) {
+  async function leaveWithSuccessor(household: Household, successor: string) {
+    const keep = await confirmLeaveWithBalance(household.id);
+    if (keep === null) return;
+    await finishLeave(household, successor, keep);
+  }
+
+  async function finishLeave(
+    household: Household,
+    successor?: string,
+    keepBalance = false,
+  ) {
     setError("");
     setStatus("");
     try {
@@ -409,7 +570,7 @@ export function HouseholdSettings({
         }
         await demoReleaseAccounts(household.id);
       } else if (onLeaveHousehold) {
-        await onLeaveHousehold(household.id, successor);
+        await onLeaveHousehold(household.id, successor, keepBalance);
       }
       setHouseholds((prev) => prev.filter((h) => h.id !== household.id));
       setMembers((prev) => prev.filter((m) => m.household_id !== household.id));
@@ -428,20 +589,37 @@ export function HouseholdSettings({
     }
   }
 
-  async function handleDeleteHousehold(household: Household) {
+  function handleDeleteHousehold(household: Household) {
     setError("");
     setStatus("");
-    const ok = await confirmDialog({
-      title: uiText("Delete household?"),
-      message: uiText(
-        "This removes the household for every member. Shared accounts and budgets go back to the people who shared them.",
-      ),
-      confirmLabel: uiText("Delete household"),
-      tone: "danger",
+    setDeleteName("");
+    setDeletingId(household.id);
+  }
+
+  // A copy of the household's members, shared expenses and settle-ups.
+  function exportHousehold(household: Household) {
+    const csv = householdToCsv({
+      household,
+      members,
+      expenses: shared?.expenses ?? [],
+      settlements: shared?.settlements ?? [],
+      label: (uid) => {
+        const m = members.find(
+          (x) => x.household_id === household.id && x.user_id === uid,
+        );
+        return m ? memberLabel(m) : uiText("A former member");
+      },
     });
-    if (!ok) return;
+    const safeName = household.name.replace(/[^\p{L}\p{N}]+/gu, "-") || "household";
+    downloadBlob(csv, `${safeName}-household.csv`, "text/csv;charset=utf-8");
+  }
+
+  async function finishDeleteHousehold(household: Household) {
+    setError("");
+    setStatus("");
     try {
       setWorking(true);
+      let deleted = true;
       if (demo) {
         demoStore.households = demoStore.households.filter(
           (h) => h.id !== household.id,
@@ -451,16 +629,45 @@ export function HouseholdSettings({
         );
         await demoReleaseAccounts(household.id);
       } else if (onDeleteHousehold) {
-        await onDeleteHousehold(household.id);
+        const res = await onDeleteHousehold(household.id, deleteName);
+        deleted = res.deleted;
+        if (!deleted) {
+          const names = res.waitingFor.map((uid) => {
+            const m = members.find(
+              (x) => x.household_id === household.id && x.user_id === uid,
+            );
+            return m ? memberLabel(m) : uiText("another owner");
+          });
+          setStatus(
+            `${uiText("Your request is saved. The household is deleted once every owner agrees. Waiting for")}: ${names.join(", ")}.`,
+          );
+        }
       }
-      setHouseholds((prev) => prev.filter((h) => h.id !== household.id));
-      setMembers((prev) => prev.filter((m) => m.household_id !== household.id));
-      await onReloadLedger?.();
-      setStatus(`${uiText("Deleted household")} "${household.name}".`);
+      setDeletingId(null);
+      setDeleteName("");
+      if (deleted) {
+        setHouseholds((prev) => prev.filter((h) => h.id !== household.id));
+        setMembers((prev) => prev.filter((m) => m.household_id !== household.id));
+        await onReloadLedger?.();
+        setStatus(`${uiText("Deleted household")} "${household.name}".`);
+      }
+      await refreshDeleteRequests();
     } catch (err) {
       setError(errorMessage(err));
     } finally {
       setWorking(false);
+    }
+  }
+
+  async function cancelDeleteRequest(household: Household) {
+    if (!onCancelDelete) return;
+    setError("");
+    try {
+      await onCancelDelete(household.id);
+      await refreshDeleteRequests();
+      setStatus(uiText("Your request to delete the household is cancelled."));
+    } catch (err) {
+      setError(errorMessage(err));
     }
   }
 
@@ -498,13 +705,30 @@ export function HouseholdSettings({
   async function handleRemoveMember(memberId: string) {
     setError("");
     setStatus("");
+    const target = members.find((m) => m.id === memberId);
+    let keepBalance = false;
+    if (target && target.status === "active") {
+      const open = await openBalance(target.household_id, target.user_id);
+      if (open.length) {
+        const ok = await confirmDialog({
+          title: uiText("This member still has an open balance"),
+          message: `${balanceSentence(open, memberLabel(target))} ${uiText(
+            "Settle up first, or remove them now and keep the balance on record so it can still be settled.",
+          )}`,
+          confirmLabel: uiText("Remove and keep the balance"),
+          tone: "danger",
+        });
+        if (!ok) return;
+        keepBalance = true;
+      }
+    }
     try {
       setWorking(true);
       if (demo) {
         demoStore.members = demoStore.members.filter((m) => m.id !== memberId);
         setMembers([...demoStore.members]);
       } else if (onRemoveMember) {
-        await onRemoveMember(memberId);
+        await onRemoveMember(memberId, keepBalance);
         setMembers((prev) => prev.filter((m) => m.id !== memberId));
       }
     } catch (err) {
@@ -676,9 +900,11 @@ export function HouseholdSettings({
           const isOwner = myRole === "owner";
           const canShare = myRole === "owner" || myRole === "editor";
           const activeMembers = hhMembers.filter((m) => m.status === "active");
-          const pendingInvites = hhMembers.filter(
-            (m) => m.status === "pending" && m.invite_code,
-          );
+          // Invite codes grant a role, so only owners see them (the server
+          // hides pending invites from everyone else too).
+          const pendingInvites = isOwner
+            ? hhMembers.filter((m) => m.status === "pending" && m.invite_code)
+            : [];
 
           return (
             <div className="household-card" key={hh.id}>
@@ -715,6 +941,114 @@ export function HouseholdSettings({
                 )}
               </div>
 
+              {show("members") &&
+                deleteRequests.some((r) => r.household_id === hh.id) && (
+                  <div className="household-leave-panel" role="status">
+                    <p className="muted small">
+                      {deleteRequests
+                        .filter((r) => r.household_id === hh.id)
+                        .map((r) => {
+                          const m = hhMembers.find((x) => x.user_id === r.user_id);
+                          return r.user_id === effectiveUserId
+                            ? uiText("You")
+                            : m
+                              ? memberLabel(m)
+                              : uiText("An owner");
+                        })
+                        .join(", ")}{" "}
+                      {uiText(
+                        "asked to delete this household. It is deleted once every owner agrees, within 7 days.",
+                      )}
+                    </p>
+                    {onCancelDelete &&
+                      deleteRequests.some(
+                        (r) =>
+                          r.household_id === hh.id && r.user_id === effectiveUserId,
+                      ) && (
+                        <div className="household-card-actions">
+                          <button
+                            type="button"
+                            className="secondary"
+                            disabled={disabled}
+                            onClick={() => void cancelDeleteRequest(hh)}
+                          >
+                            {uiText("Cancel my request")}
+                          </button>
+                        </div>
+                      )}
+                  </div>
+                )}
+
+              {show("members") && deletingId === hh.id && (
+                <div
+                  className="household-leave-panel"
+                  role="group"
+                  aria-label={uiText("Delete household")}
+                >
+                  <p>
+                    <strong>{uiText("Delete this household for everyone?")}</strong>
+                  </p>
+                  <p className="muted small">
+                    {uiText(
+                      "Every member loses it. Shared accounts and budgets go back to the people who shared them. This can't be undone.",
+                    )}
+                  </p>
+                  {activeMembers.filter(
+                    (m) => m.role === "owner" && m.user_id !== effectiveUserId,
+                  ).length > 0 && (
+                    <p className="muted small">
+                      {uiText(
+                        "This household has other owners. It is deleted only once every owner asks.",
+                      )}
+                    </p>
+                  )}
+                  <div className="household-card-actions">
+                    <button
+                      type="button"
+                      className="secondary"
+                      disabled={disabled || !sharedReady}
+                      onClick={() => exportHousehold(hh)}
+                    >
+                      {uiText("Download a copy first (CSV)")}
+                    </button>
+                  </div>
+                  <label>
+                    {uiText("Type the household's name to confirm")}
+                    <input
+                      value={deleteName}
+                      disabled={disabled}
+                      autoComplete="off"
+                      onChange={(e) => setDeleteName(e.target.value)}
+                    />
+                  </label>
+                  <div className="household-card-actions">
+                    <button
+                      type="button"
+                      className="primary danger"
+                      disabled={
+                        disabled ||
+                        deleteName.trim().toLowerCase() !==
+                          hh.name.trim().toLowerCase()
+                      }
+                      onClick={() => void finishDeleteHousehold(hh)}
+                    >
+                      {uiText("Delete household")}
+                    </button>
+                    <button
+                      type="button"
+                      className="secondary"
+                      disabled={working}
+                      onClick={() => {
+                        setDeletingId(null);
+                        setDeleteName("");
+                      }}
+                    >
+                      {uiText("Cancel")}
+                    </button>
+                  </div>
+                </div>
+              )}
+
               {show("members") && leavingId === hh.id && (
                 <div
                   className="household-leave-panel"
@@ -747,7 +1081,7 @@ export function HouseholdSettings({
                       type="button"
                       className="primary"
                       disabled={disabled || !successorId}
-                      onClick={() => finishLeave(hh, successorId)}
+                      onClick={() => leaveWithSuccessor(hh, successorId)}
                     >
                       {uiText("Make owner and leave")}
                     </button>
@@ -905,9 +1239,13 @@ export function HouseholdSettings({
 
               {show("expenses") && !shared && section === "expenses" && (
                 <p className="muted small">
-                  {uiText(
-                    "Shared expenses need the latest server update before they show here.",
-                  )}
+                  {demo
+                    ? uiText(
+                        "The demo has no server, so shared expenses only show for the sample household.",
+                      )
+                    : uiText(
+                        "Shared expenses need the latest server update before they show here.",
+                      )}
                 </p>
               )}
               {show("expenses") && shared && (
@@ -919,15 +1257,24 @@ export function HouseholdSettings({
                   categories={categories}
                   expenses={shared.expenses}
                   settlements={shared.settlements}
+                  loadBalances={onLoadBalances}
                   canEdit={canShare}
                   isOwner={isOwner}
                   disabled={disabled}
                   memberLabel={(uid) => {
                     const m = activeMembers.find((x) => x.user_id === uid);
-                    return m ? memberLabel(m) : uiText("A former member");
+                    if (m) return memberLabel(m);
+                    const left = shared.departures?.find(
+                      (d) => d.household_id === hh.id && d.user_id === uid,
+                    );
+                    return left?.member_email
+                      ? `${left.member_email} (${uiText("left")})`
+                      : uiText("A former member");
                   }}
                   onSettle={
-                    onSettle
+                    demo
+                      ? demoSettle
+                      : onSettle
                       ? async (input) => {
                           await onSettle(input);
                           await refreshShared();
@@ -937,15 +1284,23 @@ export function HouseholdSettings({
                   }
                   onDeleteSettlement={
                     onDeleteSettlement
-                      ? async (id) => {
+                      ? async (id, removeTransfer) => {
                           setError("");
                           try {
-                            await onDeleteSettlement(id);
+                            await onDeleteSettlement(id, removeTransfer);
                             await refreshShared();
                             await onReloadLedger?.();
                           } catch (e) {
                             setError(errorMessage(e));
                           }
+                        }
+                      : undefined
+                  }
+                  onSetExpenseShares={
+                    onSetExpenseShares
+                      ? async (expenseId, shares) => {
+                          await onSetExpenseShares(expenseId, shares);
+                          await refreshShared();
                         }
                       : undefined
                   }
@@ -966,6 +1321,36 @@ export function HouseholdSettings({
                         }
                       : undefined
                   }
+                />
+              )}
+              {show("expenses") && shared && onLoadActivity && (
+                <HouseholdActivityFeed
+                  householdId={hh.id}
+                  onLoad={onLoadActivity}
+                  refreshKey={activityKey}
+                  memberLabel={(uid) => {
+                    if (uid && uid === effectiveUserId) return uiText("You");
+                    const m = activeMembers.find((x) => x.user_id === uid);
+                    return m ? memberLabel(m) : uiText("A former member");
+                  }}
+                />
+              )}
+
+              {show("expenses") && shared && (
+                <HouseholdMonthClosePanel
+                  household={hh}
+                  memberIds={activeMembers
+                    .map((m) => m.user_id)
+                    .filter((id): id is string => !!id)}
+                  userId={effectiveUserId}
+                  expenses={shared.expenses}
+                  settlements={shared.settlements}
+                  budgets={budgets}
+                  categories={categories}
+                  memberLabel={(uid) => {
+                    const m = activeMembers.find((x) => x.user_id === uid);
+                    return m ? memberLabel(m) : uiText("A former member");
+                  }}
                 />
               )}
 
@@ -1111,14 +1496,19 @@ export function HouseholdSettings({
                   </div>
                 )}
               {show("budgets") && onOpenBudgets && (
-                <div className="household-card-actions">
-                  <button
-                    type="button"
-                    className="secondary"
-                    onClick={() => onOpenBudgets(hh.id)}
-                  >
-                    {uiText("See this household's budgets")}
-                  </button>
+                <div className="household-budget-lead">
+                  <p className="muted small">
+                    {uiText("The household's own budgets, with what's been spent this month, are on the Budgets page for this household.")}
+                  </p>
+                  <div className="household-card-actions">
+                    <button
+                      type="button"
+                      className="primary"
+                      onClick={() => onOpenBudgets(hh.id)}
+                    >
+                      {uiText("See this household's budgets")}
+                    </button>
+                  </div>
                 </div>
               )}
               {show("budgets") &&
@@ -1126,8 +1516,8 @@ export function HouseholdSettings({
                 budgets.length > 0 &&
                 onToggleBudgetShare && (
                   <div>
-                    <div className="household-section-label">
-                      {uiText("Shared budgets")}
+                    <div className="household-section-label household-subhead">
+                      {uiText("Your budgets the household can see")}
                     </div>
                     <div className="household-share-list">
                       {budgets
@@ -1192,6 +1582,23 @@ export function HouseholdSettings({
                   <Plus size={14} /> {uiText("Create household")}{" "}
                 </button>
               </form>
+            )}
+            {demo && households.length === 0 && (
+              <div className="household-demo-sample">
+                <p className="muted small">
+                  {uiText(
+                    "Or look around a sample household: you and a partner, a joint account and a few shared expenses.",
+                  )}
+                </p>
+                <button
+                  type="button"
+                  className="secondary"
+                  disabled={disabled}
+                  onClick={loadDemoSample}
+                >
+                  <Users size={14} /> {uiText("Try a sample household")}
+                </button>
+              </div>
             )}
             <form
               className="household-inline-form"

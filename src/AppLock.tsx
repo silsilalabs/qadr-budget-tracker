@@ -1,3 +1,4 @@
+import { BRAND } from "./brand.ts";
 import { translateText as uiText } from "./i18n";
 import React, { useEffect, useState } from "react";
 import { Fingerprint, Lock, LogOut } from "lucide-react";
@@ -51,7 +52,7 @@ export function AppLockScreen({
     setBusy(true);
     try {
       const ok = await platformBridge.authenticateBiometric(
-        "Unlock Qadr",
+        `Unlock ${BRAND.name}`,
         `Verify your identity for ${email}`,
       );
       if (ok) {
@@ -99,12 +100,12 @@ export function AppLockScreen({
           <span className="brand-icon">
             <img src="/icons/icon.svg" alt="" width={22} height={22} />
           </span>
-          <span>{uiText("Qadr")}</span>
+          <span>{uiText("{app}")}</span>
         </div>
         <div className="applock-icon" aria-hidden="true">
           <Lock size={24} />
         </div>
-        <h1 id="applock-title">{uiText("Qadr is locked")}</h1>
+        <h1 id="applock-title">{uiText("{app} is locked")}</h1>
         <p className="muted small">
           {" "}
           {uiText("Signed in as")} <b>{email}</b>

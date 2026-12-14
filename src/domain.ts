@@ -219,6 +219,35 @@ export interface HouseholdExpense {
   paid_from_account_id: string | null;
   paid_from_label: string | null;
   status: "open" | "void";
+  /**
+   * Who carries which part, fixed when the expense was shared. Missing on a
+   * server without per-expense shares (the app then splits by today's members).
+   */
+  shares?: HouseholdExpenseShare[];
+}
+/** One person's part of a shared expense, in minor units of its currency. */
+export interface HouseholdExpenseShare {
+  /** null: the person's login was deleted. */
+  user_id: string | null;
+  amount: number;
+}
+/** Someone who left or was removed, with what was open at that moment. */
+export interface HouseholdDeparture {
+  id: string;
+  household_id: string;
+  user_id: string | null;
+  member_email: string | null;
+  reason: "left" | "removed";
+  currency: string;
+  total: number;
+  by_currency: Record<string, number>;
+  left_at: string;
+}
+/** An owner's ask to delete a household (it goes once every owner asks). */
+export interface HouseholdDeleteRequest {
+  household_id: string;
+  user_id: string;
+  created: string;
 }
 export interface HouseholdSettlement {
   id: string;
@@ -234,6 +263,26 @@ export interface HouseholdSettlement {
   date: string;
   transaction_id: string | null;
   note: string;
+}
+/** One thing that happened in a household, for its activity feed. */
+export type HouseholdActivityKind =
+  | "expense_shared"
+  | "settled"
+  | "member_joined"
+  | "member_left"
+  | "member_removed"
+  | "role_changed";
+export interface HouseholdActivity {
+  id: string;
+  household_id: string;
+  /** Who did it; null once their login is gone. */
+  actor_id: string | null;
+  kind: HouseholdActivityKind;
+  /** The expense, settle-up or member it's about. */
+  subject_id: string | null;
+  /** payee/amount/currency/date, from_user/to_user, user_id/role, from/to. */
+  details: Record<string, string | number | null>;
+  created: string;
 }
 export interface HouseholdMember {
   id: string;
@@ -257,6 +306,8 @@ export interface SavingsGoal {
   current_amount: number;
   target_date: string | null;
   account_id: string | null;
+  /** Recurring transfer earmarked to fund this goal. Planning only: it never moves money. */
+  recurring_schedule_id?: string | null;
   color: string;
   emoji?: string;
   kind: GoalKind;
@@ -353,6 +404,17 @@ export interface CapturedAlert {
   merchant_key?: string;
   txn_type?: string;
 }
+export type ImportBatchSource = "csv" | "pdf" | "sms" | "capture";
+/** One import run. `fingerprints` maps each created transaction id to its state at import time (see src/importBatches.ts). */
+export interface ImportBatch {
+  id: string;
+  source: ImportBatchSource;
+  imported_at: string;
+  included: number;
+  excluded: number;
+  duplicates: number;
+  fingerprints: Record<string, string>;
+}
 /** Opt-in end-to-end encrypted (AES-256-GCM) unparsed SMS cluster synced for desktop teaching. */
 export interface EncryptedSmsClusterRecord {
   id: string;
@@ -382,6 +444,8 @@ export interface Ledger {
   net_worth_snapshots?: NetWorthSnapshot[];
   net_worth_account_inclusions?: NetWorthAccountInclusion[];
   loan_payoff_plans?: LoanPayoffPlan[];
+  /** Loaded on demand by the import history panel; not part of backups. */
+  import_batches?: ImportBatch[];
 }
 export const emptyLedger: Ledger = {
   accounts: [],

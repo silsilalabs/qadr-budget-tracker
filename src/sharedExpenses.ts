@@ -1,4 +1,8 @@
-import type { HouseholdExpense, HouseholdSettlement } from "./domain.ts";
+import type {
+  HouseholdExpense,
+  HouseholdExpenseShare,
+  HouseholdSettlement,
+} from "./domain.ts";
 
 const text = (v: unknown) => (typeof v === "string" ? v : "");
 const textOrNull = (v: unknown) => (typeof v === "string" && v ? v : null);
@@ -43,6 +47,36 @@ export function normalizeHouseholdSettlement(
     transaction_id: textOrNull(raw.transaction_id),
     note: text(raw.note),
   };
+}
+
+/** A row of qadr_household_expense_shares. */
+export interface HouseholdExpenseShareRow {
+  expense_id: string;
+  user_id: string | null;
+  amount: number;
+}
+
+/**
+ * Puts each expense's saved parts on it. Expenses without rows keep no
+ * `shares`, so the split falls back to today's members for them.
+ */
+export function attachShares(
+  expenses: readonly HouseholdExpense[],
+  rows: readonly HouseholdExpenseShareRow[],
+): HouseholdExpense[] {
+  const byExpense = new Map<string, HouseholdExpenseShare[]>();
+  for (const r of rows) {
+    const amount = int(r.amount);
+    if (amount <= 0) continue;
+    const id = String(r.expense_id);
+    const list = byExpense.get(id) ?? [];
+    list.push({ user_id: textOrNull(r.user_id), amount });
+    byExpense.set(id, list);
+  }
+  return expenses.map((e) => {
+    const shares = byExpense.get(e.id);
+    return shares ? { ...e, shares } : e;
+  });
 }
 
 /** Part of what the household owes a member, by the account that paid. */
@@ -170,9 +204,15 @@ export interface Debt {
 }
 
 /**
- * Split mode: every shared expense is split between the active members by
- * their weights (equal when none are set); settle-ups move money between
+ * Split mode: each shared expense is split between the people it was split
+ * between when it was shared (its `shares`); settle-ups move money between
  * two members. Returns the fewest payments that clear the balances.
+ *
+ * Former members stay in the balances once any expense carries its parts,
+ * so leaving doesn't wipe out what someone owes or is owed. Expenses without
+ * parts (a server without per-expense shares) fall back to the old rule:
+ * split between `memberIds` by `weights` (equal when none are set), and only
+ * members count.
  */
 export function splitDebts(
   householdId: string,
@@ -181,7 +221,11 @@ export function splitDebts(
   settlements: readonly HouseholdSettlement[],
   weights: Record<string, number> = {},
 ): Debt[] {
-  if (!memberIds.length) return [];
+  const mine = expenses.filter(
+    (e) => e.household_id === householdId && e.status === "open" && !!e.paid_by,
+  );
+  const snapshots = mine.some((e) => !!e.shares?.length);
+  if (!memberIds.length && !snapshots) return [];
   const custom = memberIds.some((id) => Number(weights[id]) > 0);
   const w = (id: string) => {
     if (!custom) return 1;
@@ -190,18 +234,22 @@ export function splitDebts(
   };
   const total = memberIds.reduce((sum, id) => sum + w(id), 0);
   const nets = new Map<string, Map<string, number>>();
-  const add = (currency: string, user: string, delta: number) => {
+  const add = (currency: string, user: string | null, delta: number) => {
+    if (!user) return;
     let m = nets.get(currency);
     if (!m) {
       m = new Map(memberIds.map((id) => [id, 0]));
       nets.set(currency, m);
     }
-    if (m.has(user)) m.set(user, (m.get(user) ?? 0) + delta);
+    if (snapshots || m.has(user)) m.set(user, (m.get(user) ?? 0) + delta);
   };
-  for (const e of expenses) {
-    if (e.household_id !== householdId || e.status !== "open" || !e.paid_by)
+  for (const e of mine) {
+    if (e.shares?.length) {
+      add(e.currency, e.paid_by, e.amount);
+      for (const part of e.shares) add(e.currency, part.user_id, -part.amount);
       continue;
-    if (!memberIds.includes(e.paid_by)) continue;
+    }
+    if (!memberIds.includes(e.paid_by!) || !total) continue;
     add(e.currency, e.paid_by, e.amount);
     for (const id of memberIds)
       add(e.currency, id, (-e.amount * w(id)) / total);
@@ -341,4 +389,136 @@ export function shareFields(
     share_amount: share,
     ...(wasOptOut ? { share_opt_out: false } : {}),
   };
+}
+
+/** One person in the server's balance answer (qadr_household_balances). */
+export interface HouseholdBalancePerson {
+  userId: string;
+  /** false: no longer a member, but still owed or owing. */
+  active: boolean;
+  /** In the household currency, minor units. Positive: owed to them. */
+  total: number;
+  /** Currencies with no stored exchange rate, left out of `total`. */
+  missing: string[];
+  /** Per currency, minor units of each. */
+  byCurrency: Record<string, number>;
+}
+
+/** The server's balances for one household, in its currency. */
+export interface HouseholdBalances {
+  householdId: string;
+  currency: string;
+  mode: "reimburse" | "split";
+  people: HouseholdBalancePerson[];
+  /** Split mode: the fewest payments, in `currency`, that settle everyone. */
+  debts: Debt[];
+}
+
+const record = (v: unknown): Record<string, unknown> =>
+  v && typeof v === "object" && !Array.isArray(v)
+    ? (v as Record<string, unknown>)
+    : {};
+const list = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
+
+export function normalizeHouseholdBalances(raw: unknown): HouseholdBalances {
+  const r = record(raw);
+  const currency = text(r.currency) || "AED";
+  return {
+    householdId: text(r.household_id),
+    currency,
+    mode: r.mode === "split" ? "split" : "reimburse",
+    people: list(r.people)
+      .map(record)
+      .filter((p) => text(p.user_id))
+      .map((p) => ({
+        userId: text(p.user_id),
+        active: p.active !== false,
+        total: int(p.total),
+        missing: list(p.missing).map(text).filter(Boolean),
+        byCurrency: Object.fromEntries(
+          Object.entries(record(p.by_currency)).map(([k, v]) => [k, int(v)]),
+        ),
+      })),
+    debts: list(r.debts)
+      .map(record)
+      .filter((d) => text(d.from) && text(d.to) && int(d.amount) > 0)
+      .map((d) => ({
+        from: text(d.from),
+        to: text(d.to),
+        currency: text(d.currency) || currency,
+        amount: int(d.amount),
+      })),
+  };
+}
+
+/**
+ * Whether the converted totals add anything to the per-currency balances:
+ * only when more than one currency is involved or a rate is missing.
+ */
+export function needsConvertedTotal(b: HouseholdBalances | null): boolean {
+  if (!b) return false;
+  const currencies = new Set<string>();
+  for (const p of b.people) {
+    for (const c of Object.keys(p.byCurrency)) currencies.add(c);
+    if (p.missing.length) return true;
+  }
+  return currencies.size > 1 || (currencies.size === 1 && !currencies.has(b.currency));
+}
+
+/** One person's row in the "who shares this expense" editor. */
+export interface ShareChoice {
+  userId: string;
+  included: boolean;
+  /** Fixed part in minor units, used when splitting by exact amounts. */
+  amount: number | null;
+}
+
+export type SharesRequest =
+  | { ok: true; shares: { people: string[] } | { amounts: Record<string, number> } }
+  | { ok: false; reason: "nobody" | "amount" | "sum"; sum?: number };
+
+/**
+ * Turns the editor's rows into what the server takes, or says why it can't
+ * be saved: nobody chosen, a missing or negative amount, or exact amounts
+ * that don't add up to the expense.
+ */
+export function sharesRequest(
+  total: number,
+  choices: readonly ShareChoice[],
+  exact: boolean,
+): SharesRequest {
+  const chosen = choices.filter((c) => c.included);
+  if (!chosen.length) return { ok: false, reason: "nobody" };
+  if (!exact) {
+    return { ok: true, shares: { people: [...new Set(chosen.map((c) => c.userId))] } };
+  }
+  const amounts: Record<string, number> = {};
+  let sum = 0;
+  for (const c of chosen) {
+    const a = c.amount;
+    if (a === null || !Number.isInteger(a) || a < 0) return { ok: false, reason: "amount" };
+    amounts[c.userId] = (amounts[c.userId] ?? 0) + a;
+    sum += a;
+  }
+  if (sum !== total) return { ok: false, reason: "sum", sum };
+  if (!Object.values(amounts).some((a) => a > 0)) return { ok: false, reason: "nobody" };
+  return { ok: true, shares: { amounts } };
+}
+
+/**
+ * True when an expense's saved parts are not the plain even split between
+ * the household's current members, so the list should say who shares it.
+ */
+export function hasCustomShares(
+  expense: HouseholdExpense,
+  memberIds: readonly string[],
+): boolean {
+  const parts = expense.shares ?? [];
+  if (!parts.length) return false;
+  const people = new Set(parts.map((p) => p.user_id ?? ""));
+  if (people.size !== new Set(memberIds).size || memberIds.some((id) => !people.has(id))) {
+    return true;
+  }
+  const amounts = parts.map((p) => p.amount);
+  return Math.max(...amounts) - Math.min(...amounts) > 1;
 }

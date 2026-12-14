@@ -1,4 +1,7 @@
+import { BRAND } from "./brand.ts";
 import type { WorkspaceSection } from "./workspaceData.ts";
+import { readAllByKeyset, type KeysetProgress } from "./keysetPages.ts";
+import { normalizeCategoryMovePreview } from "./categoryMovePreview.ts";
 import { smsRecordId } from "./sms/hash.ts";
 import {
   createClient,
@@ -19,6 +22,9 @@ import {
   type EncryptedSmsClusterRecord,
   type GoalContribution,
   type Household,
+  type HouseholdDeparture,
+  type HouseholdDeleteRequest,
+  type HouseholdActivity,
   type HouseholdExpense,
   type HouseholdMember,
   type HouseholdRole,
@@ -64,12 +70,18 @@ import {
   type Session,
   type StorageLike,
   type Table,
+  type ExpenseSharesInput,
   type SettleHouseholdInput,
   type TotpEnrollment,
+  type WorkspaceCoreProgress,
 } from "./backendTypes.ts";
 import {
+  attachShares,
+  normalizeHouseholdBalances,
   normalizeHouseholdExpense,
   normalizeHouseholdSettlement,
+  type HouseholdBalances,
+  type HouseholdExpenseShareRow,
 } from "./sharedExpenses.ts";
 import {
   isValidAvatarUrl,
@@ -111,6 +123,7 @@ const PAGE_SIZE = 500;
 
 const NULLABLE_TEXT_FIELDS = new Set([
   "to_account_id",
+  "recurring_schedule_id",
   "category_id",
   "end_date",
   "match_source",
@@ -455,7 +468,7 @@ export class SupabaseBackend implements QadrBackend {
         );
       }
       return new MissingCollectionError(
-        "Qadr backend is not configured yet. Apply the Supabase migrations before using live accounts.",
+        `${BRAND.name} backend is not configured yet. Apply the Supabase migrations before using live accounts.`,
         404,
       );
     }
@@ -691,7 +704,7 @@ export class SupabaseBackend implements QadrBackend {
     }
     const { data, error } = await this.client.auth.mfa.enroll({
       factorType: "totp",
-      friendlyName: "Qadr Authenticator",
+      friendlyName: `${BRAND.name} Authenticator`,
     });
     if (error || !data?.totp) {
       throw this.toError(
@@ -972,20 +985,30 @@ export class SupabaseBackend implements QadrBackend {
     return { session: null, verificationRequired: true };
   }
 
-  private async rows<T>(table: Table): Promise<T[]> {
-    const items: T[] = [];
-    for (let from = 0; ; from += PAGE_SIZE) {
-      const { data, error, status } = await this.client
-        .from(`qadr_${table}`)
-        .select("*")
+  private async rows<T>(
+    table: Table,
+    onProgress?: (progress: KeysetProgress) => void,
+  ): Promise<T[]> {
+    return this.keysetRows<T>(`qadr_${table}`, { table }, onProgress);
+  }
+
+  /** Reads a whole table without OFFSET, so later pages stay as cheap as the first. */
+  private keysetRows<T>(
+    name: string,
+    context?: { table: Table },
+    onProgress?: (progress: KeysetProgress) => void,
+  ): Promise<T[]> {
+    return readAllByKeyset<T & { id: string }>(async (bounds, limit) => {
+      let query = this.client.from(name).select("*");
+      if (bounds.after) query = query.gt("id", bounds.after);
+      if (bounds.from) query = query.gte("id", bounds.from);
+      if (bounds.before) query = query.lt("id", bounds.before);
+      const { data, error, status } = await query
         .order("id", { ascending: true })
-        .range(from, from + PAGE_SIZE - 1);
-      if (error) throw this.toError(error, status, { table });
-      const page = (data ?? []) as T[];
-      items.push(...page);
-      if (page.length < PAGE_SIZE) break;
-    }
-    return items;
+        .limit(limit);
+      if (error) throw this.toError(error, status, context);
+      return (data ?? []) as Array<T & { id: string }>;
+    }, { pageSize: PAGE_SIZE, onProgress });
   }
 
   private async optionalRows<T>(table: Table): Promise<T[]> {
@@ -1053,7 +1076,7 @@ export class SupabaseBackend implements QadrBackend {
     return data as T;
   }
 
-  async list<K extends "ml_settings" | "ml_examples">(
+  async list<K extends "ml_settings" | "ml_examples" | "import_batches">(
     table: K,
   ): Promise<RecordTypes[K][]> {
     if (!this.session) throw new Error("Please sign in.");
@@ -1093,13 +1116,17 @@ export class SupabaseBackend implements QadrBackend {
     throw mapped;
   }
 
-  async loadWorkspaceCore(): Promise<Ledger> {
+  async loadWorkspaceCore(
+    onProgress?: (progress: WorkspaceCoreProgress) => void,
+  ): Promise<Ledger> {
     if (!this.session) throw new Error("Please sign in.");
     const [accounts, categories, records, userSettingsRows, budgets, rules] =
       await Promise.all([
         this.rows<Account>("accounts"),
         this.rows<Category>("categories"),
-        this.rows<Transaction>("transactions"),
+        this.rows<Transaction>("transactions", (p) =>
+          onProgress?.({ transactions: p }),
+        ),
         this.optionalRows<SavedUserSettings>("user_settings"),
         this.optionalRows<Budget>("budgets"),
         this.optionalRows<TransactionRule>("rules"),
@@ -2377,12 +2404,15 @@ export class SupabaseBackend implements QadrBackend {
   async leaveHousehold(
     householdId: string,
     successorMemberId?: string,
+    keepBalance?: boolean,
   ): Promise<void> {
     if (!this.session) throw new Error("Please sign in.");
     try {
+      // keep_balance is sent only when set, so servers without it still work.
       await this.rpc("qadr_household_leave", {
         household_id: householdId,
         successor_member_id: successorMemberId ?? null,
+        ...(keepBalance ? { keep_balance: true } : {}),
       });
       return;
     } catch (e) {
@@ -2407,10 +2437,55 @@ export class SupabaseBackend implements QadrBackend {
     }
   }
 
-  async removeHouseholdMember(memberId: string): Promise<void> {
+  async deleteHousehold(
+    householdId: string,
+    confirmName: string,
+  ): Promise<{ deleted: boolean; waitingFor: string[] }> {
     if (!this.session) throw new Error("Please sign in.");
     try {
-      await this.rpc("qadr_household_remove_member", { member_id: memberId });
+      const res = await this.rpc<{ deleted?: boolean; waiting_for?: string[] }>(
+        "qadr_household_delete",
+        { household_id: householdId, confirm_name: confirmName },
+      );
+      return {
+        deleted: res?.deleted === true,
+        waitingFor: Array.isArray(res?.waiting_for) ? res.waiting_for : [],
+      };
+    } catch (e) {
+      if (!(e instanceof MissingCollectionError)) throw e;
+    }
+    // Older server: a plain delete, as before.
+    await this.remove("households", householdId);
+    return { deleted: true, waitingFor: [] };
+  }
+
+  async loadHouseholdDeleteRequests(): Promise<HouseholdDeleteRequest[]> {
+    if (!this.session) return [];
+    const { data, error, status } = await this.client
+      .from("qadr_household_delete_requests")
+      .select("household_id, user_id, created");
+    if (error) {
+      const err = this.toError(error, status);
+      if (err instanceof MissingCollectionError) return [];
+      throw err;
+    }
+    return (data ?? []) as HouseholdDeleteRequest[];
+  }
+
+  async cancelHouseholdDelete(householdId: string): Promise<void> {
+    await this.rpc("qadr_household_cancel_delete", { household_id: householdId });
+  }
+
+  async removeHouseholdMember(
+    memberId: string,
+    keepBalance?: boolean,
+  ): Promise<void> {
+    if (!this.session) throw new Error("Please sign in.");
+    try {
+      await this.rpc("qadr_household_remove_member", {
+        member_id: memberId,
+        ...(keepBalance ? { keep_balance: true } : {}),
+      });
       return;
     } catch (e) {
       if (!(e instanceof MissingCollectionError)) throw e;
@@ -2452,44 +2527,79 @@ export class SupabaseBackend implements QadrBackend {
     return normalizeRecord("accounts", account);
   }
 
-  private async sharedRows<T>(table: string): Promise<T[]> {
-    const items: T[] = [];
-    for (let from = 0; ; from += PAGE_SIZE) {
-      const { data, error, status } = await this.client
-        .from(table)
-        .select("*")
-        .order("id", { ascending: true })
-        .range(from, from + PAGE_SIZE - 1);
-      if (error) throw this.toError(error, status);
-      const page = (data ?? []) as T[];
-      items.push(...page);
-      if (page.length < PAGE_SIZE) break;
-    }
-    return items;
+  private sharedRows<T>(table: string): Promise<T[]> {
+    return this.keysetRows<T>(table);
   }
 
   async loadSharedExpenses(): Promise<{
     expenses: HouseholdExpense[];
     settlements: HouseholdSettlement[];
+    departures: HouseholdDeparture[];
     supported: boolean;
   }> {
     if (!this.session) throw new Error("Please sign in.");
     try {
-      const [expenses, settlements] = await Promise.all([
+      const optional = <T,>(table: string) =>
+        this.sharedRows<T>(table).catch((e) => {
+          if (e instanceof MissingCollectionError) return [] as T[];
+          throw e;
+        });
+      const [expenses, settlements, shares, departures] = await Promise.all([
         this.sharedRows<HouseholdExpense>("qadr_household_expenses"),
         this.sharedRows<HouseholdSettlement>("qadr_household_settlements"),
+        // Older servers have no per-expense parts: split by today's members.
+        optional<HouseholdExpenseShareRow>("qadr_household_expense_shares"),
+        optional<HouseholdDeparture>("qadr_household_departures"),
       ]);
       return {
-        expenses: expenses.map(normalizeHouseholdExpense),
+        expenses: attachShares(expenses.map(normalizeHouseholdExpense), shares),
         settlements: settlements.map(normalizeHouseholdSettlement),
+        departures: departures.map((d) => ({
+          ...d,
+          total: Number(d.total) || 0,
+          by_currency: d.by_currency ?? {},
+        })),
         supported: true,
       };
     } catch (e) {
       if (e instanceof MissingCollectionError) {
-        return { expenses: [], settlements: [], supported: false };
+        return { expenses: [], settlements: [], departures: [], supported: false };
       }
       throw e;
     }
+  }
+
+  async loadHouseholdBalances(
+    householdId: string,
+  ): Promise<HouseholdBalances | null> {
+    try {
+      const raw = await this.rpc<unknown>("qadr_household_balances", {
+        p_household_id: householdId,
+      });
+      return normalizeHouseholdBalances(raw);
+    } catch (e) {
+      // Older server: the app shows its own per-currency balances.
+      if (e instanceof MissingCollectionError) return null;
+      throw e;
+    }
+  }
+
+  async loadHouseholdActivity(
+    householdId: string,
+  ): Promise<HouseholdActivity[] | null> {
+    if (!this.session) throw new Error("Please sign in.");
+    const { data, error, status } = await this.client
+      .from("qadr_household_activity")
+      .select("*")
+      .eq("household_id", householdId)
+      .order("created", { ascending: false })
+      .limit(30);
+    if (error) {
+      const mapped = this.toError(error, status);
+      if (mapped instanceof MissingCollectionError) return null;
+      throw mapped;
+    }
+    return (data ?? []) as HouseholdActivity[];
   }
 
   async settleHousehold(
@@ -2510,7 +2620,50 @@ export class SupabaseBackend implements QadrBackend {
     return normalizeHouseholdSettlement(row);
   }
 
-  async deleteHouseholdSettlement(id: string): Promise<void> {
+  async setHouseholdExpenseShares(
+    expenseId: string,
+    shares: ExpenseSharesInput | null,
+  ): Promise<void> {
+    await this.rpc("qadr_household_set_expense_shares", {
+      p_expense_id: expenseId,
+      p_people: shares && "people" in shares ? shares.people : null,
+      p_amounts:
+        shares && "amounts" in shares
+          ? Object.fromEntries(
+              Object.entries(shares.amounts).map(([k, v]) => [k, Math.trunc(v)]),
+            )
+          : null,
+    });
+  }
+
+  async deleteHouseholdSettlement(
+    id: string,
+    removeTransfer = false,
+  ): Promise<void> {
+    try {
+      await this.rpc("qadr_household_delete_settlement", {
+        settlement_id: id,
+        remove_transfer: removeTransfer,
+      });
+      return;
+    } catch (e) {
+      if (!(e instanceof MissingCollectionError)) throw e;
+    }
+    // Older server: deleting the row removes its transfer as well, so it
+    // can't keep the transfer. Refuse rather than remove money records.
+    if (!removeTransfer) {
+      const found = await this.client
+        .from("qadr_household_settlements")
+        .select("transaction_id")
+        .eq("id", id)
+        .maybeSingle();
+      if (found.error) throw this.toError(found.error, found.status);
+      if (found.data?.transaction_id) {
+        throw new Error(
+          "Keeping the transfer needs the latest server update (household settle-up migration).",
+        );
+      }
+    }
     const { error, status } = await this.client
       .from("qadr_household_settlements")
       .delete()
@@ -2550,10 +2703,25 @@ export class SupabaseBackend implements QadrBackend {
   }
 
   async applyCategoryBatch(items: Array<{ id: string; name?: string; description?: string; color?: string }>,
-    move?: { destination: string | null }) {
+    move?: { destination: string | null; takeLinked?: boolean }) {
     await this.rpc("qadr_apply_category_batch", {
       p_items: items, p_move: !!move, p_destination: move?.destination ?? null,
+      // Sent only when asked for, so plain moves keep working on servers
+      // without the category-move migration.
+      ...(move?.takeLinked ? { p_take_linked: true } : {}),
     });
+  }
+
+  async previewCategoryMove(ids: string[], destination: string) {
+    try {
+      const raw = await this.rpc<unknown>("qadr_preview_category_move", {
+        p_ids: ids, p_destination: destination,
+      });
+      return normalizeCategoryMovePreview(raw);
+    } catch (error) {
+      if (error instanceof MissingCollectionError) return null;
+      throw error;
+    }
   }
 
   async moveWorkspaceBudget(id: string, destination: string | null, categoryId: string) {
@@ -2671,6 +2839,33 @@ export class SupabaseBackend implements QadrBackend {
       p_id: id ?? null,
     });
     return normalizeRecord("budgets", budget);
+  }
+
+  async deleteOwnedBudget(householdId: string, id: string) {
+    try {
+      await this.rpc("qadr_delete_owned_budget", { p_household_id: householdId, p_id: id });
+    } catch (error) {
+      if (error instanceof MissingCollectionError) {
+        throw new Error("Deleting a household budget needs the latest database update. Until then, you can end it instead.");
+      }
+      throw error;
+    }
+  }
+
+  async orderOwnedBudgets(householdId: string, updates: { id: string; sort_order: number }[]) {
+    if (!updates.length) return;
+    try {
+      await this.rpc("qadr_order_owned_budgets", {
+        p_household_id: householdId,
+        p_ids: updates.map((u) => u.id),
+        p_orders: updates.map((u) => u.sort_order),
+      });
+    } catch (error) {
+      if (error instanceof MissingCollectionError) {
+        throw new Error("Reordering household budgets needs the latest database update.");
+      }
+      throw error;
+    }
   }
 
   async canRoundTripPortableBackup() {

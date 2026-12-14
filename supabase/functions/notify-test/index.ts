@@ -13,6 +13,7 @@
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import nodemailer from "npm:nodemailer@6.9.16";
+import { BRAND_COLORS, BRAND_NAME } from "../_shared/brand.ts";
 
 const CORS_HEADERS = {
   "Access-Control-Allow-Origin": "*",
@@ -39,15 +40,15 @@ function escapeHtml(s: string): string {
 function buildTestEmail(appUrl: string) {
   const trimmed = appUrl.trim().replace(/\/+$/, "");
   const manageUrl = trimmed ? `${trimmed}/?settings=notifications` : "";
-  const subject = "Qadr: Test notification email";
+  const subject = `${BRAND_NAME}: Test notification email`;
   const line =
-    "This is a test email from your Qadr account confirming that email notifications are configured.";
+    `This is a test email from your ${BRAND_NAME} account confirming that email notifications are configured.`;
   const footerHtml = manageUrl
-    ? `<p style="margin-top:24px;font-size:12px;color:#5D5261;">Manage or unsubscribe from these emails in <a href="${escapeHtml(manageUrl)}" style="color:#54245F;">Qadr Notification Settings</a>.</p>`
-    : `<p style="margin-top:24px;font-size:12px;color:#5D5261;">You can manage or turn off these emails anytime in Qadr Settings → Notifications.</p>`;
+    ? `<p style="margin-top:24px;font-size:12px;color:${BRAND_COLORS.muted};">Manage or unsubscribe from these emails in <a href="${escapeHtml(manageUrl)}" style="color:${BRAND_COLORS.primary};">${BRAND_NAME} Notification Settings</a>.</p>`
+    : `<p style="margin-top:24px;font-size:12px;color:${BRAND_COLORS.muted};">You can manage or turn off these emails anytime in ${BRAND_NAME} Settings → Notifications.</p>`;
   const html =
-    '<!doctype html><html><body style="font-family:Inter,system-ui,Segoe UI,Roboto,sans-serif;color:#251C28;line-height:1.5;max-width:560px;margin:0 auto;padding:20px;">' +
-    `<h2 style="margin:0 0 12px;font-size:18px;color:#54245F;">${escapeHtml(subject)}</h2>` +
+    `<!doctype html><html><body style="font-family:Inter,system-ui,Segoe UI,Roboto,sans-serif;color:${BRAND_COLORS.text};line-height:1.5;max-width:560px;margin:0 auto;padding:20px;">` +
+    `<h2 style="margin:0 0 12px;font-size:18px;color:${BRAND_COLORS.primary};">${escapeHtml(subject)}</h2>` +
     `<p>${escapeHtml(line)}</p>` +
     footerHtml +
     "</body></html>";
@@ -55,7 +56,7 @@ function buildTestEmail(appUrl: string) {
     line +
     (manageUrl
       ? `\n\nManage or unsubscribe: ${manageUrl}`
-      : "\n\nManage or unsubscribe in Qadr Settings -> Notifications.");
+      : `\n\nManage or unsubscribe in ${BRAND_NAME} Settings -> Notifications.`);
   return { subject, html, text };
 }
 

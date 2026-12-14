@@ -1,13 +1,26 @@
 import {
+  accountCurrency,
   addDaysIso,
   isIsoCalendarDate,
+  reportingCurrency,
   today,
   type GoalContribution,
   type GoalKind,
   type GoalStatus,
   type Ledger,
+  type RecurringSchedule,
   type SavingsGoal,
 } from "./domain.ts";
+import {
+  convertAmountToReporting,
+  defaultRateLookup,
+  type RateLookupFn,
+} from "./multiCurrency.ts";
+import { firstStepOnOrAfter, occurrenceAtStep } from "./recurring.ts";
+import {
+  monthlyMultiplier,
+  type IntelligentForecast,
+} from "./recurringForecast.ts";
 
 export type GoalHealthStatus =
   | "on_track"
@@ -245,12 +258,140 @@ export function applyContributionAmount(
   return Math.max(0, Math.min(MAX_AMOUNT_FILS, currentAmount + deltaAmount));
 }
 
+/**
+ * A goal's funding plan: a recurring transfer the user earmarked for it, held
+ * against the expected monthly surplus. Planned amounts are never counted as
+ * saved; a contribution is only recorded when the user confirms it.
+ */
+export interface GoalFundingPlan {
+  goalId: string;
+  /** The earmarked schedule, or null when it has been deleted. */
+  schedule: RecurringSchedule | null;
+  /** "inactive" when the schedule is paused or has ended. */
+  status: "active" | "inactive" | "missing";
+  /** Earmarked transfer as a monthly amount in the reporting currency. */
+  plannedMonthly: number;
+  monthlyNeeded: number | null;
+  /** Scheduled income minus scheduled expenses, other transfers and other goals' earmarks. */
+  availableSurplus: number;
+  scheduleCoversNeed: boolean;
+  surplusCoversNeed: boolean;
+  /** Next unconfirmed scheduled date on or after today. */
+  nextDate: string | null;
+  /** Suggested amount to contribute on `nextDate`, in the reporting currency. */
+  suggestedAmount: number;
+}
+
+function isLiveSchedule(s: RecurringSchedule, todayIso: string): boolean {
+  return s.status === "active" && !(s.end_date && s.end_date < todayIso);
+}
+
+function nextUnconfirmedDate(
+  s: RecurringSchedule,
+  confirmed: ReadonlySet<string>,
+  todayIso: string,
+): string | null {
+  const from = s.start_date > todayIso ? s.start_date : todayIso;
+  let step = firstStepOnOrAfter(s.start_date, s.frequency, from);
+  // A few steps is enough: only already-confirmed early payments are skipped.
+  for (let i = 0; i < 12; i++, step++) {
+    const date = occurrenceAtStep(s.start_date, s.frequency, step);
+    if (s.end_date && date > s.end_date) return null;
+    if (!confirmed.has(`${s.id}:${date}`)) return date;
+  }
+  return null;
+}
+
+/** Funding plans for active goals that have an earmarked recurring transfer, keyed by goal id. */
+export function buildGoalFundingPlans(
+  ledger: Ledger,
+  forecast: Pick<IntelligentForecast, "monthlyCommitment" | "reportingCurrency">,
+  todayIso: string = today(),
+  rateLookup: RateLookupFn = defaultRateLookup,
+): Map<string, GoalFundingPlan> {
+  const plans = new Map<string, GoalFundingPlan>();
+  const linked = (ledger.goals ?? []).filter(
+    (g) => g.status === "active" && g.recurring_schedule_id,
+  );
+  if (!linked.length) return plans;
+
+  const repCurr = forecast.reportingCurrency ?? reportingCurrency(ledger);
+  const accounts = new Map(ledger.accounts.map((a) => [a.id, a]));
+  const schedules = new Map((ledger.recurring ?? []).map((s) => [s.id, s]));
+  const perOccurrence = (s: RecurringSchedule) =>
+    convertAmountToReporting(
+      s.amount,
+      s.currency ?? accountCurrency(accounts.get(s.account_id)),
+      repCurr,
+      todayIso,
+      rateLookup,
+    ).amount;
+  const monthlyOf = (s: RecurringSchedule) =>
+    Math.round(perOccurrence(s) * monthlyMultiplier(s.frequency));
+
+  const earmarked = new Map<string, number>();
+  for (const g of linked) {
+    const s = schedules.get(g.recurring_schedule_id!);
+    if (s && isLiveSchedule(s, todayIso)) earmarked.set(s.id, monthlyOf(s));
+  }
+  // The forecast leaves transfers out of its expense total; other transfers still use up surplus.
+  let otherTransfers = 0;
+  for (const s of schedules.values()) {
+    if (s.type === "transfer" && !earmarked.has(s.id) && isLiveSchedule(s, todayIso)) {
+      otherTransfers += monthlyOf(s);
+    }
+  }
+  const baseSurplus =
+    forecast.monthlyCommitment.totalIncome -
+    forecast.monthlyCommitment.totalExpense -
+    otherTransfers;
+  let totalEarmarked = 0;
+  for (const v of earmarked.values()) totalEarmarked += v;
+  const confirmed = new Set(
+    (ledger.recurring_occurrences ?? []).map(
+      (o) => `${o.recurring_id}:${o.occurrence_date}`,
+    ),
+  );
+
+  for (const goal of linked) {
+    const schedule = schedules.get(goal.recurring_schedule_id!) ?? null;
+    const live = schedule !== null && isLiveSchedule(schedule, todayIso);
+    const plannedMonthly = live ? earmarked.get(schedule.id)! : 0;
+    const monthlyNeeded = monthlyContributionNeeded(goal, todayIso);
+    const need = monthlyNeeded ?? plannedMonthly;
+    const availableSurplus = baseSurplus - (totalEarmarked - plannedMonthly);
+    const remaining = goalRemainingFils(goal.current_amount, goal.target_amount);
+    const neededPerOccurrence =
+      live && monthlyNeeded
+        ? Math.ceil(monthlyNeeded / monthlyMultiplier(schedule.frequency))
+        : 0;
+    plans.set(goal.id, {
+      goalId: goal.id,
+      schedule,
+      status: schedule === null ? "missing" : live ? "active" : "inactive",
+      plannedMonthly,
+      monthlyNeeded,
+      availableSurplus,
+      scheduleCoversNeed: live && plannedMonthly >= need,
+      surplusCoversNeed: availableSurplus >= need,
+      nextDate:
+        live && remaining > 0
+          ? nextUnconfirmedDate(schedule, confirmed, todayIso)
+          : null,
+      suggestedAmount: live
+        ? Math.min(remaining, Math.max(perOccurrence(schedule), neededPerOccurrence))
+        : 0,
+    });
+  }
+  return plans;
+}
+
 const VALID_KINDS: readonly GoalKind[] = ["savings", "sinking_fund"];
 const VALID_STATUSES: readonly GoalStatus[] = ["active", "completed", "paused"];
 
 export function validateSavingsGoal(
   goal: Omit<SavingsGoal, "id"> & { id?: string },
-  ledger?: Pick<Ledger, "accounts">,
+  ledger?: Pick<Ledger, "accounts" | "recurring">,
 ): void {
   const name = goal.name.trim();
   if (!name || name.length > 80) {
@@ -294,6 +435,12 @@ export function validateSavingsGoal(
     !ledger.accounts.some((a) => a.id === goal.account_id)
   ) {
     throw new Error("Choose an existing linked account.");
+  }
+  if (goal.recurring_schedule_id && ledger?.recurring) {
+    const s = ledger.recurring.find((r) => r.id === goal.recurring_schedule_id);
+    if (!s || s.type !== "transfer") {
+      throw new Error("Choose an existing recurring transfer to fund this goal.");
+    }
   }
   if (goal.notes && goal.notes.length > 500) {
     throw new Error("Notes must be 500 characters or fewer.");

@@ -131,7 +131,10 @@ select pg_temp.as_user('0b');
 delete from public.qadr_household_settlements where created_by = '00000000-0000-0000-0000-00000000000b';
 select pg_temp.expect((select count(*) from public.qadr_household_settlements) = 1, 'B deletes their own settlement');
 select pg_temp.as_user('0a');
-delete from public.qadr_household_settlements where created_by = '00000000-0000-0000-0000-00000000000a';
-select pg_temp.expect(not exists (select 1 from public.qadr_transactions where account_id = '20000000-0000-0000-0000-00000000000f'), 'undoing a reimbursement removes its transfer');
+-- Undoing keeps the transfer unless asked to remove it (20261218000600).
+select public.qadr_household_delete_settlement(
+  (select id from public.qadr_household_settlements where created_by = '00000000-0000-0000-0000-00000000000a'),
+  remove_transfer => true);
+select pg_temp.expect(not exists (select 1 from public.qadr_transactions where account_id = '20000000-0000-0000-0000-00000000000f'), 'undoing a reimbursement removes its transfer when asked');
 reset role;
 \echo ALL SHARED EXPENSE CHECKS PASSED

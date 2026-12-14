@@ -177,7 +177,7 @@
 /* Recurring & enrichment accents */
 [dir="rtl"] .recurring-card.is-income {
   border-left: 0;
-  border-right: 3px solid #4d865b;
+  border-right: 3px solid var(--sl-income);
 }
 
 [dir="rtl"] .recurring-card.is-expense {

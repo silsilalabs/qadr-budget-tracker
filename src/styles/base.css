@@ -1,38 +1,6 @@
 @import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Arabic:wght@400;500;600;700&display=swap");
 :root {
-  /* Silsila Labs shared design tokens (silsilalabs/ui tokens.json, Qadr brand) */
-  --sl-amber: #F2B843;
-  --sl-font-ui: Inter, system-ui, "Segoe UI", Roboto, sans-serif;
-  --sl-radius-control: 12px;
-  --sl-radius-card: 16px;
-  --sl-radius-sheet: 24px;
-  --sl-space-1: 4px;
-  --sl-space-2: 8px;
-  --sl-space-3: 12px;
-  --sl-space-4: 16px;
-  --sl-space-5: 24px;
-  --sl-space-6: 32px;
-  --sl-touch-target-web: 44px;
-  --sl-canvas: #FBF7F1;
-  --sl-surface: #FFFFFF;
-  --sl-text: #251C28;
-  --sl-muted: #5D5261;
-  --sl-line: #DED6DF;
-  --sl-control-border: #88788A;
-  --sl-icon-bg: #381442;
-  --sl-primary: #54245F;
-  --sl-on-primary: #FDF8F0;
-  --sl-secondary: #EADBED;
-  --sl-on-secondary: #302439;
-  --sl-success-bg: #E4F4E8;
-  --sl-success-fg: #1B623D;
-  --sl-warning-bg: #FFF0CB;
-  --sl-warning-fg: #79500D;
-  --sl-danger-bg: #FBE4DF;
-  --sl-danger-fg: #9D332E;
-  --sl-info-bg: #EAF2FF;
-  --sl-info-fg: #325A91;
-
+  /* Colours, fonts, radii and spacing live in brand/theme.css. */
   font-family: var(--sl-font-ui);
   color: var(--text);
   background: var(--canvas);
@@ -43,18 +11,13 @@
   --bg: var(--sl-canvas);
   --surface: var(--sl-surface);
   --surface-2: var(--sl-secondary);
-  --topbar: rgba(251, 247, 241, 0.88);
   --soft-surface: var(--sl-secondary);
-  --active-surface: rgba(84, 36, 95, 0.11);
-  --hover-surface: rgba(37, 28, 40, 0.045);
   --story-surface: var(--sl-secondary);
   --text: var(--sl-text);
   --ink: var(--sl-text);
   --text-soft: var(--sl-on-secondary);
   --brand: var(--sl-primary);
   --accent: var(--sl-primary);
-  --accent-2: var(--sl-icon-bg);
-  --accent-soft: rgba(84, 36, 95, 0.11);
   --accent-on: var(--sl-on-primary);
   --link: var(--sl-primary);
   --placeholder: var(--sl-muted);
@@ -155,10 +118,10 @@ h3,
 }
 .brand-dot {
   margin-left: -8px;
-  color: var(--sl-amber);
+  color: var(--sl-highlight);
 }
 .workspace-label {
-  font-size: 12px;
+  font-size: var(--sl-text-sm);
   letter-spacing: 1.9px;
   color: var(--muted);
   font-weight: 700;
@@ -177,7 +140,7 @@ nav {
   border: 0;
   padding: 13px 14px;
   border-radius: 8px;
-  font-size: 15px;
+  font-size: var(--sl-text-lg);
   font-weight: 550;
   color: var(--muted);
   text-align: left;
@@ -212,11 +175,11 @@ nav {
 }
 .sidebar-note b {
   display: block;
-  font-size: 14px;
+  font-size: var(--sl-text-md);
   line-height: 1.7;
 }
 .sidebar-note p {
-  font-size: 14px;
+  font-size: var(--sl-text-md);
   color: var(--muted);
   line-height: 1.8;
   margin-top: 8px;
@@ -246,17 +209,17 @@ nav {
 .small-avatar {
   width: 31px;
   height: 31px;
-  font-size: 14px;
+  font-size: var(--sl-text-md);
 }
 .profile b {
-  font-size: 14px;
+  font-size: var(--sl-text-md);
   display: block;
   max-width: 120px;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 .profile small {
-  font-size: 12px;
+  font-size: var(--sl-text-sm);
   color: var(--muted);
   display: block;
   margin-top: 5px;
@@ -268,11 +231,11 @@ nav {
   margin-left: 0;
 }
 .primary.danger {
-  background: var(--sl-danger-fg);
-  color: var(--sl-on-primary);
+  background: var(--sl-danger-solid);
+  color: var(--sl-on-danger);
 }
 .primary.danger:hover {
-  background: #7f2622;
+  background: var(--sl-danger-solid-hover);
 }
 .primary.danger:disabled {
   opacity: 0.5;
@@ -290,7 +253,7 @@ main {
   justify-content: space-between;
   padding: 0 45px;
   color: var(--muted);
-  font-size: 14px;
+  font-size: var(--sl-text-md);
   background: var(--topbar);
 }
 .topbar b {
@@ -307,7 +270,7 @@ main {
   align-items: center;
 }
 .currency-pill {
-  font-size: 12px;
+  font-size: var(--sl-text-sm);
   letter-spacing: 0.7px;
   font-weight: 700;
   display: flex;
@@ -334,7 +297,7 @@ main {
   gap: 16px;
 }
 .eyebrow {
-  font-size: 12px;
+  font-size: var(--sl-text-sm);
   letter-spacing: 2px;
   font-weight: 700;
   color: var(--muted);
@@ -349,7 +312,7 @@ h1 {
 .page-heading p {
   margin-top: 9px;
   color: var(--muted);
-  font-size: 14px;
+  font-size: var(--sl-text-md);
 }
 .primary,
 .secondary {
@@ -359,9 +322,9 @@ h1 {
   gap: 9px;
   border: 0;
   border-radius: var(--sl-radius-control);
-  min-height: var(--sl-touch-target-web);
+  min-height: var(--sl-control-height);
   padding: 11px 18px;
-  font-size: 14px;
+  font-size: var(--sl-text-md);
   font-weight: 650;
   white-space: nowrap;
 }
@@ -391,11 +354,11 @@ h1 {
   background: var(--surface);
   border-radius: 6px;
   padding: 3px 5px;
-  font-size: 14px;
+  font-size: var(--sl-text-md);
   font-weight: 600;
 }
 .period-row > .muted {
-  font-size: 12px;
+  font-size: var(--sl-text-sm);
 }
 .icon-button {
   background: none;
@@ -431,7 +394,7 @@ h1 {
   border-color: var(--sl-primary);
 }
 .stat-label {
-  font-size: 14px;
+  font-size: var(--sl-text-md);
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -456,7 +419,7 @@ h1 {
   white-space: nowrap;
 }
 .stat small {
-  font-size: 12px;
+  font-size: var(--sl-text-sm);
   display: flex;
   justify-content: space-between;
   color: var(--muted);
@@ -464,7 +427,7 @@ h1 {
   z-index: 1;
 }
 .stat small span {
-  font-size: 11px;
+  font-size: var(--sl-text-xs);
 }
 .net small {
   color: rgba(253, 248, 240, 0.8);
@@ -513,7 +476,7 @@ h1 {
   margin-bottom: 18px;
 }
 h2 {
-  font-size: 17px;
+  font-size: var(--sl-text-2xl);
   font-weight: 700;
   letter-spacing: -0.3px;
 }
@@ -539,7 +502,7 @@ h2 {
   align-items: center;
   justify-content: center;
   gap: 8px;
-  font-size: 12px;
+  font-size: var(--sl-text-sm);
   font-weight: 550;
   color: var(--link);
   border: 0;
@@ -580,14 +543,14 @@ h2 {
   place-items: center;
 }
 .account-kind {
-  font-size: 11px;
+  font-size: var(--sl-text-xs);
   color: var(--muted);
   border: 1px solid var(--line);
   padding: 4px 7px;
   border-radius: 4px;
 }
 .account-card h3 {
-  font-size: 14px;
+  font-size: var(--sl-text-md);
   font-weight: 600;
   margin: 0 0 10px;
 }
@@ -598,12 +561,12 @@ h2 {
   gap: 6px;
 }
 .account-bottom strong {
-  font-size: 18px;
+  font-size: var(--sl-text-2xl);
   font-weight: 600;
   letter-spacing: -0.4px;
 }
 .account-bottom > span {
-  font-size: 11px;
+  font-size: var(--sl-text-xs);
   color: var(--muted);
   letter-spacing: 1px;
 }
@@ -633,11 +596,11 @@ h2 {
   margin-bottom: 1px;
 }
 .add-account-card b {
-  font-size: 12px;
+  font-size: var(--sl-text-sm);
   font-weight: 600;
 }
 .add-account-card small {
-  font-size: 12px;
+  font-size: var(--sl-text-sm);
   color: var(--muted);
 }
 .overview-bottom {
@@ -659,12 +622,12 @@ h2 {
   margin-bottom: 17px;
 }
 .panel-heading p {
-  font-size: 12px;
+  font-size: var(--sl-text-sm);
   color: var(--muted);
   margin-top: 7px;
 }
 .panel-heading h2 {
-  font-size: 15px;
+  font-size: var(--sl-text-lg);
 }
 
 /*
@@ -734,7 +697,7 @@ h2 {
   min-height: 36px;
   padding: var(--sl-space-2) 14px;
   border-radius: 7px;
-  font-size: 13px;
+  font-size: var(--sl-text-base);
   font-weight: 550;
   color: var(--muted);
   display: inline-flex;
@@ -808,12 +771,12 @@ progress::-moz-progress-bar {
   gap: 9px;
 }
 .donut small {
-  font-size: 11px;
+  font-size: var(--sl-text-xs);
   letter-spacing: 1.2px;
   color: var(--muted);
 }
 .donut b {
-  font-size: 18px;
+  font-size: var(--sl-text-2xl);
   font-weight: 600;
   white-space: nowrap;
   letter-spacing: -0.5px;
@@ -828,7 +791,7 @@ progress::-moz-progress-bar {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 12px;
+  font-size: var(--sl-text-sm);
   color: var(--muted);
 }
 .color-dot {
@@ -841,10 +804,10 @@ progress::-moz-progress-bar {
   margin-left: auto;
   font-weight: 500;
   color: var(--text-soft);
-  font-size: 12px;
+  font-size: var(--sl-text-sm);
 }
 .category-legend small {
-  font-size: 12px;
+  font-size: var(--sl-text-sm);
   color: var(--muted);
   width: 27px;
   text-align: right;
@@ -899,14 +862,14 @@ progress::-moz-progress-bar {
   min-width: 0;
 }
 .transaction-description b {
-  font-size: 14px;
+  font-size: var(--sl-text-md);
   font-weight: 550;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .transaction-description small {
-  font-size: 12px;
+  font-size: var(--sl-text-sm);
   color: var(--muted);
   line-height: 1.4;
 }
@@ -919,11 +882,11 @@ progress::-moz-progress-bar {
   flex-shrink: 0;
 }
 .transaction-value b {
-  font-size: 14px;
+  font-size: var(--sl-text-md);
   font-weight: 550;
 }
 .transaction-value small {
-  font-size: 12px;
+  font-size: var(--sl-text-sm);
   color: var(--muted);
 }
 .transaction-row > .delete {
@@ -933,7 +896,7 @@ progress::-moz-progress-bar {
   color: var(--muted);
 }
 .small {
-  font-size: 14px;
+  font-size: var(--sl-text-md);
 }
 .accounts-summary {
   padding: 25px 0 34px;
@@ -943,14 +906,14 @@ progress::-moz-progress-bar {
 }
 .accounts-summary > span {
   color: var(--muted);
-  font-size: 14px;
+  font-size: var(--sl-text-md);
 }
 .accounts-summary strong {
   font-size: 36px;
   letter-spacing: -1px;
 }
 .accounts-summary small {
-  font-size: 14px;
+  font-size: var(--sl-text-md);
   color: var(--muted);
 }
 .full {
@@ -960,7 +923,7 @@ progress::-moz-progress-bar {
   padding: 25px;
 }
 .full .account-card h3 {
-  font-size: 17px;
+  font-size: var(--sl-text-xl);
   margin-bottom: 15px;
 }
 .large-amount {

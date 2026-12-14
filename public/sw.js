@@ -1,8 +1,9 @@
-/* Qadr static app-shell service worker.
+/* Static app-shell service worker.
  * Never caches authenticated API / Supabase / PocketBase responses or any financial data.
  */
 const CACHE_PREFIX = "qadr-shell-";
-const CACHE_VERSION = "qadr-shell-v3";
+const CACHE_VERSION = "qadr-shell-v4";
+const BRAND_NAME = "Sifr"; // Written by `npm run brand`.
 const SHELL_ASSETS = [
   "/",
   "/index.html",
@@ -112,7 +113,7 @@ self.addEventListener("fetch", (event) => {
 
 function parsePushPayload(event) {
   const fallback = {
-    title: "Qadr",
+    title: BRAND_NAME,
     body: "You have a new financial alert.",
     url: "/?settings=notifications",
     tag: "qadr-alert",

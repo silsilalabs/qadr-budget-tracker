@@ -2,8 +2,11 @@ import type {
   Account,
   Budget,
   Household,
+  HouseholdExpense,
   HouseholdMember,
   HouseholdRole,
+  HouseholdSettlement,
+  Transaction,
 } from "./domain.ts";
 
 export const HOUSEHOLD_ROLE_LABELS: Record<HouseholdRole, string> = {
@@ -188,8 +191,127 @@ export function generateDemoInviteCode(): string {
 export interface DemoHouseholdStore {
   households: Household[];
   members: HouseholdMember[];
+  /** Shared expenses and settle-ups of the demo's sample household. */
+  shared?: { expenses: HouseholdExpense[]; settlements: HouseholdSettlement[] };
 }
 
 export function createDemoHouseholdState(): DemoHouseholdStore {
   return { households: [], members: [] };
+}
+
+export const DEMO_HOUSEHOLD_ID = "demo-home";
+export const DEMO_PARTNER_ID = "demo-partner";
+export const DEMO_JOINT_ACCOUNT_ID = "demo-joint";
+
+const isoDay = (base: string, back: number) => {
+  const d = new Date(`${base}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() - back);
+  return d.toISOString().slice(0, 10);
+};
+
+/**
+ * A made-up household for the demo: you and a partner splitting costs
+ * equally, a few shared expenses each, and one settle-up. All names and
+ * emails are invented.
+ */
+export function demoSampleHousehold(
+  userId: string,
+  userEmail: string,
+  today: string,
+): Required<DemoHouseholdStore> {
+  const hid = DEMO_HOUSEHOLD_ID;
+  const household: Household = {
+    id: hid,
+    name: "Our flat",
+    owner_id: userId,
+    currency: "AED",
+    settle_mode: "split",
+  };
+  const members: HouseholdMember[] = [
+    { id: "demo-member-you", household_id: hid, user_id: userId, role: "owner", status: "active", member_email: userEmail },
+    { id: "demo-member-partner", household_id: hid, user_id: DEMO_PARTNER_ID, role: "editor", status: "active", member_email: "sam@example.com" },
+  ];
+  const expense = (id: string, paidBy: string, back: number, payee: string, amount: number, label: string | null): HouseholdExpense => ({
+    id,
+    household_id: hid,
+    paid_by: paidBy,
+    transaction_id: null,
+    date: isoDay(today, back),
+    payee,
+    amount,
+    currency: "AED",
+    category_id: null,
+    note: "",
+    paid_from_account_id: null,
+    paid_from_label: label,
+    status: "open",
+  });
+  return {
+    households: [household],
+    members,
+    shared: {
+      expenses: [
+        expense("demo-shared-1", userId, 2, "Weekly groceries", 42000, "Everyday credit card"),
+        expense("demo-shared-2", DEMO_PARTNER_ID, 5, "Electricity and water", 38000, null),
+        expense("demo-shared-3", userId, 9, "Home internet", 29900, "Everyday account"),
+        expense("demo-shared-4", DEMO_PARTNER_ID, 12, "Dinner with friends", 26000, null),
+      ],
+      settlements: [
+        {
+          id: "demo-settle-1",
+          household_id: hid,
+          created_by: DEMO_PARTNER_ID,
+          from_user: DEMO_PARTNER_ID,
+          to_user: userId,
+          for_account_id: null,
+          amount: 2000,
+          currency: "AED",
+          date: isoDay(today, 7),
+          transaction_id: null,
+          note: "",
+        },
+      ],
+    },
+  };
+}
+
+/** The sample household's joint account and two of its transactions. */
+export function demoJointAccount(today: string): { account: Account; transactions: Transaction[] } {
+  return {
+    account: {
+      id: DEMO_JOINT_ACCOUNT_ID,
+      name: "Joint household account",
+      type: "current",
+      currency: "AED",
+      opening_balance: 400000,
+      opening_date: isoDay(today, 60),
+      color: "#3f7d6e",
+      household_id: DEMO_HOUSEHOLD_ID,
+      household_owned: true,
+    },
+    transactions: [
+      {
+        id: "demo-joint-rent",
+        type: "expense",
+        amount: 550000,
+        account_id: DEMO_JOINT_ACCOUNT_ID,
+        to_account_id: null,
+        category_id: null,
+        date: isoDay(today, 3),
+        payee: "Monthly rent",
+        notes: "",
+      },
+      {
+        id: "demo-joint-topup",
+        type: "income",
+        amount: 600000,
+        account_id: DEMO_JOINT_ACCOUNT_ID,
+        to_account_id: null,
+        category_id: null,
+        date: isoDay(today, 4),
+        payee: "Monthly top-up from both of us",
+        notes: "",
+      },
+    ],
+  };
 }

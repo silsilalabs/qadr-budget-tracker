@@ -1,6 +1,6 @@
 -- Targeted SQL authorization & privacy tests for personal-card household
 -- attribution: two household members with different roles (owner/editor vs
--- viewer), a second non-pilot household that must not see the data, same-name
+-- viewer), a second household that must not see the data, same-name
 -- categories across workspaces, attribution lifecycle, and older-client/backup
 -- guards.
 \set ON_ERROR_STOP 1
@@ -21,14 +21,10 @@ insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-00000000000d', 'otherhome@example.test');
 create table fixture_attr_codes (recipient text, code text);
 grant all on fixture_attr_codes to authenticated;
-update public.qadr_owned_category_rollout
-  set enabled = false, expense_assignment_enabled = false, budget_enabled = false, auto_enroll_households = false
-  where singleton;
-delete from public.qadr_owned_household_allowlist;
 
 set role authenticated;
 select pg_temp.as_user('0a');
--- Two households: H1 (will have pilot ON) and H2 (pilot stays OFF).
+-- Two households: H1 and H2.
 insert into public.qadr_households (id, name) values
   ('10000000-0000-0000-0000-000000000001', 'Home'),
   ('10000000-0000-0000-0000-000000000002', 'Second Home');
@@ -67,20 +63,7 @@ select pg_temp.as_user('0d');
 select public.qadr_household_join((select code from fixture_attr_codes where recipient = 'd'));
 insert into public.qadr_accounts (id, name, type) values ('20000000-0000-0000-0000-0000000000d1', 'D Card', 'credit_card');
 
--- 1. Default-off check before enabling pilot.
-select pg_temp.as_user('0a');
-select pg_temp.expect(not (public.qadr_owned_category_capability('10000000-0000-0000-0000-000000000001')->>'can_attribute_personal_expenses')::boolean,
-  'personal-card attribution starts off by default');
-select pg_temp.fails($$select public.qadr_attribute_personal_expense('30000000-0000-0000-0000-000000000002', '10000000-0000-0000-0000-000000000001', '40000000-0000-0000-0000-000000000001')$$,
-  '55000', 'attribution RPC rejects when pilot is off');
-
--- Enable pilot ONLY for Household 1 (Home); Household 2 stays OFF.
 reset role;
-update public.qadr_owned_category_rollout
-  set enabled = true, expense_assignment_enabled = true, budget_enabled = true;
-insert into public.qadr_owned_household_allowlist
-  (household_id, verified_clients_at, verified_backups_at, expense_assignment_allowed, budgets_allowed)
-  values ('10000000-0000-0000-0000-000000000001', now(), now(), true, true);
 -- Seed owned same-name "Groceries" in H1 and H2, plus "Utilities" in H1.
 insert into public.qadr_categories (id, name, user_id, household_id, household_owned) values
   ('40000000-0000-0000-0000-000000000001', 'Groceries', null, '10000000-0000-0000-0000-000000000001', true),
@@ -90,17 +73,13 @@ insert into public.qadr_categories (id, name, user_id, household_id, household_o
 set role authenticated;
 select pg_temp.as_user('0a');
 select pg_temp.expect((public.qadr_owned_category_capability('10000000-0000-0000-0000-000000000001')->>'can_attribute_personal_expenses')::boolean,
-  'allowlisted household owner gets personal-card attribution capability');
-select pg_temp.expect(not (public.qadr_owned_category_capability('10000000-0000-0000-0000-000000000002')->>'can_attribute_personal_expenses')::boolean,
-  'second non-pilot household stays off');
+  'household owner gets personal-card attribution capability with no enrolment step');
 
--- 2. Wrong-household, personal-category, non-pilot, split, income, already-shared rejections.
+-- 2. Wrong-household, personal-category, split, income, already-shared rejections.
 select pg_temp.fails($$select public.qadr_attribute_personal_expense('30000000-0000-0000-0000-000000000002', '10000000-0000-0000-0000-000000000001', '40000000-0000-0000-0000-000000000009')$$,
   '42501', 'wrong-household same-name category is rejected');
 select pg_temp.fails($$select public.qadr_attribute_personal_expense('30000000-0000-0000-0000-000000000002', '10000000-0000-0000-0000-000000000001', '40000000-0000-0000-0000-000000000010')$$,
   '42501', 'personal same-name category cannot be used as household-owned');
-select pg_temp.fails($$select public.qadr_attribute_personal_expense('30000000-0000-0000-0000-000000000002', '10000000-0000-0000-0000-000000000002', '40000000-0000-0000-0000-000000000009')$$,
-  '55000', 'non-pilot household is rejected');
 select pg_temp.fails($$select public.qadr_attribute_personal_expense('30000000-0000-0000-0000-000000000003', '10000000-0000-0000-0000-000000000001', '40000000-0000-0000-0000-000000000001')$$,
   '23514', 'income cannot be attributed');
 select pg_temp.fails($$select public.qadr_attribute_personal_expense('30000000-0000-0000-0000-000000000004', '10000000-0000-0000-0000-000000000001', '40000000-0000-0000-0000-000000000001')$$,
@@ -259,7 +238,7 @@ with b_tx as (
   )
 )
 select pg_temp.expect((select id is not null from b_tx), 'editor B attributes own personal card expense to H1');
-select public.qadr_household_leave('10000000-0000-0000-0000-000000000001', null);
+select public.qadr_household_leave('10000000-0000-0000-0000-000000000001', null, keep_balance => true);
 select pg_temp.expect(not public.qadr_can_roundtrip_portable_backup(),
   'departed member with retained owned-category personal tx is still protected from lossy JSON backup');
 -- Departed member can still cleanly unlink their own personal card tx back to personal.

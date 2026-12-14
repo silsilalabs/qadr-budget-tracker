@@ -158,7 +158,7 @@ export function useNativeMobile({
       );
       if (platformBridge.getPlatform() === "android") {
         void StatusBar.setBackgroundColor({
-          color: dark ? "#17131A" : "#FBF7F1",
+          color: themeCanvasHex(dark ? "#17131A" : "#FBF7F1"),
         }).catch(() => {});
       }
     };
@@ -206,6 +206,9 @@ export function useNativeMobile({
       } else if (action === "open_transaction") {
         onNavigate("Transactions");
         onReloadLedger();
+      } else if (action === "open_household") {
+        onNavigate("Household");
+        onReloadLedger();
       }
     };
 
@@ -250,4 +253,12 @@ export function useNativeMobile({
     onReloadLedger,
     onResumeSession,
   ]);
+}
+
+/** The page background from brand/theme.css, as the #RRGGBB the status bar API needs. */
+function themeCanvasHex(fallback: string): string {
+  const value = getComputedStyle(document.documentElement)
+    .getPropertyValue("--sl-canvas")
+    .trim();
+  return /^#[0-9a-f]{6}$/i.test(value) ? value : fallback;
 }
