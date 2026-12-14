@@ -916,6 +916,15 @@ export function processSingleSms(
   if (type === "expense") {
     // Tier 1: User's explicit TransactionRules (highest priority, 100% confidence)
     if (ctx.rules.length) {
+      // Rule limits are kept in the reporting currency.
+      const limitCurrency = normalizeCurrencyCode(
+        ctx.userSettings?.reporting_currency ?? DEFAULT_CURRENCY,
+      );
+      const limitRate =
+        accCurrency === limitCurrency
+          ? 1
+          : (lookupCachedFxRate(ctx.fxRates, accCurrency, limitCurrency, date)?.rate ??
+            getPeggedFallbackRate(accCurrency, limitCurrency));
       const ruleRes = applyRules(
         ctx.rules,
         {
@@ -925,7 +934,18 @@ export function processSingleSms(
           payee,
           notes,
         },
-        { overwriteCategory: true, overwritePayee: true },
+        {
+          overwriteCategory: true,
+          overwritePayee: true,
+          ...(accCurrency === limitCurrency
+            ? {}
+            : {
+                toLimitCurrency: (amount: number) =>
+                  limitRate !== null && limitRate > 0
+                    ? convertMinor(amount, accCurrency, limitCurrency, limitRate)
+                    : null,
+              }),
+        },
       );
       if (ruleRes.matchedRules.length) {
         if (ruleRes.category_id && prepared.categoryIds.has(ruleRes.category_id)) {

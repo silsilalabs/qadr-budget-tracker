@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import type { TeachSmsTarget } from "./TeachSmsModal";
 import {
+  alertAmountInCurrency,
   alertToImportTransaction,
   buildCaptureWebhookUrl,
   buildShortcutSnippet,
@@ -29,7 +30,6 @@ import {
 import type { ImportTransaction } from "./csv";
 import {
   errorMessage,
-  minor,
   money,
   reportingCurrency,
   uaeToday,
@@ -50,6 +50,7 @@ import type { LearningStore } from "./ledger/learningStore";
 import { CategoryOptions } from "./CategoryOptions";
 import { CATEGORY_EMPTY_LABELS } from "./categoryOptions";
 import { currencyForAccount } from "./amountCurrency";
+import { formatCurrencyInput, parseCurrencyMinor } from "./currency";
 
 interface RowDraft {
   account_id?: string;
@@ -235,8 +236,6 @@ export function CaptureAlertsModal({
     setStatusMsg("");
     try {
       const d = drafts[alert.id] ?? {};
-      const amount =
-        d.amountText !== undefined ? minor(d.amountText) : alert.parsed_amount;
       const effectiveType: Kind =
         d.type ??
         (isLikelyTransferAlert(alert) && ledger.accounts.length >= 2
@@ -274,20 +273,31 @@ export function CaptureAlertsModal({
             : null,
         category_id: effectiveType === "transfer" ? null : d.category_id,
         type: effectiveType,
-        amount,
         date: d.date ?? (alert.parsed_date || uaeToday()),
         payee: d.payee,
       };
+      // Amounts are read in the chosen account's own currency and decimals.
+      const importCurrency = currencyForAccount(
+        ledger.accounts,
+        overrides.account_id,
+        reportingCurrency(ledger),
+      );
+      const parsedDefault = alertAmountInCurrency(alert, importCurrency);
+      const amount =
+        d.amountText !== undefined
+          ? parseCurrencyMinor(d.amountText, importCurrency)
+          : parsedDefault;
+      overrides.amount = amount;
       const tx = alertToImportTransaction(alert, ledger, overrides, suggest);
       const userCorrected =
-        (d.amountText !== undefined && amount !== alert.parsed_amount) ||
+        (d.amountText !== undefined && amount !== parsedDefault) ||
         (d.type !== undefined &&
           d.type !== (alert.parsed_type === "income" ? "income" : "expense")) ||
         (d.payee !== undefined &&
           d.payee.trim() !== (alert.parsed_payee || "").trim());
       await onImportAlert(alert, tx);
       setStatusMsg(
-        `Imported ${money(tx.amount)} (${tx.payee || "transaction"}).`,
+        `Imported ${money(tx.amount, importCurrency)} (${tx.payee || "transaction"}).`,
       );
       if (userCorrected && onTeachFromCorrection && alert.raw_text?.trim()) {
         setRememberPrompt({
@@ -589,13 +599,17 @@ export function CaptureAlertsModal({
                     : (preSuggestedCategory ?? suggested.category_id ?? "");
               const payee = d.payee ?? suggested.payee;
               const date = d.date ?? (alert.parsed_date || uaeToday());
-              const amountText =
-                d.amountText ?? (alert.parsed_amount / 100).toFixed(2);
               const amountCurrency = currencyForAccount(
                 ledger.accounts,
                 accountId,
                 reportingCurrency(ledger),
               );
+              const accountAmount = alertAmountInCurrency(alert, amountCurrency);
+              const amountText =
+                d.amountText ??
+                (accountAmount > 0
+                  ? formatCurrencyInput(accountAmount, amountCurrency)
+                  : "");
               const isBusy = busyId === alert.id;
               const quickChoices = (alert.top_suggestions ?? []).filter((s) =>
                 categoryIds.has(s.category_id),
@@ -652,9 +666,10 @@ export function CaptureAlertsModal({
                       {alert.account_hint ? ` · ${alert.account_hint}` : ""}
                     </span>
                     <strong>
-                      {alert.parsed_amount > 0
+                      {accountAmount > 0
                         ? money(
-                            alert.parsed_amount * (type === "expense" ? -1 : 1),
+                            accountAmount * (type === "expense" ? -1 : 1),
+                            amountCurrency,
                           )
                         : uiText("Amount needed")}
                     </strong>

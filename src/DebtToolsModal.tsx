@@ -3,21 +3,16 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { rangeTargets, shiftHeld } from "./rangeSelect";
 import { Calculator, Flame, Snowflake, X } from "lucide-react";
 import {
+  debtPlannerRows,
   simulateDebtPayoff,
   type DebtInput,
+  type DebtPlannerRow,
   type PayoffStrategy,
 } from "./debtTools";
-import { balance, minor, type Ledger } from "./domain";
+import { reportingCurrency, type Ledger } from "./domain";
+import { formatCurrencyInput, parseCurrencyMinor } from "./currency";
 
-interface EditableDebtRow {
-  id: string;
-  name: string;
-  source: "credit_card" | "liability";
-  balanceFils: number;
-  aprText: string;
-  minPayText: string;
-  included: boolean;
-}
+type EditableDebtRow = DebtPlannerRow;
 
 function formatMonths(months: number): string {
   if (months <= 0) return "0 months";
@@ -28,11 +23,11 @@ function formatMonths(months: number): string {
   return `${years} ${years === 1 ? "yr" : "yrs"} ${rem} mo`;
 }
 
-function safeMinor(text: string): number {
+function safeMinor(text: string, currency: string): number {
   const trimmed = text.trim();
   if (!trimmed) return 0;
   try {
-    const val = minor(trimmed);
+    const val = parseCurrencyMinor(trimmed, currency);
     return val > 0 ? val : 0;
   } catch {
     return 0;
@@ -62,43 +57,22 @@ export function DebtToolsModal({
 
   // The last debt ticked by hand, where a Shift-click range starts.
   const includeAnchor = useRef<string | null>(null);
-  const [rows, setRows] = useState<EditableDebtRow[]>(() => {
-    const list: EditableDebtRow[] = [];
-    for (const acc of ledger.accounts) {
-      if (acc.type !== "credit_card") continue;
-      const bal = balance(acc, ledger.transactions);
-      if (bal >= 0) continue;
-      list.push({
-        id: acc.id,
-        name: acc.name,
-        source: "credit_card",
-        balanceFils: -bal,
-        aprText: acc.apr_bps ? (acc.apr_bps / 100).toFixed(2) : "0",
-        minPayText: acc.minimum_payment
-          ? (acc.minimum_payment / 100).toFixed(2)
-          : "0.00",
-        included: true,
-      });
-    }
-    for (const item of ledger.net_worth_items ?? []) {
-      if (item.kind !== "liability" || item.current_value <= 0) continue;
-      list.push({
-        id: item.id,
-        name: item.name,
-        source: "liability",
-        balanceFils: item.current_value,
-        aprText: "0",
-        minPayText: "0.00",
-        included: true,
-      });
-    }
-    return list;
-  });
+  // Every amount in the planner is in the reporting currency, so the payoff
+  // plan can add cards in different currencies together.
+  const planCurrency = reportingCurrency(ledger);
+  const [rows, setRows] = useState<EditableDebtRow[]>(() =>
+    debtPlannerRows(ledger),
+  );
 
   const [strategy, setStrategy] = useState<PayoffStrategy>("avalanche");
-  const [extraText, setExtraText] = useState("500.00");
+  const [extraText, setExtraText] = useState(() =>
+    formatCurrencyInput(50000, planCurrency),
+  );
 
-  const extraFils = useMemo(() => safeMinor(extraText), [extraText]);
+  const extraFils = useMemo(
+    () => safeMinor(extraText, planCurrency),
+    [extraText, planCurrency],
+  );
 
   const activeDebts = useMemo<DebtInput[]>(() => {
     return rows
@@ -108,10 +82,10 @@ export function DebtToolsModal({
         name: r.name,
         balanceFils: r.balanceFils,
         aprBps: safeAprBps(r.aprText),
-        minimumPaymentFils: safeMinor(r.minPayText),
+        minimumPaymentFils: safeMinor(r.minPayText, planCurrency),
         source: r.source,
       }));
-  }, [rows]);
+  }, [rows, planCurrency]);
 
   const totalDebtFils = useMemo(
     () => activeDebts.reduce((sum, d) => sum + d.balanceFils, 0),
@@ -210,12 +184,14 @@ export function DebtToolsModal({
                 </button>
               </div>
               <label className="debt-extra-field">
-                <span>{uiText("Extra monthly payment (AED)")}</span>
+                <span>
+                  {uiText("Extra monthly payment")} ({planCurrency})
+                </span>
                 <input
                   inputMode="decimal"
                   value={extraText}
                   onChange={(e) => setExtraText(e.target.value)}
-                  placeholder="0.00"
+                  placeholder={formatCurrencyInput(0, planCurrency)}
                 />
               </label>
             </div>
@@ -228,7 +204,9 @@ export function DebtToolsModal({
                     <th>{uiText("Debt")}</th>
                     <th className="num">{uiText("Balance")}</th>
                     <th className="num">{uiText("APR (%)")}</th>
-                    <th className="num">{uiText("Min payment (AED)")}</th>
+                    <th className="num">
+                      {uiText("Min payment")} ({planCurrency})
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
@@ -238,6 +216,7 @@ export function DebtToolsModal({
                         <input
                           type="checkbox"
                           checked={r.included}
+                          disabled={r.rateMissing}
                           aria-label={`Include ${r.name}`}
                           onChange={(e) => {
                             const range = new Set(
@@ -252,7 +231,9 @@ export function DebtToolsModal({
                             includeAnchor.current = r.id;
                             setRows((prev) =>
                               prev.map((item) =>
-                                range.has(item.id) ? { ...item, included } : item,
+                                range.has(item.id) && !item.rateMissing
+                                  ? { ...item, included }
+                                  : item,
                               ),
                             );
                           }}
@@ -265,6 +246,9 @@ export function DebtToolsModal({
                             {r.source === "credit_card"
                               ? uiText("Credit card")
                               : uiText("Liability")}
+                            {r.originalCurrency
+                              ? ` · ${r.rateMissing ? uiText("No exchange rate yet for") : uiText("Converted from")} ${r.originalCurrency}`
+                              : ""}
                           </small>
                         </div>
                       </td>

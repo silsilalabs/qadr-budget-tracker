@@ -18,11 +18,15 @@ import {
   X,
 } from "lucide-react";
 import { confirmDialog } from "./dialogStore";
+import {
+  DEFAULT_CURRENCY,
+  formatCurrencyInput,
+  parseCurrencyMinor,
+} from "./currency";
 import { isOffBudget } from "./offBudget";
 import {
   accountCurrency,
   errorMessage,
-  minor,
   reportingCurrency,
   today,
   type Account,
@@ -1349,6 +1353,7 @@ export function NetWorthItemEditorModal({
   inclusions = [],
   transactions = [],
   concealed,
+  currency = DEFAULT_CURRENCY,
   busy,
   onClose,
   onSave,
@@ -1356,7 +1361,7 @@ export function NetWorthItemEditorModal({
   metalHolding = null,
   metalPrices = null,
   metalPriceError = "",
-  reportingCurrency: valueCurrency = "AED",
+  reportingCurrency: valueCurrency = currency,
 }: {
   item?: NetWorthItem;
   accounts?: readonly Account[];
@@ -1364,6 +1369,8 @@ export function NetWorthItemEditorModal({
   inclusions?: readonly NetWorthAccountInclusion[];
   transactions?: readonly Transaction[];
   concealed?: (v: number, currency?: string) => string;
+  /** The reporting currency that tracked values are kept in. */
+  currency?: string;
   busy: boolean;
   onClose: () => void;
   onSave: (
@@ -1388,7 +1395,7 @@ export function NetWorthItemEditorModal({
     item?.category ?? "investment",
   );
   const [valueInput, setValueInput] = useState(
-    item ? (item.current_value / 100).toFixed(2) : "",
+    item ? formatCurrencyInput(item.current_value, currency) : "",
   );
   const [asOfDate, setAsOfDate] = useState(item?.as_of_date ?? today());
   const [color, setColor] = useState(item?.color ?? NW_COLORS[0]);
@@ -1414,7 +1421,9 @@ export function NetWorthItemEditorModal({
     metalHolding ? String(metalHolding.weight_mg / 1000) : "",
   );
   const [paidInput, setPaidInput] = useState(
-    metalHolding?.cost != null ? (metalHolding.cost / 100).toFixed(2) : "",
+    metalHolding?.cost != null
+      ? formatCurrencyInput(metalHolding.cost, currency)
+      : "",
   );
   const weighed = kind === "asset" && category === "gold" && byWeight;
   const weightMg = parseGrams(gramsInput);
@@ -1518,10 +1527,13 @@ export function NetWorthItemEditorModal({
           metal,
           fineness,
           weight_mg: weightMg,
-          cost: paidInput.trim() ? minor(paidInput) : null,
+          cost: paidInput.trim() ? parseCurrencyMinor(paidInput, currency) : null,
         };
       }
-      const val = weighed && liveValue !== null ? liveValue : minor(valueInput || "0");
+      const val =
+        weighed && liveValue !== null
+          ? liveValue
+          : parseCurrencyMinor(valueInput || "0", currency);
       const draft: NetWorthItemDraft = {
         name: name.trim(),
         kind,
@@ -1802,7 +1814,7 @@ export function NetWorthItemEditorModal({
                       {uiText("Paid (optional)")}
                       <input
                         inputMode="decimal"
-                        placeholder="0.00"
+                        placeholder={formatCurrencyInput(0, currency)}
                         value={paidInput}
                         onChange={(e) => setPaidInput(e.target.value)}
                       />
@@ -1826,11 +1838,11 @@ export function NetWorthItemEditorModal({
                 <>
                   <label>
                     {" "}
-                    {uiText("Current value (AED)")}{" "}
+                    {uiText("Current value")} ({currency}){" "}
                     <input
                       required
                       inputMode="decimal"
-                      placeholder="0.00"
+                      placeholder={formatCurrencyInput(0, currency)}
                       value={valueInput}
                       onChange={(e) => setValueInput(e.target.value)}
                     />
@@ -1941,11 +1953,14 @@ export function NetWorthItemEditorModal({
 
 export function NetWorthValuationModal({
   item,
+  currency = DEFAULT_CURRENCY,
   busy,
   onClose,
   onSave,
 }: {
   item: NetWorthItem;
+  /** The reporting currency that tracked values are kept in. */
+  currency?: string;
   busy: boolean;
   onClose: () => void;
   onSave: (
@@ -1956,7 +1971,7 @@ export function NetWorthValuationModal({
   ) => Promise<void>;
 }) {
   const [valueInput, setValueInput] = useState(
-    (item.current_value / 100).toFixed(2),
+    formatCurrencyInput(item.current_value, currency),
   );
   const [date, setDate] = useState(today());
   const [notes, setNotes] = useState("");
@@ -1972,7 +1987,7 @@ export function NetWorthValuationModal({
     e.preventDefault();
     setErr("");
     try {
-      const value = minor(valueInput);
+      const value = parseCurrencyMinor(valueInput, currency);
       validateNetWorthSnapshot({
         item_id: item.id,
         value,
@@ -2015,7 +2030,7 @@ export function NetWorthValuationModal({
           )}
           <label>
             {" "}
-            {uiText("New value (AED)")}{" "}
+            {uiText("New value")} ({currency}){" "}
             <input
               ref={valRef}
               required

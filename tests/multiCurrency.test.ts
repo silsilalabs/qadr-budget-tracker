@@ -566,3 +566,26 @@ test("ML learning helpers normalise non-AED amounts to AED equivalent", () => {
   assert.ok(ex);
   assert.equal(ex.amount, 36725); // AED 367.25 in fils
 });
+
+test("ruleLimitConverterFrom converts into the reporting currency and reports a missing rate", async () => {
+  const { ruleLimitConverterFrom, ruleLimitConverter } = await import("../src/multiCurrency.ts");
+  const rates: RateLookupFn = (from, to) =>
+    from === "KWD" && to === "AED" ? { rate: 12, estimated: false } : { rate: null, estimated: true };
+  const ledger = {
+    user_settings: { reporting_currency: "AED" },
+    accounts: [
+      { id: "acc-aed", currency: "AED" },
+      { id: "acc-kwd", currency: "KWD" },
+    ],
+  } as unknown as Ledger;
+  assert.equal(ruleLimitConverterFrom(ledger, "AED", "2026-03-05", rates), undefined);
+  const fromKwd = ruleLimitConverterFrom(ledger, "KWD", "2026-03-05", rates);
+  assert.ok(fromKwd);
+  // 10.000 KWD at 12 is 120.00 AED.
+  assert.equal(fromKwd!(10000), 12000);
+  const fromJpy = ruleLimitConverterFrom(ledger, "JPY", "2026-03-05", rates);
+  assert.equal(fromJpy!(500), null);
+  assert.equal(ruleLimitConverter(ledger, "acc-aed", "2026-03-05", rates), undefined);
+  assert.equal(ruleLimitConverter(ledger, "acc-kwd", "2026-03-05", rates)!(1000), 1200);
+  assert.equal(ruleLimitConverter(ledger, "missing", "2026-03-05", rates), undefined);
+});

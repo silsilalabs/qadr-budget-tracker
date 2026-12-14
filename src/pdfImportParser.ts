@@ -1,6 +1,7 @@
 import { minor, validateTransaction, type Ledger } from "./domain.ts";
 import { transactionKey, type ImportTransaction } from "./csv.ts";
 import { applyRules } from "./rules.ts";
+import { ruleLimitConverter } from "./multiCurrency.ts";
 import { categorise, type CategorySuggestion } from "./ledger/categoriser.ts";
 import { guessMap, type CategoryMap } from "./ledger/mapping.ts";
 import { displayPayee } from "./ledger/smsImport.ts";
@@ -668,6 +669,7 @@ export function parsePdfStatement(
       const res = applyRules(rules, tx, {
         overwriteCategory: false,
         overwritePayee: false,
+        toLimitCurrency: ruleLimitConverter(ledger, tx.account_id, tx.date),
       });
       if (res.matchedRules.length) {
         tx = {

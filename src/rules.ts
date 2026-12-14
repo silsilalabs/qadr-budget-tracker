@@ -155,20 +155,30 @@ export function sortRules(
   );
 }
 
+/**
+ * Converts a transaction amount (in its account's currency) into the
+ * currency that rule limits are kept in. Returns null when no rate is known.
+ */
+export type RuleLimitConverter = (amount: number) => number | null;
+
 export function matchesRule(
   rule: TransactionRule,
   tx: { payee?: string; notes?: string; amount?: number },
+  toLimitCurrency?: RuleLimitConverter,
 ): boolean {
   if (!rule.enabled) return false;
   const pattern = rule.pattern.trim();
   if (!pattern) return false;
 
-  const amount = tx.amount ?? 0;
-  if (rule.min_amount != null && rule.min_amount > 0 && amount < rule.min_amount) {
-    return false;
-  }
-  if (rule.max_amount != null && rule.max_amount > 0 && amount > rule.max_amount) {
-    return false;
+  const hasMin = rule.min_amount != null && rule.min_amount > 0;
+  const hasMax = rule.max_amount != null && rule.max_amount > 0;
+  if (hasMin || hasMax) {
+    const raw = tx.amount ?? 0;
+    const amount = toLimitCurrency ? toLimitCurrency(raw) : raw;
+    // An amount that can't be compared fairly never meets a limit.
+    if (amount === null) return false;
+    if (hasMin && amount < (rule.min_amount as number)) return false;
+    if (hasMax && amount > (rule.max_amount as number)) return false;
   }
 
   const candidates =
@@ -206,6 +216,11 @@ export interface ApplyRulesOptions {
   overwriteCategory?: boolean;
   /** Overwrite an existing payee on the transaction. Default false. */
   overwritePayee?: boolean;
+  /**
+   * Converts the transaction's amount into the reporting currency that rule
+   * limits are kept in. Leave out when they already share a currency.
+   */
+  toLimitCurrency?: RuleLimitConverter;
 }
 
 export interface ApplyRulesResult {
@@ -239,7 +254,7 @@ export function applyRules(
   const matchedRules: TransactionRule[] = [];
 
   for (const rule of sortRules(rules)) {
-    if (!matchesRule(rule, tx)) continue;
+    if (!matchesRule(rule, tx, options.toLimitCurrency)) continue;
     matchedRules.push(rule);
 
     if (

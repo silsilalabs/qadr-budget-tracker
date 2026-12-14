@@ -15,6 +15,7 @@ import {
   type ImportTransaction,
 } from "./csv";
 import { applyRules } from "./rules";
+import { ruleLimitConverter } from "./multiCurrency";
 import type { Transaction } from "./domain";
 import {
   appliedMatches,
@@ -182,6 +183,11 @@ export function CsvImport({
       const res = applyRules(rules, r.transaction, {
         overwriteCategory: false,
         overwritePayee: false,
+        toLimitCurrency: ruleLimitConverter(
+          ledger,
+          r.transaction.account_id,
+          r.transaction.date,
+        ),
       });
       if (!res.matchedRules.length) return r;
       return {

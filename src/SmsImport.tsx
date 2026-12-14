@@ -5,6 +5,7 @@ import { ImportProgress } from "./ImportProgress";
 import { money, uaeToday, type Ledger } from "./domain";
 import type { ImportTransaction } from "./csv";
 import { applyRules } from "./rules";
+import { ruleLimitConverter } from "./multiCurrency";
 import { CANONICAL, CANONICAL_LABEL } from "./ledger/categoriser";
 import { loadLedgerModel, type ModelState } from "./ledger/loader";
 import { loadMap, saveMap, type CategoryMap } from "./ledger/mapping";
@@ -153,6 +154,7 @@ export function SmsImport({
           const res = applyRules(rules, tx, {
             overwriteCategory: false,
             overwritePayee: false,
+            toLimitCurrency: ruleLimitConverter(ledger, tx.account_id, tx.date),
           });
           if (res.matchedRules.length) {
             tx = {

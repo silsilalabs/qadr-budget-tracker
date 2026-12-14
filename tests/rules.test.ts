@@ -173,3 +173,32 @@ test("applyRules evaluates in priority order and supports first vs all mode", ()
   });
   assert.equal(transferRes.category_id, null);
 });
+
+test("matchesRule converts the amount into the limit currency before checking limits", () => {
+  const rule = makeRule({ min_amount: 10000, max_amount: 50000 });
+  // 10.000 KWD is 120.00 AED at a made-up rate of 12.
+  const kwdToAed = (amount: number) => Math.round((amount / 1000) * 12 * 100);
+  assert.equal(matchesRule(rule, { payee: "Carrefour", amount: 10000 }, kwdToAed), true);
+  // 50.000 KWD is 600.00 AED, above the 500.00 limit.
+  assert.equal(matchesRule(rule, { payee: "Carrefour", amount: 50000 }, kwdToAed), false);
+  // Without a converter the raw figure is compared, as before.
+  assert.equal(matchesRule(rule, { payee: "Carrefour", amount: 50000 }), true);
+});
+
+test("matchesRule does not match a limited rule when no rate is known", () => {
+  const limited = makeRule({ min_amount: 100 });
+  assert.equal(matchesRule(limited, { payee: "Carrefour", amount: 5000 }, () => null), false);
+  // A rule with no limits ignores the missing rate.
+  const open = makeRule();
+  assert.equal(matchesRule(open, { payee: "Carrefour", amount: 5000 }, () => null), true);
+});
+
+test("applyRules passes the converter through to limit checks", () => {
+  const rule = makeRule({ max_amount: 20000 });
+  const tx = { payee: "Carrefour", amount: 10000, category_id: null, tags: [] as string[] };
+  const tripled = applyRules([rule], { ...tx }, { toLimitCurrency: (a) => a * 3 });
+  assert.equal(tripled.category_id, null);
+  assert.equal(tripled.matchedRules.length, 0);
+  const plain = applyRules([rule], { ...tx });
+  assert.equal(plain.category_id, "cat_food");
+});

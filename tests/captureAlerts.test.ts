@@ -5,6 +5,8 @@ import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 import {
+  alertAmountInCurrency,
+  alertDisplayAmount,
   alertToImportTransaction,
   buildCaptureWebhookUrl,
   buildShortcutSnippet,
@@ -12,6 +14,7 @@ import {
   parseClipboardOrShareAlert,
   pendingCapturedAlerts,
 } from "../src/captureAlerts.ts";
+import { formatCurrencyInput } from "../src/currency.ts";
 import { demoLedger } from "../src/demo.ts";
 import type { CapturedAlert } from "../src/domain.ts";
 
@@ -280,4 +283,107 @@ test("Supabase capture_lib keeps the same parsing code as the PocketBase hook", 
       .trim();
   assert.ok(core(libCode).length > 1000);
   assert.equal(core(supabaseCode), core(libCode));
+});
+
+const fakeRates = (from: string, to: string) => {
+  const perAed: Record<string, number> = { AED: 1, KWD: 0.0835, JPY: 40, USD: 0.2723 };
+  if (!(from in perAed) || !(to in perAed)) return { rate: null, estimated: true };
+  return { rate: perAed[to] / perAed[from], estimated: false };
+};
+
+function alertWith(overrides: Partial<CapturedAlert>): CapturedAlert {
+  return {
+    id: "alert-1",
+    source: "shortcut",
+    status: "pending",
+    raw_text: "",
+    subject: "Card alert",
+    created_at_iso: "2026-03-05T10:00:00.000Z",
+    parsed_type: "expense",
+    parsed_amount: 0,
+    parsed_date: "2026-03-05",
+    parsed_payee: "Sample Store",
+    parsed_notes: "",
+    account_hint: "",
+    ...overrides,
+  } as CapturedAlert;
+}
+
+test("alertAmountInCurrency keeps a 3-decimal amount as the bank sent it", () => {
+  const alert = alertWith({
+    parsed_amount: 14970,
+    parsed_currency: "KWD",
+    parsed_original_amount: 12500, // 12.500 KWD
+  });
+  assert.equal(alertAmountInCurrency(alert, "KWD", fakeRates), 12500);
+  assert.equal(formatCurrencyInput(alertAmountInCurrency(alert, "KWD", fakeRates), "KWD"), "12.500");
+});
+
+test("alertAmountInCurrency reads AED amounts as they are and converts for other accounts", () => {
+  const aedOnly = alertWith({ parsed_amount: 10000 }); // 100.00 AED
+  assert.equal(alertAmountInCurrency(aedOnly, "AED", fakeRates), 10000);
+  // 100.00 AED is 4000 yen, a currency with no decimals.
+  assert.equal(alertAmountInCurrency(aedOnly, "JPY", fakeRates), 4000);
+  // 100.00 AED is 8.350 KWD.
+  assert.equal(alertAmountInCurrency(aedOnly, "KWD", fakeRates), 8350);
+});
+
+test("alertAmountInCurrency converts from the bank's own currency when it differs", () => {
+  const usd = alertWith({
+    parsed_amount: 0,
+    parsed_currency: "USD",
+    parsed_original_amount: 2723, // 27.23 USD is 100.00 AED
+  });
+  assert.equal(alertAmountInCurrency(usd, "AED", fakeRates), 10000);
+});
+
+test("alertAmountInCurrency gives 0 when no rate is known", () => {
+  const aedOnly = alertWith({ parsed_amount: 10000 });
+  assert.equal(alertAmountInCurrency(aedOnly, "BHD", fakeRates), 0);
+});
+
+test("alertDisplayAmount falls back to the bank's currency when the account's can't be read", () => {
+  const alert = alertWith({
+    parsed_amount: 0,
+    parsed_currency: "OMR",
+    parsed_original_amount: 4250,
+  });
+  assert.deepEqual(alertDisplayAmount(alert, "BHD", fakeRates), { amount: 4250, currency: "OMR" });
+  const kwd = alertWith({ parsed_currency: "KWD", parsed_original_amount: 1500 });
+  assert.deepEqual(alertDisplayAmount(kwd, "KWD", fakeRates), { amount: 1500, currency: "KWD" });
+});
+
+test("alertToImportTransaction reads a KWD account's amount with 3 decimals", () => {
+  const ledger = demoLedger();
+  const base = ledger.accounts.find((a) => a.type !== "credit_card") ?? ledger.accounts[0];
+  ledger.accounts.push({ ...base, id: "acc-kwd", name: "Kuwait Current", currency: "KWD" });
+  const alert = alertWith({
+    parsed_amount: 14970,
+    parsed_currency: "KWD",
+    parsed_original_amount: 12500,
+    account_id: "acc-kwd",
+  });
+  const tx = alertToImportTransaction(alert, ledger, { account_id: "acc-kwd" });
+  assert.equal(tx.account_id, "acc-kwd");
+  assert.equal(tx.amount, 12500);
+});
+
+test("alertAmountInCurrency keeps the AED amount the bank billed for a foreign purchase", () => {
+  const billed = alertWith({
+    parsed_amount: 38000, // the bank billed AED 380.00
+    parsed_currency: "USD",
+    parsed_original_amount: 10000, // USD 100.00
+    parsed_fx_source: "bank_sms",
+  });
+  assert.equal(alertAmountInCurrency(billed, "AED", fakeRates), 38000);
+  // Another account converts from the billed AED figure, not a fresh estimate.
+  assert.equal(alertAmountInCurrency(billed, "JPY", fakeRates), 15200);
+  // A same-currency amount in another currency is never read as AED.
+  const kwdNative = alertWith({
+    parsed_amount: 12500,
+    parsed_currency: "KWD",
+    parsed_original_amount: 12500,
+    parsed_fx_source: "same_currency",
+  });
+  assert.equal(alertAmountInCurrency(kwdNative, "AED", fakeRates), 14970);
 });

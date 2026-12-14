@@ -9,6 +9,7 @@ import {
 import {
   accountCurrency,
   balance,
+  reportingCurrency as ledgerReportingCurrency,
   today,
   type Account,
   type Ledger,
@@ -348,4 +349,39 @@ export function findEstimatedStatementMatches(
   }
 
   return matches;
+}
+
+/**
+ * How rule limits (kept in the reporting currency) should read an amount in
+ * `fromCurrency`: `undefined` when it already is the reporting currency,
+ * otherwise a converter that returns null when no rate is known.
+ */
+export function ruleLimitConverterFrom(
+  ledger: Pick<Ledger, "user_settings">,
+  fromCurrency: string,
+  date: string = today(),
+  rateLookup: RateLookupFn = defaultRateLookup,
+): ((amount: number) => number | null) | undefined {
+  const from = normalizeCurrencyCode(fromCurrency);
+  const to = ledgerReportingCurrency(ledger);
+  if (from === to) return undefined;
+  return (amount: number) => {
+    if (!Number.isSafeInteger(amount)) return null;
+    const conv = convertAmountToReporting(amount, from, to, date, rateLookup);
+    return conv.unavailable ? null : conv.amount;
+  };
+}
+
+/** {@link ruleLimitConverterFrom} for an amount in an account's own currency. */
+export function ruleLimitConverter(
+  ledger: Pick<Ledger, "accounts" | "user_settings">,
+  accountId: string | null | undefined,
+  date: string = today(),
+  rateLookup: RateLookupFn = defaultRateLookup,
+): ((amount: number) => number | null) | undefined {
+  const account = accountId
+    ? ledger.accounts.find((a) => a.id === accountId)
+    : undefined;
+  if (!account) return undefined;
+  return ruleLimitConverterFrom(ledger, accountCurrency(account), date, rateLookup);
 }

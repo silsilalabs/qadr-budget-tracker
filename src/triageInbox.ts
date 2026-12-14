@@ -1,6 +1,7 @@
 /* Pure triage grouping, staging draft builder, and live re-scoring helpers
    for the resumable Phone -> Desktop SMS Import Inbox (Stage 1). */
 import {
+  alertDisplayAmount,
   alertToImportTransaction,
   isLikelyTransferAlert,
   isLikelyTransferText,
@@ -216,20 +217,19 @@ export function groupStagedAlertsByMerchant(
       if (a.parsed_type === "income") hasInc = true;
       else hasExp = true;
 
-      const amt = Math.abs(a.parsed_amount || a.parsed_original_amount || 0);
-      totalMinor += amt;
-
       const resolvedAccId =
         (a.account_id && accountById.has(a.account_id) ? a.account_id : null) ??
         matchAccountHint(a.account_hint, ledger.accounts);
       if (resolvedAccId) accountIds.add(resolvedAccId);
 
       const acc = resolvedAccId ? accountById.get(resolvedAccId) : undefined;
-      const cur =
-        (a.parsed_amount ? (acc ? accountCurrency(acc) : null) : null) ??
-        a.parsed_currency ??
-        (acc ? accountCurrency(acc) : "AED");
-      currencies.add(cur);
+      // Read the amount in the account's own currency, with its real decimals.
+      const shown = alertDisplayAmount(
+        a,
+        acc ? accountCurrency(acc) : (a.parsed_currency ?? "AED"),
+      );
+      totalMinor += Math.abs(shown.amount);
+      currencies.add(shown.currency);
 
       const d = a.parsed_date || "";
       if (d) {
