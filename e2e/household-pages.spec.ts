@@ -208,7 +208,7 @@ test("Month close: the current month is open, and an earlier month with nothing 
   // This month you still owe the partner.
   await expect(close.getByText("Open", { exact: true })).toBeVisible();
   await expect(close.getByText("Settled", { exact: true })).toHaveCount(0);
-  await expect(close.getByText(`you owe(s) ${PARTNER}`, { exact: true })).toBeVisible();
+  await expect(close.getByText(`You owe ${PARTNER}`, { exact: true })).toBeVisible();
   await expect(next).toBeDisabled();
 
   // Last month has shared expenses and was settled up.
