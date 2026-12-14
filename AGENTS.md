@@ -1,6 +1,6 @@
 # Notes for coding agents
 
-Qadr is a React 19 + TypeScript + Vite app with plain CSS (`src/style.css` imports `src/styles/*.css`). See `CONTRIBUTING.md` for setup and checks, and the shared design rules in the `silsilalabs/ui` repo (`DESIGN.md`, `tokens.css`).
+Sifr (working name in code: qadr) is a React 19 + TypeScript + Vite app with plain CSS (`src/style.css` imports `src/styles/*.css`). See `CONTRIBUTING.md` for setup and checks, and the shared design rules in the `silsilalabs/ui` repo (`DESIGN.md`, `tokens.css`).
 
 ## Layout rules
 
@@ -14,6 +14,8 @@ Qadr is a React 19 + TypeScript + Vite app with plain CSS (`src/style.css` impor
 - Don't invent class names. Every `className` must match a selector in the stylesheets. Reuse what exists before adding anything: `.primary`, `.secondary`, `.text-button`, `.icon-button`, `.segmented` + `.segmented-btn` (filters and switches), `.profile-swatches` + `.profile-swatch` (colour pickers), `.panel-body`, `.card`.
 - Use the spacing tokens (`--sl-space-1` to `--sl-space-6`, `--panel-inset`) and logical properties (`padding-inline`, `margin-inline-start`) so RTL works.
 - Check new UI in light and dark theme, in English and Arabic, at desktop and phone widths.
+- Use the colour tokens in `brand/theme.css` (for a tint, `color-mix(in srgb, var(--token) N%, transparent)`) rather than new hex or `rgba()` values, so a palette change reaches the whole app.
+- Never write the app's name in user-facing text. Use `{app}` (or `{appFull}`) in i18n strings and `uiText` phrases, and `BRAND.name` from `src/brand.ts` in code. See `BRANDING.md`.
 
 ## Checks that enforce this
 

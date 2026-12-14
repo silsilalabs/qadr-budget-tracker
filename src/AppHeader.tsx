@@ -11,6 +11,9 @@ import { ThemeToggle } from "./ThemeToggle";
 import { UserAvatar } from "./UserAvatar";
 import { resolveProfileDisplay, type UserProfile } from "./userProfile";
 
+/** Pages whose own controls are the work, so the header offers no add button. */
+const PAGES_WITHOUT_PRIMARY_ACTION = new Set(["Profile", "Help", "Inbox", "FX review"]);
+
 export function webPageLabelKey(page: string): TranslationKey {
   if (page === "Overview") return "web.home";
   if (page === "Transactions") return "web.activity";
@@ -163,7 +166,7 @@ export function AppPageHeader({
           <h1>{title}</h1>
           <p>{subtitle}</p>
         </div>
-        {showPrimaryAction && page !== "Profile" && page !== "Help" && !page.startsWith("Household") && (
+        {showPrimaryAction && !PAGES_WITHOUT_PRIMARY_ACTION.has(page) && !page.startsWith("Household") && (
           <button
             className="primary"
             data-tour={page === "Accounts" ? "accounts-add" : undefined}

@@ -14,3 +14,7 @@ verify_jwt = true
 # Authenticated by the user's capture token instead of a Supabase JWT.
 [functions.inbound-capture]
 verify_jwt = false
+
+# Called by a Database Webhook; checks the x-webhook-secret header instead.
+[functions.household-activity-push]
+verify_jwt = false

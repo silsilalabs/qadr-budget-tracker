@@ -3,6 +3,7 @@ import type { CapturedAlert } from "./domain";
 import {
   BarChart3,
   CircleHelp,
+  Globe2,
   Inbox,
   Landmark,
   LayoutDashboard,
@@ -15,12 +16,12 @@ import {
   Target,
   Wallet,
   HandCoins,
-  UserCog,
 } from "lucide-react";
 import { backend, type Session } from "./client";
 import { emptyLedger, type Ledger } from "./domain";
 import { translateText as uiText, useLocale } from "./i18n";
 import { webPageLabelKey } from "./AppHeader";
+import { isHouseholdPage } from "./householdPages";
 import { UserAvatar } from "./UserAvatar";
 import { resolveProfileDisplay, type UserProfile } from "./userProfile";
 
@@ -31,6 +32,7 @@ const NAV_GROUPS = [
     { name: "Accounts", icon: Wallet, tourId: "nav-accounts" },
     { name: "Reports", icon: BarChart3, tourId: "nav-reports" },
     { name: "Inbox", icon: Inbox, tourId: "nav-inbox" },
+    { name: "FX review", icon: Globe2, tourId: "nav-fx-review" },
   ] },
   { label: "web.planning", items: [
     { name: "Budgets", icon: PiggyBank, tourId: "nav-budgets" },
@@ -41,10 +43,6 @@ const NAV_GROUPS = [
   ] },
   { label: "web.household", items: [
     { name: "Household", icon: HandCoins, tourId: "nav-household" },
-    { name: "Household accounts", icon: Wallet, tourId: "nav-household-accounts" },
-    { name: "Household budgets", icon: PiggyBank, tourId: "nav-household-budgets" },
-    { name: "Household categories", icon: Tags, tourId: "nav-household-categories" },
-    { name: "Household members", icon: UserCog, tourId: "nav-household-members" },
   ] },
 ] as const;
 
@@ -97,26 +95,29 @@ export function Sidebar({
       <nav aria-label={t("web.navigation")}>
         {NAV_GROUPS.map(({ label, items }) => (
           <div className="web-sidebar-group" key={label}>
-            <div className="workspace-label">{t(label)}</div>
-            {items.map(({ name, icon: Icon, tourId }) => (
+            {/* A one-entry group names itself: "Household" over "Household" reads twice. */}
+            {items.length > 1 && <div className="workspace-label">{t(label)}</div>}
+            {items.map(({ name, icon: Icon, tourId }) => {
+              // Household's tabs each have a page name, and all of them light up the one entry.
+              const active = page === name || (name === "Household" && isHouseholdPage(page));
+              return (
               <button
                 type="button"
-                className={`nav-item ${page === name ? "active" : ""}`}
-                aria-current={page === name ? "page" : undefined}
+                className={`nav-item ${active ? "active" : ""}`}
+                aria-current={active ? "page" : undefined}
                 aria-label={name === "Inbox" ? `${t("nav.Inbox")}: ${capturedAlertQueueLabel(inboxCount, uiText)}` : undefined}
                 data-tour={tourId}
                 key={name}
                 onClick={() => onNavigate(name)}
               >
                 <Icon size={18} aria-hidden />
-                {name === "Household"
-                  ? t("web.sharedExpenses")
-                  : t(webPageLabelKey(name))}
+                {t(webPageLabelKey(name))}
                 {name === "Inbox" && inboxCount > 0 && (
                   <span className="web-nav-badge">{inboxCount}</span>
                 )}
               </button>
-            ))}
+              );
+            })}
           </div>
         ))}
       </nav>

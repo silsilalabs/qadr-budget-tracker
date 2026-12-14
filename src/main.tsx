@@ -10,6 +10,12 @@ import {
   workspaceSectionPage,
   type WorkspaceSection,
 } from "./workspaceData";
+import {
+  LoadProgressBar,
+  LoadProgressContext,
+  combineLoadProgress,
+  type LoadProgress,
+} from "./LoadProgress";
 import React, {
   Suspense,
   lazy,
@@ -29,8 +35,10 @@ import {
   type Session,
 } from "./client";
 import { ConfirmHost } from "./ConfirmHost";
+import { MissingCollectionError } from "./backendTypes";
 import { ItemMenuHost } from "./ui/ItemMenu";
 import { ItemActionsContext, type ItemActionsApi } from "./itemActions";
+import { AccountViewerContext } from "./accountViewer";
 import {
   applyOrder,
   orderLedger,
@@ -156,6 +164,7 @@ import { useNativeMobile } from "./mobile/useNativeMobile";
 import { LearnedTemplatesSection } from "./LearnedTemplatesSection";
 import type { TeachSmsTarget } from "./TeachSmsModal";
 import { TriageInboxPage } from "./TriageInboxPage";
+import { FxReviewPage } from "./FxReviewPage";
 import { parseSmsV1 } from "./sms/parse";
 import type { LearnedTemplate } from "./sms/types";
 import { isMobileApkMode } from "./mobile-ui/isMobileApkMode";
@@ -190,6 +199,7 @@ import {
   type Ledger,
   type SavingsGoal,
   type Transaction,
+  type ImportBatch,
   type TransactionRule,
   type UserSettings,
 } from "./domain";
@@ -295,6 +305,7 @@ function App() {
     [busy, setBusy] = useState(false),
     [search, setSearch] = useState(""),
     [accountFilter, setAccountFilter] = useState(""),
+    [categoryFilter, setCategoryFilter] = useState(""),
     [kindFilter, setKindFilter] = useState(""),
     [month, setMonth] = useState(today().slice(0, 7)),
     [view, setView] = useState("month"),
@@ -308,6 +319,7 @@ function App() {
   const readyWorkspaceParts = useRef(new Set<WorkspaceSection>());
   const workspacePartRequests = useRef(new Map<WorkspaceSection, Promise<void>>());
   const lazyWorkspace = Boolean(backend?.loadWorkspaceCore && backend?.loadWorkspaceSection);
+  const [loadProgress, setLoadProgress] = useState<LoadProgress | null>(null);
   const [helpDeepLinkArticle, setHelpDeepLinkArticle] = useState<string | null>(
     initialHelpArticle,
   );
@@ -328,6 +340,8 @@ function App() {
   const [ownedByHome, setOwnedByHome] = useState<
     Record<string, OwnedHouseholdData>
   >({});
+  const ownedByHomeRef = useRef(ownedByHome);
+  ownedByHomeRef.current = ownedByHome;
   const [sharedExpenses, setSharedExpenses] = useState<HouseholdExpense[]>([]);
   const [attributionFilter, setAttributionFilter] = useState<
     "all" | "personal" | "household"
@@ -690,6 +704,7 @@ function App() {
         setLoadedWorkspaceOwner(null);
         setWorkspaceLoadFailure(null);
         setLoading(false);
+        setLoadProgress(null);
         setLedger(emptyLedger);
         setOwnedByHome({});
         setSharedExpenses([]);
@@ -796,10 +811,46 @@ function App() {
     setWorkspaceLoadFailure(null);
     if (!sameOwner) setOnboardingReady(false);
     setError("");
+    // Real loading stages drive the progress line and the loading caption.
+    const progressParts = {
+      transactions: 0,
+      transactionCount: 0,
+      sideDone: 0,
+      sideTotal: 3,
+      coreDone: false,
+    };
+    // Reads still in flight after a failure must not bring the line back.
+    let finished = false;
+    const showProgress = () => {
+      if (!finished && belongsToOwner()) {
+        setLoadProgress(combineLoadProgress(progressParts));
+      }
+    };
+    const sidePart = <T,>(promise: Promise<T>): Promise<T> => {
+      void promise.then(
+        () => { progressParts.sideDone++; showProgress(); },
+        () => {},
+      );
+      return promise;
+    };
+    showProgress();
     try {
-      const readCore = lazyWorkspace ? api.loadWorkspaceCore!() : api.load();
+      const readCore = (lazyWorkspace
+        ? api.loadWorkspaceCore!((p) => {
+            progressParts.transactions = p.transactions.fraction;
+            progressParts.transactionCount = p.transactions.loaded;
+            showProgress();
+          })
+        : api.load()
+      ).then((core) => {
+        progressParts.coreDone = true;
+        showProgress();
+        return core;
+      });
       const readHouseholds = api.loadHouseholds?.() ?? Promise.resolve(null);
-      const household = lazyWorkspace ? readHouseholds : readHouseholds.catch(() => null);
+      const household = sidePart(
+        lazyWorkspace ? readHouseholds : readHouseholds.catch(() => null),
+      );
       // Membership must resolve before household endpoints, but the shared
       // ledger need not wait for the larger transaction query to finish.
       const emptyShared = { expenses: [], settlements: [], supported: false };
@@ -813,9 +864,33 @@ function App() {
         const read = api.loadSharedExpenses();
         return lazyWorkspace ? read : read.catch(() => emptyShared);
       });
+      void sidePart(shared);
+      // Household categories for homes the user can edit only need the
+      // membership read, so start them now instead of after every other read.
+      const editableHomes = household.then((result) =>
+        result?.supported
+          ? result.households
+              .filter((h) =>
+                canEditHouseholdRole(
+                  userRoleInHousehold(result.members, h.id, userId, h.owner_id),
+                ),
+              )
+              .map((h) => h.id)
+          : [],
+      ).catch(() => [] as string[]);
+      const readOwned = (homeId: string) =>
+        api.loadOwnedCategories!(homeId).then(
+          (owned) => [homeId, owned] as const,
+          () => [homeId, null] as const,
+        );
+      const earlyOwned = editableHomes.then((homes) =>
+        typeof api.loadOwnedCategories === "function"
+          ? Promise.all(homes.map(readOwned))
+          : ([] as Array<readonly [string, OwnedHouseholdData | null]>),
+      );
       const [core, alertsRes, hhRes, nwPlanRes, refreshParts, sharedRes] = await Promise.all([
         readCore,
-        api.loadCapturedAlerts().catch(() => ({ alerts: [], supported: false })),
+        sidePart(api.loadCapturedAlerts().catch(() => ({ alerts: [], supported: false }))),
         household,
         !lazyWorkspace && api.loadNetWorthPlanning
           ? api.loadNetWorthPlanning().catch(() => null)
@@ -894,20 +969,15 @@ function App() {
             }
           }
         }
-        const ownedEntries =
-          typeof backend.loadOwnedCategories === "function" &&
-          homesToLoadOwned.size > 0
-            ? await Promise.all(
-                [...homesToLoadOwned].map(async (homeId) => {
-                  try {
-                    const owned = await backend!.loadOwnedCategories!(homeId);
-                    return [homeId, owned] as const;
-                  } catch {
-                    return [homeId, null] as const;
-                  }
-                }),
-              )
-            : ([] as Array<readonly [string, OwnedHouseholdData | null]>);
+        const early = await earlyOwned;
+        const earlyHomes = new Set(early.map(([homeId]) => homeId));
+        const lateHomes = [...homesToLoadOwned].filter((homeId) => !earlyHomes.has(homeId));
+        const ownedEntries = [
+          ...early.filter(([homeId]) => homesToLoadOwned.has(homeId)),
+          ...(typeof backend.loadOwnedCategories === "function" && lateHomes.length > 0
+            ? await Promise.all(lateHomes.map(readOwned))
+            : []),
+        ];
         if (!belongsToOwner()) return;
         const nextOwnedByHome: Record<string, OwnedHouseholdData> = {};
         for (const [hid, owned] of ownedEntries) {
@@ -969,7 +1039,11 @@ function App() {
         setWorkspaceLoadFailure({ owner: session.user.id, message });
       }
     } finally {
-      if (belongsToOwner()) setLoading(false);
+      finished = true;
+      if (belongsToOwner()) {
+        setLoading(false);
+        setLoadProgress(null);
+      }
     }
   }
   async function refreshSharedExpenses() {
@@ -1553,7 +1627,6 @@ function App() {
           ),
         }));
         return;
-        if (current !== generation.current) return;
       }
       setLedger((l) => ({
         ...l,
@@ -2059,6 +2132,7 @@ function App() {
   });
   const {
     bulkUpdate,
+    moveToHome,
     importTransactions,
     createCategories,
     createCategoriesQueued,
@@ -2079,6 +2153,7 @@ function App() {
       latestTransaction,
       mergeRecords,
       updateTransactions,
+      ownedByHomeRef,
     },
   );
   async function saveBudget(value: BudgetDraft, id?: string) {
@@ -2088,8 +2163,11 @@ function App() {
     const current = generation.current;
     try {
       let record: Budget;
-      if (demo) record = { ...value, id: id ?? demoId() };
-      else {
+      if (demo) {
+        // Like the server, an edit keeps fields the form doesn't send (such as household sharing).
+        const existing = id ? (ledger.budgets ?? []).find((b) => b.id === id) : undefined;
+        record = { ...existing, ...value, id: id ?? demoId() };
+      } else {
         if (!backend || !session) throw new Error("Please sign in.");
         record = await backend.save("budgets", { ...value }, id);
         if (current !== generation.current) return;
@@ -2138,6 +2216,20 @@ function App() {
     setAccountFilter,
     updateTransactions,
   });
+  /** Import history: the batches, plus the sections the undo check reads links from. */
+  async function loadImportBatches() {
+    if (demo || !backend || !session) return;
+    requestWorkspacePart("recurring");
+    requestWorkspacePart("goals");
+    const stillOwner = ownerGuard();
+    let batches: ImportBatch[] = [];
+    try {
+      batches = await backend.list("import_batches");
+    } catch (e) {
+      if (!(e instanceof MissingCollectionError)) throw e;
+    }
+    if (stillOwner()) setLedger((l) => ({ ...l, import_batches: batches }));
+  }
   const routeSections = workspacePageSections(page);
   const hasPendingDeletion = Boolean(accountToDelete || categoriesToDelete || transactionsToDelete);
   useEffect(() => {
@@ -3033,7 +3125,7 @@ function App() {
     transactions: ImportTransaction[],
   ) {
     if (!alerts.length || !transactions.length) return;
-    await importTransactions(transactions, () => {}, "Triage inbox:");
+    await importTransactions(transactions, () => {}, "Triage inbox:", undefined, [], false, { source: "capture" });
     const alertIds = alerts.map((a) => a.id);
     if (!demo && backend) {
       if (backend.updateCapturedAlertsStatusMany) {
@@ -3296,6 +3388,7 @@ function App() {
     setPage(name);
     setSearch("");
     setAccountFilter("");
+    setCategoryFilter("");
     setKindFilter("");
     setAttributionFilter("all");
     if (name === "Recurring") {
@@ -3385,7 +3478,7 @@ function App() {
   });
 
   if (checking)
-    return <div className="loading">{uiText("Opening Qadr…")}</div>;
+    return <div className="loading">{uiText("Opening {app}…")}</div>;
   if (!session && !demo && !apkMobile && !webPortalRequested && !error && !pendingMfa)
     return <WebLanding onDemo={startDemo} />;
   if (!session && !demo)
@@ -3451,6 +3544,10 @@ function App() {
         await backend!.applyCategoryBatch!(items, move);
         await load();
       },
+      previewCategoryMove: backend.previewCategoryMove
+        ? (ids, destination) => backend!.previewCategoryMove!(ids, destination)
+        : undefined,
+      formatAmount: (amount, currency) => concealed(amount, currency),
       moveBudget: async (id, destination, categoryId) => {
         await backend!.moveWorkspaceBudget!(id, destination, categoryId);
         await load();
@@ -3467,6 +3564,15 @@ function App() {
 
   const secondaryPages = (
     <>
+      {page === "FX review" && (
+        <FxReviewPage
+          ledger={ledger}
+          reportingCurrency={repCurr}
+          busy={busy}
+          hidden={hidden}
+          onConfirm={handleConfirmForeignAmount}
+        />
+      )}
       {page === "Recurring" && (
         <Suspense
           fallback={<div className="loading-inline">{uiText("Loading…")}</div>}
@@ -3592,6 +3698,7 @@ function App() {
         <HouseholdPage
           onCreateAccount={(home) => setModal({ kind: "account", home })}
           section={apkMobile ? undefined : householdSectionFor(page)}
+          onNavigate={navigatePage}
           demo={demo}
           session={session}
           ledger={ledger}
@@ -3633,6 +3740,13 @@ function App() {
           toggleCategory={toggleCategory}
           onDeleteCategories={setCategoriesToDelete}
           onOpenModal={setModal}
+          onSelectCategory={(categoryId) => {
+            setPage("Transactions");
+            setCategoryFilter(categoryId);
+            setAccountFilter("");
+            setKindFilter("");
+            setAttributionFilter("all");
+          }}
           onOpenRules={() => setRulesOpen(true)}
           onOpenRecommendedCategories={householdScope ? undefined : () => setRecommendedCatOpen(true)}
           onBulkAdd={householdScope ? undefined : () => setBulkAddKind("categories")}
@@ -3802,9 +3916,12 @@ function App() {
         transactionsToDelete={pendingDeletionPart ? null : transactionsToDelete}
         setTransactionsToDelete={setTransactionsToDelete}
         deleteTransactions={deleteTransactions}
+        onLoadImportBatches={demo ? undefined : loadImportBatches}
+        importLinksReady={!workspacePartPending("recurring") && !workspacePartPending("goals")}
         bulkItems={bulkItems}
         setBulkItems={setBulkItems}
         bulkUpdate={bulkUpdate}
+        moveToHome={moveToHome}
         importOpen={importOpen}
         setImportOpen={setImportOpen}
         smsOpen={smsOpen}
@@ -3973,6 +4090,9 @@ function App() {
 
   return (
     <ItemActionsContext.Provider value={itemActions}>
+    <LoadProgressContext.Provider value={demo ? null : loadProgress}>
+    <LoadProgressBar progress={demo ? null : loadProgress} />
+    <AccountViewerContext.Provider value={demo ? null : (session?.user.id ?? null)}>
     <TourProvider
       state={onboardingState}
       onPersistState={persistOnboardingState}
@@ -4118,6 +4238,11 @@ function App() {
                 onRestartWalkthrough={tour.restartWalkthrough}
                 onStartChapter={tour.startChapter}
                 onOpenHelpArticle={(id) => setContextHelpArticleId(id)}
+                ownedByHome={ownedByHome}
+                onSaveAttributedExpense={
+                  !demo && session ? handleSaveAttributedExpense : undefined
+                }
+                sharedExpenses={sharedExpenses}
                 secondaryContent={
                   <>
                     {secondaryPages}
@@ -4422,6 +4547,8 @@ function App() {
                 setAccountFilter(next);
                 setAttributionFilter("all");
               }}
+              categoryFilter={categoryFilter}
+              onCategoryFilter={setCategoryFilter}
               kindFilter={kindFilter}
               onKindFilter={setKindFilter}
               selected={selected}
@@ -4494,6 +4621,8 @@ function App() {
         }
       </TourConsumer>
     </TourProvider>
+    </AccountViewerContext.Provider>
+    </LoadProgressContext.Provider>
     </ItemActionsContext.Provider>
   );
 }

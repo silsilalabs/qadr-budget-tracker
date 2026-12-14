@@ -1,6 +1,8 @@
+import { BRAND } from "./brand.ts";
 import { LOAN_EXPENSE_HISTORY_REASON, matchesRecurringTransfer } from "./recurring.ts";
 import type { QadrBackend } from "./backendTypes.ts";
 import { accountNameKey } from "./accountNames.ts";
+import { uniqueCategoryName } from "./categoryNames.ts";
 import { validateSavingsGoal, validateGoalContribution } from "./goals.ts";
 import {
   validateNetWorthItem,
@@ -376,7 +378,7 @@ export function parseAndValidateBackup(rawText: string): {
     parsed.app !== undefined &&
     parsed.app !== "qadr"
   ) {
-    fail("Backup file is not a Qadr backup.");
+    fail(`Backup file is not a ${BRAND.name} backup.`);
   }
   let backupCurrency: string = DEFAULT_CURRENCY;
   if (parsed.currency !== undefined && parsed.currency !== null && parsed.currency !== "") {
@@ -1313,12 +1315,12 @@ export async function executeRestore(params: {
   // flattening accounts into the importing user's personal workspace.
   if (backup.data.accounts.some((a) => a.household_owned)) {
     throw new BackupValidationError(
-      "This backup contains household-owned accounts. Qadr cannot restore their ownership and history safely yet. Nothing was imported.",
+      `This backup contains household-owned accounts. ${BRAND.name} cannot restore their ownership and history safely yet. Nothing was imported.`,
     );
   }
   if (backup.data.accounts.some((a) => a.household_id)) {
     throw new BackupValidationError(
-      "This backup contains accounts shared with a household. Qadr cannot safely recreate access or transaction authorship yet; nothing was imported.",
+      `This backup contains accounts shared with a household. ${BRAND.name} cannot safely recreate access or transaction authorship yet; nothing was imported.`,
     );
   }
   if (new Set(backup.data.accounts.map((a) => a.user_id).filter(Boolean)).size > 1) {
@@ -1375,25 +1377,52 @@ export async function executeRestore(params: {
   }
 
   const categoryIdMap = new Map<string, string>();
-  const existingCategoriesByKey = new Map(
-    existingLedger.categories.map((c) => [categoryMatchKey(c), c.id]),
-  );
+  const existingCategoriesByKey = new Map<string, string[]>();
+  for (const c of existingLedger.categories) {
+    const key = categoryMatchKey(c);
+    existingCategoriesByKey.set(key, [...(existingCategoriesByKey.get(key) ?? []), c.id]);
+  }
+  const usedCategoryIds = new Set<string>();
+  // A backup with two "Food" categories restores the second as "Food (2)"
+  // (below), so a later merge of the same backup looks for "Food", then
+  // "Food (2)", "Food (3)"… and takes the first one not matched yet. That
+  // keeps the same category ids on every run, so transactions still dedupe.
+  function matchExistingCategory(name: string): string | undefined {
+    const base = name.trim();
+    for (let n = 1; ; n++) {
+      const ids = existingCategoriesByKey.get(
+        categoryMatchKey({ name: n === 1 ? base : `${base} (${n})` }),
+      );
+      if (!ids) return undefined;
+      const free = ids.find((id) => !usedCategoryIds.has(id));
+      if (free) return free;
+    }
+  }
   const categoriesToCreate: { oldId: string; value: Omit<Category, "id"> }[] =
     [];
   let categoriesSkipped = 0;
 
+  // Personal category names are unique per person on the server, so a backup
+  // that holds two "Food" categories (allowed before) restores the second as
+  // "Food (2)" instead of failing part way.
+  const takenCategoryNames = new Set(
+    existingLedger.categories
+      .filter((c) => !c.household_owned)
+      .map((c) => accountNameKey(c.name)),
+  );
   for (const c of backup.data.categories) {
     const existingId =
-      mode === "merge"
-        ? existingCategoriesByKey.get(categoryMatchKey(c))
-        : undefined;
+      mode === "merge" ? matchExistingCategory(c.name) : undefined;
     if (existingId) {
+      usedCategoryIds.add(existingId);
       categoryIdMap.set(c.id, existingId);
       categoriesSkipped++;
     } else {
       const { id: oldId, ...value } = c;
       delete value.household_id;
       delete value.user_id;
+      value.name = uniqueCategoryName(value.name, takenCategoryNames);
+      takenCategoryNames.add(accountNameKey(value.name));
       categoriesToCreate.push({ oldId, value });
     }
   }
@@ -1795,7 +1824,7 @@ export async function executeRestore(params: {
     await restoreBackupExtensions(
       backup,
       existingLedger,
-      { accountIdMap, categoryIdMap, txIdMap, budgetIdMap },
+      { accountIdMap, categoryIdMap, txIdMap, budgetIdMap, recurringIdMap },
       backend,
       demo,
       demoId,
@@ -1923,6 +1952,7 @@ function validateBackupExtensions(
       "current_amount",
       "target_date",
       "account_id",
+      "recurring_schedule_id",
       "color",
       "emoji",
       "kind",
@@ -2152,6 +2182,7 @@ async function restoreBackupExtensions(
     categoryIdMap: Map<string, string>;
     txIdMap: Map<string, string>;
     budgetIdMap: Map<string, string>;
+    recurringIdMap: Map<string, string>;
   },
   backend: RestoreBackend | undefined,
   demo: boolean,
@@ -2239,7 +2270,18 @@ async function restoreBackupExtensions(
     "goals",
     backup.data.goals ?? [],
     existing.goals ?? [],
-    (g) => ({ ...clean(g), account_id: remap(accounts, g.account_id) }),
+    (g) => {
+      const { recurring_schedule_id, ...rest } = clean(g);
+      // Only send the link when it survives the restore, so older databases without the column still accept goals.
+      const scheduleId = recurring_schedule_id
+        ? maps.recurringIdMap.get(recurring_schedule_id)
+        : undefined;
+      return {
+        ...rest,
+        account_id: remap(accounts, g.account_id),
+        ...(scheduleId ? { recurring_schedule_id: scheduleId } : {}),
+      };
+    },
   );
   const contributions = await rows(
     "goal_contributions",

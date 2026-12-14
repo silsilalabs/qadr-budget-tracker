@@ -1093,6 +1093,41 @@ test("Home core issues six reads; optional domains fetch only their tables", asy
   assert.deepEqual(readTables(), ["loan_payoff_plans"]);
 });
 
+test("a large transaction table loads in parallel id ranges, never by offset", async () => {
+  const hex = (n: number) => n.toString(16).padStart(8, "0");
+  // 2,000 made-up ids spread evenly over the UUID space.
+  const ids = Array.from({ length: 2000 }, (_, i) =>
+    `${hex(Math.floor((i + 0.5) * (2 ** 32 / 2000)))}-0000-4000-8000-${String(i).padStart(12, "0")}`,
+  );
+  const progress: number[] = [];
+  const f = createFixture((url) => {
+    if (url.pathname === "/auth/v1/token") return json(makeAuthPayload());
+    if (url.pathname === "/rest/v1/qadr_transactions") {
+      assert.equal(url.searchParams.get("offset"), null);
+      let rows = ids;
+      for (const filter of url.searchParams.getAll("id")) {
+        const [op, value] = [filter.slice(0, filter.indexOf(".")), filter.slice(filter.indexOf(".") + 1)];
+        rows = rows.filter((id) =>
+          op === "gt" ? id > value : op === "gte" ? id >= value : op === "lt" ? id < value : true,
+        );
+      }
+      const limit = Number(url.searchParams.get("limit"));
+      return json(rows.slice(0, limit).map((id) => ({
+        id, type: "expense", amount: 100, account_id: "acc1", date: "2026-01-01",
+      })));
+    }
+    if (url.pathname.startsWith("/rest/v1/qadr_")) return json([]);
+    throw new Error(`Unexpected test path: ${url.pathname}`);
+  });
+  await f.backend.signIn("danish@example.test", "secret123");
+  f.calls.length = 0;
+  const core = await f.backend.loadWorkspaceCore((p) => progress.push(p.transactions.fraction));
+  assert.deepEqual(core.transactions.map((t) => t.id), ids);
+  const txReads = f.calls.filter((c) => c.path === "/rest/v1/qadr_transactions");
+  assert.ok(txReads.length <= 1 + 8 * 2, `transaction reads: ${txReads.length}`);
+  assert.equal(progress.at(-1), 1);
+});
+
 test("full planning read preserves existing plans even if the inclusion table is absent", async () => {
   const f = createFixture((url) => {
     if (url.pathname === "/auth/v1/token") return json(makeAuthPayload());

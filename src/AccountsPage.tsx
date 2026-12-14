@@ -193,7 +193,7 @@ export function AccountsPage({
   ) => {
     return density === "compact" ? (
         <section className="panel compact-list">
-          <div className="compact-head accounts" aria-hidden>
+          <div className="panel-bleed compact-head accounts" aria-hidden>
             <span>{uiText("Account")}</span>
             <span>{uiText("Type")}</span>
             <span>{uiText("Balance set")}</span>
@@ -210,7 +210,7 @@ export function AccountsPage({
             const dueLabel = cardSummary ? dueBadgeText(cardSummary) : null;
             return (
               <div
-                className={`compact-row accounts${isOffBudget(a) ? " is-off-budget" : ""}`}
+                className={`panel-bleed compact-row accounts${isOffBudget(a) ? " is-off-budget" : ""}`}
                 key={a.id}
                 {...rowProps(a, list, index, group)}
               >

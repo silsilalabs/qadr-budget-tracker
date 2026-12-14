@@ -1,5 +1,7 @@
 # Owned category assignment: default-off API checkpoint
 
+> The pilot switches this page mentions were removed in `20261218000800_remove_household_pilot_switches.sql`. Access now follows membership and role alone.
+
 Not a live migration or feature rollout. This checkpoint adds a narrow API for an **existing, unsplit, unshared expense** booked on an account genuinely owned by a household. The web Activity register exposes a separate category-cell dialog only after the scoped capability confirms assignment is available for the signed-in owner/editor. It does not apply to income, transfers, shared-in personal accounts, settlement/shared-expense records, split items, direct create/import, recurring activity, bulk recategorization, budgets, or retirement.
 
 - Capability: `qadr_owned_category_capability(p_household_id)` includes `can_assign_expenses`. This is separate from category-editor write access. Both private switches are seeded off. Do not flip them in production as part of this checkpoint.

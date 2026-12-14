@@ -12,15 +12,15 @@ export const helpEn = {
   "help.art.categories.summary":
     "Group transactions to see where your money goes and set monthly budgets.",
   "help.art.categories.b1":
-    "Categories in Qadr have no fixed income or expense kind — you can assign any category to expenses or income. Any transaction without a category shows up as Uncategorised.",
+    "Categories in {app} have no fixed income or expense kind — you can assign any category to expenses or income. Any transaction without a category shows up as Uncategorised.",
   "help.art.categories.b2":
     "Customize each category with a name, description, emoji, and colour on the Categories page.",
 
   "help.art.recommended-categories.title": "Recommended categories",
   "help.art.recommended-categories.summary":
-    "Create the 12 categories Qadr's built-in categorisation model already knows.",
+    "Create the 12 categories {app}'s built-in categorisation model already knows.",
   "help.art.recommended-categories.b1":
-    "Choosing Add recommended categories creates up to 12 standard categories matching Qadr's Ledger model and maps them directly so bank SMS and import suggestions land in the right category straight away.",
+    "Choosing Add recommended categories creates up to 12 standard categories matching {app}'s Ledger model and maps them directly so bank SMS and import suggestions land in the right category straight away.",
   "help.art.recommended-categories.b2":
     "Existing categories with the same English or Arabic name are reused automatically without duplicating. You can also tick the optional Salary & income category so deposits do not stay Uncategorised.",
 
@@ -55,23 +55,23 @@ export const helpEn = {
   "help.art.csv-pdf-import.b1":
     "Open Transactions and click Import CSV to map columns (date, payee, amount or debit/credit, currency, and category). Save your mapping as a bank preset so future statements from the same bank map automatically.",
   "help.art.csv-pdf-import.b2":
-    "Qadr checks for duplicates before saving and detects matching transfer legs between your accounts. You can also import text-based bank PDF statements using Import PDF.",
+    "{app} checks for duplicates before saving and detects matching transfer legs between your accounts. You can also import text-based bank PDF statements using Import PDF.",
 
   "help.art.sms-import.title": "SMS import (web paste)",
   "help.art.sms-import.summary":
     "Paste UAE bank SMS alerts in your browser to parse and categorise them.",
   "help.art.sms-import.b1":
-    "On the web app, click Import SMS on the Transactions page and paste one or more bank transaction alerts. Qadr extracts the amount, merchant, currency, and date locally in your browser.",
+    "On the web app, click Import SMS on the Transactions page and paste one or more bank transaction alerts. {app} extracts the amount, merchant, currency, and date locally in your browser.",
   "help.art.sms-import.b2":
     "Review the suggested categories, adjust any row you like, and save them in one batch.",
 
   "help.art.android-sms-capture.title": "Android SMS auto-capture & Teach SMS",
   "help.art.android-sms-capture.summary":
-    "Link bank SMS senders to accounts on Android and teach Qadr new message formats.",
+    "Link bank SMS senders to accounts on Android and teach {app} new message formats.",
   "help.art.android-sms-capture.b1":
     "In the Android app, open More → SMS Inbox & Auto-Capture to link each bank sender (and optional card last-4 digits) to an account, backfill past messages, and pause or resume links anytime.",
   "help.art.android-sms-capture.b2":
-    "If a bank uses a wording Qadr does not recognise yet, the message lands in Unparsed SMS on your phone. Tap Teach to highlight the amount, merchant, and direction so Qadr parses that format locally from then on.",
+    "If a bank uses a wording {app} does not recognise yet, the message lands in Unparsed SMS on your phone. Tap Teach to highlight the amount, merchant, and direction so {app} parses that format locally from then on.",
 
   "help.art.transfers.title": "Transfers between accounts",
   "help.art.transfers.summary":
@@ -118,7 +118,7 @@ export const helpEn = {
   "help.art.deleting-categories.summary":
     "What happens to transactions and budgets when you remove a category.",
   "help.art.deleting-categories.b1":
-    "When you delete one or more categories from the Categories page, Qadr asks whether to reassign existing transactions to another category or leave them Uncategorised.",
+    "When you delete one or more categories from the Categories page, {app} asks whether to reassign existing transactions to another category or leave them Uncategorised.",
   "help.art.deleting-categories.b2":
     "Any monthly budgets linked to a deleted category are removed with it, while your account balances remain untouched.",
 
@@ -126,9 +126,9 @@ export const helpEn = {
   "help.art.save-queue.summary":
     "Keep navigating while imports and bulk edits finish saving.",
   "help.art.save-queue.b1":
-    "Large imports, batch category creation, and bulk edits run through Qadr's background save queue, shown in the small progress dock in the corner.",
+    "Large imports, batch category creation, and bulk edits run through {app}'s background save queue, shown in the small progress dock in the corner.",
   "help.art.save-queue.b2":
-    "You can move to other pages while tasks run. Qadr warns before you close the browser tab if a save is still in progress.",
+    "You can move to other pages while tasks run. {app} warns before you close the browser tab if a save is still in progress.",
 
   // Planning
   "help.art.budgets-vs-actual.title": "Budgets vs. actual spending",
@@ -145,7 +145,7 @@ export const helpEn = {
   "help.art.recurring.b1":
     "Recurring schedules track regular expenses or income (daily, weekly, monthly, quarterly, or yearly). Schedules never change account balances until you confirm an occurrence or link an actual transaction.",
   "help.art.recurring.b2":
-    "Qadr also scans your history to suggest recurring merchants you can accept in one tap or dismiss.",
+    "{app} also scans your history to suggest recurring merchants you can accept in one tap or dismiss.",
 
   "help.art.goals.title": "Goals & sinking funds",
   "help.art.goals.summary":
@@ -159,7 +159,7 @@ export const helpEn = {
   "help.art.net-worth.summary":
     "View accounts alongside manual assets and liabilities over time.",
   "help.art.net-worth.b1":
-    "Net Worth combines your Qadr account balances with manual items such as investments, gold, property, and loans.",
+    "Net Worth combines your {app} account balances with manual items such as investments, gold, property, and loans.",
   "help.art.net-worth.b2":
     "Update valuations periodically to build a snapshot history of your total net worth.",
 
@@ -176,7 +176,7 @@ export const helpEn = {
   "help.art.estimated-vs-confirmed.summary":
     "Understand why foreign purchases show an ≈ estimate before settlement.",
   "help.art.estimated-vs-confirmed.b1":
-    "When you spend in a currency different from your account's currency (for example GBP on an AED card), Qadr stores both the original merchant charge and an estimated account-currency amount using an exchange rate.",
+    "When you spend in a currency different from your account's currency (for example GBP on an AED card), {app} stores both the original merchant charge and an estimated account-currency amount using an exchange rate.",
   "help.art.estimated-vs-confirmed.b2":
     "Estimated rows carry an ≈ badge because your bank's final posted charge may include card FX spread or fees.",
 
@@ -184,7 +184,7 @@ export const helpEn = {
   "help.art.confirming-charged-amount.summary":
     "Replace an estimated FX amount with the exact figure on your statement.",
   "help.art.confirming-charged-amount.b1":
-    "Once your bank posts the final charge, open Confirm Foreign Amounts (from Overview, Transactions, or More) and enter the exact account-currency amount. Qadr updates the implied exchange rate and marks the transaction as confirmed.",
+    "Once your bank posts the final charge, open Confirm Foreign Amounts (from Overview, Transactions, or More) and enter the exact account-currency amount. {app} updates the implied exchange rate and marks the transaction as confirmed.",
   "help.art.confirming-charged-amount.b2":
     "In Settings, choose whether to prompt for confirmation always, only above a threshold in your reporting currency, or never.",
 
@@ -199,9 +199,9 @@ export const helpEn = {
 
   "help.art.sms-privacy.title": "SMS text stays on your phone",
   "help.art.sms-privacy.summary":
-    "How Qadr handles bank SMS messages privately on Android.",
+    "How {app} handles bank SMS messages privately on Android.",
   "help.art.sms-privacy.b1":
-    "Qadr parses bank SMS on-device using local templates and rules. Raw SMS bodies are never uploaded to the server when staging alerts or logging transactions.",
+    "{app} parses bank SMS on-device using local templates and rules. Raw SMS bodies are never uploaded to the server when staging alerts or logging transactions.",
   "help.art.sms-privacy.b2":
     "If you opt in to teaching an unparsed SMS format on desktop, the sample is encrypted end-to-end with AES-256-GCM using a pairing passphrase you enter on both devices.",
 
@@ -209,7 +209,7 @@ export const helpEn = {
   "help.art.model-learning.summary":
     "Opt-in personal category suggestions that improve from your corrections.",
   "help.art.model-learning.b1":
-    "Qadr's built-in categoriser runs locally using rules and a lightweight model. Personal learning from your category corrections is off by default until you explicitly enable it in SMS import.",
+    "{app}'s built-in categoriser runs locally using rules and a lightweight model. Personal learning from your category corrections is off by default until you explicitly enable it in SMS import.",
   "help.art.model-learning.b2":
     "When enabled, only cleaned merchant text and your chosen category are recorded — never raw SMS text — and you can turn it off anytime.",
 
@@ -217,7 +217,7 @@ export const helpEn = {
   "help.art.app-lock.summary":
     "Protect your workspace with an on-device PIN and automatic locking.",
   "help.art.app-lock.b1":
-    "In Settings → Security, set a PIN to lock Qadr when reopening the app or after a period of inactivity. You can also configure an idle sign-out timer.",
+    "In Settings → Security, set a PIN to lock {app} when reopening the app or after a period of inactivity. You can also configure an idle sign-out timer.",
   "help.art.app-lock.b2":
     "The PIN hash stays on that device only; signing out or entering too many wrong PINs signs you out cleanly.",
 
@@ -227,14 +227,14 @@ export const helpEn = {
   "help.art.backup-export.b1":
     "In Settings → Data & Backup, download a full JSON backup of your ledger or restore a backup into an empty workspace. You can also export filtered transactions to CSV on the Transactions page.",
   "help.art.backup-export.b2":
-    "To leave Qadr permanently, use Delete account in Settings. This removes your cloud workspace records and cannot be undone.",
+    "To leave {app} permanently, use Delete account in Settings. This removes your cloud workspace records and cannot be undone.",
 
   // FAQ (12 Q&As)
   "help.faq.inbox.title": "Why is a transaction in my Inbox?",
   "help.faq.inbox.summary":
     "Captured bank alerts wait in Inbox until you review and approve them.",
   "help.faq.inbox.b1":
-    "Qadr stages captured SMS and webhook alerts in Inbox so you can verify the account, category, or transfer match before they change your ledger balances.",
+    "{app} stages captured SMS and webhook alerts in Inbox so you can verify the account, category, or transfer match before they change your ledger balances.",
 
   "help.faq.budgetTotals.title": "Why don't my budget totals match?",
   "help.faq.budgetTotals.summary":
@@ -270,19 +270,19 @@ export const helpEn = {
   "help.faq.negativeCredit.summary":
     "Negative balances represent money you owe so total net balance stays accurate.",
   "help.faq.negativeCredit.b1":
-    "Qadr subtracts credit card debt from your cash and bank balances to show your true net balance. A credit card payment recorded as a Transfer from your current account brings the card balance back toward zero.",
+    "{app} subtracts credit card debt from your cash and bank balances to show your true net balance. A credit card payment recorded as a Transfer from your current account brings the card balance back toward zero.",
 
-  "help.faq.offline.title": "Does Qadr work offline?",
+  "help.faq.offline.title": "Does {app} work offline?",
   "help.faq.offline.summary":
     "You can view cached screens offline; saving changes requires a connection.",
   "help.faq.offline.b1":
-    "When offline, Qadr shows an offline banner and pauses cloud saves so changes are never lost silently. Reconnect to add, edit, or sync records.",
+    "When offline, {app} shows an offline banner and pauses cloud saves so changes are never lost silently. Reconnect to add, edit, or sync records.",
 
-  "help.faq.unparsedSms.title": "What happens to bank SMS that Qadr can't read?",
+  "help.faq.unparsedSms.title": "What happens to bank SMS that {app} can't read?",
   "help.faq.unparsedSms.summary":
     "Unrecognised messages stay on your phone under Unparsed SMS until you teach or dismiss them.",
   "help.faq.unparsedSms.b1":
-    "OTPs and balance notices are skipped automatically. Genuine transaction SMS with an unfamiliar layout go to Unparsed SMS on-device where you can teach Qadr the format.",
+    "OTPs and balance notices are skipped automatically. Genuine transaction SMS with an unfamiliar layout go to Unparsed SMS on-device where you can teach {app} the format.",
 
   "help.faq.householdViewer.title": "Why can't a household viewer add transactions?",
   "help.faq.householdViewer.summary":
@@ -290,7 +290,7 @@ export const helpEn = {
   "help.faq.householdViewer.b1":
     "Household owners can invite members as Editors (who can add and edit shared records) or Viewers (read-only). Ask the household owner to invite you as an Editor if you need write access.",
 
-  "help.faq.duplicateImport.title": "How does Qadr avoid duplicates when importing?",
+  "help.faq.duplicateImport.title": "How does {app} avoid duplicates when importing?",
   "help.faq.duplicateImport.summary":
     "CSV and SMS imports match existing transactions and hashes before creating rows.",
   "help.faq.duplicateImport.b1":
@@ -317,15 +317,15 @@ export const helpAr: Record<keyof typeof helpEn, string> = {
   "help.art.categories.summary":
     "جمّع المعاملات لمعرفة أين تذهب أموالك وضبط الميزانيات الشهرية.",
   "help.art.categories.b1":
-    "لا تملك الفئات في قدر نوع دخل أو مصروف ثابت — يمكنك استخدام أي فئة للمصروفات أو الدخل. وأي معاملة بدون فئة تظهر كغير مصنفة.",
+    "لا تملك الفئات في {app} نوع دخل أو مصروف ثابت — يمكنك استخدام أي فئة للمصروفات أو الدخل. وأي معاملة بدون فئة تظهر كغير مصنفة.",
   "help.art.categories.b2":
     "خصّص كل فئة باسم ووصف ورمز تعبيري ولون من صفحة الفئات.",
 
   "help.art.recommended-categories.title": "الفئات الموصى بها",
   "help.art.recommended-categories.summary":
-    "أنشئ الفئات الـ 12 التي يعرفها نموذج التصنيف المدمج في قدر.",
+    "أنشئ الفئات الـ 12 التي يعرفها نموذج التصنيف المدمج في {app}.",
   "help.art.recommended-categories.b1":
-    "يؤدي اختيار إضافة الفئات الموصى بها إلى إنشاء حتى 12 فئة قياسية تطابق نموذج قدر وربطها مباشرة حتى تصل اقتراحات رسائل البنك والاستيراد إلى الفئة الصحيحة فوراً.",
+    "يؤدي اختيار إضافة الفئات الموصى بها إلى إنشاء حتى 12 فئة قياسية تطابق نموذج {app} وربطها مباشرة حتى تصل اقتراحات رسائل البنك والاستيراد إلى الفئة الصحيحة فوراً.",
   "help.art.recommended-categories.b2":
     "يُعاد استخدام الفئات الموجودة التي تحمل الاسم نفسه بالعربية أو الإنجليزية دون تكرار. ويمكنك أيضاً تحديد فئة الراتب والدخل الاختيارية حتى لا تبقى الإيداعات غير مصنفة.",
 
@@ -358,25 +358,25 @@ export const helpAr: Record<keyof typeof helpEn, string> = {
   "help.art.csv-pdf-import.summary":
     "استورد كشوف البنك دفعة واحدة مع حفظ قوالب الأعمدة لكل بنك.",
   "help.art.csv-pdf-import.b1":
-    "افتح المعاملات واضغط استيراد CSV لربط الأعمدة (التاريخ والجهة والمبلغ أو المدين/الدائن والعملة والفئة). احفظ الربط كقالب بنك ليتعرف عليه قدر تلقائياً لاحقاً.",
+    "افتح المعاملات واضغط استيراد CSV لربط الأعمدة (التاريخ والجهة والمبلغ أو المدين/الدائن والعملة والفئة). احفظ الربط كقالب بنك ليتعرف عليه {app} تلقائياً لاحقاً.",
   "help.art.csv-pdf-import.b2":
-    "يتحقق قدر من التكرارات قبل الحفظ ويكتشف التحويلات المتطابقة بين حساباتك. ويمكنك أيضاً استيراد كشوف PDF النصية عبر استيراد PDF.",
+    "يتحقق {app} من التكرارات قبل الحفظ ويكتشف التحويلات المتطابقة بين حساباتك. ويمكنك أيضاً استيراد كشوف PDF النصية عبر استيراد PDF.",
 
   "help.art.sms-import.title": "استيراد الرسائل (لصق على الويب)",
   "help.art.sms-import.summary":
     "الصق تنبيهات رسائل البنوك الإماراتية في المتصفح لتحليلها وتصنيفها.",
   "help.art.sms-import.b1":
-    "على تطبيق الويب، اضغط استيراد رسائل SMS في صفحة المعاملات والصق رسالة أو أكثر. يستخرج قدر المبلغ والتاجر والعملة والتاريخ محلياً في متصفحك.",
+    "على تطبيق الويب، اضغط استيراد رسائل SMS في صفحة المعاملات والصق رسالة أو أكثر. يستخرج {app} المبلغ والتاجر والعملة والتاريخ محلياً في متصفحك.",
   "help.art.sms-import.b2":
     "راجع الفئات المقترحة وعدّل ما تشاء ثم احفظها دفعة واحدة.",
 
   "help.art.android-sms-capture.title": "الالتقاط التلقائي لرسائل أندرويد وتعليم الصيغة",
   "help.art.android-sms-capture.summary":
-    "اربط مرسلي رسائل البنك بحساباتك على أندرويد وعلّم قدر الصيغ الجديدة.",
+    "اربط مرسلي رسائل البنك بحساباتك على أندرويد وعلّم {app} الصيغ الجديدة.",
   "help.art.android-sms-capture.b1":
     "في تطبيق أندرويد، افتح المزيد ← وارد الرسائل والالتقاط التلقائي لربط كل مرسل بنكي (وآخر 4 أرقام اختيارية للبطاقة) بحساب، وفحص الرسائل السابقة أو إيقاف الرابط مؤقتاً.",
   "help.art.android-sms-capture.b2":
-    "إذا استخدم بنكك صيغة لا يعرفها قدر بعد، تبقى الرسالة ضمن الرسائل غير المقروءة على هاتفك. اضغط تعليم لتحديد المبلغ والتاجر والاتجاه ليقرأها قدر محلياً لاحقاً.",
+    "إذا استخدم بنكك صيغة لا يعرفها {app} بعد، تبقى الرسالة ضمن الرسائل غير المقروءة على هاتفك. اضغط تعليم لتحديد المبلغ والتاجر والاتجاه ليقرأها {app} محلياً لاحقاً.",
 
   "help.art.transfers.title": "التحويلات بين الحسابات",
   "help.art.transfers.summary":
@@ -423,7 +423,7 @@ export const helpAr: Record<keyof typeof helpEn, string> = {
   "help.art.deleting-categories.summary":
     "ماذا يحدث للمعاملات والميزانيات عند حذف فئة.",
   "help.art.deleting-categories.b1":
-    "عند حذف فئة أو أكثر من صفحة الفئات، يسألك قدر إن كنت تريد نقل معاملاتها إلى فئة أخرى أو تركها غير مصنفة.",
+    "عند حذف فئة أو أكثر من صفحة الفئات، يسألك {app} إن كنت تريد نقل معاملاتها إلى فئة أخرى أو تركها غير مصنفة.",
   "help.art.deleting-categories.b2":
     "تُزال أي ميزانيات شهرية مرتبطة بالفئة المحذوفة، بينما تبقى أرصدة حساباتك كما هي دون تغيير.",
 
@@ -433,7 +433,7 @@ export const helpAr: Record<keyof typeof helpEn, string> = {
   "help.art.save-queue.b1":
     "تُنفذ عمليات الاستيراد الكبيرة وإنشاء الفئات الجماعي والتعديل الجماعي عبر قائمة الحفظ في الخلفية الظاهرة في شريط التقدم بالزاوية.",
   "help.art.save-queue.b2":
-    "يمكنك الانتقال لصفحات أخرى أثناء الحفظ، وينبهك قدر قبل إغلاق التبويب إذا كانت هناك عملية حفظ قيد التنفيذ.",
+    "يمكنك الانتقال لصفحات أخرى أثناء الحفظ، وينبهك {app} قبل إغلاق التبويب إذا كانت هناك عملية حفظ قيد التنفيذ.",
 
   // Planning
   "help.art.budgets-vs-actual.title": "الميزانية مقابل الإنفاق الفعلي",
@@ -450,7 +450,7 @@ export const helpAr: Record<keyof typeof helpEn, string> = {
   "help.art.recurring.b1":
     "تتابع الجداول المتكررة المصروفات أو الدخل المنتظم (يومياً أو أسبوعياً أو شهرياً أو ربع سنوي أو سنوي). ولا تتغير الأرصدة حتى تؤكد الدفع أو تربط معاملة فعلية.",
   "help.art.recurring.b2":
-    "يفحص قدر سجلك أيضاً لاقتراح الجهات المتكررة لقبولها بنقرة واحدة أو تجاهلها.",
+    "يفحص {app} سجلك أيضاً لاقتراح الجهات المتكررة لقبولها بنقرة واحدة أو تجاهلها.",
 
   "help.art.goals.title": "الأهداف وصناديق التوفير",
   "help.art.goals.summary":
@@ -464,7 +464,7 @@ export const helpAr: Record<keyof typeof helpEn, string> = {
   "help.art.net-worth.summary":
     "اعرض حساباتك إلى جانب الأصول والالتزامات اليدوية بمرور الوقت.",
   "help.art.net-worth.b1":
-    "يجمع صافي الثروة أرصدة حساباتك في قدر مع العناصر اليدوية مثل الاستثمارات والذهب والعقارات والقروض.",
+    "يجمع صافي الثروة أرصدة حساباتك في {app} مع العناصر اليدوية مثل الاستثمارات والذهب والعقارات والقروض.",
   "help.art.net-worth.b2":
     "حدّث التقييمات دورياً لبناء سجل تاريخي لتطور صافي ثروتك.",
 
@@ -481,7 +481,7 @@ export const helpAr: Record<keyof typeof helpEn, string> = {
   "help.art.estimated-vs-confirmed.summary":
     "افهم سبب ظهور علامة ≈ التقديرية للمشتريات الأجنبية قبل التسوية.",
   "help.art.estimated-vs-confirmed.b1":
-    "عند الشراء بعملة تختلف عن عملة حسابك (مثل GBP على بطاقة بعملة AED)، يحفظ قدر مبلغ التاجر الأصلي مع مبلغ تقديري بعملة الحساب حسب سعر الصرف.",
+    "عند الشراء بعملة تختلف عن عملة حسابك (مثل GBP على بطاقة بعملة AED)، يحفظ {app} مبلغ التاجر الأصلي مع مبلغ تقديري بعملة الحساب حسب سعر الصرف.",
   "help.art.estimated-vs-confirmed.b2":
     "تحمل الصفوف التقديرية شارة ≈ لأن المبلغ النهائي الذي يقيده البنك قد يشمل فرق سعر الصرف أو رسوم البطاقة.",
 
@@ -489,7 +489,7 @@ export const helpAr: Record<keyof typeof helpEn, string> = {
   "help.art.confirming-charged-amount.summary":
     "استبدل المبلغ التقديري بالرقم الدقيق الظاهر في كشف البنك.",
   "help.art.confirming-charged-amount.b1":
-    "عندما يقيد البنك المبلغ النهائي، افتح تأكيد المبالغ الأجنبية (من النظرة العامة أو المعاملات أو المزيد) وأدخل المبلغ الدقيق بعملة الحساب ليحدّث قدر سعر الصرف الفعلي ويعلّمها كمؤكدة.",
+    "عندما يقيد البنك المبلغ النهائي، افتح تأكيد المبالغ الأجنبية (من النظرة العامة أو المعاملات أو المزيد) وأدخل المبلغ الدقيق بعملة الحساب ليحدّث {app} سعر الصرف الفعلي ويعلّمها كمؤكدة.",
   "help.art.confirming-charged-amount.b2":
     "يمكنك من الإعدادات اختيار طلب التأكيد دائماً، أو فوق حد معين بعملة التقارير، أو عدم الطلب أبداً.",
 
@@ -504,9 +504,9 @@ export const helpAr: Record<keyof typeof helpEn, string> = {
 
   "help.art.sms-privacy.title": "نصوص الرسائل تبقى على هاتفك",
   "help.art.sms-privacy.summary":
-    "كيف يتعامل قدر بخصوصية مع رسائل البنوك على أندرويد.",
+    "كيف يتعامل {app} بخصوصية مع رسائل البنوك على أندرويد.",
   "help.art.sms-privacy.b1":
-    "يحلل قدر رسائل البنك على الجهاز باستخدام القوالب والقواعد المحلية. ولا تُرفع نصوص الرسائل الخام إلى الخادم أبداً عند تجهيز التنبيهات أو تسجيل المعاملات.",
+    "يحلل {app} رسائل البنك على الجهاز باستخدام القوالب والقواعد المحلية. ولا تُرفع نصوص الرسائل الخام إلى الخادم أبداً عند تجهيز التنبيهات أو تسجيل المعاملات.",
   "help.art.sms-privacy.b2":
     "إذا اخترت طوعاً تعليم صيغة رسالة غير مقروءة على الحاسوب، تُشفّر العينة من طرف إلى طرف بتشفير AES-256-GCM بعبارة مرور تدخلها على الجهازين.",
 
@@ -514,7 +514,7 @@ export const helpAr: Record<keyof typeof helpEn, string> = {
   "help.art.model-learning.summary":
     "اقتراحات فئات شخصية اختيارية تتحسن من تصحيحاتك.",
   "help.art.model-learning.b1":
-    "يعمل مصنّف قدر المدمج محلياً بالقواعد ونموذج خفيف. التعلّم الشخصي من تصحيحاتك متوقف افتراضياً ولا يعمل إلا بعد تفعيله صراحة من نافذة استيراد الرسائل.",
+    "يعمل مصنّف {app} المدمج محلياً بالقواعد ونموذج خفيف. التعلّم الشخصي من تصحيحاتك متوقف افتراضياً ولا يعمل إلا بعد تفعيله صراحة من نافذة استيراد الرسائل.",
   "help.art.model-learning.b2":
     "عند تفعيله، يُسجَّل اسم التاجر المنظّف والفئة المختارة فقط — دون أي نص رسالة خام — ويمكنك إيقافه في أي وقت.",
 
@@ -522,7 +522,7 @@ export const helpAr: Record<keyof typeof helpEn, string> = {
   "help.art.app-lock.summary":
     "احمِ مساحتك المالية برمز PIN على الجهاز وقفل تلقائي.",
   "help.art.app-lock.b1":
-    "من الإعدادات ← الأمان، عيّن رمز PIN لقفل قدر عند إعادة الفتح أو بعد مدة من عدم النشاط، ويمكنك أيضاً ضبط تسجيل خروج تلقائي عند الخمول.",
+    "من الإعدادات ← الأمان، عيّن رمز PIN لقفل {app} عند إعادة الفتح أو بعد مدة من عدم النشاط، ويمكنك أيضاً ضبط تسجيل خروج تلقائي عند الخمول.",
   "help.art.app-lock.b2":
     "يبقى تجزئة رمز PIN على ذلك الجهاز فقط، ويؤدي تسجيل الخروج أو تكرار المحاولات الخاطئة إلى تسجيل خروج آمن.",
 
@@ -532,14 +532,14 @@ export const helpAr: Record<keyof typeof helpEn, string> = {
   "help.art.backup-export.b1":
     "من الإعدادات ← البيانات والنسخ الاحتياطي، نزّل نسخة JSON كاملة لدفترك أو استعد نسخة في مساحة فارغة. كما يمكنك تصدير المعاملات المصفّاة إلى CSV من صفحة المعاملات.",
   "help.art.backup-export.b2":
-    "لمغادرة قدر نهائياً، استخدم حذف الحساب في الإعدادات لإزالة سجلات مساحتك السحابية نهائياً دون إمكانية التراجع.",
+    "لمغادرة {app} نهائياً، استخدم حذف الحساب في الإعدادات لإزالة سجلات مساحتك السحابية نهائياً دون إمكانية التراجع.",
 
   // FAQ (12 Q&As)
   "help.faq.inbox.title": "لماذا توجد معاملة في الوارد؟",
   "help.faq.inbox.summary":
     "تنتظر تنبيهات البنك الملتقطة في الوارد حتى تراجعها وتعتمدها.",
   "help.faq.inbox.b1":
-    "يضع قدر تنبيهات الرسائل والربط التلقائي في الوارد لتتحقق من الحساب والفئة أو مطابقة التحويل قبل أن تغير أرصدة دفترك.",
+    "يضع {app} تنبيهات الرسائل والربط التلقائي في الوارد لتتحقق من الحساب والفئة أو مطابقة التحويل قبل أن تغير أرصدة دفترك.",
 
   "help.faq.budgetTotals.title": "لماذا لا تتطابق إجماليات الميزانية؟",
   "help.faq.budgetTotals.summary":
@@ -575,19 +575,19 @@ export const helpAr: Record<keyof typeof helpEn, string> = {
   "help.faq.negativeCredit.summary":
     "يمثل الرصيد السالب المبلغ المستحق عليك ليبقى صافي رصيدك دقيقاً.",
   "help.faq.negativeCredit.b1":
-    "يطرح قدر مستحقات بطاقة الائتمان من أرصدتك النقدية والبنكية لعرض صافي وضعك الحقيقي. وعند تسجيل سداد البطاقة كتحويل من حسابك الجاري يعود رصيدها نحو الصفر.",
+    "يطرح {app} مستحقات بطاقة الائتمان من أرصدتك النقدية والبنكية لعرض صافي وضعك الحقيقي. وعند تسجيل سداد البطاقة كتحويل من حسابك الجاري يعود رصيدها نحو الصفر.",
 
-  "help.faq.offline.title": "هل يعمل قدر بدون إنترنت؟",
+  "help.faq.offline.title": "هل يعمل {app} بدون إنترنت؟",
   "help.faq.offline.summary":
     "يمكنك عرض الشاشات المخزنة مؤقتاً؛ بينما يتطلب حفظ التغييرات اتصالاً.",
   "help.faq.offline.b1":
-    "عند انقطاع الاتصال يعرض قدر شريط عدم الاتصال ويوقف الحفظ السحابي حتى لا تضيع تعديلاتك بصمت. أعد الاتصال لإضافة السجلات أو تعديلها.",
+    "عند انقطاع الاتصال يعرض {app} شريط عدم الاتصال ويوقف الحفظ السحابي حتى لا تضيع تعديلاتك بصمت. أعد الاتصال لإضافة السجلات أو تعديلها.",
 
-  "help.faq.unparsedSms.title": "ماذا يحدث لرسائل البنك التي لا يستطيع قدر قراءتها؟",
+  "help.faq.unparsedSms.title": "ماذا يحدث لرسائل البنك التي لا يستطيع {app} قراءتها؟",
   "help.faq.unparsedSms.summary":
     "تبقى الرسائل غير المعروفة على هاتفك في الرسائل غير المقروءة حتى تعلّمها أو تتجاهلها.",
   "help.faq.unparsedSms.b1":
-    "يتم تخطي رموز التحقق OTP وإشعارات الرصيد تلقائياً. أما رسائل المعاملات ذات الصيغة الجديدة فتصل إلى الرسائل غير المقروءة على جهازك لتعليم قدر صيغتها.",
+    "يتم تخطي رموز التحقق OTP وإشعارات الرصيد تلقائياً. أما رسائل المعاملات ذات الصيغة الجديدة فتصل إلى الرسائل غير المقروءة على جهازك لتعليم {app} صيغتها.",
 
   "help.faq.householdViewer.title": "لماذا لا يستطيع المشاهد في الأسرة إضافة معاملات؟",
   "help.faq.householdViewer.summary":
@@ -595,7 +595,7 @@ export const helpAr: Record<keyof typeof helpEn, string> = {
   "help.faq.householdViewer.b1":
     "يستطيع مالك الأسرة دعوة الأعضاء كمحررين (مع صلاحية الإضافة والتعديل) أو مشاهدين (قراءة فقط). اطلب من المالك دعوتك كمحرر إذا احتجت إلى التعديل.",
 
-  "help.faq.duplicateImport.title": "كيف يتجنب قدر التكرار عند الاستيراد؟",
+  "help.faq.duplicateImport.title": "كيف يتجنب {app} التكرار عند الاستيراد؟",
   "help.faq.duplicateImport.summary":
     "يتحقق استيراد CSV والرسائل من المعاملات الموجودة وبصمات الرسائل قبل الإضافة.",
   "help.faq.duplicateImport.b1":

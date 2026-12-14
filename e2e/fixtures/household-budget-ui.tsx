@@ -5,6 +5,7 @@ import { emptyLedger, type Budget } from "../../src/domain";
 import type { QadrBackend } from "../../src/backendTypes";
 import { scopeLedger, type LedgerScope } from "../../src/scope";
 import { budgetLedger } from "../../src/offBudget";
+import { ConfirmHost } from "../../src/ConfirmHost";
 
 const mode = new URL(location.href).searchParams.get("mode");
 const month = "2027-02";
@@ -59,22 +60,33 @@ const backend = {
     if (id !== startingBudget.id || value.end_month !== "2027-01") throw new Error("Unexpected mutation");
     return { ...startingBudget, ...value, id };
   },
-} as Pick<QadrBackend, "loadOwnedBudgets" | "saveOwnedBudget">;
+  async deleteOwnedBudget(home: string, id: string) {
+    if (home !== "home" || id !== "new-joint-budget") throw new Error("Unexpected delete");
+  },
+  async orderOwnedBudgets(home: string) {
+    if (home !== "home") throw new Error("Bad scope");
+  },
+} as Pick<QadrBackend, "loadOwnedBudgets" | "saveOwnedBudget" | "deleteOwnedBudget" | "orderOwnedBudgets">;
 const households = [{ id: "home", name: "Home" }, { id: "other", name: "Other" }];
 
 function Fixture() {
   const [scope, setScope] = useState<LedgerScope>("all");
   const [activeMonth, setMonth] = useState(month);
+  // Stands in for the page header's "Add budget" button.
+  const [createSignal, setCreateSignal] = useState(0);
   return <>
+    <ConfirmHost />
     <nav aria-label="Budget fixture scopes">
       <button onClick={() => setScope("me")}>Me</button>
       <button onClick={() => setScope("home")}>Home</button>
       <button onClick={() => setScope("all")}>Everything</button>
+      <button onClick={() => setCreateSignal((n) => n + 1)}>Header add</button>
     </nav>
     <BudgetsPage ledger={budgetLedger(scopeLedger(ledger, scope, "person"))}
       month={activeMonth} onMonthChange={setMonth} concealed={(v) => `AED ${v / 100}`}
       busy={false} onAdd={() => {}} onEdit={() => {}} onDelete={() => {}}
       ownedBackend={backend} households={households} scope={scope}
+      ownedCreateSignal={createSignal}
     />
   </>;
 }

@@ -12,6 +12,7 @@ import {
   type StorageLike,
 } from "../src/quickAddLogic.ts";
 import { emptyLedger, type Ledger } from "../src/domain.ts";
+import { BRAND } from "../src/brand.ts";
 
 function makeMemoryStorage(): StorageLike {
   const map = new Map<string, string>();
@@ -204,7 +205,7 @@ test("manifest.webmanifest and sw.js uphold PWA and security invariants", async 
     share_target?: { action: string; method: string };
   };
 
-  assert.equal(manifest.short_name, "Qadr");
+  assert.equal(manifest.short_name, BRAND.name);
   assert.equal(manifest.display, "standalone");
   assert.ok(manifest.icons.some((i) => i.sizes === "192x192"));
   assert.ok(manifest.icons.some((i) => i.sizes === "512x512"));

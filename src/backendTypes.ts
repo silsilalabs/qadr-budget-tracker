@@ -7,12 +7,16 @@ import {
   type CapturedAlert,
   type Category,
   type ConfirmForeignMode,
+  type HouseholdDeparture,
+  type HouseholdDeleteRequest,
   type DigestDay,
   type EncryptedSmsClusterRecord,
   type GoalContribution,
   type Household,
+  type HouseholdActivity,
   type HouseholdExpense,
   type HouseholdMember,
+  type ImportBatch,
   type HouseholdRole,
   type HouseholdSettleMode,
   type HouseholdSettlement,
@@ -26,6 +30,7 @@ import {
   type TransactionRule,
   type UserSettings,
 } from "./domain.ts";
+import type { HouseholdBalances } from "./sharedExpenses.ts";
 import {
   DEFAULT_CURRENCY,
   isValidFxSource,
@@ -41,6 +46,11 @@ import type {
 import type { LoanPayoffPlan, LoanPayoffPlanDraft } from "./loanPayoff.ts";
 import type { NetWorthPlanningData } from "./netWorthPlanningStore.ts";
 import type { WorkspaceSection } from "./workspaceData.ts";
+import type { KeysetProgress } from "./keysetPages.ts";
+import type { CategoryMovePreview } from "./categoryMovePreview.ts";
+
+/** How far the first workspace read has got, for the loading screen. */
+export type WorkspaceCoreProgress = { transactions: KeysetProgress };
 import type { UserProfile } from "./userProfile.ts";
 import type { LearnedTemplate } from "./sms/types.ts";
 import { parseOnboardingState } from "./onboarding/onboardingState.ts";
@@ -93,7 +103,12 @@ export type Table =
   | "net_worth_snapshots"
   | "push_subscriptions"
   | "households"
-  | "household_members";
+  | "household_members"
+  | "import_batches";
+
+export type ExpenseSharesInput =
+  | { people: string[] }
+  | { amounts: Record<string, number> };
 
 export interface SettleHouseholdInput {
   householdId: string;
@@ -191,6 +206,7 @@ export type RecordTypes = {
   push_subscriptions: PushSubscriptionRecord;
   households: Household;
   household_members: HouseholdMember;
+  import_batches: ImportBatch;
 };
 
 export interface StorageLike {
@@ -290,14 +306,16 @@ export interface QadrBackend {
     email: string,
     password: string,
   ): Promise<{ session: Session | null; verificationRequired: boolean }>;
-  list<K extends "ml_settings" | "ml_examples">(
+  list<K extends "ml_settings" | "ml_examples" | "import_batches">(
     table: K,
   ): Promise<RecordTypes[K][]>;
   listCsvPresets(): Promise<CsvPresetRecord[]>;
   probeCollection(table: Table): Promise<boolean>;
   load(): Promise<Ledger>;
   /** Optional phased reads; clients without both methods use the complete read. */
-  loadWorkspaceCore?(): Promise<Ledger>;
+  loadWorkspaceCore?(
+    onProgress?: (progress: WorkspaceCoreProgress) => void,
+  ): Promise<Ledger>;
   loadWorkspaceSection?(section: WorkspaceSection): Promise<Partial<Ledger>>;
   save<K extends Table>(
     table: K,
@@ -454,8 +472,19 @@ export interface QadrBackend {
   leaveHousehold(
     householdId: string,
     successorMemberId?: string,
+    /** Leave even though money is still owed; the balance stays on record. */
+    keepBalance?: boolean,
   ): Promise<void>;
-  removeHouseholdMember(memberId: string): Promise<void>;
+  removeHouseholdMember(memberId: string, keepBalance?: boolean): Promise<void>;
+  /** Delete a household others are still in: takes its name, and every
+   * owner's agreement when there are several. Not every server supports it. */
+  deleteHousehold?(
+    householdId: string,
+    confirmName: string,
+  ): Promise<{ deleted: boolean; waitingFor: string[] }>;
+  /** Owners who asked to delete a household and are waiting for the others. */
+  loadHouseholdDeleteRequests?(): Promise<HouseholdDeleteRequest[]>;
+  cancelHouseholdDelete?(householdId: string): Promise<void>;
   /** Change a member's role (owners only). Not every server supports it. */
   setHouseholdMemberRole?(
     memberId: string,
@@ -498,7 +527,9 @@ export interface QadrBackend {
   }): Promise<Transaction>;
   saveOwnedCategory?(householdId: string, name: string, id?: string): Promise<Category>;
   applyCategoryBatch?(items: Array<{ id: string; name?: string; description?: string; color?: string }>,
-    move?: { destination: string | null }): Promise<void>;
+    move?: { destination: string | null; takeLinked?: boolean }): Promise<void>;
+  /** Null when the server is too old to move categories with their links. */
+  previewCategoryMove?(ids: string[], destination: string): Promise<CategoryMovePreview | null>;
   moveWorkspaceBudget?(id: string, destination: string | null, categoryId: string): Promise<void>;
   canRoundTripPortableBackup?(): Promise<boolean>;
   loadOwnedBudgets?(householdId: string): Promise<{
@@ -509,6 +540,10 @@ export interface QadrBackend {
     budgets: Budget[];
   } | null>;
   saveOwnedBudget?(householdId: string, currency: string, value: Omit<Budget, "id">, id?: string): Promise<Budget>;
+  /** Removes one household-owned budget. Needs migration 20261219000300. */
+  deleteOwnedBudget?(householdId: string, id: string): Promise<void>;
+  /** Saves manual positions for household-owned budgets. Needs migration 20261219000300. */
+  orderOwnedBudgets?(householdId: string, updates: { id: string; sort_order: number }[]): Promise<void>;
   shareBudgetWithHousehold(
     budgetId: string,
     householdId: string | null,
@@ -519,10 +554,26 @@ export interface QadrBackend {
   loadSharedExpenses?(): Promise<{
     expenses: HouseholdExpense[];
     settlements: HouseholdSettlement[];
+    /** Former members (servers with departure records). */
+    departures?: HouseholdDeparture[];
     supported: boolean;
   }>;
+  /** Who owes whom, worked out by the server in the household currency. */
+  loadHouseholdBalances?(householdId: string): Promise<HouseholdBalances | null>;
+  /** The household's recent activity, newest first; null when the server lacks it. */
+  loadHouseholdActivity?(householdId: string): Promise<HouseholdActivity[] | null>;
   settleHousehold?(input: SettleHouseholdInput): Promise<HouseholdSettlement>;
-  deleteHouseholdSettlement?(id: string): Promise<void>;
+  /** Undo a settle-up; its transfer stays unless removeTransfer is set. */
+  deleteHouseholdSettlement?(id: string, removeTransfer?: boolean): Promise<void>;
+  /**
+   * Choose who shares one expense: some people (split by the household's
+   * weights among them), fixed amounts in minor units, or null for the
+   * household's usual split.
+   */
+  setHouseholdExpenseShares?(
+    expenseId: string,
+    shares: ExpenseSharesInput | null,
+  ): Promise<void>;
   /** Change a household's settle mode (owners). */
   setHouseholdSettleMode?(
     householdId: string,
@@ -942,6 +993,9 @@ export function normalizeRecord<K extends Table>(
       current_amount: Math.trunc(Number(g.current_amount ?? 0)),
       target_date: g.target_date || null,
       account_id: g.account_id || null,
+      ...(g.recurring_schedule_id
+        ? { recurring_schedule_id: g.recurring_schedule_id }
+        : {}),
       color: g.color || "#1d5b48",
       emoji: g.emoji || undefined,
       kind: g.kind === "sinking_fund" ? "sinking_fund" : "savings",
@@ -1031,6 +1085,19 @@ export function normalizeRecord<K extends Table>(
       token_preview: String(t.token_preview ?? ""),
       enabled: Boolean(t.enabled),
       default_account_id: t.default_account_id || null,
+    } as RecordTypes[K];
+  }
+  if (table === "import_batches") {
+    const b = record as Partial<ImportBatch>;
+    const fp = b.fingerprints;
+    return {
+      id: String(b.id ?? ""),
+      source: b.source ?? "csv",
+      imported_at: String(b.imported_at ?? ""),
+      included: Math.trunc(Number(b.included) || 0),
+      excluded: Math.trunc(Number(b.excluded) || 0),
+      duplicates: Math.trunc(Number(b.duplicates) || 0),
+      fingerprints: fp && typeof fp === "object" && !Array.isArray(fp) ? fp : {},
     } as RecordTypes[K];
   }
   if (table === "captured_alerts") {

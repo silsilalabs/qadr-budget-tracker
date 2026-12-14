@@ -5,6 +5,7 @@ import type {
   Transaction,
 } from "./domain.ts";
 import type { ScopeHousehold } from "./scope.ts";
+import { CATEGORY_GROUP_LABELS } from "./categoryOptions.ts";
 
 export interface OwnedHouseholdData {
   enabled: boolean;
@@ -333,7 +334,7 @@ export function buildCategoryPickerGroups({
     if (personalCats.length > 0) {
       groups.push({
         id: "personal",
-        label: translate("Personal workspace"),
+        label: translate(CATEGORY_GROUP_LABELS.personal),
         householdId: null,
         owned: false,
         categories: personalCats,
@@ -343,7 +344,7 @@ export function buildCategoryPickerGroups({
     if (personalCats.length > 0) {
       groups.push({
         id: "personal",
-        label: translate("Personal workspace"),
+        label: translate(CATEGORY_GROUP_LABELS.personal),
         householdId: null,
         owned: false,
         categories: personalCats,
@@ -456,4 +457,121 @@ export function buildAttributionPreview(
     accountName: account.name,
     showsCardName: account.share_name_with_household === true,
   };
+}
+
+/** The parts of a transaction that decide which categories a bulk edit may offer. */
+export interface BulkCategoryRow {
+  account_id: string;
+  type: "expense" | "income" | "transfer";
+  splits?: readonly unknown[];
+  share_household_id?: string | null;
+}
+
+/**
+ * Whether a household's own categories can be set on every row through the
+ * assignment the server allows: unsplit, unshared expenses or income on an
+ * account that household owns.
+ */
+export function rowsCanUseOwnedCategory(
+  rows: readonly BulkCategoryRow[],
+  homeId: string,
+  accounts: readonly Account[],
+): boolean {
+  return (
+    rows.length > 0 &&
+    rows.every((row) => {
+      const account = accounts.find((a) => a.id === row.account_id);
+      return (
+        account?.household_owned === true &&
+        account.household_id === homeId &&
+        row.type !== "transfer" &&
+        !(row.splits?.length) &&
+        !row.share_household_id
+      );
+    })
+  );
+}
+
+/**
+ * Category picker groups for editing several transactions at once. Personal
+ * and shared categories are always offered; a household's own categories
+ * are offered when every row can take them. The current shared category
+ * stays visible even when it would not be offered.
+ */
+export function buildBulkCategoryGroups({
+  rows,
+  accounts,
+  legacyCategories,
+  households,
+  ownedByHome,
+  currentCategoryId,
+  translate = (s) => s,
+}: {
+  rows: readonly BulkCategoryRow[];
+  accounts: readonly Account[];
+  legacyCategories: readonly Category[];
+  households: readonly ScopeHousehold[];
+  ownedByHome: Record<string, OwnedHouseholdData>;
+  currentCategoryId?: string | null;
+  translate?: (s: string) => string;
+}): CategoryPickerGroup[] {
+  const nonOwned = legacyCategories.filter((c) => !c.household_owned);
+  const groups: CategoryPickerGroup[] = [];
+  for (const home of households) {
+    const data = ownedByHome[home.id];
+    if (!data?.enabled || data.can_assign_expenses !== true) continue;
+    if (!rowsCanUseOwnedCategory(rows, home.id, accounts)) continue;
+    const categories = data.categories.filter(
+      (c) => c.household_owned === true && c.household_id === home.id,
+    );
+    if (categories.length)
+      groups.push({
+        id: `owned:${home.id}`,
+        label: `${home.name} · ${translate("Owned by this household")}`,
+        householdId: home.id,
+        owned: true,
+        categories,
+      });
+  }
+  const personal = nonOwned.filter((c) => !c.household_id);
+  if (personal.length)
+    groups.push({
+      id: "personal",
+      label: translate(CATEGORY_GROUP_LABELS.personal),
+      householdId: null,
+      owned: false,
+      categories: personal,
+    });
+  const sharedIn = nonOwned.filter((c) => !!c.household_id);
+  if (sharedIn.length)
+    groups.push({
+      id: "shared-in",
+      label: translate("Shared from a personal workspace"),
+      householdId: null,
+      owned: false,
+      categories: sharedIn,
+    });
+  if (
+    currentCategoryId &&
+    !groups.some((g) => g.categories.some((c) => c.id === currentCategoryId))
+  ) {
+    const existing = mergeDisplayCategories(legacyCategories, ownedByHome).find(
+      (c) => c.id === currentCategoryId,
+    );
+    if (existing) {
+      const homeName =
+        households.find((h) => h.id === existing.household_id)?.name ??
+        translate("Household");
+      groups.unshift({
+        id: `current:${existing.id}`,
+        label: existing.household_owned
+          ? `${homeName} · ${translate("Owned by this household")}`
+          : translate("Current category"),
+        householdId: existing.household_id ?? null,
+        owned: existing.household_owned === true,
+        categories: [existing],
+      });
+    }
+  }
+  return groups;
 }

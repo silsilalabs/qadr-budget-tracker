@@ -1,6 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { accountOptionGroups } from "../src/accountOptionGroups.ts";
+import {
+  accountOptionGroups,
+  isReadOnlyAccount,
+} from "../src/accountOptionGroups.ts";
 
 const account = (id: string) => ({ id, name: "Everyday" });
 const joint = {
@@ -50,4 +53,13 @@ test("separates duplicate names by ownership and keeps IDs and on-budget priorit
     input.map((a) => a.id),
     ["joint-off", "shared", "1", "joint"],
   );
+});
+
+test("another member's shared personal account is read-only for you", () => {
+  const shared = { household_id: "hh", household_owned: false, user_id: "partner" };
+  assert.equal(isReadOnlyAccount(shared, "me"), true);
+  assert.equal(isReadOnlyAccount({ ...shared, user_id: "me" }, "me"), false, "your own shared account");
+  assert.equal(isReadOnlyAccount({ ...shared, household_owned: true }, "me"), false, "a household-owned account");
+  assert.equal(isReadOnlyAccount({ ...shared, household_id: null }, "me"), false, "a personal account");
+  assert.equal(isReadOnlyAccount(shared, null), false, "demo and local mode");
 });

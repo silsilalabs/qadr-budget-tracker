@@ -17,6 +17,7 @@ import {
 import type { PresetStore } from "./csvPresets";
 import { errorMessage, plural, today, type Ledger } from "./domain";
 import { downloadBlob, transactionsToCsv } from "./export";
+import { brandFilePrefix } from "./brand";
 
 export function DataBackup({
   ledger,
@@ -59,7 +60,7 @@ export function DataBackup({
       const csv = transactionsToCsv(ledger.transactions, ledger);
       downloadBlob(
         csv,
-        `qadr-transactions-${today()}.csv`,
+        `${brandFilePrefix()}-transactions-${today()}.csv`,
         "text/csv;charset=utf-8",
       );
       setStatus(
@@ -130,7 +131,7 @@ export function DataBackup({
       await verifyOwner();
       downloadBlob(
         serializeBackup(backup),
-        `qadr-backup-${today()}.json`,
+        `${brandFilePrefix()}-backup-${today()}.json`,
         "application/json;charset=utf-8",
       );
       setStatus("Downloaded full account backup (JSON).");

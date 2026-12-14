@@ -36,6 +36,8 @@ object SmsNotificationHelper {
     const val CHANNEL_TX_REVIEW = "qadr_tx_review"
     const val CHANNEL_BILLS_BUDGETS = "qadr_bills_budgets"
     const val CHANNEL_SYNC_PROGRESS = "qadr_sync_progress"
+    const val CHANNEL_HOUSEHOLD = "qadr_household"
+    private const val HOUSEHOLD_GROUP = "qadr_household_activity"
 
     private const val BRAND_COLOR = 0xFF54245F.toInt()
 
@@ -129,6 +131,13 @@ object SmsNotificationHelper {
                 description = "Background SMS catch-up sync status."
                 setShowBadge(false)
             },
+            NotificationChannel(
+                CHANNEL_HOUSEHOLD,
+                "Household activity",
+                NotificationManager.IMPORTANCE_DEFAULT,
+            ).apply {
+                description = "Shared expenses, settle-ups and member changes in your households."
+            },
         )
         manager.createNotificationChannels(channels)
     }
@@ -166,7 +175,7 @@ object SmsNotificationHelper {
             if (!cardLast4.isNullOrBlank()) add("Card ••$cardLast4")
             if (queuedWriteId > 0L) add("Queued for sync")
         }
-        val body = subtitleParts.joinToString(" · ").ifEmpty { "Synced to Qadr" }
+        val body = subtitleParts.joinToString(" · ").ifEmpty { "Synced to ${context.getString(R.string.brand_name)}" }
 
         val deepLinkUri = if (transactionId.isNotBlank()) "qadr://tx/$transactionId" else "qadr://overview"
         val openIntent = buildDeepLinkPendingIntent(
@@ -415,6 +424,33 @@ object SmsNotificationHelper {
 
         NotificationManagerCompat.from(context).notify(notifId, builder.build())
     }
+
+    /** One household activity update (shared expense, settle-up, member change). */
+    fun postHouseholdActivityNotification(
+        context: Context,
+        activityId: String,
+        title: String,
+        body: String,
+    ) {
+        if (activityId.isBlank() || body.isBlank()) return
+        if (!canPostNotifications(context)) return
+        ensureChannels(context)
+        val notifId = stableNotificationId("household:$activityId")
+        val builder = NotificationCompat.Builder(context, CHANNEL_HOUSEHOLD)
+            .setSmallIcon(R.drawable.ic_stat_qadr)
+            .setColor(BRAND_COLOR)
+            .setContentTitle(title.ifBlank { "Your household" })
+            .setContentText(body)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(body))
+            .setGroup(HOUSEHOLD_GROUP)
+            .setAutoCancel(true)
+            .setContentIntent(
+                buildDeepLinkPendingIntent(context = context, uri = "qadr://household", requestCode = notifId),
+            )
+        NotificationManagerCompat.from(context).notify(notifId, builder.build())
+    }
+
+    fun canPostHouseholdNotifications(context: Context): Boolean = canPostNotifications(context)
 
     fun cancel(context: Context, notificationId: Int) {
         if (notificationId != 0) {

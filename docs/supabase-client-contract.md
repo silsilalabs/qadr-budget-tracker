@@ -96,7 +96,11 @@ Shared expenses (read-only for the client; written by triggers and `qadr_househo
 | Table | Fields |
 | --- | --- |
 | `qadr_household_expenses` | `id`, `household_id`, `paid_by`, `transaction_id`, `date`, `payee`, `amount` (shared part), `currency`, `category_id` (household categories only), `note`, `paid_from_account_id?`, `paid_from_label?`, `status` (`open`/`void`) |
+| `qadr_household_expense_shares` | `id`, `expense_id`, `household_id`, `user_id` (null: deleted login), `amount`; one row per person per shared expense, written by the server when the expense is shared (members at that moment, weighted by `split`) and rescaled when its amount changes; read-only to clients |
 | `qadr_household_settlements` | `id`, `household_id`, `created_by`, `from_user` (null: the household paid), `to_user`, `for_account_id?`, `amount`, `currency`, `date`, `transaction_id?`, `note`; the creator can delete it |
+| `qadr_household_departures` | `id`, `household_id`, `user_id`, `member_email`, `role`, `reason` (`left`/`removed`), `currency`, `total`, `by_currency`, `missing`, `left_at`; written by leave/remove with the position at that moment; members and the person who left can read it |
+| `qadr_household_delete_requests` | `household_id`, `user_id`, `created`; owners' asks to delete the household, read-only to members |
+| `qadr_household_activity` | `id`, `household_id`, `actor_id`, `kind` (`expense_shared`, `settled`, `member_joined`, `member_left`, `member_removed`, `role_changed`), `subject_id`, `details`, `created`; members read it, nobody writes it (triggers do). Read the latest 30 with `household_id=eq.<id>&order=created.desc&limit=30` |
 
 `qadr_households` also has `currency`, `settle_mode` (`reimburse`/`split`) and `split` (weights by user id).
 
@@ -106,13 +110,18 @@ Shared expenses (read-only for the client; written by triggers and `qadr_househo
 | --- | --- | --- |
 | `qadr_household_invite` | `household_id`, `role` (`owner`/`editor`/`viewer`), `invite_email?` | household member (pending, 7-day `invite_expires_at`) |
 | `qadr_household_set_role` | `member_id`, `role` | household member (owners only; refuses to leave no owner) |
-| `qadr_household_leave` | `household_id`, `successor_member_id?` | `{ deleted }` (last owner must name a successor while others remain) |
-| `qadr_household_remove_member` | `member_id` | nothing (owners only; also revokes pending invites) |
+| `qadr_household_leave` | `household_id`, `successor_member_id?`, `keep_balance?` | `{ deleted }` (last owner must name a successor while others remain; refuses while you owe or are owed money unless `keep_balance`) |
+| `qadr_household_remove_member` | `member_id`, `keep_balance?` | nothing (owners only; also revokes pending invites; refuses while the member has an open balance unless `keep_balance`) |
+| `qadr_household_delete` | `household_id`, `confirm_name` | `{ deleted, waiting_for? }` (owners; the household's name typed out; with several owners every owner must ask within 7 days; a plain delete is refused while others are members) |
+| `qadr_household_cancel_delete` | `household_id` | nothing (withdraws your own ask) |
 | `qadr_household_join` | `code` | `{ household, member }` |
 | `qadr_share_account` | `account_id`, `household_id` | account (not for household-owned accounts) |
 | `qadr_account_give_to_household` | `account_id` | account (`household_owned: true`; only the person who shared it) |
 | `qadr_account_return_to_member` | `account_id`, `member_id` | account (household owners only) |
-| `qadr_household_settle` | `household_id`, `amount`, `to_user?`, `from_user?`, `for_account_id?`, `from_account_id?`, `to_account_id?`, `settle_date?`, `note?`, `currency?` | settlement (owners and editors; with both accounts it also records the transfer) |
+| `qadr_household_settle` | `household_id`, `amount`, `to_user?`, `from_user?`, `for_account_id?`, `from_account_id?`, `to_account_id?`, `settle_date?`, `note?`, `currency?` | settlement (owners and editors; in split mode `from_user` is you unless an owner records it for someone else with a `note`; `for_account_id` must be a household account or one that paid a shared expense here; `currency` must be the household's or one its expenses use; with both accounts it also records the transfer, between your own and household-owned accounts) |
+| `qadr_household_delete_settlement` | `settlement_id`, `remove_transfer?` | nothing (the creator only; the transfer it recorded stays unless `remove_transfer`) |
+| `qadr_household_balances` | `p_household_id` | jsonb `{household_id, currency, mode, people:[{user_id, active, total, missing[], by_currency{}}], debts:[{from,to,amount,currency}]}`; totals in the household currency using the latest stored rate on or before today (members only) |
+| `qadr_household_set_expense_shares` | `p_expense_id`, `p_people?` (uuid[]), `p_amounts?` (`{user id: minor units}`) | the expense's new parts. Only the payer or an owner; people must be active members or the payer; amounts must add up to the expense; neither resets to the household's usual split |
 | `qadr_share_budget` | `budget_id`, `household_id` | budget |
 | `qadr_contribute_goal` | `goal_id`, `payload` | `{ goal, contribution, transaction }` |
 | `qadr_remove_goal_contribution` | `contribution_id` | goal |

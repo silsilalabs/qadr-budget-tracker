@@ -1,0 +1,81 @@
+name: Store assets
+
+# Redraws the Play Store screenshots, feature graphic and icon from demo mode, and
+# writes the listing text, all with the current name and colours from brand/.
+# Run it from the Actions tab after a rename or a UI change. On a branch other than
+# main it commits the images to that branch; on main it only uploads them as an
+# artifact, so main is never written to by a bot.
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "store/**"
+      - "scripts/store/**"
+      - ".github/workflows/store-assets.yml"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: store-assets-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.head_ref || github.ref_name }}
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Install Chromium, fonts and ImageMagick
+        run: |
+          npx playwright install --with-deps chromium
+          sudo apt-get install -y --no-install-recommends fonts-inter fonts-noto-core imagemagick
+      - name: Write listing text
+        run: npm run store:listing
+      - name: Capture screenshots, feature graphic and icon
+        run: npm run store:shots
+      - name: Make screenshots and feature graphic opaque, then check sizes
+        run: |
+          # Play wants screenshots and the feature graphic as 24-bit PNG without alpha;
+          # the icon keeps its alpha channel (32-bit PNG).
+          for f in store/out/screenshots/phone/*.png store/out/screenshots/phone/raw/*.png store/out/feature-graphic.png; do
+            mogrify -background white -alpha remove -alpha off -define png:color-type=2 "$f"
+          done
+          fail=0
+          check() { got="$(identify -format '%wx%h' "$1")"; [ "$got" = "$2" ] || { echo "::error::$1 is $got, expected $2"; fail=1; }; }
+          for f in store/out/screenshots/phone/*.png store/out/screenshots/phone/raw/*.png; do check "$f" 1080x1920; done
+          check store/out/feature-graphic.png 1024x500
+          check store/out/icon-512.png 512x512
+          [ "$(stat -c %s store/out/icon-512.png)" -le 1048576 ] || { echo "::error::icon is over 1 MB"; fail=1; }
+          for f in store/out/screenshots/phone/*.png; do
+            [ "$(stat -c %s "$f")" -le 8388608 ] || { echo "::error::$f is over 8 MB"; fail=1; }
+          done
+          ls -la store/out store/out/screenshots/phone
+          exit $fail
+      - uses: actions/upload-artifact@v7
+        with:
+          name: store-assets
+          path: store/out
+          retention-days: 30
+      - name: Commit to the branch
+        if: github.ref_name != 'main' && (github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository)
+        env:
+          ACTOR: ${{ github.actor }}
+          ACTOR_ID: ${{ github.actor_id }}
+        run: |
+          git add store/out
+          if git diff --cached --quiet; then
+            echo "Store assets are already up to date."
+            exit 0
+          fi
+          git config user.name "$ACTOR"
+          git config user.email "${ACTOR_ID}+${ACTOR}@users.noreply.github.com"
+          git commit -m "Redraw Play Store screenshots and graphics"
+          git push

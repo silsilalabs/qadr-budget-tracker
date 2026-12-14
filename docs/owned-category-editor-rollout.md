@@ -1,5 +1,7 @@
 # Owned category editor: default-off handoff
 
+> The pilot switches this page mentions were removed in `20261218000800_remove_household_pilot_switches.sql`. Access now follows membership and role alone.
+
 The category storage/read migration is followed by a scoped create/rename capability. These migrations are a draft. Do not enable writes or manually seed owned rows in production. The feature has no merge/rename-by-name cleanup and does not convert existing explicitly shared categories into household-owned rows.
 
 - An active owner/editor may create or rename if enabled. A viewer can read, not write. A same-name personal category is separate. A name collision within the same household fails; renames keep category IDs.

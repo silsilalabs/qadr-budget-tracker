@@ -1,4 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
+import { openHouseholdTab } from "./householdTabs";
+import { BRAND } from "./brand";
 
 async function enterDemo(page: Page) {
   await page.goto("/");
@@ -18,12 +20,12 @@ async function navTo(page: Page, name: string) {
     .click();
 }
 
-test.describe("Qadr demo E2E critical flows", () => {
-  test("Qadr keeps the installed web app identity and existing login origin", async ({
+test.describe("Demo E2E critical flows", () => {
+  test("The app keeps the installed web app identity and existing login origin", async ({
     page,
   }) => {
     await page.goto("/");
-    await expect(page).toHaveTitle("Qadr Budget Tracker");
+    await expect(page).toHaveTitle(BRAND.fullName);
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
       "href",
       "https://qadr.silsilalabs.com/",
@@ -32,15 +34,15 @@ test.describe("Qadr demo E2E critical flows", () => {
       await page.request.get("/manifest.webmanifest")
     ).json();
     expect(manifest).toMatchObject({
-      name: "Qadr Budget Tracker",
-      short_name: "Qadr",
+      name: BRAND.fullName,
+      short_name: BRAND.name,
       id: "/",
       start_url: "/",
       scope: "/",
     });
     await enterDemo(page);
     await expect(
-      page.locator("aside").getByRole("link", { name: "Qadr", exact: true }),
+      page.locator("aside").getByRole("link", { name: BRAND.name, exact: true }),
     ).toBeVisible();
   });
 
@@ -374,7 +376,7 @@ test.describe("Review regression browser flows", () => {
     const downloadEvent = page.waitForEvent("download");
     await dialog.getByRole("button", { name: "Full backup (JSON)" }).click();
     const download = await downloadEvent;
-    expect(download.suggestedFilename()).toMatch(/qadr-backup/);
+    expect(download.suggestedFilename()).toMatch(new RegExp(`^${BRAND.name.toLowerCase()}-backup-`));
     const stream = await download.createReadStream();
     const chunks: Buffer[] = [];
     for await (const chunk of stream!) chunks.push(Buffer.from(chunk));
@@ -406,7 +408,7 @@ test.describe("Review regression browser flows", () => {
     await enterDemo(page);
     const sidebar = page.locator("aside.sidebar");
     const main = page.locator("main");
-    await sidebar.getByRole("button", { name: "Members", exact: true }).click();
+    await openHouseholdTab(page, "Members");
     await main
       .getByLabel("New household name", { exact: true })
       .fill("Regression home");
@@ -416,7 +418,7 @@ test.describe("Review regression browser flows", () => {
     await expect(
       main.getByText("Regression home", { exact: true }),
     ).toBeVisible();
-    await sidebar.locator('[data-tour="nav-household-accounts"]').click();
+    await openHouseholdTab(page, "Joint accounts");
     await page.getByRole("button", { name: "Create household account" }).click();
     const accountDialog = page.getByRole("dialog");
     await accountDialog.getByLabel(/Account name/i).fill("Joint groceries");
@@ -424,9 +426,7 @@ test.describe("Review regression browser flows", () => {
     const joint = page.locator(".household-share-item").filter({ hasText: "Joint groceries" });
     await expect(joint).toContainText("Household account");
     await expect(joint.getByRole("checkbox")).toHaveCount(0);
-    await sidebar
-      .getByRole("button", { name: "Shared categories", exact: true })
-      .click();
+    await openHouseholdTab(page, "Shared categories");
     await expect(
       main.getByRole("heading", { name: "Shared categories" }),
     ).toBeVisible();
@@ -477,10 +477,7 @@ test.describe("Review regression browser flows", () => {
     page,
   }) => {
     await enterDemo(page);
-    await page
-      .locator("aside.sidebar")
-      .getByRole("button", { name: "Members", exact: true })
-      .click();
+    await openHouseholdTab(page, "Members");
     const main = page.locator("main");
     await main
       .getByLabel("New household name", { exact: true })
@@ -622,4 +619,14 @@ test("captured alerts require confirmation and leave the pending queue after imp
   await confirmations.first().click();
   await expect(confirmations).toHaveCount(initialCount);
   await expect(dialog.getByRole("status")).toContainText("Imported");
+});
+
+test("shift-click selects a range of transactions", async ({ page }) => {
+  await enterDemo(page);
+  await navTo(page, "Activity");
+  const boxes = page.getByRole("checkbox", { name: /^Select .+ on \d{4}-\d{2}-\d{2}$/ });
+  await expect(boxes.nth(3)).toBeVisible();
+  await boxes.nth(0).check();
+  await boxes.nth(3).click({ modifiers: ["Shift"] });
+  for (const i of [0, 1, 2, 3]) await expect(boxes.nth(i)).toBeChecked();
 });

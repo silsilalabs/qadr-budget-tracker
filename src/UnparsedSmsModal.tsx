@@ -362,7 +362,7 @@ export function UnparsedSmsModal({
                         disabled={busy || uploading}
                         onClick={() => onTeach(cluster.items)}
                       >
-                        <GraduationCap size={15} /> {uiText("Teach Qadr")}
+                        <GraduationCap size={15} /> {uiText("Teach {app}")}
                       </button>
                     )}
                   </div>

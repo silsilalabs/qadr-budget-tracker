@@ -40,9 +40,9 @@ select:disabled {
   appearance: none;
   -webkit-appearance: none;
   flex: 0 0 auto;
-  width: 18px;
-  height: 18px;
-  min-width: 18px;
+  width: var(--sl-checkbox-size);
+  height: var(--sl-checkbox-size);
+  min-width: var(--sl-checkbox-size);
   min-height: 0;
   margin: 0;
   padding: 0;
@@ -62,7 +62,7 @@ select:disabled {
 }
 :root input[type="radio"] {
   border-radius: 50%;
-  background-size: 18px 18px;
+  background-size: var(--sl-checkbox-size) var(--sl-checkbox-size);
 }
 input[type="checkbox"]:hover:not(:disabled),
 input[type="radio"]:hover:not(:disabled) {

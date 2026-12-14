@@ -13,7 +13,7 @@
   --m-muted: var(--sl-muted);
   --m-accent: var(--sl-primary);
   --m-accent-2: var(--sl-icon-bg);
-  --m-accent-soft: rgba(84, 36, 95, 0.11);
+  --m-accent-soft: color-mix(in srgb, var(--sl-primary) 11%, transparent);
   --m-accent-on: var(--sl-on-primary);
   --m-exp: var(--sl-danger-fg);
   --m-exp-soft: var(--sl-danger-bg);
@@ -21,15 +21,15 @@
   --m-warn-soft: var(--sl-warning-bg);
   --m-trf: var(--sl-info-fg);
   --m-trf-soft: var(--sl-info-bg);
-  --m-dock-shadow: 0 10px 28px rgba(37, 28, 40, 0.12);
-  --m-grid-line: rgba(37, 28, 40, 0.08);
+  --m-dock-shadow: 0 10px 28px color-mix(in srgb, var(--sl-shadow) 12%, transparent);
+  --m-grid-line: color-mix(in srgb, var(--sl-shadow) 8%, transparent);
 }
 
 :root[data-theme="dark"] {
   --m-bg: var(--sl-canvas);
   --m-surface: var(--sl-surface);
   --m-surface-2: var(--sl-secondary);
-  --m-glass: rgba(23, 19, 26, 0.9);
+  --m-glass: color-mix(in srgb, var(--sl-canvas) 90%, transparent);
   --m-border: var(--sl-line);
   --m-border-strong: var(--sl-control-border);
   --m-text: var(--sl-text);
@@ -37,7 +37,7 @@
   --m-muted: var(--sl-muted);
   --m-accent: var(--sl-primary);
   --m-accent-2: var(--sl-primary);
-  --m-accent-soft: rgba(227, 180, 239, 0.14);
+  --m-accent-soft: color-mix(in srgb, var(--sl-primary) 14%, transparent);
   --m-accent-on: var(--sl-on-primary);
   --m-exp: var(--sl-danger-fg);
   --m-exp-soft: var(--sl-danger-bg);
@@ -46,7 +46,7 @@
   --m-trf: var(--sl-info-fg);
   --m-trf-soft: var(--sl-info-bg);
   --m-dock-shadow: 0 12px 32px rgba(0, 0, 0, 0.56);
-  --m-grid-line: rgba(247, 239, 248, 0.08);
+  --m-grid-line: color-mix(in srgb, var(--sl-text) 8%, transparent);
 }
 
 /* Global APK body lock so no accidental horizontal scroll happens on narrow phones */
@@ -295,7 +295,7 @@ body.is-apk-mode dialog.modal .modal-actions {
   justify-content: center;
   background: var(--m-accent-soft);
   color: var(--m-accent);
-  border: 1px solid rgba(227, 180, 239, 0.25);
+  border: 1px solid color-mix(in srgb, var(--sl-primary) 25%, transparent);
   margin-bottom: 8px;
 }
 
@@ -1552,6 +1552,10 @@ body.is-apk-mode dialog.modal .modal-actions {
   color: var(--m-muted);
   margin-bottom: 5px;
   padding: 0 2px;
+}
+
+.m-qa-cat-group + .m-qa-cat-group {
+  margin-top: 8px;
 }
 
 .m-qa-chip {

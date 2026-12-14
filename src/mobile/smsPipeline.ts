@@ -1,3 +1,4 @@
+import { BRAND } from "../brand.ts";
 import type { ImportTransaction } from "../csv.ts";
 import { transactionKey } from "../csv.ts";
 import {
@@ -1062,7 +1063,7 @@ const SKIP_BUCKET_META: Record<
   unparsed: {
     label: "Unrecognised format",
     pluralLabel: "Unrecognised formats",
-    description: "Messages Qadr couldn't read automatically yet.",
+    description: `Messages ${BRAND.name} couldn't read automatically yet.`,
   },
   unlinked_sender: {
     label: "Unlinked sender",

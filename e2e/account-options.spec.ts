@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { openHouseholdTab } from "./householdTabs";
 
 test("transfer account menus distinguish a personal, joint and shared account", async ({
   page,
@@ -9,16 +10,14 @@ test("transfer account menus distinguish a personal, joint and shared account", 
   const workspace = page.getByRole("navigation", {
     name: "Workspace navigation",
   });
-  await workspace.getByRole("button", { name: "Members", exact: true }).click();
+  await openHouseholdTab(page, "Members");
   await page
     .getByRole("textbox", { name: "New household name" })
     .fill("Test home");
   await page
     .getByRole("button", { name: "Create household", exact: true })
     .click();
-  await workspace
-    .getByRole("button", { name: "Joint accounts", exact: true })
-    .click();
+  await openHouseholdTab(page, "Joint accounts");
   await page.getByRole("checkbox", { name: /USD Travel/ }).check();
   await page.getByRole("button", { name: "Create household account" }).click();
 

@@ -13,6 +13,7 @@ import {
   type Ledger,
   type Transaction,
 } from "./domain.ts";
+import { accountInScope, isHouseholdScope, type LedgerScope } from "./scope.ts";
 
 export type QuickAddKind = "expense" | "income" | "transfer";
 
@@ -344,4 +345,30 @@ export function buildQuickAddTransaction(
   };
   validateTransaction(record, ledger);
   return record;
+}
+
+/**
+ * The account a new entry starts on: the remembered one while it belongs to the
+ * current Me / household switch, otherwise that workspace's first account
+ * (its joint account first, for a household).
+ */
+export function workspaceDefaultAccount(
+  accounts: readonly Account[],
+  scope: LedgerScope,
+  userId: string | null | undefined,
+  rememberedId: string | null | undefined,
+): string | undefined {
+  const remembered = rememberedId
+    ? accounts.find((a) => a.id === rememberedId)
+    : undefined;
+  if (remembered && accountInScope(remembered, scope, userId)) return remembered.id;
+  if (isHouseholdScope(scope)) {
+    const joint = accounts.find(
+      (a) => a.household_owned === true && a.household_id === scope,
+    );
+    if (joint) return joint.id;
+  }
+  return (
+    accounts.find((a) => accountInScope(a, scope, userId))?.id ?? remembered?.id
+  );
 }

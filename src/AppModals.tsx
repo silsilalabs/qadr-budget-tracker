@@ -2,6 +2,7 @@ import { Suspense, lazy, useState, useEffect, type ReactNode } from "react";
 import type { ChapterId } from "./onboarding/onboardingState";
 import { planAccountDeletion } from "./accountDeletion";
 import { BulkEdit } from "./BulkEdit";
+import type { MoveRequest } from "./moveToHomePlan";
 import { BudgetEditorModal, type BudgetDraft } from "./BudgetsView";
 import { planCategoryDeletion } from "./categoryDeletion";
 import {
@@ -12,6 +13,8 @@ import {
 } from "./client";
 import type { ImportTransaction } from "./csv";
 import { DataBackup } from "./DataBackup";
+import { ImportHistory } from "./ImportHistory";
+import type { ImportBatchInfo } from "./useImportAndBulk";
 import type { QadrBackup, RestoreMode } from "./backup";
 import { DeleteAccountDialog } from "./DeleteAccount";
 import { DeleteCategoriesDialog } from "./DeleteCategories";
@@ -126,9 +129,12 @@ export function AppModals({
   transactionsToDelete,
   setTransactionsToDelete,
   deleteTransactions,
+  onLoadImportBatches,
+  importLinksReady,
   bulkItems,
   setBulkItems,
   bulkUpdate,
+  moveToHome,
   importOpen,
   setImportOpen,
   smsOpen,
@@ -252,8 +258,14 @@ export function AppModals({
   transactionsToDelete: string[] | null;
   setTransactionsToDelete: (ids: string[] | null) => void;
   deleteTransactions: (ids: string[]) => void;
+  onLoadImportBatches?: () => Promise<void>;
+  importLinksReady: boolean;
   bulkItems: Transaction[] | null;
   setBulkItems: (items: Transaction[] | null) => void;
+  moveToHome?: (
+    requests: MoveRequest[],
+    progress: (records: Transaction[]) => void,
+  ) => Promise<void>;
   bulkUpdate: (
     rows: Transaction[],
     progress: (records: Transaction[]) => void,
@@ -286,6 +298,7 @@ export function AppModals({
     onSaved?: (n: number) => void,
     paired?: Transaction[],
     confirmExistingSms?: boolean,
+    batch?: ImportBatchInfo,
   ) => Promise<void>;
   createCategories: (
     rows: Omit<Category, "id">[],
@@ -459,14 +472,22 @@ export function AppModals({
             />
           }
           dataBackup={
-            <DataBackup
-              ledger={ledger}
-              demo={demo}
-              ownerId={session?.user.id}
-              presetStore={presetStore}
-              busy={busy || backupBusy}
-              onRestore={restoreBackup}
-            />
+            <>
+              <DataBackup
+                ledger={ledger}
+                demo={demo}
+                ownerId={session?.user.id}
+                presetStore={presetStore}
+                busy={busy || backupBusy}
+                onRestore={restoreBackup}
+              />
+              <ImportHistory
+                ledger={ledger}
+                busy={busy || backupBusy || !importLinksReady}
+                onLoad={onLoadImportBatches}
+                onUndo={deleteTransactions}
+              />
+            </>
           }
           onDeleteAccount={
             !demo && session
@@ -532,10 +553,14 @@ export function AppModals({
         <BulkEdit
           items={bulkItems}
           ledger={ledger}
+          households={accountHomes}
+          ownedByHome={ownedByHome}
+          userId={demo ? undefined : session?.user.id}
           onClose={() => {
             if (!busy) setBulkItems(null);
           }}
           onApply={bulkUpdate}
+          onMoveToHome={moveToHome}
         />
       )}
       {importOpen && (
@@ -543,13 +568,15 @@ export function AppModals({
           <CsvImport
             ledger={ledger}
             onClose={() => setImportOpen(false)}
-            onImport={(rows, progress, paired) =>
+            onImport={(rows, progress, paired, stats) =>
               importTransactions(
                 rows,
                 progress,
                 "CSV import:",
                 undefined,
                 paired,
+                false,
+                { source: "csv", ...stats },
               )
             }
             onCreateCategories={createCategories}
@@ -568,8 +595,11 @@ export function AppModals({
             owner={demo ? "demo" : (session?.user.id ?? "anonymous")}
             learning={learningStore}
             onClose={() => setSmsOpen(false)}
-            onImport={(rows, progress, onSaved) =>
-              importTransactions(rows, progress, "SMS import:", onSaved)
+            onImport={(rows, progress, onSaved, stats) =>
+              importTransactions(rows, progress, "SMS import:", onSaved, [], false, {
+                source: "sms",
+                ...stats,
+              })
             }
           />
         </Suspense>
@@ -579,13 +609,15 @@ export function AppModals({
           <PdfImport
             ledger={ledger}
             onClose={() => setPdfOpen(false)}
-            onImport={(rows, progress, paired) =>
+            onImport={(rows, progress, paired, stats) =>
               importTransactions(
                 rows,
                 progress,
                 "PDF import:",
                 undefined,
                 paired,
+                false,
+                { source: "pdf", ...stats },
               )
             }
           />
@@ -636,7 +668,7 @@ export function AppModals({
             entryAction={smsLinkAction}
             onLinksChange={onSmsLinksChange}
             onImportTransactions={(rows, progress, source, onSaved) =>
-              importTransactions(rows, progress, source, onSaved, [], true)
+              importTransactions(rows, progress, source, onSaved, [], true, { source: "sms" })
             }
             onStageToInbox={onStageToInbox}
             onOpenTriageInbox={onOpenTriageInbox}

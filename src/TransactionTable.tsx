@@ -1,9 +1,10 @@
+import { shiftHeld, toggleWithRange } from "./rangeSelect";
 import { OwnedExpenseCategoryDialog, ownedExpenseHome } from "./OwnedExpenseCategory";
 import type { QadrBackend } from "./backendTypes";
 import { accountPeriodBreakdown } from "./householdWorkspaces";
 import { AccountOptions } from "./AccountOptions";
 import { translateText as uiText } from "./i18n";
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowDown,
   ArrowDownLeft,
@@ -59,6 +60,9 @@ import {
   matchesDrillThrough,
   type ReportTransactionDrillThrough,
 } from "./reportsDrillThrough";
+import { brandFilePrefix } from "./brand";
+import { CategoryOptions } from "./CategoryOptions";
+import { CATEGORY_EMPTY_LABELS } from "./categoryOptions";
 
 const DEFAULT_PAGE_SIZE = 100;
 const PAGE_SIZE_OPTIONS = [50, 100, 250] as const;
@@ -95,6 +99,8 @@ export function TransactionsPanel({
   onSearch,
   accountFilter,
   onAccountFilter,
+  categoryFilter: controlledCategoryFilter,
+  onCategoryFilter,
   kindFilter,
   onKindFilter,
   attributionFilter = "all",
@@ -133,6 +139,9 @@ export function TransactionsPanel({
   onSearch: (v: string) => void;
   accountFilter: string;
   onAccountFilter: (v: string) => void;
+  /** When given, the category filter is kept by the caller, so another page can open the list already filtered. */
+  categoryFilter?: string;
+  onCategoryFilter?: (v: string) => void;
   kindFilter: string;
   onKindFilter: (v: string) => void;
   attributionFilter?: "all" | "personal" | "household";
@@ -196,7 +205,9 @@ export function TransactionsPanel({
   };
   const assignment = categoryTarget ? assignmentChoices(categoryTarget) : null;
   const legacyCategories = ledger.categories.filter((category) => !category.household_owned);
-  const [categoryFilter, setCategoryFilter] = useState("");
+  const [localCategoryFilter, setLocalCategoryFilter] = useState("");
+  const categoryFilter = controlledCategoryFilter ?? localCategoryFilter;
+  const setCategoryFilter = onCategoryFilter ?? setLocalCategoryFilter;
   const [tagFilter, setTagFilter] = useState("");
   const [sort, setSort] = useState<{ key: SortKey; dir: SortDir }>({
     key: "date",
@@ -208,6 +219,28 @@ export function TransactionsPanel({
   const [density] = useDensity();
   const { t: tr } = useLocale();
   const repCurr = reportingCurrency(ledger);
+
+  // Changing what the list shows clears the selection, so bulk edit and
+  // delete never reach rows the filters have hidden.
+  const filterKey = [
+    from,
+    to,
+    search,
+    accountFilter,
+    kindFilter,
+    attributionFilter,
+    categoryFilter,
+    tagFilter,
+  ].join("\u0000");
+  const lastFilterKey = useRef(filterKey);
+  const selectionRef = useRef(selected);
+  selectionRef.current = selected;
+  useEffect(() => {
+    if (lastFilterKey.current === filterKey) return;
+    lastFilterKey.current = filterKey;
+    if (selectionRef.current.size) onSelectionChange(new Set());
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [filterKey]);
 
   useEffect(() => {
     setPage(1);
@@ -383,11 +416,13 @@ export function TransactionsPanel({
           },
     );
   }
-  function toggleOne(id: string) {
-    const next = new Set(selected);
-    if (next.has(id)) next.delete(id);
-    else next.add(id);
-    onSelectionChange(next);
+  // The last row ticked or unticked by hand, where a Shift-click range starts.
+  const selectAnchor = useRef<string | null>(null);
+  function toggleOne(id: string, shift = false) {
+    onSelectionChange(
+      toggleWithRange(selected, visibleIds, selectAnchor.current, id, shift),
+    );
+    selectAnchor.current = id;
   }
   const header = (key: SortKey, label: string, className = "") => {
     const active = sort.key === key;
@@ -465,13 +500,9 @@ export function TransactionsPanel({
         >
           <option value="" disabled>
             {" "}
-            {uiText("Choose a category…")}{" "}
+            {uiText(CATEGORY_EMPTY_LABELS.choose)}{" "}
           </option>
-          {legacyCategories.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.name}
-            </option>
-          ))}
+          <CategoryOptions categories={legacyCategories} />
         </select>
       );
     return (
@@ -584,7 +615,7 @@ export function TransactionsPanel({
             aria-label={`Select ${label} on ${t.date}`}
             disabled={busy}
             checked={isSelected}
-            onChange={() => toggleOne(t.id)}
+            onChange={(ev) => toggleOne(t.id, shiftHeld(ev))}
           />
         </span>
         <span
@@ -702,7 +733,7 @@ export function TransactionsPanel({
     );
   };
   const relaxedView = (
-    <div className="tx-relaxed">
+    <div className="panel-inset tx-relaxed">
       <div className="tx-relaxed-sort">
         <label>
           <span className="muted small">{uiText("Sort by")}</span>
@@ -844,7 +875,7 @@ export function TransactionsPanel({
             });
             downloadBlob(
               transactionsToCsv(filtered, ledger),
-              `qadr-transactions-${today()}.csv`,
+              `${brandFilePrefix()}-transactions-${today()}.csv`,
               "text/csv;charset=utf-8",
             );
           }}
@@ -866,11 +897,7 @@ export function TransactionsPanel({
           onChange={(e) => onAccountFilter(e.target.value)}
         >
           <option value="">{tr("tx.allAccounts")}</option>
-          <AccountOptions accounts={ledger.accounts} render={(a) => (
-            <option key={a.id} value={a.id}>
-              {a.name}
-            </option>
-          )} />
+          <AccountOptions accounts={ledger.accounts} includeReadOnly />
         </select>
         <select
           aria-label={uiText("Filter type")}
@@ -888,18 +915,12 @@ export function TransactionsPanel({
           onChange={(e) => setCategoryFilter(e.target.value)}
         >
           <option value="">{tr("tx.allCategories")}</option>
-          <option value="uncategorized">{uiText("Uncategorized")}</option>
-          {allDisplayCategories.map((c) => {
-            const homeName =
-              c.household_owned && c.household_id
-                ? householdNameById.get(c.household_id)
-                : undefined;
-            return (
-              <option key={c.id} value={c.id}>
-                {homeName ? `${c.name} (${homeName})` : c.name}
-              </option>
-            );
-          })}
+          <option value="uncategorized">{uiText(CATEGORY_EMPTY_LABELS.none)}</option>
+          <CategoryOptions
+            categories={allDisplayCategories}
+            households={households}
+            includeOwned
+          />
         </select>
         {ledgerTags.length > 0 && (
           <select
@@ -983,7 +1004,7 @@ export function TransactionsPanel({
             )}
           </div>
         )}
-      <div className="bulk-toolbar">
+      <div className="panel-bleed bulk-toolbar">
         <label className="selection-label">
           <input
             type="checkbox"
@@ -1099,7 +1120,7 @@ export function TransactionsPanel({
                         aria-label={`Select ${label} on ${t.date}`}
                         disabled={busy}
                         checked={isSelected}
-                        onChange={() => toggleOne(t.id)}
+                        onChange={(ev) => toggleOne(t.id, shiftHeld(ev))}
                       />
                     </td>
                     <td className="tx-date">

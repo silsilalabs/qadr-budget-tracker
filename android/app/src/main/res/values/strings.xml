@@ -1,7 +1,9 @@
 <?xml version='1.0' encoding='utf-8'?>
+<!-- Written by `npm run brand` from the brand/ folder. Edit brand/brand.config.json instead. -->
 <resources>
-    <string name="app_name">Qadr Budget Tracker</string>
-    <string name="title_activity_main">Qadr Budget Tracker</string>
+    <string name="app_name">Sifr Budget Tracker</string>
+    <string name="title_activity_main">Sifr Budget Tracker</string>
+    <string name="brand_name">Sifr</string>
     <string name="package_name">com.silsilalabs.qadr</string>
     <string name="custom_url_scheme">com.silsilalabs.qadr</string>
 </resources>

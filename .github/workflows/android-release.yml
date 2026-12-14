@@ -7,6 +7,8 @@ on:
   pull_request:
     paths:
       - "android/**"
+      - "brand/**"
+      - "scripts/brand/**"
       - "src/mobile/**"
       - "src/mobile-ui/**"
       - "src/SmsAutoCaptureModal.tsx"
@@ -145,7 +147,7 @@ jobs:
             exit 1
           fi
 
-      - name: Build Android APK (direct) and verify play flavor
+      - name: Build Android APK (direct) and Play Store bundle (play flavor)
         working-directory: android
         env:
           SIGNING_MODE: ${{ steps.signing.outputs.mode }}
@@ -158,9 +160,44 @@ jobs:
         run: |
           chmod +x gradlew
           if [ "$SIGNING_MODE" = "release" ]; then
-            ./gradlew --no-daemon assembleDirectRelease compilePlayReleaseKotlin
+            ./gradlew --no-daemon assembleDirectRelease bundlePlayRelease
           else
-            ./gradlew --no-daemon assembleDirectDebug compilePlayDebugKotlin
+            ./gradlew --no-daemon assembleDirectDebug bundlePlayDebug
+          fi
+
+      - name: Check the Play Store bundle
+        env:
+          SIGNING_MODE: ${{ steps.signing.outputs.mode }}
+          RELEASE_TAG: ${{ steps.meta.outputs.release_tag }}
+          EXPECTED_CERT: ${{ vars.ANDROID_RELEASE_CERT_SHA256 }}
+        run: |
+          VARIANT="$([ "$SIGNING_MODE" = release ] && echo playRelease || echo playDebug)"
+          AAB="android/app/build/outputs/bundle/${VARIANT}/app-play-$([ "$SIGNING_MODE" = release ] && echo release || echo debug).aab"
+          [ -f "$AAB" ] || { echo "::error::Expected bundle not found at $AAB"; find android/app/build/outputs/bundle -type f || true; exit 1; }
+
+          # What Play Console will ask about: every permission in the play flavor's merged manifest.
+          MANIFEST="$(find android/app/build/intermediates -path "*merged_manifest*${VARIANT}*" -name AndroidManifest.xml | head -1)"
+          [ -f "$MANIFEST" ] || { echo "::error::Merged manifest for ${VARIANT} not found"; exit 1; }
+          echo "### Play bundle permissions (${VARIANT})" >> "$GITHUB_STEP_SUMMARY"
+          grep -o 'uses-permission[^>]*android:name="[^"]*"' "$MANIFEST" | sed 's/.*android:name="\([^"]*\)"/\1/' | sort -u | while read -r perm; do
+            echo "::notice title=Play permission::$perm"
+            echo "- \`$perm\`" >> "$GITHUB_STEP_SUMMARY"
+          done
+          if grep -q 'android.permission.READ_SMS\|android.permission.RECEIVE_SMS' "$MANIFEST"; then
+            echo "::error::The Play Store bundle must not ask for SMS permissions"
+            exit 1
+          fi
+
+          if [ "$SIGNING_MODE" = release ]; then
+            keytool -printcert -jarfile "$AAB" > "$RUNNER_TEMP/aab-cert"
+            CERT="$(sed -n 's/^[[:space:]]*SHA256: //p' "$RUNNER_TEMP/aab-cert" | head -1 | tr -d ':' | tr 'A-F' 'a-f')"
+            PIN="${EXPECTED_CERT//:/}"
+            [[ "$CERT" == "${PIN,,}" ]] || { echo "::error::Bundle signer differs from ANDROID_RELEASE_CERT_SHA256 or pin missing"; exit 1; }
+            mkdir -p play-dist
+            NAME="$(jq -r .name brand/brand.config.json | tr 'A-Z' 'a-z')-play-${RELEASE_TAG}.aab"
+            cp "$AAB" "play-dist/$NAME"
+            (cd play-dist && sha256sum "$NAME" > "$NAME.sha256")
+            echo "Play bundle \`$NAME\` (upload key SHA-256 \`$CERT\`)" >> "$GITHUB_STEP_SUMMARY"
           fi
 
       - name: Package APK and SHA-256 checksum
@@ -190,7 +227,8 @@ jobs:
           BUILD_TOOLS="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)"
           "$BUILD_TOOLS/aapt" dump badging "$SRC_APK" > "$RUNNER_TEMP/apk-badging"
           python - "$RUNNER_TEMP/apk-badging" <<'PYTHON'
-          import os, shlex, sys
+          import json, os, shlex, sys
+          label = json.load(open("brand/brand.config.json", encoding="utf-8"))["fullName"]
           lines = open(sys.argv[1], encoding="utf-8").read().splitlines()
           package, = (line for line in lines if line.startswith("package:"))
           fields = dict(item.split("=", 1) for item in shlex.split(package)[1:] if "=" in item)
@@ -199,7 +237,7 @@ jobs:
               print(f"APK {field}={actual!r} expected={expected!r}", flush=True)
               if actual != expected:
                   sys.exit(f"Unexpected {field}")
-          if "application-label:'Qadr Budget Tracker'" not in lines:
+          if f"application-label:'{label}'" not in lines:
               sys.exit("Unexpected launcher label")
           if os.environ["SIGNING_MODE"] == "release" and any(line.startswith("application-debuggable") for line in lines):
               sys.exit("Release APK is debuggable")
@@ -286,6 +324,14 @@ jobs:
           path: release-dist/*
           retention-days: 14
 
+      - name: Upload Play Store bundle artifact
+        if: steps.signing.outputs.mode == 'release'
+        uses: actions/upload-artifact@v7
+        with:
+          name: android-play-release-aab
+          path: play-dist/*
+          retention-days: 30
+
   publish-release:
     name: Publish APK to GitHub Release
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.operation == 'publish' && inputs.candidate_run != '' && inputs.tested_sha256 != '' && inputs.release_tag != ''
@@ -371,7 +417,7 @@ jobs:
             gh release edit "$RELEASE_TAG" --notes-file "$RUNNER_TEMP/existing-notes.md"
             gh release upload "$RELEASE_TAG" "$APK_PATH" "$SHA_PATH"
           else
-            ARGS=(--target "$COMMIT_SHA" --title "Qadr Budget Tracker $RELEASE_TAG" --notes-file "$NOTES_FILE")
+            ARGS=(--target "$COMMIT_SHA" --title "$(jq -r .fullName brand/brand.config.json) $RELEASE_TAG" --notes-file "$NOTES_FILE")
             if [[ "$RELEASE_TAG" == *-* ]]; then ARGS+=(--prerelease); fi
             gh release create "$RELEASE_TAG" "$APK_PATH" "$SHA_PATH" "${ARGS[@]}"
           fi

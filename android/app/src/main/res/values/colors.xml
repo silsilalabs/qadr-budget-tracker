@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Written by `npm run brand` from brand/theme.css. -->
 <resources>
     <color name="colorPrimary">#54245F</color>
     <color name="colorPrimaryDark">#381442</color>

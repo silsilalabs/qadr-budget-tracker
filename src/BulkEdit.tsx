@@ -12,6 +12,18 @@ import {
 import { editTransaction, sharedFields, type BulkChanges } from "./bulk";
 import { minor, type Kind, type Ledger, type Transaction } from "./domain";
 import { ImportProgress } from "./ImportProgress";
+import {
+  buildBulkCategoryGroups,
+  findOwnedCategory,
+  mergeDisplayCategories,
+  rowsCanUseOwnedCategory,
+  type OwnedHouseholdData,
+} from "./householdWorkspaces";
+import type { ScopeHousehold } from "./scope";
+import { BulkMoveToHome, canMoveAnyToHome } from "./BulkMoveToHome";
+import { homesForMove, type MoveRequest } from "./moveToHomePlan";
+import { CategoryOptions } from "./CategoryOptions";
+import { CATEGORY_EMPTY_LABELS } from "./categoryOptions";
 
 /**
  * What the form holds for each field. `undefined` means "keep each row's own
@@ -50,14 +62,26 @@ function list(words: string[]) {
 export function BulkEdit({
   items,
   ledger,
+  households = [],
+  ownedByHome = {},
+  userId,
   onClose,
   onApply,
+  onMoveToHome,
 }: {
   items: Transaction[];
   ledger: Ledger;
+  households?: readonly ScopeHousehold[];
+  ownedByHome?: Record<string, OwnedHouseholdData>;
+  userId?: string;
   onClose: () => void;
   onApply: (
     rows: Transaction[],
+    progress: (records: Transaction[]) => void,
+  ) => Promise<void>;
+  /** Moves personal-card expenses into a household's own categories. */
+  onMoveToHome?: (
+    requests: MoveRequest[],
     progress: (records: Transaction[]) => void,
   ) => Promise<void>;
 }) {
@@ -83,6 +107,14 @@ export function BulkEdit({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [uncertain, setUncertain] = useState(false);
+  const canMove = useMemo(
+    () =>
+      Boolean(onMoveToHome) &&
+      canMoveAnyToHome({ items, ledger, households, ownedByHome, userId }),
+    [onMoveToHome, items, ledger, households, ownedByHome, userId],
+  );
+  const moveHomes = useMemo(() => homesForMove(households, ownedByHome), [households, ownedByHome]);
+  const [mode, setMode] = useState<"edit" | "move">("edit");
   useEffect(() => {
     dialog.current?.showModal();
   }, []);
@@ -140,13 +172,56 @@ export function BulkEdit({
     return { changes: next, amountError };
   }, [form, shared, showCategory, showDestination, appendNotes]);
 
+  // Household categories are not in the ledger's own list, so checks use both.
+  const checkLedger = useMemo(
+    () => ({
+      ...ledger,
+      categories: mergeDisplayCategories(ledger.categories, ownedByHome),
+    }),
+    [ledger, ownedByHome],
+  );
+  const categoryGroups = useMemo(
+    () =>
+      buildBulkCategoryGroups({
+        rows: items.map((t) => ({
+          account_id: form.account_id ?? t.account_id,
+          type: form.type ?? t.type,
+          splits: t.splits,
+          share_household_id: t.share_household_id,
+        })),
+        accounts: ledger.accounts,
+        legacyCategories: ledger.categories,
+        households,
+        ownedByHome,
+        currentCategoryId: shared.category_id,
+        translate: uiText,
+      }),
+    [items, form.account_id, form.type, ledger, households, ownedByHome, shared.category_id],
+  );
+  // A household has its own categories that these rows can't take.
+  const ownedHidden = households.some(
+    (h) =>
+      ownedByHome[h.id]?.enabled &&
+      ownedByHome[h.id]?.categories.length &&
+      !categoryGroups.some((g) => g.owned && g.householdId === h.id),
+  );
+
   const preview = useMemo(
     () =>
       items
         .filter((t) => !completed.has(t.id))
         .map((t) => {
           try {
-            return { after: editTransaction(t, changes, ledger), error: "" };
+            const after = editTransaction(t, changes, checkLedger);
+            const owned = findOwnedCategory(after.category_id, ownedByHome);
+            if (
+              owned?.household_id &&
+              !rowsCanUseOwnedCategory([after], owned.household_id, ledger.accounts)
+            )
+              throw new Error(
+                "A household category needs an unsplit, unshared expense or income on one of that household's accounts.",
+              );
+            return { after, error: "" };
           } catch (e) {
             return {
               after: null,
@@ -154,7 +229,7 @@ export function BulkEdit({
             };
           }
         }),
-    [items, completed, changes, ledger],
+    [items, completed, changes, checkLedger, ownedByHome, ledger.accounts],
   );
   const invalid = preview.filter((p) => p.error);
   const changed = (Object.keys(changes) as (keyof BulkChanges)[]).map(
@@ -230,6 +305,42 @@ export function BulkEdit({
           <X size={21} />
         </button>
       </div>
+      {canMove && (
+        <div className="segmented bulk-mode" role="group" aria-label={uiText("What to do")}>
+          <button
+            type="button"
+            disabled={busy}
+            aria-pressed={mode === "edit"}
+            className={`segmented-btn ${mode === "edit" ? "active" : ""}`}
+            onClick={() => setMode("edit")}
+          >
+            {uiText("Edit details")}
+          </button>
+          <button
+            type="button"
+            disabled={busy || completed.size > 0}
+            aria-pressed={mode === "move"}
+            className={`segmented-btn ${mode === "move" ? "active" : ""}`}
+            onClick={() => setMode("move")}
+          >
+            {moveHomes.length === 1
+              ? uiText("Move to {home}").replace("{home}", moveHomes[0].name)
+              : uiText("Move to a household")}
+          </button>
+        </div>
+      )}
+      {mode === "move" && canMove && onMoveToHome ? (
+        <BulkMoveToHome
+          items={items}
+          ledger={ledger}
+          households={households}
+          ownedByHome={ownedByHome}
+          userId={userId}
+          onBusyChange={setBusy}
+          onClose={onClose}
+          onMove={onMoveToHome}
+        />
+      ) : (
       <form onSubmit={apply}>
         <fieldset disabled={locked} className="bulk-fields">
           <div className="type-switch">
@@ -301,11 +412,6 @@ export function BulkEdit({
                 )}
                 <AccountOptions
                   accounts={ledger.accounts}
-                  render={(a) => (
-                    <option value={a.id} key={a.id}>
-                      {a.name}
-                    </option>
-                  )}
                 />
               </select>
             </label>
@@ -334,11 +440,6 @@ export function BulkEdit({
                   )}
                   <AccountOptions
                     accounts={ledger.accounts}
-                    render={(a) => (
-                      <option value={a.id} key={a.id}>
-                        {a.name}
-                      </option>
-                    )}
                   />
                 </select>
               </label>
@@ -356,15 +457,22 @@ export function BulkEdit({
                   }
                 >
                   {mixed("category_id") && (
-                    <option value={KEEP}>{uiText("Keep each category")}</option>
+                    <option value={KEEP}>{uiText(CATEGORY_EMPTY_LABELS.keep)}</option>
                   )}
-                  <option value="">{uiText("Uncategorized")}</option>
-                  {ledger.categories.map((c) => (
-                    <option value={c.id} key={c.id}>
-                      {c.name}
-                    </option>
-                  ))}
+                  <option value="">{uiText(CATEGORY_EMPTY_LABELS.none)}</option>
+                  <CategoryOptions groups={categoryGroups} />
                 </select>
+                {ownedHidden && (
+                  <small className="form-hint">
+                    {canMove
+                      ? uiText(
+                          "To move expenses from your own card into a household, use Move at the top.",
+                        )
+                      : uiText(
+                          "Household categories show when every selected transaction is an unsplit expense or income on that household's account.",
+                        )}
+                  </small>
+                )}
               </label>
             ) : (
               <label>
@@ -519,6 +627,7 @@ export function BulkEdit({
           </button>
         </div>
       </form>
+      )}
     </dialog>
   );
 }

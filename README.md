@@ -1,4 +1,6 @@
-# Qadr Budget Tracker
+# Sifr Budget Tracker
+
+The app's name, logo and colours come from the `brand/` folder. See [BRANDING.md](BRANDING.md) to change them. The repo, package id and code still use the old working name "qadr".
 
 Live web app: [qadr.silsilalabs.com](https://qadr.silsilalabs.com/)
 

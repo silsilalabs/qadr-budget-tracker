@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { openHouseholdTab } from "./householdTabs";
 
 test("link a scheduled contribution to an existing joint transfer without duplicating it", async ({
   page,
@@ -7,16 +8,14 @@ test("link a scheduled contribution to an existing joint transfer without duplic
   await page.goto("/?login=1");
   await page.getByRole("button", { name: /explore the demo/i }).click();
   const nav = page.getByRole("navigation", { name: "Workspace navigation" });
-  await nav.getByRole("button", { name: "Members", exact: true }).click();
+  await openHouseholdTab(page, "Members");
   await page
     .getByRole("textbox", { name: "New household name" })
     .fill("Test home");
   await page
     .getByRole("button", { name: "Create household", exact: true })
     .click();
-  await nav
-    .getByRole("button", { name: "Joint accounts", exact: true })
-    .click();
+  await openHouseholdTab(page, "Joint accounts");
   await page.getByRole("button", { name: "Create household account" }).click();
   const transactionEditor = page.locator(".record-editor-modal");
   await transactionEditor
@@ -57,7 +56,7 @@ test("link a scheduled contribution to an existing joint transfer without duplic
     .selectOption("card");
   await scheduleEditor
     .locator('select[name="to_account_id"]')
-    .selectOption({ label: "Test joint account" });
+    .selectOption({ label: "Test joint account (AED)" });
   await scheduleEditor.locator("button.primary").click();
   await expect(scheduleEditor).toHaveCount(0);
 

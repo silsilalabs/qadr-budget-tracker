@@ -18,6 +18,7 @@ import {
 import { Empty } from "./TransactionList";
 import type { ReportTransactionDrillThrough } from "./reportsDrillThrough";
 import "./styles/reports-analytics.css";
+import { brandFilePrefix } from "./brand";
 
 function formatShortMonth(ym: string): string {
   const idx = Number(ym.slice(5, 7)) - 1;
@@ -134,7 +135,7 @@ export function ReportsPage({
   return (
     <>
       <div className="print-report-header">
-        <h1>{uiText("Qadr Financial Report")}</h1>
+        <h1>{uiText("{app} Financial Report")}</h1>
         <span>
           {rangeLabel} · {repCurr}
         </span>
@@ -183,7 +184,7 @@ export function ReportsPage({
                 });
                 downloadBlob(
                   csv,
-                  `qadr-report-${today()}.csv`,
+                  `${brandFilePrefix()}-report-${today()}.csv`,
                   "text/csv;charset=utf-8",
                 );
               }}

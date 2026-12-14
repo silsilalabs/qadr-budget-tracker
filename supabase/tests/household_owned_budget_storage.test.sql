@@ -16,10 +16,6 @@ insert into auth.users (id, email) values
  ('00000000-0000-0000-0000-00000000000d','d@example.test');
 create table fixture_budget_codes (role text, code text);
 grant all on fixture_budget_codes to authenticated;
-update public.qadr_owned_category_rollout
-  set enabled = false, expense_assignment_enabled = false, budget_enabled = false, auto_enroll_households = false
-  where singleton;
-delete from public.qadr_owned_household_allowlist;
 set role authenticated;
 select pg_temp.as_user('0a');
 insert into public.qadr_households (id, name) values
@@ -37,8 +33,7 @@ insert into public.qadr_budgets (id,category_id,amount,start_month,end_month) va
  ('50000000-0000-0000-0000-000000000003','40000000-0000-0000-0000-000000000012',10000,'legacy value',null);
 select public.qadr_share_budget('50000000-0000-0000-0000-000000000002','10000000-0000-0000-0000-000000000001');
 select pg_temp.expect((select count(*) from public.qadr_budgets) = 3,'legacy personal and shared-in CRUD is unaffected by range constraints');
-select pg_temp.fails($$select public.qadr_save_owned_budget('10000000-0000-0000-0000-000000000001','40000000-0000-0000-0000-000000000001',4000,'2027-01','2027-03')$$,'55000','owned budgets default off');
-select pg_temp.expect(not (public.qadr_owned_budget_capability('10000000-0000-0000-0000-000000000001')->>'enabled')::boolean,'UI capability stays off by default');
+select pg_temp.expect((public.qadr_owned_budget_capability('10000000-0000-0000-0000-000000000001')->>'enabled')::boolean,'owned budgets need no enrolment step');
 reset role;
 -- Disposable fixture only.
 insert into public.qadr_categories (id,name,user_id,household_id,household_owned) values
@@ -46,16 +41,6 @@ insert into public.qadr_categories (id,name,user_id,household_id,household_owned
  ('40000000-0000-0000-0000-000000000002','Groceries',null,'10000000-0000-0000-0000-000000000002',true),
  ('40000000-0000-0000-0000-000000000003','December',null,'10000000-0000-0000-0000-000000000001',true),
  ('40000000-0000-0000-0000-000000000004','Concurrent range',null,'10000000-0000-0000-0000-000000000001',true);
-insert into public.qadr_owned_household_allowlist
-  (household_id, verified_clients_at, verified_backups_at, expense_assignment_allowed, budgets_allowed) values
-  ('10000000-0000-0000-0000-000000000001',now(),now(),false,true),
-  ('10000000-0000-0000-0000-000000000002',now(),now(),false,true);
-update public.qadr_owned_category_rollout set enabled = true;
-set role authenticated;
-select pg_temp.as_user('0a');
-select pg_temp.fails($$select public.qadr_save_owned_budget('10000000-0000-0000-0000-000000000001','40000000-0000-0000-0000-000000000001',4000,'2027-01','2027-03')$$,'55000','budget gate independent of category editor');
-reset role;
-update public.qadr_owned_category_rollout set budget_enabled = true;
 set role authenticated;
 select pg_temp.as_user('0b');
 select public.qadr_household_join((select code from fixture_budget_codes where role = 'editor'));

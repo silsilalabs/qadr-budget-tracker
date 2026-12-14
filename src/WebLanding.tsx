@@ -68,6 +68,7 @@ export function WebLanding({ onDemo }: { onDemo: () => void }) {
         <div className="public-qadr-details">
           <div><h2>{t("web.browserTitle")}</h2><p>{t("web.browserBody")}</p></div>
           <div><h2>{t("web.androidTitle")}</h2><p>{t("web.androidBody")}</p></div>
+          <div><h2>{t("web.householdTitle")}</h2><p>{t("web.householdBody")}</p></div>
         </div>
       </main>
     </div>

@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { translateText as uiText, useLocale } from "./i18n";
+import { loadedCountLabel, loadStageLabel, useLoadProgress } from "./LoadProgress";
 
 export type WorkspacePending =
   | { kind: "loading" }
@@ -17,6 +18,7 @@ export function WorkspacePlaceholder({
   announceLoading?: boolean;
 }) {
   const { t } = useLocale();
+  const progress = useLoadProgress();
   if (state.kind === "error") {
     return (
       <section className="workspace-load-error" role="alert">
@@ -34,6 +36,23 @@ export function WorkspacePlaceholder({
     <section className="workspace-loading">
       {announceLoading && (
         <p className="sr-only" role="status">{t("common.loadingWorkspace")}</p>
+      )}
+      {progress && (
+        <div className="workspace-progress" aria-hidden="true">
+          <div className="workspace-progress-text">
+            <span>{loadStageLabel(progress.stage)}</span>
+            <span className="workspace-progress-count">
+              {progress.transactions ? `${loadedCountLabel(progress.transactions)} · ` : ""}
+              {Math.round(progress.fraction * 100)}%
+            </span>
+          </div>
+          <div className="workspace-progress-track">
+            <span
+              className="workspace-progress-fill"
+              style={{ inlineSize: `${Math.round(progress.fraction * 100)}%` }}
+            />
+          </div>
+        </div>
       )}
       <div className="workspace-skeleton" aria-hidden="true">
         {home && (

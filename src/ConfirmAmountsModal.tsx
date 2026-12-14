@@ -163,7 +163,7 @@ export function ConfirmAmountsModal({
         <div style={{ padding: "24px 8px", textAlign: "center" }}>
           <CheckCircle2
             size={36}
-            style={{ color: "var(--accent, #54245F)", marginBottom: "8px" }}
+            style={{ color: "var(--accent)", marginBottom: "8px" }}
           />
           <p style={{ fontWeight: 600, margin: "4px 0" }}>
             {uiText("All caught up")}
@@ -235,7 +235,7 @@ export function ConfirmAmountsModal({
                   key={tx.id}
                   style={{
                     border: isActive
-                      ? "1.5px solid var(--accent, #54245F)"
+                      ? "1.5px solid var(--accent)"
                       : "1px solid var(--border, #e2ddd3)",
                     borderRadius: "12px",
                     padding: "12px 14px",

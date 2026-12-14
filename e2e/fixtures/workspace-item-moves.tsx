@@ -52,6 +52,7 @@ function Fixture() {
   const [categories, setCategories] = useState(startCategories);
   const [budgets, setBudgets] = useState(startBudgets);
   const [selected, setSelected] = useState(new Set<string>());
+  const [opened, setOpened] = useState("");
   const personal = categories.filter((c) => !c.household_owned);
   const household = categories.filter((c) => c.household_owned);
   const ledger = {
@@ -62,10 +63,16 @@ function Fixture() {
   const operations: WorkspaceItemOperations = {
     userId,
     async categoryBatch(edits, move) {
-      if (move && edits.some((i) => i.id === "c"))
+      const usedMoves = move && edits.some((i) => i.id === "c");
+      if (usedMoves && !move.takeLinked)
         throw new Error("Category is in use.");
       setCategories((rows) =>
-        rows.map((row) => {
+        [
+          ...rows,
+          ...(usedMoves
+            ? [{ ...rows.find((row) => row.id === "c")!, id: "c-copy" }]
+            : []),
+        ].map((row) => {
           const edit = edits.find((i) => i.id === row.id);
           return edit
             ? {
@@ -96,6 +103,50 @@ function Fixture() {
         ),
       );
     },
+    async previewCategoryMove(ids) {
+      (window as unknown as { previewCalls: number }).previewCalls =
+        ((window as unknown as { previewCalls?: number }).previewCalls ?? 0) + 1;
+      const picked = categories.filter((c) => ids.includes(c.id));
+      const used = ids.includes("c");
+      const links = (id: string, name: string, moving: number, staying: number) => ({
+        id,
+        name,
+        moving_transactions: moving,
+        staying_transactions: staying,
+        staying_splits: 0,
+        budgets: 0,
+        recurring: 0,
+        rules: 0,
+        alerts: 0,
+        examples: 0,
+        staying_household_expenses: 0,
+        sharing: false,
+        keeps_copy: staying > 0,
+      });
+      return {
+        categories: picked.map((c) =>
+          c.id === "c" ? links(c.id, c.name, 1, 1) : links(c.id, c.name, 0, 0),
+        ),
+        moving_transactions: used ? 1 : 0,
+        staying_transactions: used ? 1 : 0,
+        transactions: used
+          ? [
+              {
+                id: "t1",
+                date: "2026-02-03",
+                payee: "Corner shop",
+                amount: 4500,
+                currency: "AED",
+                account_name: `${house.name} card`,
+                category_id: "c",
+                category_name: "Used category",
+                type: "expense",
+              },
+            ]
+          : [],
+      };
+    },
+    formatAmount: (amount, currency) => `${currency} ${amount / 100}`,
     async destinationCategories(home) {
       return home ? household : personal;
     },
@@ -103,6 +154,11 @@ function Fixture() {
   return (
     <main>
       <h1>Categories and budgets</h1>
+      {opened && (
+        <p role="status">
+          Transactions for {categories.find((c) => c.id === opened)?.name}
+        </p>
+      )}
       <CategoriesPage
         ledger={ledger}
         density="relaxed"
@@ -110,6 +166,7 @@ function Fixture() {
         categoryCounts={new Map([["c", 1]])}
         onDeleteCategories={() => {}}
         onOpenModal={() => {}}
+        onSelectCategory={setOpened}
         households={[house]}
         ownedByHome={{
           h1: { enabled: true, can_write: true, categories: household },

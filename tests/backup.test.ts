@@ -715,3 +715,47 @@ test("backup validation rejects non-string alert references and drops malformed 
     /captured alert account_id/,
   );
 });
+
+test("executeRestore renames a duplicate category name instead of failing", async () => {
+  const ledger = sampleLedger();
+  ledger.categories[1] = { ...ledger.categories[1], name: ` ${ledger.categories[0].name.toUpperCase()} ` };
+  const backup = createBackup(ledger, []);
+  let seq = 0;
+  const { ledger: restored } = await executeRestore({
+    backup,
+    mode: "empty",
+    existingLedger: emptyLedger,
+    existingPresets: [],
+    presetStore: { save: async () => ({ presets: [], replaced: false }) },
+    demo: true,
+    demoId: () => `new_id_${++seq}`,
+  });
+  const names = restored.categories.map((c) => c.name);
+  assert.deepEqual(names, [ledger.categories[0].name, `${ledger.categories[0].name.toUpperCase()} (2)`]);
+});
+
+test("merging the same backup again keeps a renamed duplicate category's id", async () => {
+  const ledger = sampleLedger();
+  ledger.categories[1] = { ...ledger.categories[1], name: ledger.categories[0].name };
+  ledger.transactions = ledger.transactions.map((t, i) =>
+    i === 1 ? { ...t, category_id: ledger.categories[1].id } : t,
+  );
+  const backup = createBackup(ledger, []);
+  let seq = 0;
+  const restore = (mode: "empty" | "merge", existingLedger: typeof emptyLedger) =>
+    executeRestore({
+      backup,
+      mode,
+      existingLedger,
+      existingPresets: [],
+      presetStore: { save: async () => ({ presets: [], replaced: false }) },
+      demo: true,
+      demoId: () => `new_id_${++seq}`,
+    });
+  const first = await restore("empty", emptyLedger);
+  const again = await restore("merge", first.ledger);
+  assert.equal(again.result.categoriesCreated, 0);
+  assert.equal(again.result.skipped.categories, 2);
+  assert.equal(again.result.transactionsCreated, 0);
+  assert.equal(again.ledger.transactions.length, first.ledger.transactions.length);
+});

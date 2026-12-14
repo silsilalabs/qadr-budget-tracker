@@ -14,6 +14,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import webpush from "npm:web-push@3.6.7";
 import { isAllowedPushEndpoint } from "./validate.ts";
+import { BRAND_NAME } from "../_shared/brand.ts";
 
 const CORS_HEADERS = {
   "Access-Control-Allow-Origin": "*",
@@ -29,7 +30,7 @@ function json(payload: unknown, status = 200): Response {
 }
 
 const TEST_MESSAGE = {
-  title: "Qadr: Test notification",
+  title: `${BRAND_NAME}: Test notification`,
   body: "Web Push notifications are working for this browser.",
   url: "/?settings=notifications",
   tag: "qadr-test",

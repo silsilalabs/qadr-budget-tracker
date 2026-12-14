@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { openHouseholdTab } from "./householdTabs";
 
 /** Long-press / right-click menus, drag to reorder and bulk add (demo mode). */
 
@@ -37,8 +38,21 @@ test("right-click a category opens its menu and Duplicate fills the editor", asy
   await expect(page.locator(".record-editor-modal input[name='name']")).toHaveValue(`${name} copy`);
 });
 
+test("categories sort A to Z, and a column heading flips the order", async ({ page }) => {
+  await goTo(page, "Categories");
+  const names = await categoryNames(page);
+  const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
+  expect(names).toEqual([...names].sort(collator.compare));
+  await expect(categoryRows(page).first().locator(".reorder-handle")).toHaveCount(0);
+  await page.locator(".compact-head.categories").first().getByRole("button", { name: /Category/ }).click();
+  await expect.poll(() => categoryNames(page)).toEqual([...names].reverse());
+  await expect(page.locator(".category-sort select")).toHaveValue("name:desc");
+});
+
 test("Move down and dragging reorder categories", async ({ page }) => {
   await goTo(page, "Categories");
+  // Reordering works in your own order, not in a sorted view.
+  await page.locator(".category-sort select").selectOption("custom:asc");
   const before = await categoryNames(page);
   await categoryRows(page).first().locator(".compact-name b").click({ button: "right" });
   await page.getByRole("menuitem", { name: "Move down" }).click();
@@ -91,10 +105,10 @@ test("right-click a transaction offers edit, duplicate and delete", async ({ pag
 
 test("edit an expense into a same-currency joint account transfer", async ({ page }) => {
   const workspace = page.getByRole("navigation", { name: "Workspace navigation" });
-  await workspace.getByRole("button", { name: "Members", exact: true }).click();
+  await openHouseholdTab(page, "Members");
   await page.getByRole("textbox", { name: "New household name" }).fill("Test home");
   await page.getByRole("button", { name: "Create household", exact: true }).click();
-  await workspace.getByRole("button", { name: "Joint accounts", exact: true }).click();
+  await openHouseholdTab(page, "Joint accounts");
   await page.getByRole("button", { name: "Create household account" }).click();
   const editor = page.locator(".record-editor-modal");
   await editor.locator('input[name="name"]').fill("Test joint account");

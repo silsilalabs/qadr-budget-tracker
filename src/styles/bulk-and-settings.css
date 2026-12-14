@@ -1,7 +1,8 @@
 /* Categories: multi-select and bulk delete */
-.category-toolbar {
-  padding: 12px 23px;
-  border-top: 1px solid var(--line);
+/* A toolbar card: .panel.category-toolbar > .panel-inset.bulk-toolbar */
+.category-toolbar > .bulk-toolbar {
+  padding-block: 12px;
+  border-bottom: 0;
 }
 .category-toolbar .danger-outline {
   margin-left: auto;
@@ -12,10 +13,10 @@
   margin-left: 0;
 }
 .secondary.danger-outline:not(:disabled) {
-  color: #9e493e;
+  color: var(--sl-expense);
 }
 :root[data-theme="dark"] .secondary.danger-outline:not(:disabled) {
-  color: #f0a597;
+  color: var(--sl-expense);
 }
 .category-toolbar {
   margin-bottom: 18px;
@@ -48,7 +49,7 @@
   border-radius: 999px;
   background: var(--soft-surface);
   color: var(--text);
-  font-size: 13px;
+  font-size: var(--sl-text-base);
   font-weight: 600;
 }
 .delete-categories-names li.more {
@@ -59,11 +60,11 @@
   margin-top: 14px;
 }
 .delete-categories .typed-confirm-list .danger-text {
-  color: #9e493e;
+  color: var(--sl-expense);
   font-weight: 600;
 }
 :root[data-theme="dark"] .delete-categories .typed-confirm-list .danger-text {
-  color: #f0a597;
+  color: var(--sl-expense);
 }
 .delete-categories label {
   margin-bottom: 0;
@@ -100,7 +101,7 @@
   align-items: center;
   gap: 12px;
   padding: 7px 8px;
-  font-size: 13px;
+  font-size: var(--sl-text-base);
 }
 .delete-transactions-rows li + li {
   border-top: 1px solid var(--line);
@@ -153,13 +154,13 @@
 }
 .density-field legend {
   font-weight: 600;
-  font-size: 14px;
+  font-size: var(--sl-text-md);
   padding: 0;
   margin-bottom: 6px;
 }
 .density-field > p {
   margin: 0 0 14px;
-  font-size: 13px;
+  font-size: var(--sl-text-base);
 }
 .density-options {
   display: grid;
@@ -195,11 +196,11 @@
   pointer-events: none;
 }
 .density-option strong {
-  font-size: 14px;
+  font-size: var(--sl-text-md);
   font-weight: 600;
 }
 .density-option small {
-  font-size: 12px;
+  font-size: var(--sl-text-sm);
   color: var(--muted);
   line-height: 1.45;
 }
@@ -277,7 +278,7 @@
 }
 .compact-head {
   height: 40px;
-  font-size: 12px;
+  font-size: var(--sl-text-sm);
   font-weight: 600;
   color: var(--muted);
   background: var(--soft-surface);
@@ -285,7 +286,7 @@
 }
 .compact-row {
   min-height: 46px;
-  font-size: 13.5px;
+  font-size: var(--sl-text-md);
   border-bottom: 1px solid var(--line);
 }
 .compact-row:last-child {
@@ -310,7 +311,7 @@
   font-variant-numeric: tabular-nums;
 }
 .compact-row .is-negative {
-  color: #b5654f;
+  color: var(--sl-expense);
 }
 .compact-row > span,
 .compact-text {
@@ -347,7 +348,7 @@ button.compact-name:hover b {
   display: grid;
   place-items: center;
   flex-shrink: 0;
-  font-size: 14px;
+  font-size: var(--sl-text-md);
 }
 .compact-actions {
   display: flex;
@@ -362,7 +363,7 @@ button.compact-name:hover b {
   filter: brightness(1.65) saturate(0.75);
 }
 [data-theme="dark"] .compact-row .is-negative {
-  color: #e39a83;
+  color: var(--sl-expense);
 }
 [data-theme="dark"] button.compact-name:hover b {
   color: #d4e9bc;
@@ -372,7 +373,7 @@ button.compact-name:hover b {
 }
 .full.category-cards .account-card p.category-card-text {
   margin: 0 0 16px;
-  font-size: 13px;
+  font-size: var(--sl-text-base);
   line-height: 1.5;
 }
 .category-cards .account-kind {
@@ -443,15 +444,15 @@ button.compact-name:hover b {
   border-top: 1px solid var(--line);
 }
 .settings-danger b {
-  font-size: 14px;
+  font-size: var(--sl-text-md);
   font-weight: 600;
 }
 .settings-danger p {
   margin: 4px 0 0;
-  font-size: 12.5px;
+  font-size: var(--sl-text-base);
 }
 .secondary.danger {
-  color: #9e493e;
+  color: var(--sl-expense);
   white-space: nowrap;
 }
 [data-theme="dark"] .secondary.danger {
@@ -487,7 +488,7 @@ button.small-avatar:hover {
 :is(.detected-patterns-block, .review-candidates-block) .sub-block-heading .eyebrow {
   display: block;
   margin-bottom: 6px;
-  font-size: 11px;
+  font-size: var(--sl-text-xs);
   letter-spacing: 1.6px;
   background: none;
   padding: 0;
@@ -497,13 +498,13 @@ button.small-avatar:hover {
 }
 :is(.detected-patterns-block, .review-candidates-block) .sub-block-heading h3 {
   margin: 0 0 4px;
-  font-size: 17px;
+  font-size: var(--sl-text-xl);
   font-weight: 650;
   color: var(--text);
 }
 :is(.detected-patterns-block, .review-candidates-block) .sub-block-heading p {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--sl-text-base);
   font-weight: 400;
   line-height: 1.5;
   color: var(--muted);
@@ -530,7 +531,7 @@ button.small-avatar:hover {
   border-radius: 999px;
   text-transform: none;
   letter-spacing: 0;
-  font-size: 12px;
+  font-size: var(--sl-text-sm);
   font-weight: 600;
   white-space: nowrap;
 }
@@ -541,12 +542,12 @@ button.small-avatar:hover {
   white-space: nowrap;
 }
 .confidence-pill.high {
-  background: #e4f4e2;
-  color: #1f6436;
+  background: var(--sl-success-bg);
+  color: var(--sl-income);
 }
 .confidence-pill.medium {
-  background: #fcf1db;
-  color: #926514;
+  background: var(--sl-warning-bg);
+  color: var(--sl-warning-fg);
 }
 .suggestion-card .card-main {
   min-width: 0;
@@ -562,7 +563,7 @@ button.small-avatar:hover {
 }
 .suggestion-card .card-heading-row h4 {
   margin: 0 0 4px;
-  font-size: 15px;
+  font-size: var(--sl-text-lg);
   font-weight: 650;
   line-height: 1.3;
   overflow-wrap: anywhere;
@@ -584,11 +585,11 @@ button.small-avatar:hover {
 }
 .suggestion-card .card-amount b {
   white-space: nowrap;
-  font-size: 15px;
+  font-size: var(--sl-text-lg);
 }
 .suggestion-card .card-amount small {
   margin-top: 3px;
-  font-size: 11px;
+  font-size: var(--sl-text-xs);
   font-weight: 500;
   letter-spacing: 0;
   color: var(--muted);
@@ -621,14 +622,6 @@ button.small-avatar:hover {
 .suggestion-card .card-actions .compact-btn {
   margin-left: 0;
 }
-[data-theme="dark"] .confidence-pill.high {
-  background: #1f3a2b;
-  color: #9fd3b0;
-}
-[data-theme="dark"] .confidence-pill.medium {
-  background: #3a3020;
-  color: #e3c27a;
-}
 @media (max-width: 640px) {
   .detected-patterns-block,
   .review-candidates-block {
@@ -646,7 +639,7 @@ button.small-avatar:hover {
 }
 .data-backup-head h3 {
   margin: 0 0 4px;
-  font-size: 14px;
+  font-size: var(--sl-text-md);
   font-weight: 600;
 }
 .data-backup-actions,
@@ -668,7 +661,7 @@ button.small-avatar:hover {
 .data-backup-file {
   display: grid;
   gap: 6px;
-  font-size: 13px;
+  font-size: var(--sl-text-base);
   font-weight: 500;
 }
 .data-backup-preview {
@@ -693,7 +686,7 @@ button.small-avatar:hover {
   margin: 0;
   padding: 0;
   list-style: none;
-  font-size: 12.5px;
+  font-size: var(--sl-text-base);
   color: var(--muted);
 }
 .data-backup-modes {
@@ -704,7 +697,7 @@ button.small-avatar:hover {
   gap: 6px;
 }
 .data-backup-modes legend {
-  font-size: 12.5px;
+  font-size: var(--sl-text-base);
   font-weight: 600;
   margin-bottom: 4px;
 }
@@ -713,10 +706,77 @@ button.small-avatar:hover {
   display: flex;
   align-items: flex-start;
   gap: 8px;
-  font-size: 13px;
+  font-size: var(--sl-text-base);
   margin: 0;
 }
 .data-backup-modes label.is-disabled {
   opacity: 0.65;
 }
 
+/* A category's name opens its transactions. */
+.category-open {
+  min-width: 0;
+  max-inline-size: 100%;
+  border: 0;
+  background: none;
+  padding: 0;
+  margin: 0;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.category-open b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.category-open:hover,
+.category-open:focus-visible,
+.category-open:hover b,
+.category-open:focus-visible b {
+  color: var(--sl-primary);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* Categories: sorting */
+.category-sort {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sl-space-2);
+  font-size: var(--sl-text-base);
+  color: var(--muted);
+}
+.category-sort select {
+  inline-size: auto;
+}
+.sort-head {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sl-space-1);
+  border: 0;
+  background: none;
+  padding: 0;
+  margin: 0;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.compact-head .num .sort-head {
+  justify-content: flex-end;
+  inline-size: 100%;
+}
+.sort-head:hover,
+.sort-head:focus-visible,
+.sort-head.is-active {
+  color: var(--text);
+}
+
+/* Bulk edit: switch between editing details and moving to a household. */
+.bulk-mode {
+  margin-block-end: var(--sl-space-3);
+}

@@ -1,4 +1,5 @@
 import { ARABIC_UI } from "./arabicUi.ts";
+import { withBrand } from "./brand.ts";
 import { formatCurrency } from "./currency.ts";
 import { helpAr, helpEn } from "./help/helpI18n.ts";
 import { onboardingAr, onboardingEn } from "./onboarding/onboardingI18n.ts";
@@ -23,9 +24,9 @@ export function dir(locale: Locale): Direction {
 
 const en = {
   // Brand & Workspace
-  "brand.name": "Qadr",
+  "brand.name": "{app}",
   "web.logIn": "Log in",
-  "web.openQadr": "Open Qadr",
+  "web.openQadr": "Open {app}",
   "web.downloadAndroid": "Download for Android",
   "web.landingPreview": "Sample workspace",
   "web.budgetOverview": "Budget overview",
@@ -34,6 +35,8 @@ const en = {
   "web.browserBody": "Open your workspace to manage transactions, budgets, accounts and reports.",
   "web.androidTitle": "On Android",
   "web.androidBody": "Install the signed APK from GitHub Releases to review bank SMS and use the mobile workspace.",
+  "web.householdTitle": "With your household",
+  "web.householdBody": "Share a joint account, split expenses with a partner or family, and settle up, while your other accounts stay private.",
   "web.landingKicker": "UAE budget tracker",
   "web.landingTitle": "See where your dirhams go.",
   "web.landingBody": "Track accounts, spending and budgets in one ledger. Review UAE bank messages on Android and check the bigger picture on the web.",
@@ -87,6 +90,7 @@ const en = {
   "nav.Overview": "Overview",
   "nav.Transactions": "Transactions",
   "nav.Inbox": "Inbox",
+  "nav.FX review": "FX review",
   "nav.Recurring": "Recurring",
   "nav.Budgets": "Budgets",
   "nav.Goals": "Goals",
@@ -109,6 +113,8 @@ const en = {
     "The small details behind the bigger picture.",
   "header.subtitle.Inbox":
     "Sort scanned bank transactions grouped by merchant, at your own pace.",
+  "header.subtitle.FX review":
+    "Check and correct converted values from foreign-currency transactions.",
   "header.subtitle.Recurring":
     "Subscriptions, bills and regular income — balances stay untouched until paid.",
   "header.subtitle.Budgets":
@@ -225,7 +231,7 @@ const en = {
   "budgets.title": "Budgets",
   "goals.title": "Goals",
   "netWorth.title": "Net Worth",
-  "reports.title": "Qadr Financial Report",
+  "reports.title": "{app} Financial Report",
   "reports.netCashFlow": "Net cash flow",
 
   // Quick Add
@@ -274,7 +280,7 @@ const en = {
   "auth.feature2": "Categories that feel like you",
   "auth.feature3": "Made for life in the UAE",
   "auth.storyFooter": "YOUR MONEY, IN VIEW.",
-  "auth.welcome": "Welcome to Qadr Budget Tracker",
+  "auth.welcome": "Welcome to {appFull}",
   "auth.signInTitle": "Good to have you here.",
   "auth.signUpTitle": "Make yourself at home.",
   "auth.signInSubtitle": "Sign in to pick up where you left off.",
@@ -342,9 +348,9 @@ export type TranslationKey = keyof typeof en;
 
 const ar: Record<TranslationKey, string> = {
   // Brand & Workspace
-  "brand.name": "قدر",
+  "brand.name": "{app}",
   "web.logIn": "تسجيل الدخول",
-  "web.openQadr": "افتح قدر",
+  "web.openQadr": "افتح {app}",
   "web.downloadAndroid": "تنزيل لأندرويد",
   "web.landingPreview": "مثال على مساحة العمل",
   "web.budgetOverview": "نظرة عامة على الميزانية",
@@ -353,6 +359,8 @@ const ar: Record<TranslationKey, string> = {
   "web.browserBody": "افتح مساحة عملك لإدارة المعاملات والميزانيات والحسابات والتقارير.",
   "web.androidTitle": "على أندرويد",
   "web.androidBody": "ثبّت ملف APK الموقّع من إصدارات GitHub لمراجعة رسائل البنك واستخدام مساحة العمل على هاتفك.",
+  "web.householdTitle": "مع أهل منزلك",
+  "web.householdBody": "شارك حسابًا مشتركًا، وقسّم المصروفات مع شريكك أو عائلتك، وسوِّ الحسابات، مع بقاء حساباتك الأخرى خاصة.",
   "web.landingKicker": "متتبع الميزانية في الإمارات",
   "web.landingTitle": "اعرف أين تذهب دراهمك.",
   "web.landingBody": "تابع الحسابات والإنفاق والميزانيات في سجل واحد. راجع رسائل البنوك الإماراتية على أندرويد وتابع الصورة الأوسع على الويب.",
@@ -406,6 +414,7 @@ const ar: Record<TranslationKey, string> = {
   "nav.Overview": "نظرة عامة",
   "nav.Transactions": "المعاملات",
   "nav.Inbox": "الوارد",
+  "nav.FX review": "مراجعة الصرف",
   "nav.Recurring": "المدفوعات المتكررة",
   "nav.Budgets": "الميزانيات",
   "nav.Goals": "الأهداف",
@@ -426,6 +435,7 @@ const ar: Record<TranslationKey, string> = {
   "header.subtitle.Overview": "شؤونك المالية اليومية في مكان واحد هادئ.",
   "header.subtitle.Transactions": "التفاصيل الصغيرة التي تصنع الصورة الكبيرة.",
   "header.subtitle.Inbox": "رتّب المعاملات الممسوحة حسب التاجر في وقتك المناسب.",
+  "header.subtitle.FX review": "راجع وصحّح القيم المحوّلة لمعاملات العملات الأجنبية.",
   "header.subtitle.Recurring":
     "الاشتراكات والفواتير والدخل المنتظم — تبقى الأرصدة كما هي حتى الدفع.",
   "header.subtitle.Budgets": "الحدود الشهرية لكل فئة، ومدى توافق إنفاقك معها.",
@@ -532,7 +542,7 @@ const ar: Record<TranslationKey, string> = {
   "budgets.title": "الميزانيات",
   "goals.title": "الأهداف",
   "netWorth.title": "صافي الثروة",
-  "reports.title": "التقرير المالي من قدر",
+  "reports.title": "التقرير المالي من {app}",
   "reports.netCashFlow": "صافي التدفق النقدي",
 
   // Quick Add
@@ -581,7 +591,7 @@ const ar: Record<TranslationKey, string> = {
   "auth.feature2": "فئات مصممة لتناسب أسلوبك",
   "auth.feature3": "مصمم للحياة في الإمارات",
   "auth.storyFooter": "أموالك في متناول نظرك.",
-  "auth.welcome": "مرحباً بك في قدر",
+  "auth.welcome": "مرحباً بك في {app}",
   "auth.signInTitle": "يسعدنا وجودك هنا.",
   "auth.signUpTitle": "أهلاً بك في بيتك.",
   "auth.signInSubtitle": "سجّل الدخول للمتابعة من حيث توقفت.",
@@ -714,7 +724,7 @@ export function t(
       template = template.replaceAll(`{${k}}`, String(v));
     }
   }
-  return template;
+  return withBrand(template, locale);
 }
 
 export function formatLocalizedCurrency(
@@ -849,5 +859,6 @@ const PHRASES: Record<string, string> = {
   ...ARABIC_UI,
 };
 export function translateText(english: string): string {
-  return currentLocale === "ar" ? (PHRASES[english] ?? english) : english;
+  const text = currentLocale === "ar" ? (PHRASES[english] ?? english) : english;
+  return withBrand(text, currentLocale);
 }

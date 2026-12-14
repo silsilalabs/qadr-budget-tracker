@@ -1,8 +1,20 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { X } from "lucide-react";
-import { errorMessage, type Budget, type Category } from "./domain";
-import { translateText as uiText } from "./i18n";
+import {
+  categoriesWithCopies,
+  clearedSummary,
+  mergingCategories,
+  moveNeedsConfirmation,
+  type ClearedPart,
+  stayingSummary,
+  type CategoryMovePreview,
+  type StayingPart,
+} from "./categoryMovePreview";
+import { errorMessage, money, type Budget, type Category } from "./domain";
+import { formatLocalizedDate, formatLocalizedNumber, translateText as uiText } from "./i18n";
 import type { ScopeHousehold } from "./scope";
+import { CategoryOptions } from "./CategoryOptions";
+import { CATEGORY_EMPTY_LABELS } from "./categoryOptions";
 
 export type CategoryBatchEdit = {
   id: string;
@@ -15,8 +27,14 @@ export interface WorkspaceItemOperations {
   userId: string;
   categoryBatch: (
     edits: CategoryBatchEdit[],
-    move?: { destination: string | null },
+    move?: { destination: string | null; takeLinked?: boolean },
   ) => Promise<void>;
+  /** What a move into a household takes along. Null: the server can't tell. */
+  previewCategoryMove?: (
+    ids: string[],
+    destination: string,
+  ) => Promise<CategoryMovePreview | null>;
+  formatAmount?: (amount: number, currency: string) => string;
   moveBudget: (
     budgetId: string,
     destination: string | null,
@@ -26,6 +44,31 @@ export interface WorkspaceItemOperations {
 }
 
 const PERSONAL = "personal";
+const LIST_STEP = 20;
+
+const STAYING_LABELS: Record<StayingPart, string> = {
+  transactions: "{count} transactions",
+  "split lines": "{count} split lines",
+  budgets: "{count} budgets",
+  "recurring items": "{count} recurring items",
+  rules: "{count} rules",
+  "message suggestions": "{count} message suggestions",
+  "learning examples": "{count} learning examples",
+  "shared expenses in other households": "{count} shared expenses in other households",
+  "sharing setting": "the sharing setting",
+};
+
+const CLEARED_LABELS: Record<ClearedPart, string> = {
+  "recurring items": "{count} recurring items",
+  rules: "{count} rules",
+  "message suggestions": "{count} message suggestions",
+  "learning examples": "{count} learning examples",
+};
+
+const quoted = (names: string[]) => names.map((name) => `“${name}”`).join(", ");
+
+const withCount = (text: string, count: number) =>
+  uiText(text).replace("{count}", formatLocalizedNumber(count));
 
 export function WorkspaceItemEditor(
   props: {
@@ -55,7 +98,34 @@ export function WorkspaceItemEditor(
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
-  const categoryLoader = operations.destinationCategories;
+  // The caller rebuilds these functions on every render, so keep the latest
+  // in refs: otherwise each re-render would fetch again, and after a save the
+  // dialog would keep asking about categories that no longer exist.
+  const categoryLoaderRef = useRef(operations.destinationCategories);
+  categoryLoaderRef.current = operations.destinationCategories;
+  const previewLoaderRef = useRef(operations.previewCategoryMove);
+  previewLoaderRef.current = operations.previewCategoryMove;
+  const previewLoader = operations.previewCategoryMove;
+  const hasPreview = Boolean(previewLoader);
+  const [preview, setPreview] = useState<CategoryMovePreview | null>(null);
+  const [previewing, setPreviewing] = useState(false);
+  const [previewError, setPreviewError] = useState("");
+  const [confirmLinked, setConfirmLinked] = useState(false);
+  const [shownRows, setShownRows] = useState(LIST_STEP);
+  const movingCategoryIds =
+    props.kind === "categories" ? props.categories.map((c) => c.id) : [];
+  const movingKey = movingCategoryIds.join(",");
+  const allPersonal =
+    props.kind === "categories" &&
+    props.categories.every((c) => !c.household_owned);
+  const homeName = homes.find((home) => home.id === destination)?.name ?? "";
+  // The preview is worked out from the current names, so names stay as they are during a checked move.
+  const namesLocked =
+    kind === "categories" &&
+    Boolean(destination) &&
+    destination !== PERSONAL &&
+    allPersonal &&
+    Boolean(previewLoader);
 
   useEffect(() => {
     const element = dialog.current;
@@ -65,7 +135,7 @@ export function WorkspaceItemEditor(
   useEffect(() => {
     if (kind !== "budget" || !destination) return;
     let current = true;
-    void categoryLoader(destination === PERSONAL ? null : destination)
+    void categoryLoaderRef.current(destination === PERSONAL ? null : destination)
       .then((rows) => {
         if (current) setBudgetCategories(rows);
       })
@@ -78,7 +148,38 @@ export function WorkspaceItemEditor(
     return () => {
       current = false;
     };
-  }, [kind, destination, categoryLoader]);
+  }, [kind, destination]);
+
+  useEffect(() => {
+    if (
+      kind !== "categories" ||
+      !destination ||
+      destination === PERSONAL ||
+      !allPersonal ||
+      !hasPreview
+    ) {
+      return;
+    }
+    let current = true;
+    void previewLoaderRef.current!(movingKey.split(","), destination)
+      .then((result) => {
+        if (current) setPreview(result);
+      })
+      .catch((cause: unknown) => {
+        if (current) setPreviewError(errorMessage(cause));
+      })
+      .finally(() => {
+        if (current) setPreviewing(false);
+      });
+    return () => {
+      current = false;
+    };
+  }, [kind, destination, allPersonal, movingKey, hasPreview]);
+
+  const needsConfirmation = Boolean(
+    preview && moveNeedsConfirmation(preview),
+  );
+  const formatAmount = operations.formatAmount ?? money;
 
   const possibleHomes =
     kind === "budget"
@@ -133,7 +234,14 @@ export function WorkspaceItemEditor(
         }
         await operations.categoryBatch(
           edits,
-          destination ? { destination: target } : undefined,
+          destination
+            ? {
+                destination: target,
+                ...(needsConfirmation && confirmLinked
+                  ? { takeLinked: true }
+                  : {}),
+              }
+            : undefined,
         );
       }
       onClose();
@@ -183,6 +291,17 @@ export function WorkspaceItemEditor(
               setBudgetCategories([]);
               setLoading(kind === "budget" && !!event.target.value);
               setError("");
+              setPreview(null);
+              setPreviewError("");
+              setConfirmLinked(false);
+              setShownRows(LIST_STEP);
+              setPreviewing(
+                kind === "categories" &&
+                  !!event.target.value &&
+                  event.target.value !== PERSONAL &&
+                  allPersonal &&
+                  !!previewLoader,
+              );
             }}
           >
             <option value="">
@@ -213,13 +332,9 @@ export function WorkspaceItemEditor(
                   onChange={(event) => setSelectedCategory(event.target.value)}
                 >
                   <option value="">
-                    {uiText(loading ? "Loading…" : "Choose a category")}
+                    {uiText(loading ? "Loading…" : CATEGORY_EMPTY_LABELS.choose)}
                   </option>
-                  {budgetCategories.map((category) => (
-                    <option key={category.id} value={category.id}>
-                      {category.name}
-                    </option>
-                  ))}
+                  <CategoryOptions categories={budgetCategories} includeOwned />
                 </select>
               </label>
             )}
@@ -233,21 +348,49 @@ export function WorkspaceItemEditor(
           </>
         ) : (
           <>
-            {destination && (
+            {destination && previewing && (
+              <p className="form-hint" role="status">
+                {uiText("Checking what goes with these categories…")}
+              </p>
+            )}
+            {destination && !previewing && previewError && (
+              <p className="error-text small" role="alert">
+                {previewError}
+              </p>
+            )}
+            {destination && !previewing && !preview && !previewError && (
               <p className="form-hint">
                 {uiText(
                   "Only unused categories can move. Existing transactions and rules will not be shared.",
                 )}
               </p>
             )}
+            {destination && preview && needsConfirmation && (
+              <MovePreviewNotice
+                preview={preview}
+                homeName={homeName}
+                shownRows={shownRows}
+                onShowMore={() => setShownRows((n) => n + 100)}
+                formatAmount={formatAmount}
+                confirmed={confirmLinked}
+                disabled={saving}
+                onConfirm={setConfirmLinked}
+              />
+            )}
+            {namesLocked && (
+              <p className="form-hint">
+                {uiText("Rename categories after the move, so the check above stays accurate.")}
+              </p>
+            )}
             {props.categories.map((category) => (
-              <label key={category.id}>
+              <label key={`${category.id}-${namesLocked ? "locked" : "open"}`}>
                 {uiText("Category name")}: {category.name}
                 <input
                   name={`name-${category.id}`}
                   required
                   maxLength={80}
                   defaultValue={category.name}
+                  readOnly={namesLocked}
                   disabled={saving}
                 />
               </label>
@@ -309,19 +452,160 @@ export function WorkspaceItemEditor(
             type="submit"
             className="primary"
             disabled={
-              saving || loading || (kind === "budget" && !selectedCategory)
+              saving ||
+              loading ||
+              previewing ||
+              (kind === "budget" && !selectedCategory) ||
+              (needsConfirmation && !confirmLinked)
             }
           >
-            {uiText(
-              saving
-                ? "Saving…"
-                : destination
-                  ? "Move to workspace"
-                  : "Save changes",
-            )}
+            {saving
+              ? uiText("Saving…")
+              : destination && needsConfirmation && preview?.moving_transactions
+                ? withCount(
+                    preview.moving_transactions === 1
+                      ? "Move with 1 transaction"
+                      : "Move with {count} transactions",
+                    preview.moving_transactions,
+                  )
+                : uiText(destination ? "Move to workspace" : "Save changes")}
           </button>
         </div>
       </form>
     </dialog>
+  );
+}
+
+function MovePreviewNotice({
+  preview,
+  homeName,
+  shownRows,
+  onShowMore,
+  formatAmount,
+  confirmed,
+  disabled,
+  onConfirm,
+}: {
+  preview: CategoryMovePreview;
+  homeName: string;
+  shownRows: number;
+  onShowMore: () => void;
+  formatAmount: (amount: number, currency: string) => string;
+  confirmed: boolean;
+  disabled: boolean;
+  onConfirm: (value: boolean) => void;
+}) {
+  const moving = preview.moving_transactions;
+  const copies = categoriesWithCopies(preview);
+  const staying = stayingSummary(preview);
+  const merges = mergingCategories(preview);
+  const cleared = clearedSummary(preview);
+  const rows = preview.transactions.slice(0, shownRows);
+  const listed = preview.transactions.length;
+  return (
+    <div className="notice move-preview">
+      <p className="move-preview-lead">
+        {moving
+          ? withCount(
+              moving === 1
+                ? "1 transaction will move to {home} with these categories."
+                : "{count} transactions will move to {home} with these categories.",
+              moving,
+            ).replace("{home}", homeName)
+          : uiText("No transactions will move to {home}.").replace(
+              "{home}",
+              homeName,
+            )}
+      </p>
+      {moving > 0 && (
+        <p>
+          {uiText(
+            "They are expenses and refunds on {home}'s accounts, or expenses you already share with it. Everyone in {home} will see them under the household category. Amounts, dates and accounts stay the same.",
+          ).replaceAll("{home}", homeName)}
+        </p>
+      )}
+      {merges.length > 0 && (
+        <p>
+          {uiText(
+            "{home} already has {names}, so these join the existing categories instead of making a second one.",
+          )
+            .replace("{home}", homeName)
+            .replace("{names}", quoted(merges.map((c) => c.merge_into!.name)))}
+        </p>
+      )}
+      {copies.length > 0 && (
+        <p>
+          {uiText(
+            "{names} stays in your personal categories too, for what is only yours: {parts}.",
+          )
+            .replace("{names}", quoted(copies.map((c) => c.name)))
+            .replace(
+              "{parts}",
+              staying
+                .map(({ part, count }) => withCount(STAYING_LABELS[part], count))
+                .join(", "),
+            )}
+        </p>
+      )}
+      {cleared.length > 0 && (
+        <p>
+          {uiText(
+            "Household categories can't be used for these, so they will have no category: {parts}.",
+          ).replace(
+            "{parts}",
+            cleared
+              .map(({ part, count }) => withCount(CLEARED_LABELS[part], count))
+              .join(", "),
+          )}
+        </p>
+      )}
+      {rows.length > 0 && (
+        <ul
+          className="move-preview-list"
+          aria-label={uiText("Transactions that will move")}
+        >
+          {rows.map((t) => (
+            <li key={t.id} className="move-preview-row">
+              <span className="move-preview-date">
+                {formatLocalizedDate(t.date)}
+              </span>
+              <span className="move-preview-main">
+                <b>{t.payee || uiText("No payee")}</b>
+                <span className="muted small">
+                  {t.account_name} · {t.category_name}
+                </span>
+              </span>
+              <span className="move-preview-amount">
+                {t.type === "income" ? "+" : ""}
+                {formatAmount(t.amount, t.currency)}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {listed > rows.length && (
+        <button type="button" className="text-button" onClick={onShowMore}>
+          {withCount("Show more ({count} left)", listed - rows.length)}
+        </button>
+      )}
+      {moving > listed && (
+        <p className="muted small">
+          {withCount("Showing the newest {count}.", listed)}
+        </p>
+      )}
+      <label className="selection-label">
+        <input
+          type="checkbox"
+          checked={confirmed}
+          disabled={disabled}
+          onChange={(event) => onConfirm(event.target.checked)}
+        />
+        {uiText(
+          moving
+            ? "Move these transactions with the categories"
+            : "Move the categories as described",
+        )}
+      </label>
+    </div>
   );
 }

@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { createDefaultSmsLink } from "../src/mobile/smsLinks";
+import { BRAND } from "./brand";
 
 for (const width of [320, 390]) {
   test(`native Bank Links actions and a private 373-message backfill at ${width}px`, async ({ page }) => {
@@ -52,7 +53,7 @@ for (const width of [320, 390]) {
     await expect(page.locator(".sms-stat-tile").filter({ hasText: "Duplicates" }).locator("strong")).toHaveText("1");
     await expect(page.getByText("Transfer details to verify", { exact: true }).first()).toBeVisible();
     await expect(page.getByText("Fee details to verify", { exact: true }).first()).toBeVisible();
-    await expect(page.getByRole("button", { name: "Teach Qadr" }).first()).toBeVisible();
+    await expect(page.getByRole("button", { name: `Teach ${BRAND.name}` }).first()).toBeVisible();
     await page.getByText("236 duplicates and other excluded messages", { exact: true }).click();
     await expect(page.getByText(/one-time|OTPs/i).first()).toBeVisible();
     await expect(page.getByText(/other cards on same sender/i)).toBeVisible();
@@ -129,8 +130,8 @@ for (const width of [320, 390]) {
     await notices.locator("summary").click();
     await notices.getByRole("checkbox", { name: "Unskip category for review" }).check();
     await expect(notices.getByRole("status").filter({ hasText: /Still excluded/ })).toHaveCount(1);
-    await expect(page.getByRole("button", { name: "Teach Qadr" })).toBeVisible();
-    await page.getByRole("button", { name: "Teach Qadr" }).click();
+    await expect(page.getByRole("button", { name: `Teach ${BRAND.name}` })).toBeVisible();
+    await page.getByRole("button", { name: `Teach ${BRAND.name}` }).click();
     await expect(page.getByRole("dialog", { name: "Teach this message format" })).toBeVisible();
     await page.getByRole("button", { name: "Cancel", exact: true }).click();
 
