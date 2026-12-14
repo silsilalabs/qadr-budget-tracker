@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   ArrowDownLeft,
   ArrowRight,
@@ -6,7 +6,9 @@ import {
   Eye,
   EyeOff,
   Globe2,
+  Inbox,
   Plus,
+  Pencil,
   Tags,
   Wallet,
 } from "lucide-react";
@@ -24,7 +26,56 @@ import { DashboardGoals } from "./GoalsView";
 import { DashboardNetWorth } from "./NetWorthView";
 import { DashboardRecurring, type RecurringTab } from "./RecurringView";
 import { Empty, TransactionList } from "./TransactionList";
+import { HomeAccountPicker, useHomeAccountPicks } from "./HomeAccountPicker";
+import { HomeNetWorthChart } from "./HomeNetWorthChart";
+import { homeNetWorthSeries } from "./homeNetWorth";
 import { useLocale } from "./i18n";
+import { WorkspacePlaceholder, type WorkspacePending } from "./WorkspacePlaceholder";
+import { workspaceSectionPage, type WorkspaceSection } from "./workspaceData";
+
+function DeferredDashboard({
+  section,
+  pending,
+  request,
+  children,
+}: {
+  section: WorkspaceSection;
+  pending: WorkspacePending | null;
+  request?: (section: WorkspaceSection) => void;
+  children: ReactNode;
+}) {
+  const near = useRef<HTMLDivElement>(null);
+  const [activated, setActivated] = useState(false);
+  useEffect(() => {
+    if (!near.current || !pending || activated) return;
+    if (!("IntersectionObserver" in window)) {
+      setActivated(true);
+      return;
+    }
+    const observer = new IntersectionObserver(([item]) => {
+      if (item.isIntersecting) {
+        setActivated(true);
+        observer.disconnect();
+      }
+    }, { rootMargin: "120px" });
+    observer.observe(near.current);
+    return () => observer.disconnect();
+  }, [activated, Boolean(pending)]);
+  useEffect(() => {
+    if (activated && pending?.kind === "loading") request?.(section);
+  }, [activated, pending?.kind, request, section]);
+  if (!pending) return children;
+  return (
+    <div ref={near}>
+      <WorkspacePlaceholder
+        page={workspaceSectionPage[section]}
+        state={pending}
+        announceLoading={activated}
+        onRetry={() => request?.(section)}
+      />
+    </div>
+  );
+}
 
 export interface SpendingItem {
   id: string;
@@ -37,6 +88,12 @@ export interface SpendingItem {
 export function OverviewPage({
   ledger,
   net,
+  statsLedger,
+  firstMonth,
+  homeScopeKey,
+  sectionPending,
+  onRequestSection,
+  fxRevision,
   summary,
   rangeLabel,
   hidden,
@@ -47,9 +104,12 @@ export function OverviewPage({
   month,
   busy,
   estimatedCount = 0,
+  webInboxCount = 0,
+  topBanner,
   onOpenConfirmAmounts,
   onNavigate,
   onSelectAccount,
+  onAddAccount,
   onOpenModal,
   onOpenRecurring,
   onConfirmOccurrence,
@@ -58,6 +118,13 @@ export function OverviewPage({
 }: {
   ledger: Ledger;
   net: number;
+  /** The ledger without off-budget accounts, for totals and charts. */
+  statsLedger?: Ledger;
+  firstMonth: string | null;
+  homeScopeKey: string;
+  sectionPending?: (part: WorkspaceSection) => WorkspacePending | null;
+  onRequestSection?: (part: WorkspaceSection) => void;
+  fxRevision: number;
   summary: { income: number; expense: number; estimatedCount?: number };
   rangeLabel: string;
   hidden: boolean;
@@ -68,6 +135,8 @@ export function OverviewPage({
   month: string;
   busy: boolean;
   estimatedCount?: number;
+  webInboxCount?: number;
+  topBanner?: ReactNode;
   onOpenConfirmAmounts?: (txId?: string) => void;
   onNavigate: (
     page:
@@ -75,11 +144,13 @@ export function OverviewPage({
       | "Transactions"
       | "Accounts"
       | "Reports"
+      | "Inbox"
       | "Recurring"
       | "Goals"
       | "Net Worth",
   ) => void;
   onSelectAccount: (accountId: string) => void;
+  onAddAccount?: () => void;
   onOpenModal: (modal: EditorModalState) => void;
   onOpenRecurring: (
     tab?: RecurringTab,
@@ -116,9 +187,20 @@ export function OverviewPage({
   const { t } = useLocale();
   const repCurr = reportingCurrency(ledger);
   const periodEstCount = summary.estimatedCount ?? 0;
+  const [editingAccountsFor, setEditingAccountsFor] = useState<string | null>(null);
+  const editingAccounts = editingAccountsFor === homeScopeKey;
+  const accountPicks = useHomeAccountPicks(ledger.accounts, homeScopeKey);
+  const stats = statsLedger ?? ledger;
+  // A new rate revision can replace estimates without changing ledger data.
+  const trend = useMemo(
+    () => hidden ? [] : homeNetWorthSeries(stats, firstMonth, month, repCurr),
+    [hidden, stats, firstMonth, month, repCurr, fxRevision],
+  );
+  const latest = trend.at(-1);
 
   return (
     <>
+      {topBanner}
       {estimatedCount > 0 && onOpenConfirmAmounts && (
         <div
           className="notice"
@@ -148,6 +230,95 @@ export function OverviewPage({
           </button>
         </div>
       )}
+      <div className="web-home-first" data-tour="overview-summary">
+        <section className="web-net-worth-card" aria-labelledby="home-net-worth-title">
+          <div>
+            <h2 id="home-net-worth-title">{t("home.budgetNetWorth")}</h2>
+            <strong className="web-net-worth-amount"><bdi>{hidden
+              ? concealed(0, repCurr)
+              : latest ? `${latest.estimated && !latest.unavailable ? "≈ " : ""}${concealed(latest.amount, repCurr)}` : "—"}</bdi></strong>
+            <p>{rangeLabel}{latest?.unavailable ? ` · ${t("home.partialFx")}` : ""}</p>
+          </div>
+          {!hidden && (latest ? (
+            <HomeNetWorthChart
+              key={`${homeScopeKey}|${firstMonth}|${month}`}
+              points={trend}
+              formatAmount={(v) => concealed(v, repCurr)}
+            />
+          ) : <p>{t("home.noWorthHistory")}</p>)}
+        </section>
+        <section className="web-review-card" aria-labelledby="web-review-title">
+          <div className="web-review-heading">
+            <Inbox size={19} aria-hidden />
+            <h2 id="web-review-title">{t("web.reviewQueue")}</h2>
+          </div>
+          <p>{webInboxCount > 0 ? t("web.reviewBody") : t("web.noReview")}</p>
+          <button type="button" className="secondary" onClick={() => onNavigate("Inbox")}>
+            {webInboxCount > 0 ? t("web.reviewCount", { count: webInboxCount }) : t("nav.Inbox")}
+            <ArrowRight size={15} aria-hidden className="rtl-flip" />
+          </button>
+        </section>
+      </div>
+      <section className="section home-accounts" aria-labelledby="home-accounts-title">
+        <div className="section-title">
+          <h2 id="home-accounts-title">
+            {t("overview.yourAccounts")}{" "}
+            <span className="count">{ledger.accounts.length}</span>
+          </h2>
+          <div className="home-account-actions">
+            <button type="button" className="text-button" onClick={() => onNavigate("Accounts")}>
+              {t("overview.viewAllAccounts")} <ArrowRight size={15} className="rtl-flip" />
+            </button>
+            {onAddAccount && <button type="button" className="secondary" aria-label={t("home.addAccount")} onClick={onAddAccount}>
+              <Plus size={15} aria-hidden /> {t("home.add")}
+            </button>}
+            <button type="button" className="secondary" aria-label={t("home.editAccounts")} aria-expanded={editingAccounts}
+              disabled={!ledger.accounts.length} onClick={() => setEditingAccountsFor(editingAccounts ? null : homeScopeKey)}>
+              <Pencil size={15} aria-hidden /> {t("home.edit")}
+            </button>
+          </div>
+        </div>
+        {editingAccounts && (
+          <HomeAccountPicker key={homeScopeKey} accounts={ledger.accounts} initial={accountPicks.ids}
+            onCancel={() => setEditingAccountsFor(null)} onSave={(ids) => {
+              accountPicks.save(ids);
+              setEditingAccountsFor(null);
+            }} />
+        )}
+        {!accountPicks.picked.length && <p className="muted">{t("home.noPinnedAccounts")}</p>}
+        <div className="account-grid">
+          {accountPicks.picked.map((a: Account) => {
+            const accCurr = accountCurrency(a);
+            return (
+              <button
+                className="account-card"
+                key={a.id}
+                onClick={() => {
+                  onSelectAccount(a.id);
+                  onNavigate("Transactions");
+                }}
+              >
+                <div className="account-top">
+                  <span
+                    className="account-symbol"
+                    style={{ background: a.color + "18", color: a.color }}
+                  >
+                    {a.emoji || <Wallet size={20} />}
+                  </span>
+                  <span className="account-kind">{ACCOUNT_TYPES[a.type]}</span>
+                </div>
+                <h3>{a.name}</h3>
+                <div className="account-bottom">
+                  <strong>
+                    {concealed(balance(a, ledger.transactions), accCurr)}
+                  </strong>
+                  <span>{accCurr}</span>
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      </section>
       <section className="stats">
         <article className="stat net">
           <div className="stat-label">
@@ -164,10 +335,11 @@ export function OverviewPage({
           </div>
           <h2>{concealed(net, repCurr)}</h2>
           <small>
-            {t("overview.acrossAccounts", { count: ledger.accounts.length })}{" "}
+            {t("overview.acrossAccounts", {
+              count: (statsLedger ?? ledger).accounts.length,
+            })}{" "}
             <span>{t("overview.includingCredit")}</span>
           </small>
-          <div className="stat-decoration" />
         </article>
         <article className="stat">
           <div className="stat-label">
@@ -206,64 +378,28 @@ export function OverviewPage({
           </small>
         </article>
       </section>
-      <section className="section">
-        <div className="section-title">
-          <h2>
-            {t("overview.yourAccounts")}{" "}
-            <span className="count">{ledger.accounts.length}</span>
-          </h2>
-          <button
-            className="text-button"
-            onClick={() => onNavigate("Accounts")}
-          >
-            {t("overview.viewAllAccounts")}{" "}
-            <ArrowRight size={15} className="rtl-flip" />
-          </button>
-        </div>
-        <div className="account-grid">
-          {ledger.accounts.slice(0, 3).map((a: Account) => {
-            const accCurr = accountCurrency(a);
-            return (
-              <button
-                className="account-card"
-                key={a.id}
-                onClick={() => {
-                  onSelectAccount(a.id);
-                  onNavigate("Transactions");
-                }}
-              >
-                <div className="account-top">
-                  <span
-                    className="account-symbol"
-                    style={{ background: a.color + "18", color: a.color }}
-                  >
-                    {a.emoji || <Wallet size={20} />}
-                  </span>
-                  <span className="account-kind">{ACCOUNT_TYPES[a.type]}</span>
-                </div>
-                <h3>{a.name}</h3>
-                <div className="account-bottom">
-                  <strong>
-                    {concealed(balance(a, ledger.transactions), accCurr)}
-                  </strong>
-                  <span>{accCurr}</span>
-                </div>
-              </button>
-            );
-          })}
-          <button
-            className="add-account-card"
-            onClick={() => onOpenModal({ kind: "account" })}
-          >
-            <span>
-              <Plus size={21} />
-            </span>
-            <b>{t("overview.addAnAccount")}</b>
-            <small>{t("overview.bringMoneyTogether")}</small>
-          </button>
-        </div>
-      </section>
       <div className="overview-bottom">
+        <section className="panel recent">
+          <div className="panel-heading">
+            <div>
+              <h2>{t("overview.recentActivity")}</h2>
+              <p>{t("overview.recentSubtitle")}</p>
+            </div>
+            <button
+              className="text-button"
+              onClick={() => onNavigate("Transactions")}
+            >
+              {t("overview.viewAll")}{" "}
+              <ArrowRight size={15} className="rtl-flip" />
+            </button>
+          </div>
+          <TransactionList
+            items={recentItems}
+            ledger={ledger}
+            concealed={concealed}
+            onEdit={(t) => onOpenModal({ kind: "transaction", item: t })}
+          />
+        </section>
         <section className="panel spending">
           <div className="panel-heading">
             <div>
@@ -309,48 +445,34 @@ export function OverviewPage({
             />
           )}
         </section>
-        <section className="panel recent">
-          <div className="panel-heading">
-            <div>
-              <h2>{t("overview.recentActivity")}</h2>
-              <p>{t("overview.recentSubtitle")}</p>
-            </div>
-            <button
-              className="text-button"
-              onClick={() => onNavigate("Transactions")}
-            >
-              {t("overview.viewAll")}{" "}
-              <ArrowRight size={15} className="rtl-flip" />
-            </button>
-          </div>
-          <TransactionList
-            items={recentItems}
-            ledger={ledger}
-            concealed={concealed}
-            onEdit={(t) => onOpenModal({ kind: "transaction", item: t })}
-          />
-        </section>
       </div>
-      <DashboardRecurring
-        ledger={ledger}
-        month={month}
-        concealed={concealed}
-        busy={busy}
-        onOpenRecurring={onOpenRecurring}
-        onConfirm={onConfirmOccurrence}
-      />
-      <DashboardGoals
-        ledger={ledger}
-        concealed={concealed}
-        onOpenGoals={() => onNavigate("Goals")}
-        onAddGoal={onAddGoal}
-        onContributeGoal={onContributeGoal}
-      />
-      <DashboardNetWorth
-        ledger={ledger}
-        concealed={concealed}
-        onOpenNetWorth={() => onNavigate("Net Worth")}
-      />
+      <DeferredDashboard section="recurring" pending={sectionPending?.("recurring") ?? null} request={onRequestSection}>
+        <DashboardRecurring
+          ledger={ledger}
+          month={month}
+          concealed={concealed}
+          busy={busy}
+          onOpenRecurring={onOpenRecurring}
+          onConfirm={onConfirmOccurrence}
+        />
+      </DeferredDashboard>
+      <DeferredDashboard section="goals" pending={sectionPending?.("goals") ?? null} request={onRequestSection}>
+        <DashboardGoals
+          ledger={ledger}
+          concealed={concealed}
+          onOpenGoals={() => onNavigate("Goals")}
+          onAddGoal={onAddGoal}
+          onContributeGoal={onContributeGoal}
+        />
+      </DeferredDashboard>
+      <DeferredDashboard section="netWorth" pending={sectionPending?.("netWorth") ?? null} request={onRequestSection}>
+        <DashboardNetWorth
+          ledger={statsLedger ?? ledger}
+          accountLedger={ledger}
+          concealed={concealed}
+          onOpenNetWorth={() => onNavigate("Net Worth")}
+        />
+      </DeferredDashboard>
     </>
   );
 }

@@ -1,20 +1,40 @@
-import React from "react";
+import { WorkspacePlaceholder, type WorkspacePending } from "../WorkspacePlaceholder";
+import React, { useEffect } from "react";
 import { ArrowLeft, Plus } from "lucide-react";
-import type { AppLockConfig } from "../appLock";
+import type { AppLockConfig } from "../appLockState";
 import { pendingCapturedAlerts } from "../captureAlerts";
 import type { Session } from "../client";
-import type { Account, Budget, Ledger, Transaction } from "../domain";
+import type { ImportTransaction } from "../csv";
+import type {
+  Account,
+  Budget,
+  CapturedAlert,
+  HouseholdExpense,
+  Ledger,
+  Transaction,
+} from "../domain";
 import { translateText as uiText } from "../i18n";
-import type { SmsAccountLink } from "../mobile/smsLinks";
-import type { QuickAddDraft } from "../quickAdd";
+import type { LearningStore } from "../ledger/learningStore";
+import { LedgerScopeSwitch } from "../LedgerScopeSwitch";
+import type { SmsAccountLink, SmsLinkAction } from "../mobile/smsLinks";
+import type { SpendingItem } from "../OverviewPage";
+import type { QuickAddDraft } from "../quickAddLogic";
+import { isHouseholdScope, type LedgerScope, type ScopeHousehold } from "../scope";
 import { MobileAccounts } from "./MobileAccounts";
-import { MobileBottomNav, type MobileTabId } from "./MobileBottomNav";
-import { MobileBudgets } from "./MobileBudgets";
+import { MobileBottomNav, mobileTabs, type MobileTabId } from "./MobileBottomNav";
 import { MobileHome } from "./MobileHome";
+import { MobileInsights } from "./MobileInsights";
 import { MobileMore } from "./MobileMore";
+import { MobilePlan } from "./MobilePlan";
 import { MobileQuickAddSheet } from "./MobileQuickAddSheet";
+import { MobileSmsInbox } from "./MobileSmsInbox";
 import { MobileTransactions } from "./MobileTransactions";
 import { MobileTxDetailSheet } from "./MobileTxRow";
+import { ProfilePage } from "../ProfilePage";
+import type { UserProfile } from "../userProfile";
+import type { AttributedPersonalExpenseSave } from "../EditorModal";
+import type { OwnedHouseholdData } from "../householdWorkspaces";
+import type { ChapterId, OnboardingState } from "../onboarding/onboardingState";
 
 const SECONDARY_PAGES = new Set([
   "Recurring",
@@ -22,18 +42,31 @@ const SECONDARY_PAGES = new Set([
   "Net Worth",
   "Reports",
   "Categories",
+  "Help",
+  "Household",
+  "FX review",
 ]);
 
 export function MobileAppShell({
   page,
   ledger,
+  displayLedger = ledger,
+  statsLedger,
+  scope = "all",
+  scopeHouseholds = [],
+  onScopeChange,
+  statsMonthly,
+  homeScopeKey,
+  fxRevision,
   session,
+  userProfile,
   demo,
   online,
   month,
   net,
   summary,
   monthly,
+  spending,
   hidden,
   busy,
   error,
@@ -42,11 +75,13 @@ export function MobileAppShell({
   accountFilter,
   lockConfig,
   smsLinks,
+  learningStore,
   quickAdd,
   editingQuickTx,
   selectedTx,
   onSelectTx,
   onNavigate,
+  onBack,
   onToggleHidden,
   onChangeMonth,
   onSearch,
@@ -58,34 +93,66 @@ export function MobileAppShell({
   onOpenFullTxEditor,
   onDeleteTx,
   onSaveTransaction,
+  onSaveProfile,
   onAddAccount,
+  onAddScopedAccount,
   onEditAccount,
   onDeleteAccount,
   onAddBudget,
   onEditBudget,
+  onBulkAddBudgets,
   onOpenSmsAutoCapture,
-  onOpenCaptureAlerts,
+  onSmsLinkAction,
+  onSmsLinksChange,
   onOpenUnparsedSms,
   unparsedSmsCount = 0,
   onOpenConfirmAmounts,
   estimatedCount = 0,
+  onImportCapturedAlert,
+  onDismissCapturedAlert,
+  onAddCapturedAlert,
   onOpenRules,
   onOpenImport,
   onOpenSettings,
   onSignOut,
   onRetry,
   onPrimarySubpageAction,
+  showPrimarySubpageAction = true,
   secondaryContent,
+  workspacePending,
+  refreshingWorkspace,
+  homeTopBanner,
+  onboardingState,
+  onContinueWalkthrough,
+  onRestartWalkthrough,
+  onStartChapter,
+  onOpenHelpArticle,
+  ownedByHome,
+  onSaveAttributedExpense,
+  sharedExpenses = [],
 }: {
   page: string;
+  /** Full authorized ledger for editors and global tools. */
   ledger: Ledger;
+  /** Only visible accounts, while retaining full history for account balances. */
+  displayLedger?: Ledger;
+  scope?: LedgerScope;
+  scopeHouseholds?: ScopeHousehold[];
+  onScopeChange?: (next: LedgerScope) => void;
+  /** Scoped ledger without off-budget accounts, for totals and charts. */
+  statsLedger?: Ledger;
+  statsMonthly?: Transaction[];
+  homeScopeKey: string;
+  fxRevision: number;
   session: Session | null;
+  userProfile: UserProfile;
   demo: boolean;
   online: boolean;
   month: string;
   net: number;
   summary: { income: number; expense: number; estimatedCount?: number };
   monthly: Transaction[];
+  spending: SpendingItem[];
   hidden: boolean;
   busy: boolean;
   error: string;
@@ -94,11 +161,13 @@ export function MobileAppShell({
   accountFilter: string;
   lockConfig: AppLockConfig | null;
   smsLinks: SmsAccountLink[];
+  learningStore: LearningStore;
   quickAdd: Partial<QuickAddDraft> | null;
   editingQuickTx: Transaction | null;
   selectedTx: Transaction | null;
   onSelectTx: (tx: Transaction | null) => void;
   onNavigate: (next: string) => void;
+  onBack: () => void;
   onToggleHidden: () => void;
   onChangeMonth: (nextMonth: string) => void;
   onSearch: (q: string) => void;
@@ -114,26 +183,63 @@ export function MobileAppShell({
     value: Record<string, unknown>,
     id?: string,
   ) => Promise<void>;
+  onSaveProfile: (
+    next: UserProfile,
+  ) => Promise<{ profile: UserProfile; syncedAvatar: boolean }>;
   onAddAccount: () => void;
+  onAddScopedAccount?: () => void;
   onEditAccount: (acc: Account) => void;
   onDeleteAccount: (acc: Account) => void;
-  onAddBudget: (categoryId?: string) => void;
+  onAddBudget?: (categoryId?: string) => void;
   onEditBudget: (budget: Budget) => void;
+  onBulkAddBudgets?: () => void;
   onOpenSmsAutoCapture: (accountId?: string) => void;
-  onOpenCaptureAlerts: () => void;
+  onSmsLinkAction: (action: SmsLinkAction) => void;
+  onSmsLinksChange: (links: SmsAccountLink[]) => Promise<void>;
   onOpenUnparsedSms?: () => void;
   unparsedSmsCount?: number;
   onOpenConfirmAmounts?: (txId?: string) => void;
   estimatedCount?: number;
+  onImportCapturedAlert: (
+    alert: CapturedAlert,
+    tx: ImportTransaction,
+  ) => Promise<void>;
+  onDismissCapturedAlert: (alertId: string) => Promise<void>;
+  onAddCapturedAlert: (draft: Omit<CapturedAlert, "id">) => Promise<void>;
   onOpenRules: () => void;
   onOpenImport: () => void;
   onOpenSettings: () => void;
   onSignOut: () => void;
   onRetry: () => void;
   onPrimarySubpageAction: () => void;
+  showPrimarySubpageAction?: boolean;
   secondaryContent: React.ReactNode;
+  workspacePending?: WorkspacePending | null;
+  refreshingWorkspace?: boolean;
+  homeTopBanner?: React.ReactNode;
+  onboardingState?: OnboardingState;
+  onContinueWalkthrough?: () => void;
+  onRestartWalkthrough?: () => void;
+  onStartChapter?: (chapterId: ChapterId) => void;
+  onOpenHelpArticle?: (articleId: string) => void;
+  /** Household-owned categories by household, for filing quick adds under them. */
+  ownedByHome?: Record<string, OwnedHouseholdData>;
+  onSaveAttributedExpense?: (input: AttributedPersonalExpenseSave) => Promise<void>;
+  /** Open shared expenses across the user's households, for the Plan hub. */
+  sharedExpenses?: HouseholdExpense[];
 }) {
+  useEffect(() => {
+    document.body.classList.add("is-apk-mode");
+    return () => document.body.classList.remove("is-apk-mode");
+  }, []);
+
   const pendingAlerts = pendingCapturedAlerts(ledger.captured_alerts);
+  const householdScope = isHouseholdScope(scope);
+  const scopePicker = (
+    <div className="m-scope-picker">
+      <LedgerScopeSwitch page={page} households={scopeHouseholds} scope={scope} onChange={onScopeChange} />
+    </div>
+  );
   const pendingAlertPreview = pendingAlerts
     .slice(0, 2)
     .map((a) => a.parsed_payee || a.sms_sender || a.subject)
@@ -145,42 +251,73 @@ export function MobileAppShell({
       ? "Overview"
       : page === "Transactions"
         ? "Transactions"
-        : page === "Accounts"
-          ? "Accounts"
-          : "More";
+        : page === "Insights" || page === "Budgets"
+          ? "Insights"
+          : page === "Accounts" ? "Accounts" : "More";
 
   const isSecondaryPage = SECONDARY_PAGES.has(page);
+  const isSmsReview = page === "SmsReview";
+  const isPlan = page === "Plan";
+  const isSubpage =
+    isSecondaryPage || isSmsReview || isPlan || page === "Accounts" || page === "Profile";
+  // The five bottom-nav tabs get the sticky title bar; sub-pages have their own.
+  const isTabPage = !isSecondaryPage && !isSmsReview && !isPlan && page !== "Profile";
   const accountsById = new Map(ledger.accounts.map((a) => [a.id, a]));
   const categoriesById = new Map(ledger.categories.map((c) => [c.id, c]));
+  const owner = demo ? "demo" : session?.user.id ?? "demo";
 
   return (
     <div className="m-app">
+      {isTabPage && (
+        <header className="m-companion-header">
+          <h1 className="m-page-title">{uiText(mobileTabs.find(tab => tab.id === activeTab)!.label)}</h1>
+          {/* Adding a transaction belongs to Home and Activity; the other tabs
+              have their own add action (new account, add budget). */}
+          {!workspacePending && (page === "Overview" || page === "Transactions") && (
+            <button type="button" className="m-add-action" data-tour="apk-quick-add" disabled={busy}
+              aria-label={uiText("Add transaction")} onClick={() => onOpenQuickAdd({})}>
+              <Plus size={18} aria-hidden /> {uiText("Add")}
+            </button>
+          )}
+        </header>
+      )}
+      <div
+        key={page}
+        className={isSubpage ? "m-subpage-stage" : "m-view-stage"}
+      >
+      {workspacePending ? (
+        <WorkspacePlaceholder page={page} state={workspacePending} onRetry={onRetry} />
+      ) : (<>
+      {!isSubpage || page === "Accounts" ? scopePicker : null}
+      {refreshingWorkspace && <p className="workspace-refresh-note" role="status">{uiText("Refreshing workspace…")}</p>}
       {page === "Overview" && (
         <MobileHome
-          ledger={ledger}
-          session={session}
+          ledger={displayLedger}
+          statsLedger={statsLedger}
           demo={demo}
           online={online}
           month={month}
-          net={net}
+          homeScopeKey={homeScopeKey}
+          fxRevision={fxRevision}
           summary={summary}
           monthly={monthly}
+          spending={spending}
           hidden={hidden}
-          pendingAlertCount={pendingAlerts.length}
-          pendingAlertPreview={pendingAlertPreview}
-          estimatedCount={estimatedCount}
+          pendingAlertCount={householdScope ? 0 : pendingAlerts.length}
+          pendingAlertPreview={householdScope ? "" : pendingAlertPreview}
+          estimatedCount={householdScope ? 0 : estimatedCount}
           error={error}
+          topBanner={homeTopBanner}
           onToggleHidden={onToggleHidden}
           onChangeMonth={onChangeMonth}
-          onOpenFilteredActivity={(kind) => {
-            onNavigate("Transactions");
-            onKindFilter(kind);
-          }}
           onOpenActivity={() => onNavigate("Transactions")}
-          onOpenBudgets={() => onNavigate("Budgets")}
-          onOpenMore={() => onNavigate("More")}
-          onOpenCaptureAlerts={onOpenCaptureAlerts}
-          onOpenConfirmAmounts={onOpenConfirmAmounts}
+          onOpenInsights={() => onNavigate("Insights")}
+          onOpenAccounts={() => onNavigate("Accounts")}
+          onAddAccount={onAddScopedAccount}
+          onOpenSmsReview={() => onNavigate("SmsReview")}
+          onOpenConfirmAmounts={
+            onOpenConfirmAmounts ? () => onOpenConfirmAmounts() : undefined
+          }
           onSelectTransaction={onSelectTx}
           onExitDemo={onSignOut}
           onRetry={onRetry}
@@ -196,24 +333,41 @@ export function MobileAppShell({
           kindFilter={kindFilter}
           accountFilter={accountFilter}
           hidden={hidden}
-          pendingAlertCount={pendingAlerts.length}
+          pendingAlertCount={householdScope ? 0 : pendingAlerts.length}
           onChangeMonth={onChangeMonth}
           onSearch={onSearch}
           onKindFilter={onKindFilter}
           onAccountFilter={onAccountFilter}
           onSelectTransaction={onSelectTx}
-          onOpenCaptureAlerts={onOpenCaptureAlerts}
+          onOpenSmsReview={() => onNavigate("SmsReview")}
+        />
+      )}
+
+      {(page === "Insights" || page === "Budgets") && (
+        <MobileInsights
+          key={page}
+          ledger={statsLedger ?? ledger}
+          monthly={statsMonthly ?? monthly}
+          spending={spending}
+          month={month}
+          hidden={hidden}
+          initialSubTab={page === "Budgets" ? "budgets" : "analytics"}
+          onChangeMonth={onChangeMonth}
+          onAddBudget={onAddBudget}
+          onEditBudget={onEditBudget}
+          onBulkAddBudgets={onBulkAddBudgets}
+          onOpenHelpArticle={onOpenHelpArticle}
         />
       )}
 
       {page === "Accounts" && (
         <MobileAccounts
-          ledger={ledger}
+          ledger={displayLedger}
           monthly={monthly}
           net={net}
           hidden={hidden}
           smsLinks={smsLinks}
-          onAddAccount={onAddAccount}
+          onAddAccount={onAddScopedAccount}
           onEditAccount={onEditAccount}
           onDeleteAccount={onDeleteAccount}
           onViewTransactions={(accountId) => {
@@ -224,15 +378,19 @@ export function MobileAppShell({
         />
       )}
 
-      {page === "Budgets" && (
-        <MobileBudgets
+      {isSmsReview && (
+        <MobileSmsInbox
           ledger={ledger}
-          month={month}
-          hidden={hidden}
-          onChangeMonth={onChangeMonth}
-          onBack={() => onNavigate("More")}
-          onAddBudget={onAddBudget}
-          onEditBudget={onEditBudget}
+          owner={owner}
+          learning={learningStore}
+          smsLinks={smsLinks}
+          onBack={onBack}
+          onImportAlert={onImportCapturedAlert}
+          onDismissAlert={onDismissCapturedAlert}
+          onAddAlert={onAddCapturedAlert}
+          demo={demo}
+          onLinkAction={onSmsLinkAction}
+          onLinksChange={onSmsLinksChange}
         />
       )}
 
@@ -240,6 +398,7 @@ export function MobileAppShell({
         <MobileMore
           ledger={ledger}
           session={session}
+          userProfile={userProfile}
           demo={demo}
           online={online}
           hidden={hidden}
@@ -248,9 +407,12 @@ export function MobileAppShell({
           unparsedSmsCount={unparsedSmsCount}
           estimatedCount={estimatedCount}
           smsLinks={smsLinks}
+          onboardingState={onboardingState}
+          onContinueWalkthrough={onContinueWalkthrough}
+          onRestartWalkthrough={onRestartWalkthrough}
+          onStartChapter={onStartChapter}
           onNavigate={onNavigate}
-          onOpenSmsAutoCapture={() => onOpenSmsAutoCapture()}
-          onOpenCaptureAlerts={onOpenCaptureAlerts}
+          onOpenSmsReview={() => onNavigate("SmsReview")}
           onOpenUnparsedSms={onOpenUnparsedSms}
           onOpenConfirmAmounts={onOpenConfirmAmounts}
           onOpenRules={onOpenRules}
@@ -260,7 +422,21 @@ export function MobileAppShell({
         />
       )}
 
-      {isSecondaryPage && (
+      {page === "Profile" && (
+        <ProfilePage
+          profile={userProfile}
+          session={session}
+          demo={demo}
+          ledger={ledger}
+          mobile
+          onSaveProfile={onSaveProfile}
+          onOpenSettings={onOpenSettings}
+          onSignOut={onSignOut}
+          onBack={onBack}
+        />
+      )}
+
+      {isPlan && (
         <>
           <div className="m-subpage-bar">
             <div className="m-subpage-left">
@@ -268,15 +444,44 @@ export function MobileAppShell({
                 type="button"
                 className="m-icon-circle"
                 aria-label={uiText("Back")}
-                onClick={() => onNavigate("More")}
+                onClick={onBack}
               >
-                <ArrowLeft size={17} className="rtl-flip" />
+                <ArrowLeft size={16} className="rtl-flip" />
               </button>
-              <h1 className="m-page-title" style={{ fontSize: 19 }}>
+              <h1 className="m-page-title" style={{ fontSize: 18 }}>
+                {uiText("Plan")}
+              </h1>
+            </div>
+          </div>
+          <div className="m-subpage-body">
+            <MobilePlan
+              ledger={displayLedger}
+              sharedExpenses={sharedExpenses}
+              userId={demo ? null : (session?.user.id ?? null)}
+              hidden={hidden}
+              onNavigate={onNavigate}
+            />
+          </div>
+        </>
+      )}
+
+      {isSecondaryPage && (
+        <>
+          <div className="m-subpage-bar" data-tour="apk-subpage-bar">
+            <div className="m-subpage-left">
+              <button
+                type="button"
+                className="m-icon-circle"
+                aria-label={uiText("Back")}
+                onClick={onBack}
+              >
+                <ArrowLeft size={16} className="rtl-flip" />
+              </button>
+              <h1 className="m-page-title" style={{ fontSize: 18 }}>
                 {uiText(page)}
               </h1>
             </div>
-            {page !== "Reports" && (
+            {showPrimarySubpageAction && page !== "Reports" && page !== "Help" && page !== "Household" && (
               <button
                 type="button"
                 className="m-pill-btn is-brand"
@@ -287,19 +492,22 @@ export function MobileAppShell({
               </button>
             )}
           </div>
+          {scopePicker}
           <div className="m-subpage-body">{secondaryContent}</div>
         </>
       )}
+      </>)}
+      </div>
 
-      <MobileBottomNav
-        activeTab={activeTab}
-        pendingAlertCount={pendingAlerts.length}
-        disabled={busy}
-        onSelectTab={(tab) => onNavigate(tab)}
-        onQuickAdd={() => onOpenQuickAdd({})}
-      />
+      {!isSmsReview && (
+        <MobileBottomNav
+          activeTab={activeTab}
+          pendingAlertCount={workspacePending ? 0 : pendingAlerts.length + unparsedSmsCount}
+          onSelectTab={(tab) => onNavigate(tab)}
+        />
+      )}
 
-      {selectedTx && (
+      {!workspacePending && selectedTx && (
         <MobileTxDetailSheet
           tx={selectedTx}
           category={
@@ -327,7 +535,7 @@ export function MobileAppShell({
         />
       )}
 
-      {(quickAdd || editingQuickTx) && (
+      {!workspacePending && (quickAdd || editingQuickTx) && (
         <MobileQuickAddSheet
           ledger={ledger}
           initialDraft={quickAdd ?? undefined}
@@ -339,6 +547,11 @@ export function MobileAppShell({
           onSave={onSaveTransaction}
           onAddAccount={onAddAccount}
           onOpenFullEditor={onOpenFullTxEditor}
+          scope={scope}
+          userId={demo ? undefined : session?.user.id}
+          households={scopeHouseholds}
+          ownedByHome={ownedByHome}
+          onSaveAttributedExpense={onSaveAttributedExpense}
         />
       )}
     </div>

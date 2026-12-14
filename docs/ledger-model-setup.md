@@ -1,13 +1,13 @@
 # Turning on the Ledger model
 
-Fuloos suggests a category for every SMS, CSV and PDF expense. Without a model it uses the public brand and keyword
+The app suggests a category for every SMS, CSV and PDF expense. Without a model it uses the public brand and keyword
 rules plus your own corrections. With the Ledger model (MAAI902, `ledger-uae-banks`) it also scores merchants the rules
 don't know, with a calibrated confidence. This page switches it on for the web app (Vercel) and the Android app.
 
 Nothing here puts personal data in a repository or in the cloud:
 
 - The model file is never committed to this repository. Only its URL is configured.
-- Fuloos loads only the **hashed** model. Every n-gram becomes a 24-bit number, the converter fails if any vocabulary
+- The app loads only the **hashed** model. Every n-gram becomes a 24-bit number, the converter fails if any vocabulary
   string survives, and the app refuses plain exports.
 - Personal corrections stay in your own Supabase rows (owner-only RLS) and only when you tick "Learn from my
   categorisations". Raw SMS text never leaves the phone.
@@ -18,7 +18,7 @@ You need Node 22 and a checkout of this repository. The input is the plain expor
 `ledger-uae-banks/export_web_model.ipynb` (`ledger_web_model.json`).
 
 ```bash
-# from the fuloos folder; write the output OUTSIDE the repository
+# from the repository root; write the output OUTSIDE the repository
 node --experimental-strip-types scripts/ledger/hash-model.ts \
   ../ledger-uae-banks/site/try/ledger_web_model.json \
   ~/Downloads/ledger-model-v1.json 1
@@ -44,16 +44,16 @@ Recommended: a public bucket in the self-hosted Supabase Storage.
    `access-control-allow-origin` header:
 
    ```bash
-   curl -sI -H "Origin: https://<your fuloos domain>" "<model URL>"
+   curl -sI -H "Origin: https://<your app domain>" "<model URL>"
    ```
 
-The bucket is public because every Fuloos user downloads the same base model; it holds only the hashed numbers.
+The bucket is public because every user downloads the same base model; it holds only the hashed numbers.
 Any other HTTPS host under `*.danishali.dev` that sends CORS headers works too. A host outside that domain also needs
 adding to `connect-src` in `vercel.json`.
 
 ## 3. Web app: set the Vercel variable
 
-Vercel → the Fuloos project → Settings → Environment Variables → add
+Vercel → the app's project → Settings → Environment Variables → add
 
 | Name | Value | Environments |
 | --- | --- | --- |
@@ -73,10 +73,8 @@ use it offline. Background capture needs the APK from this change or later; olde
 
 ## 5. Supabase: learning tables
 
-Apply `supabase/migrations/20261127000000_ml_learning.sql` (SQL editor or your migration runner). It creates
-`fuloos_ml_settings` and `fuloos_ml_examples` with owner-only RLS if they are missing, and is safe to run again if they
-exist. Without these tables suggestions still work, but "Learn from my categorisations" only lasts for the browser
-session.
+Nothing to apply. `qadr_ml_settings` and `qadr_ml_examples` are part of the baseline migration, with owner-only RLS.
+Without them suggestions still work, but "Learn from my categorisations" only lasts for the browser session.
 
 ## 6. Check it in the app
 

@@ -72,7 +72,7 @@ test("PocketBase transfers save one record and use current session ownership", a
   const write = f.calls[1];
   assert.equal(
     write.url,
-    "https://pb.example.test/api/collections/fuloos_transactions/records",
+    "https://pb.example.test/api/collections/qadr_transactions/records",
   );
   assert.equal(
     new Headers(write.init.headers).get("Authorization"),
@@ -100,7 +100,7 @@ test("PocketBase rejects insecure remote origins", () => {
   assert.doesNotThrow(() => new PocketBaseBackend("http://localhost:8090"));
 });
 
-test("Google sign-in availability follows the configured Fuloos provider", async () => {
+test("Google sign-in availability follows the configured Qadr provider", async () => {
   const f = fixture();
   f.queue.push(json({ oauth2: { enabled: false, providers: [] } }));
   assert.equal(await f.backend.googleEnabled(), false);
@@ -113,7 +113,7 @@ test("Google sign-in availability follows the configured Fuloos provider", async
   );
   assert.equal(await f.backend.googleEnabled(), true);
   assert.ok(
-    f.calls.every((call) => call.url.endsWith("/fuloos_users/auth-methods")),
+    f.calls.every((call) => call.url.endsWith("/qadr_users/auth-methods")),
   );
 });
 
@@ -196,7 +196,7 @@ test("bulk updates use 100 PATCH operations per request, normalize relations and
   assert.equal(requests[0].method, "PATCH");
   assert.equal(
     requests[0].url,
-    "/api/collections/fuloos_transactions/records/record0",
+    "/api/collections/qadr_transactions/records/record0",
   );
   assert.equal(requests[0].body.user_id, undefined);
   assert.equal(requests[0].body.category_id, "");
@@ -271,7 +271,7 @@ test("1001 transactions use 11 batch writes, preserve ownership and report commi
     new Headers(f.calls[1].init.headers).get("Authorization"),
     "user-token",
   );
-  assert.equal(requests[0].url, "/api/collections/fuloos_transactions/records");
+  assert.equal(requests[0].url, "/api/collections/qadr_transactions/records");
   assert.equal(requests[0].body.user_id, "user-a");
   assert.equal(requests[0].body.category_id, "");
   assert.equal(requests[0].body.to_account_id, "to");
@@ -465,7 +465,7 @@ test("PocketBase load fetches all 7 collections, normalizes relations, recurring
           start_month: "2026-01",
           end_month: "",
           user_id: "user-a",
-          collectionName: "fuloos_budgets",
+          collectionName: "qadr_budgets",
         },
       ],
       totalPages: 1,
@@ -550,15 +550,15 @@ test("PocketBase load fetches all 7 collections, normalizes relations, recurring
 
   // Verify that all 7 collections were requested
   const paths = f.calls.slice(1).map((c) => c.url);
-  assert.ok(paths.some((p) => p.includes("/fuloos_accounts/records")));
-  assert.ok(paths.some((p) => p.includes("/fuloos_categories/records")));
-  assert.ok(paths.some((p) => p.includes("/fuloos_transactions/records")));
-  assert.ok(paths.some((p) => p.includes("/fuloos_recurring/records")));
+  assert.ok(paths.some((p) => p.includes("/qadr_accounts/records")));
+  assert.ok(paths.some((p) => p.includes("/qadr_categories/records")));
+  assert.ok(paths.some((p) => p.includes("/qadr_transactions/records")));
+  assert.ok(paths.some((p) => p.includes("/qadr_recurring/records")));
   assert.ok(
-    paths.some((p) => p.includes("/fuloos_recurring_occurrences/records")),
+    paths.some((p) => p.includes("/qadr_recurring_occurrences/records")),
   );
-  assert.ok(paths.some((p) => p.includes("/fuloos_recurring_prefs/records")));
-  assert.ok(paths.some((p) => p.includes("/fuloos_budgets/records")));
+  assert.ok(paths.some((p) => p.includes("/qadr_recurring_prefs/records")));
+  assert.ok(paths.some((p) => p.includes("/qadr_budgets/records")));
 });
 
 test("PocketBase recurring saves normalize null category_id and end_date on write and restore nulls on read", async () => {
@@ -619,7 +619,7 @@ test("PocketBase recurring saves normalize null category_id and end_date on writ
   assert.equal(createCall.init.method, "POST");
   assert.equal(
     createCall.url,
-    "https://pb.example.test/api/collections/fuloos_recurring/records",
+    "https://pb.example.test/api/collections/qadr_recurring/records",
   );
   const createBody = JSON.parse(String(createCall.init.body));
   assert.equal(createBody.user_id, "user-a");
@@ -655,7 +655,7 @@ test("PocketBase recurring saves normalize null category_id and end_date on writ
   assert.equal(updateCall.init.method, "PATCH");
   assert.equal(
     updateCall.url,
-    "https://pb.example.test/api/collections/fuloos_recurring/records/rec-new",
+    "https://pb.example.test/api/collections/qadr_recurring/records/rec-new",
   );
   assert.equal(updated.category_id, "cat1");
   assert.equal(updated.end_date, "2026-12-31");
@@ -694,7 +694,7 @@ test("PocketBase recurring_occurrences saves link and remove deletes records on 
   assert.equal(occCall.init.method, "POST");
   assert.equal(
     occCall.url,
-    "https://pb.example.test/api/collections/fuloos_recurring_occurrences/records",
+    "https://pb.example.test/api/collections/qadr_recurring_occurrences/records",
   );
   const occBody = JSON.parse(String(occCall.init.body));
   assert.equal(occBody.user_id, "user-a");
@@ -709,7 +709,7 @@ test("PocketBase recurring_occurrences saves link and remove deletes records on 
   assert.equal(delRecCall.init.method, "DELETE");
   assert.equal(
     delRecCall.url,
-    "https://pb.example.test/api/collections/fuloos_recurring/records/rec-1",
+    "https://pb.example.test/api/collections/qadr_recurring/records/rec-1",
   );
 
   // Remove occurrence link
@@ -718,7 +718,7 @@ test("PocketBase recurring_occurrences saves link and remove deletes records on 
   assert.equal(delOccCall.init.method, "DELETE");
   assert.equal(
     delOccCall.url,
-    "https://pb.example.test/api/collections/fuloos_recurring_occurrences/records/ro-123",
+    "https://pb.example.test/api/collections/qadr_recurring_occurrences/records/ro-123",
   );
 });
 
@@ -752,7 +752,7 @@ test("PocketBase recurring_prefs saves serialize dismissed_keys and normalize fi
   assert.equal(createCall.init.method, "POST");
   assert.equal(
     createCall.url,
-    "https://pb.example.test/api/collections/fuloos_recurring_prefs/records",
+    "https://pb.example.test/api/collections/qadr_recurring_prefs/records",
   );
   const createBody = JSON.parse(String(createCall.init.body));
   assert.equal(createBody.user_id, "user-a");
@@ -781,15 +781,15 @@ test("PocketBase load degrades recurring collections to empty arrays on 404 pre-
     json({ items: [], totalPages: 1 }), // accounts
     json({ items: [], totalPages: 1 }), // categories
     json({ items: [], totalPages: 1 }), // transactions
-    json({ message: "Missing collection context.", data: {} }, 404), // fuloos_recurring not migrated yet
-    json({ message: "Missing collection context.", data: {} }, 404), // fuloos_recurring_occurrences not migrated yet
-    json({ message: "Missing collection context.", data: {} }, 404), // fuloos_recurring_prefs not migrated yet
-    json({ message: "Missing collection context.", data: {} }, 404), // fuloos_budgets not migrated yet
-    json({ message: "Missing collection context.", data: {} }, 404), // fuloos_goals not migrated yet
-    json({ message: "Missing collection context.", data: {} }, 404), // fuloos_goal_contributions not migrated yet
-    json({ message: "Missing collection context.", data: {} }, 404), // fuloos_rules not migrated yet
-    json({ message: "Missing collection context.", data: {} }, 404), // fuloos_net_worth_items not migrated yet
-    json({ message: "Missing collection context.", data: {} }, 404), // fuloos_net_worth_snapshots not migrated yet
+    json({ message: "Missing collection context.", data: {} }, 404), // qadr_recurring not migrated yet
+    json({ message: "Missing collection context.", data: {} }, 404), // qadr_recurring_occurrences not migrated yet
+    json({ message: "Missing collection context.", data: {} }, 404), // qadr_recurring_prefs not migrated yet
+    json({ message: "Missing collection context.", data: {} }, 404), // qadr_budgets not migrated yet
+    json({ message: "Missing collection context.", data: {} }, 404), // qadr_goals not migrated yet
+    json({ message: "Missing collection context.", data: {} }, 404), // qadr_goal_contributions not migrated yet
+    json({ message: "Missing collection context.", data: {} }, 404), // qadr_rules not migrated yet
+    json({ message: "Missing collection context.", data: {} }, 404), // qadr_net_worth_items not migrated yet
+    json({ message: "Missing collection context.", data: {} }, 404), // qadr_net_worth_snapshots not migrated yet
   );
 
   await f.backend.signIn("test@example.test", "test-only-password");
@@ -832,7 +832,7 @@ test("PocketBase load degrades recurring collections to empty arrays on 404 pre-
 });
 test("sign-in and sign-up show user-friendly messages for live PocketBase auth errors", async () => {
   const f = fixture();
-  // Responses captured from PocketBase v0.40.6 with the Fuloos migrations.
+  // Responses captured from PocketBase v0.40.6 with the Qadr migrations.
   f.queue.push(
     json({ data: {}, message: "Failed to authenticate.", status: 400 }, 400),
   );
@@ -922,7 +922,7 @@ test("PocketBase budget saves send empty end_month and return normalized budgets
   });
   assert.equal(
     f.calls[1].url,
-    "https://pb.example.test/api/collections/fuloos_budgets/records",
+    "https://pb.example.test/api/collections/qadr_budgets/records",
   );
   assert.deepEqual(JSON.parse(String(f.calls[1].init.body)), {
     category_id: "cat1",
@@ -956,7 +956,7 @@ test("CSV presets are listed and saved in the per-user presets collection", asyn
   assert.equal(list[0].id, "p1");
   assert.match(
     f.calls[1].url,
-    /\/api\/collections\/fuloos_csv_presets\/records\?page=1/,
+    /\/api\/collections\/qadr_csv_presets\/records\?page=1/,
   );
   await f.backend.save("csv_presets", {
     name: "FAB",
@@ -966,7 +966,7 @@ test("CSV presets are listed and saved in the per-user presets collection", asyn
   });
   assert.equal(
     f.calls[2].url,
-    "https://pb.example.test/api/collections/fuloos_csv_presets/records",
+    "https://pb.example.test/api/collections/qadr_csv_presets/records",
   );
   assert.equal(JSON.parse(String(f.calls[2].init.body)).user_id, "user-a");
 });

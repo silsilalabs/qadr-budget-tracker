@@ -219,7 +219,7 @@ test("notifications_lib collects push events and builds concise push messages", 
   assert.equal(msg.title, "Upcoming bill due");
   assert.match(msg.body, /DEWA/);
   assert.equal(msg.url, "/");
-  assert.equal(msg.tag, "fuloos-upcoming_bill");
+  assert.equal(msg.tag, "qadr-upcoming_bill");
 
   const testMsg = notifLib.buildPushMessage({ eventType: "test", payload: {} });
   assert.equal(testMsg.url, "/?settings=notifications");
@@ -243,10 +243,10 @@ test("web_push_lib builds relay requests and handles 200/410/error responses", (
     auth: "auth-val",
   };
   const msg = {
-    title: "Fuloos",
+    title: "Qadr",
     body: "Test alert",
     url: "/?settings=notifications",
-    tag: "fuloos-test",
+    tag: "qadr-test",
   };
 
   let capturedReq: any = null;
@@ -310,8 +310,8 @@ test("1794700000_web_push migration enforces owner-only rules, triggers, and pus
   const db = new DatabaseSync(":memory:");
   try {
     db.exec(`
-      CREATE TABLE fuloos_users(id TEXT PRIMARY KEY, email TEXT);
-      CREATE TABLE fuloos_push_subscriptions(
+      CREATE TABLE qadr_users(id TEXT PRIMARY KEY, email TEXT);
+      CREATE TABLE qadr_push_subscriptions(
         id TEXT PRIMARY KEY,
         user_id TEXT,
         endpoint TEXT,
@@ -320,7 +320,7 @@ test("1794700000_web_push migration enforces owner-only rules, triggers, and pus
         user_agent TEXT,
         created_at_iso TEXT
       );
-      CREATE TABLE fuloos_notification_log(
+      CREATE TABLE qadr_notification_log(
         id TEXT PRIMARY KEY,
         user_id TEXT,
         dedup_key TEXT,
@@ -336,14 +336,14 @@ test("1794700000_web_push migration enforces owner-only rules, triggers, and pus
       ["channel", { name: "channel", values: ["email"] }],
     ]);
     const logCollection = {
-      name: "fuloos_notification_log",
+      name: "qadr_notification_log",
       fields: { getByName: (n: string) => logFields.get(n) },
     };
 
     const app = {
       findCollectionByNameOrId: (name: string) => {
-        if (name === "fuloos_users") return { id: "users_col_id", name };
-        if (name === "fuloos_notification_log") return logCollection;
+        if (name === "qadr_users") return { id: "users_col_id", name };
+        if (name === "qadr_notification_log") return logCollection;
         return null;
       },
       save: (col: Record<string, any>) => savedCollections.push(col),
@@ -367,7 +367,7 @@ test("1794700000_web_push migration enforces owner-only rules, triggers, and pus
     });
 
     const pushCol = savedCollections.find(
-      (c) => c.name === "fuloos_push_subscriptions",
+      (c) => c.name === "qadr_push_subscriptions",
     );
     assert.ok(pushCol);
     assert.match(String(pushCol.listRule), /user_id = @request\.auth\.id/);
@@ -383,13 +383,13 @@ test("1794700000_web_push migration enforces owner-only rules, triggers, and pus
 
     // Valid insert succeeds
     db.exec(
-      `INSERT INTO fuloos_push_subscriptions VALUES('s1','u1','https://push.example.com/1','p256dh_1234567890','auth_1234567890','UA','2026-04-01T00:00:00Z')`,
+      `INSERT INTO qadr_push_subscriptions VALUES('s1','u1','https://push.example.com/1','p256dh_1234567890','auth_1234567890','UA','2026-04-01T00:00:00Z')`,
     );
     // Rejects non-HTTPS endpoint
     assert.throws(
       () =>
         db.exec(
-          `INSERT INTO fuloos_push_subscriptions VALUES('s2','u1','http://evil.example.com/1','p256dh_1234567890','auth_1234567890','UA','2026-04-01T00:00:00Z')`,
+          `INSERT INTO qadr_push_subscriptions VALUES('s2','u1','http://evil.example.com/1','p256dh_1234567890','auth_1234567890','UA','2026-04-01T00:00:00Z')`,
         ),
       /valid HTTPS/,
     );
@@ -397,13 +397,13 @@ test("1794700000_web_push migration enforces owner-only rules, triggers, and pus
     assert.throws(
       () =>
         db.exec(
-          `UPDATE fuloos_push_subscriptions SET user_id='u2' WHERE id='s1'`,
+          `UPDATE qadr_push_subscriptions SET user_id='u2' WHERE id='s1'`,
         ),
       /Ownership cannot be changed/,
     );
     // Notification log now allows 'push'
     db.exec(
-      `INSERT INTO fuloos_notification_log VALUES('l1','u1','push:test:1','push','test','1','Test')`,
+      `INSERT INTO qadr_notification_log VALUES('l1','u1','push:test:1','push','test','1','Test')`,
     );
   } finally {
     db.close();

@@ -1,91 +1,52 @@
-import {
-  Home,
-  LayoutGrid,
-  Plus,
-  ReceiptText,
-  Wallet,
-} from "lucide-react";
+import { useLayoutEffect, useRef } from "react";
+import { Ellipsis, Home, LineChart, List, Wallet } from "lucide-react";
 import { translateText as uiText } from "../i18n";
 
-export type MobileTabId = "Overview" | "Transactions" | "Accounts" | "More";
+export const mobileTabs = [
+  { id: "Overview", label: "Home", icon: Home },
+  { id: "Transactions", label: "Activity", icon: List },
+  { id: "Accounts", label: "Accounts", icon: Wallet },
+  { id: "Insights", label: "Insights", icon: LineChart },
+  { id: "More", label: "More", icon: Ellipsis },
+] as const;
 
-export function MobileBottomNav({
-  activeTab,
-  pendingAlertCount,
-  disabled,
-  onSelectTab,
-  onQuickAdd,
-}: {
+export type MobileTabId = (typeof mobileTabs)[number]["id"];
+
+export function MobileBottomNav({ activeTab, pendingAlertCount, onSelectTab }: {
   activeTab: MobileTabId;
   pendingAlertCount: number;
-  disabled?: boolean;
   onSelectTab: (tab: MobileTabId) => void;
-  onQuickAdd: () => void;
 }) {
+  const navRef = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    const nav = navRef.current;
+    const shell = nav?.closest<HTMLElement>(".m-app");
+    if (!nav || !shell) return;
+    const reserveSpace = () => shell.style.setProperty("--m-nav-height", `${nav.offsetHeight}px`);
+    reserveSpace();
+    const observer = new ResizeObserver(reserveSpace);
+    observer.observe(nav);
+    return () => {
+      observer.disconnect();
+      shell.style.removeProperty("--m-nav-height");
+    };
+  }, []);
+
   return (
-    <nav className="m-nav" aria-label={uiText("Primary navigation")}>
-      <div className="m-nav-inner">
-        <button
-          type="button"
-          className={`m-nav-tab ${activeTab === "Overview" ? "is-active" : ""}`}
-          aria-current={activeTab === "Overview" ? "page" : undefined}
-          onClick={() => onSelectTab("Overview")}
-        >
-          <span className="m-nav-icon-pill">
-            <Home size={20} />
+    <nav ref={navRef} className="m-dock-pill" aria-label={uiText("Primary navigation")}>
+      {mobileTabs.map(({ id, label, icon: Icon }) => (
+        <button key={id} type="button"
+          className={activeTab === id ? "m-dock-tab is-active" : "m-dock-tab"}
+          data-tour={`apk-tab-${id.toLowerCase()}`}
+          aria-current={activeTab === id ? "page" : undefined}
+          onClick={() => onSelectTab(id)}>
+          <span className="m-dock-tab-icon" aria-hidden="true">
+            <Icon size={22} />
+            {id === "More" && pendingAlertCount > 0 && <span className="m-dock-dot" />}
           </span>
-          <span>{uiText("Home")}</span>
+          <span>{uiText(label)}</span>
         </button>
-
-        <button
-          type="button"
-          className={`m-nav-tab ${activeTab === "Transactions" ? "is-active" : ""}`}
-          aria-current={activeTab === "Transactions" ? "page" : undefined}
-          onClick={() => onSelectTab("Transactions")}
-        >
-          <span className="m-nav-icon-pill">
-            <ReceiptText size={20} />
-          </span>
-          <span>{uiText("Activity")}</span>
-        </button>
-
-        <div className="m-nav-fab-slot">
-          <button
-            type="button"
-            className="m-nav-fab"
-            disabled={disabled}
-            aria-label={uiText("Add transaction")}
-            onClick={onQuickAdd}
-          >
-            <Plus size={26} strokeWidth={2.6} />
-          </button>
-        </div>
-
-        <button
-          type="button"
-          className={`m-nav-tab ${activeTab === "Accounts" ? "is-active" : ""}`}
-          aria-current={activeTab === "Accounts" ? "page" : undefined}
-          onClick={() => onSelectTab("Accounts")}
-        >
-          <span className="m-nav-icon-pill">
-            <Wallet size={20} />
-          </span>
-          <span>{uiText("Accounts")}</span>
-        </button>
-
-        <button
-          type="button"
-          className={`m-nav-tab ${activeTab === "More" ? "is-active" : ""}`}
-          aria-current={activeTab === "More" ? "page" : undefined}
-          onClick={() => onSelectTab("More")}
-        >
-          <span className="m-nav-icon-pill">
-            <LayoutGrid size={20} />
-            {pendingAlertCount > 0 && <span className="m-icon-dot" aria-hidden />}
-          </span>
-          <span>{uiText("More")}</span>
-        </button>
-      </div>
+      ))}
     </nav>
   );
 }

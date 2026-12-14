@@ -1,8 +1,10 @@
+import { compareTxNewestFirst } from "../ordering";
+import { useItemActions } from "../itemActions";
 import { useMemo } from "react";
 import {
   ChevronLeft,
   ChevronRight,
-  Inbox,
+  MessageSquareText,
   Search,
   X,
 } from "lucide-react";
@@ -36,7 +38,7 @@ export function MobileTransactions({
   onKindFilter,
   onAccountFilter,
   onSelectTransaction,
-  onOpenCaptureAlerts,
+  onOpenSmsReview,
 }: {
   ledger: Ledger;
   monthly: Transaction[];
@@ -51,12 +53,13 @@ export function MobileTransactions({
   onKindFilter: (k: string) => void;
   onAccountFilter: (id: string) => void;
   onSelectTransaction: (tx: Transaction) => void;
-  onOpenCaptureAlerts: () => void;
+  onOpenSmsReview: () => void;
 }) {
   const accountsById = useMemo(
     () => new Map(ledger.accounts.map((a) => [a.id, a])),
     [ledger.accounts],
   );
+  const itemActions = useItemActions();
   const categoriesById = useMemo(
     () => new Map(ledger.categories.map((c) => [c.id, c])),
     [ledger.categories],
@@ -67,7 +70,11 @@ export function MobileTransactions({
     const q = search.trim().toLowerCase();
     return [...monthly]
       .filter((tx) => {
-        if (kindFilter && tx.type !== kindFilter) return false;
+        if (kindFilter === "sms") {
+          if (!tx.tags?.some((tag) => /sms/i.test(tag))) return false;
+        } else if (kindFilter && tx.type !== kindFilter) {
+          return false;
+        }
         if (
           accountFilter &&
           tx.account_id !== accountFilter &&
@@ -86,7 +93,7 @@ export function MobileTransactions({
         }
         return true;
       })
-      .sort((a, b) => b.date.localeCompare(a.date));
+      .sort(compareTxNewestFirst);
   }, [monthly, kindFilter, accountFilter, search, categoriesById, accountsById]);
 
   const groups = useMemo(() => {
@@ -109,12 +116,9 @@ export function MobileTransactions({
       {/* Header */}
       <div className="m-page-head">
         <div>
-          <h1 className="m-page-title">{uiText("Activity")}</h1>
           <div className="m-page-sub m-num">
             {filtered.length}{" "}
-            {filtered.length === 1
-              ? uiText("transaction")
-              : uiText("transactions")}
+            {filtered.length === 1 ? uiText("item") : uiText("items")}
           </div>
         </div>
 
@@ -125,7 +129,7 @@ export function MobileTransactions({
               aria-label={uiText("Previous month")}
               onClick={() => onChangeMonth(shiftMonth(month, -1))}
             >
-              <ChevronLeft size={15} className="rtl-flip" />
+              <ChevronLeft size={14} className="rtl-flip" />
             </button>
             <span className="m-num">{formatMonthShort(month)}</span>
             <button
@@ -133,31 +137,31 @@ export function MobileTransactions({
               aria-label={uiText("Next month")}
               onClick={() => onChangeMonth(shiftMonth(month, 1))}
             >
-              <ChevronRight size={15} className="rtl-flip" />
+              <ChevronRight size={14} className="rtl-flip" />
             </button>
           </div>
           {pendingAlertCount > 0 && (
             <button
               type="button"
-              className="m-icon-circle"
-              aria-label={uiText("Captured alerts")}
-              onClick={onOpenCaptureAlerts}
+              className="m-pill-btn is-warn"
+              onClick={onOpenSmsReview}
             >
-              <Inbox size={17} />
-              <span className="m-icon-dot" aria-hidden />
+              <MessageSquareText size={13} />
+              <span>{pendingAlertCount} SMS</span>
             </button>
           )}
         </div>
       </div>
 
       {/* Search Pill */}
-      <div className="m-search-wrap">
+      <div className="m-search-wrap" data-tour="apk-tx-search">
         <span className="m-search-icon" aria-hidden>
-          <Search size={16} />
+          <Search size={15} />
         </span>
         <input
           type="search"
           className="m-search-input"
+          aria-label={uiText("Search merchant, category, note…")}
           placeholder={uiText("Search merchant, category, note…")}
           value={search}
           onChange={(e) => onSearch(e.target.value)}
@@ -169,7 +173,7 @@ export function MobileTransactions({
             aria-label={uiText("Clear search")}
             onClick={() => onSearch("")}
           >
-            <X size={14} />
+            <X size={13} />
           </button>
         )}
       </div>
@@ -181,6 +185,7 @@ export function MobileTransactions({
           { id: "expense", label: uiText("Expenses") },
           { id: "income", label: uiText("Income") },
           { id: "transfer", label: uiText("Transfers") },
+          { id: "sms", label: uiText("SMS") },
         ].map((f) => (
           <button
             key={f.id || "all"}
@@ -199,21 +204,21 @@ export function MobileTransactions({
             onClick={() => onAccountFilter("")}
           >
             <span>{selectedAccount.name}</span>
-            <X size={13} />
+            <X size={12} />
           </button>
         )}
       </div>
 
-      {/* Grouped Transaction Cards */}
+      {/* Day-Grouped Hairline Cards */}
       {groups.length === 0 ? (
         <div className="m-empty">
-          <div style={{ fontSize: 14, fontWeight: 700, color: "var(--m-text)" }}>
+          <div style={{ fontSize: 13.5, fontWeight: 700, color: "var(--m-text)" }}>
             {uiText("No matching transactions")}
           </div>
           <div style={{ fontSize: 12 }}>
             {search || kindFilter || accountFilter
               ? uiText("Try clearing a filter or switching months.")
-              : uiText("Tap the + button below to record a transaction.")}
+              : uiText("Tap the + button to record a transaction.")}
           </div>
           {(search || kindFilter || accountFilter) && (
             <button
@@ -230,7 +235,7 @@ export function MobileTransactions({
           )}
         </div>
       ) : (
-        <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+        <div style={{ display: "flex", flexDirection: "column", gap: 13 }}>
           {groups.map(([dateIso, items]) => {
             const dayNet = items.reduce((sum, tx) => {
               if (tx.type !== "income" && tx.type !== "expense") return sum;
@@ -244,7 +249,7 @@ export function MobileTransactions({
             return (
               <div
                 key={dateIso}
-                style={{ display: "flex", flexDirection: "column", gap: 8 }}
+                style={{ display: "flex", flexDirection: "column", gap: 6 }}
               >
                 <div className="m-group-head">
                   <span>{formatShortDate(dateIso)}</span>
@@ -252,7 +257,7 @@ export function MobileTransactions({
                     <span
                       className="m-num"
                       style={{
-                        color: dayNet > 0 ? "var(--m-inc)" : "var(--m-muted)",
+                        color: dayNet > 0 ? "var(--m-accent)" : "var(--m-muted)",
                       }}
                     >
                       {hidden
@@ -261,10 +266,20 @@ export function MobileTransactions({
                     </span>
                   )}
                 </div>
-                <div className="m-tx-list">
-                  {items.map((tx) => (
+                <div className="m-list-card">
+                  {items.map((tx, i) => (
                     <MobileTxCard
                       key={tx.id}
+                      moveUp={
+                        i > 0
+                          ? () => itemActions.reorderTransaction(tx.id, items[i - 1].id, "after")
+                          : null
+                      }
+                      moveDown={
+                        i < items.length - 1
+                          ? () => itemActions.reorderTransaction(tx.id, items[i + 1].id, "before")
+                          : null
+                      }
                       tx={tx}
                       category={
                         tx.category_id

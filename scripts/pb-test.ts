@@ -112,7 +112,7 @@ async function main() {
   const binPath = await ensurePocketBaseBinary();
   const port = await getFreePort();
   const baseUrl = `http://127.0.0.1:${port}`;
-  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), "fuloos-pb-test-"));
+  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), "qadr-pb-test-"));
 
   const testMigrations = path.join(dataDir, "migrations");
   fs.cpSync(migrationsDir, testMigrations, { recursive: true });
@@ -152,7 +152,7 @@ async function main() {
           stdio: "inherit",
           env: {
             ...process.env,
-            FULOOS_PB_URL: baseUrl,
+            QADR_PB_URL: baseUrl,
           },
         },
       );

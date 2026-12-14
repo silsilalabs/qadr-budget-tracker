@@ -1,3 +1,4 @@
+import { BRAND } from "../brand.ts";
 import type { Account } from "../domain.ts";
 import { DEFAULT_REVIEW_THRESHOLD } from "../ledger/categoriser.ts";
 import { bankFromSender } from "../ledger/sms.ts";
@@ -67,12 +68,16 @@ export function extractCardLast4(
 }
 
 /**
- * Resolve which linked Fuloos account should receive an SMS from `sender` (with optional `cardLast4`).
+ * Resolve which linked Qadr account should receive an SMS from `sender` (with optional `cardLast4`).
  * Priority:
  *  1. Enabled link matching sender AND exact card_last4 (most specific — splits debit vs credit cards).
  *  2. Enabled link matching sender with no card_last4 filter (catch-all account for that bank).
  *  3. null if no enabled link matches (or if every link for this sender requires a different card_last4).
  */
+export type SmsLinkAction =
+  | { kind: "add" }
+  | { kind: "edit" | "backfill"; link: SmsAccountLink };
+
 export function matchSmsToLink(
   sender: string | null | undefined,
   cardLast4: string | null | undefined,
@@ -123,7 +128,7 @@ export function validateSmsLink(
   existingLinks: ReadonlyArray<SmsAccountLink> = [],
 ): void {
   if (!draft.account_id || !accounts.some((a) => a.id === draft.account_id)) {
-    throw new Error("Choose a valid Fuloos account.");
+    throw new Error(`Choose a valid ${BRAND.name} account.`);
   }
   const senders = draft.senders
     .map(normalizeSender)

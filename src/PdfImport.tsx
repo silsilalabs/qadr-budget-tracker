@@ -1,3 +1,4 @@
+import { AccountOptions } from "./AccountOptions";
 import { translateText as uiText } from "./i18n";
 import { useEffect, useMemo, useRef, useState } from "react";
 import pdfWorkerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
@@ -17,13 +18,15 @@ import {
   type PdfBank,
   type PdfLine,
   type PdfPreviewRow,
-} from "./pdfImport";
+} from "./pdfImportParser";
 import {
   appliedMatches,
   findTransferMatches,
   pairedTransfer,
   type TransferDecision,
 } from "./transferMatch";
+import { CategoryOptions } from "./CategoryOptions";
+import { CATEGORY_EMPTY_LABELS } from "./categoryOptions";
 
 type Edit = Partial<
   Pick<ImportTransaction, "date" | "payee" | "category_id" | "type">
@@ -40,6 +43,8 @@ export function PdfImport({
     rows: ImportTransaction[],
     progress: (n: number) => void,
     paired: Transaction[],
+    /** Rows left out of this import, for the import history. */
+    stats: { excluded: number; duplicates: number },
   ) => Promise<void>;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -89,11 +94,15 @@ export function PdfImport({
         ...r.transaction,
         ...patch,
         category_id:
-          patch.type === "income"
+          patch.type === "transfer"
             ? null
             : patch.category_id !== undefined
               ? patch.category_id
-              : r.transaction.category_id,
+              : // Switching a row to income drops the suggested spending
+                // category; income only takes a category the user picks.
+                patch.type === "income" && r.transaction.type !== "income"
+                ? null
+                : r.transaction.category_id,
       };
       return { ...r, transaction: nextTx };
     });
@@ -243,6 +252,13 @@ export function PdfImport({
           );
         },
         paired,
+        {
+          duplicates: includeDuplicates ? 0 : duplicateCount,
+          excluded:
+            rows.length -
+            selected.length -
+            (includeDuplicates ? 0 : duplicateCount),
+        },
       );
       onClose();
     } catch (e) {
@@ -340,11 +356,9 @@ export function PdfImport({
                 }}
               >
                 <option value="">{uiText("Choose account…")}</option>
-                {ledger.accounts.map((a) => (
-                  <option key={a.id} value={a.id}>
-                    {a.name}
-                  </option>
-                ))}
+                <AccountOptions
+                  accounts={ledger.accounts}
+                />
               </select>
             </label>
             <label>
@@ -564,7 +578,7 @@ export function PdfImport({
                               : "—"}
                           </td>
                           <td>
-                            {t?.type === "expense" ? (
+                            {t && t.type !== "transfer" ? (
                               <select
                                 aria-label={`Category for row ${r.index + 1}`}
                                 value={t.category_id ?? ""}
@@ -580,19 +594,12 @@ export function PdfImport({
                                 }
                               >
                                 <option value="">
-                                  {uiText("Uncategorised")}
+                                  {uiText(CATEGORY_EMPTY_LABELS.none)}
                                 </option>
-                                {ledger.categories.map((c) => (
-                                  <option key={c.id} value={c.id}>
-                                    {c.emoji ? `${c.emoji} ` : ""}
-                                    {c.name}
-                                  </option>
-                                ))}
+                                <CategoryOptions categories={ledger.categories} />
                               </select>
-                            ) : t?.type === "transfer" ? (
-                              "Transfer"
                             ) : t ? (
-                              "Income"
+                              uiText("Transfer")
                             ) : (
                               "—"
                             )}

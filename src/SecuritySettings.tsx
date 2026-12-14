@@ -15,7 +15,7 @@ import {
   saveIdleSessionTimeout,
   type AppLockConfig,
   type StorageLike,
-} from "./appLock";
+} from "./appLockState";
 
 export function SecuritySettings({
   session,
@@ -761,19 +761,17 @@ export function SecuritySettings({
 
         {pwOpen && (
           <form onSubmit={submitPasswordChange} className="security-sub-form">
-            {!isSupabase && (
-              <label>
-                {" "}
-                {uiText("Current password")}{" "}
-                <input
-                  required
-                  type="password"
-                  autoComplete="current-password"
-                  value={oldPassword}
-                  onChange={(e) => setOldPassword(e.target.value)}
-                />
-              </label>
-            )}
+            <label>
+              {" "}
+              {uiText("Current password")}{" "}
+              <input
+                required
+                type="password"
+                autoComplete="current-password"
+                value={oldPassword}
+                onChange={(e) => setOldPassword(e.target.value)}
+              />
+            </label>
             <div className="security-grid">
               <label>
                 {" "}

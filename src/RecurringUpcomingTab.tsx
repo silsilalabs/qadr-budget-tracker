@@ -2,6 +2,7 @@ import { translateText as uiText } from "./i18n";
 import { useMemo, useState } from "react";
 import {
   ArrowDownLeft,
+  ArrowLeftRight,
   Calendar,
   Check,
   List,
@@ -24,12 +25,14 @@ import type {
   ForecastItem,
   IntelligentForecast,
 } from "./recurringAutomation.ts";
+import type { CommitmentBucket } from "./cashFlowCommitments.ts";
 import { formatFullDate, formatShortDate, statusLabels } from "./RecurringView";
 
 export function RecurringUpcomingTab({
   ledger,
   asOf,
   forecast,
+  scheduleBuckets,
   concealed,
   busy,
   onConfirmOccurrence,
@@ -38,6 +41,7 @@ export function RecurringUpcomingTab({
   ledger: Ledger;
   asOf: string;
   forecast: IntelligentForecast;
+  scheduleBuckets?: Record<string, CommitmentBucket>;
   concealed: (v: number) => string;
   busy: boolean;
   onConfirmOccurrence: (s: RecurringSchedule, date: string) => void;
@@ -178,6 +182,8 @@ export function RecurringUpcomingTab({
                         <Check size={18} />
                       ) : item.schedule.type === "income" ? (
                         <ArrowDownLeft size={18} />
+                      ) : item.schedule.type === "transfer" ? (
+                        <ArrowLeftRight size={18} />
                       ) : (
                         <ReceiptText size={18} />
                       )}
@@ -188,6 +194,18 @@ export function RecurringUpcomingTab({
                         <span className={`status-pill ${item.status}`}>
                           {statusLabels[item.status]}
                         </span>
+                        {scheduleBuckets?.[item.schedule.id] ===
+                          "housing_rent" && (
+                          <span className="mini-tag housing">
+                            {uiText("Housing / Rent")}
+                          </span>
+                        )}
+                        {scheduleBuckets?.[item.schedule.id] ===
+                          "debt_payment" && (
+                          <span className="mini-tag debt">
+                            {uiText("Debt payment")}
+                          </span>
+                        )}
                         {item.schedule.amount_type === "variable" &&
                           !item.isConfirmed && (
                             <span className="mini-tag variable">
@@ -210,7 +228,7 @@ export function RecurringUpcomingTab({
                             )
                           </span>
                         )}{" "}
-                        · {account?.name ?? "Account"} · {item.explanation}
+                        · {account?.name ?? uiText("Account")}{item.schedule.type === "transfer" ? ` → ${accountById.get(item.schedule.to_account_id ?? "")?.name ?? uiText("Account")}` : ""} · {item.explanation}
                       </small>
                     </span>
                     <span className="transaction-value">
@@ -220,7 +238,7 @@ export function RecurringUpcomingTab({
                         }
                       >
                         {item.hasRange ? "~" : ""}
-                        {item.schedule.type === "income" ? "+" : "−"}
+                        {item.schedule.type === "income" ? "+" : item.schedule.type === "expense" ? "−" : ""}
                         {concealed(item.expectedAmount)}
                       </b>
                       <small>
@@ -256,7 +274,7 @@ export function RecurringUpcomingTab({
                         }
                       >
                         {" "}
-                        {uiText("Mark paid")}{" "}
+                        {uiText(item.schedule.type === "transfer" ? "Link transfer" : "Mark paid")}{" "}
                       </button>
                     )}
                   </div>

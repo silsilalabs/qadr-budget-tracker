@@ -152,6 +152,46 @@ export function transactionKey(t: ImportTransaction): string {
     t.payee.trim().toLowerCase().replace(/\s+/g, " "),
   ]);
 }
+/**
+ * Why an imported row may already be in the ledger:
+ * - "file": the same row appears earlier in this file (often two real,
+ *   identical purchases on one day).
+ * - "account": a matching transaction is already in this account.
+ * - "transfer": the money movement is already recorded as a transfer, usually
+ *   from the other account's statement.
+ */
+export type DuplicateKind = "file" | "account" | "transfer";
+export const DUPLICATE_KINDS: readonly DuplicateKind[] = [
+  "file",
+  "account",
+  "transfer",
+];
+
+/**
+ * Flags rows that repeat what is already in the ledger or earlier in the file.
+ * Ledger copies are matched one for one, so two identical purchases imported
+ * again are both flagged, while a second identical row in a fresh file is only
+ * a "file" repeat.
+ */
+export function duplicateTracker(existing: readonly ImportTransaction[]) {
+  const remaining = new Map<string, number>();
+  for (const t of existing) {
+    const key = transactionKey(t);
+    remaining.set(key, (remaining.get(key) ?? 0) + 1);
+  }
+  const inFile = new Set<string>();
+  return (t: ImportTransaction): DuplicateKind | null => {
+    const key = transactionKey(t);
+    const left = remaining.get(key) ?? 0;
+    const seenInFile = inFile.has(key);
+    inFile.add(key);
+    if (left > 0) {
+      remaining.set(key, left - 1);
+      return t.type === "transfer" ? "transfer" : "account";
+    }
+    return seenInFile ? "file" : null;
+  };
+}
 function defaultCsvRateLookup(
   from: string,
   to: string,
@@ -171,7 +211,7 @@ export function previewCsv(
   ledger: Ledger,
   rateLookup: CsvRateLookup = defaultCsvRateLookup,
 ) {
-  const seen = new Set(ledger.transactions.map(transactionKey));
+  const duplicateOf = duplicateTracker(ledger.transactions);
   const targetAccount = ledger.accounts.find((a) => a.id === options.account);
   const targetCurrency = accountCurrency(targetAccount);
   const currencyCol = options.currency ?? -1;
@@ -281,17 +321,162 @@ export function previewCsv(
         notes: get(options.notes),
       };
       validateTransaction(transaction, ledger);
-      const key = transactionKey(transaction),
-        duplicate = seen.has(key);
-      seen.add(key);
-      return { index, transaction, duplicate, error: "" };
+      const duplicateKind = duplicateOf(transaction);
+      return {
+        index,
+        transaction,
+        duplicate: duplicateKind !== null,
+        duplicateKind,
+        error: "",
+      };
     } catch (e) {
       return {
         index,
         transaction: null,
         duplicate: false,
+        duplicateKind: null as DuplicateKind | null,
         error: e instanceof Error ? e.message : "Invalid row",
       };
     }
   });
+}
+
+type MappedColumn =
+  | "date"
+  | "payee"
+  | "notes"
+  | "category"
+  | "amount"
+  | "debit"
+  | "credit"
+  | "currency";
+
+/** Header names each field answers to, most specific first (already normalised). */
+const COLUMN_NAMES: Record<MappedColumn, string[]> = {
+  date: [
+    "date",
+    "transaction date",
+    "posting date",
+    "posted date",
+    "post date",
+    "booking date",
+    "value date",
+    "trans date",
+    "txn date",
+    "تاريخ",
+    "التاريخ",
+  ],
+  payee: [
+    "payee",
+    "merchant",
+    "description",
+    "transaction description",
+    "details",
+    "transaction details",
+    "narrative",
+    "narration",
+    "name",
+    "beneficiary",
+    "counterparty",
+    "الوصف",
+    "التفاصيل",
+  ],
+  notes: ["notes", "note", "memo", "remarks", "comment", "comments", "reference", "ملاحظات"],
+  category: ["category", "category name", "الفئة"],
+  amount: [
+    "amount",
+    "transaction amount",
+    "amount aed",
+    "value",
+    "net amount",
+    "المبلغ",
+  ],
+  debit: [
+    "debit",
+    "debits",
+    "debit amount",
+    "withdrawal",
+    "withdrawals",
+    "money out",
+    "paid out",
+    "outflow",
+    "dr",
+    "مدين",
+  ],
+  credit: [
+    "credit",
+    "credits",
+    "credit amount",
+    "deposit",
+    "deposits",
+    "money in",
+    "paid in",
+    "inflow",
+    "cr",
+    "دائن",
+  ],
+  currency: ["currency", "ccy", "currency code", "العملة"],
+};
+
+const normaliseHeader = (h: string) =>
+  h
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
+    .trim();
+
+/**
+ * Picks the columns whose header names match a field (for example "Date",
+ * "Payee", "Amount", or "Debit" and "Credit"). Exact names win over names that
+ * only start with one ("Amount (AED)"). Each column is used once. Returns only
+ * the fields it found, plus `split` when there are separate debit and credit
+ * columns and no amount column.
+ */
+export function guessCsvColumns(
+  headers: readonly string[],
+): Partial<Pick<CsvOptions, MappedColumn | "split">> {
+  const names = headers.map(normaliseHeader);
+  const used = new Set<number>();
+  const found: Partial<Record<MappedColumn, number>> = {};
+  const fields = Object.keys(COLUMN_NAMES) as MappedColumn[];
+  // A header that is exactly some field's name ("Value Date") is never a
+  // prefix match for another field ("Value" for amount).
+  const known = new Set(
+    names.flatMap((n, idx) =>
+      fields.some((f) => COLUMN_NAMES[f].includes(n)) ? [idx] : [],
+    ),
+  );
+  let amountExact = false;
+  for (const exact of [true, false]) {
+    for (const field of fields) {
+      if (found[field] !== undefined) continue;
+      for (const candidate of COLUMN_NAMES[field]) {
+        const i = names.findIndex(
+          (n, idx) =>
+            !used.has(idx) &&
+            !!n &&
+            (exact
+              ? n === candidate
+              : !known.has(idx) && candidate.length > 2 && n.startsWith(candidate + " ")),
+        );
+        if (i >= 0) {
+          found[field] = i;
+          if (field === "amount") amountExact = exact;
+          used.add(i);
+          break;
+        }
+      }
+    }
+  }
+  // A debit and credit pair wins over an amount column found only by prefix.
+  if (found.debit !== undefined && found.credit !== undefined && !amountExact) {
+    delete found.amount;
+  }
+  const out: Partial<Pick<CsvOptions, MappedColumn | "split">> = { ...found };
+  if (found.amount === undefined && found.debit !== undefined && found.credit !== undefined) {
+    out.split = true;
+  } else {
+    delete out.debit;
+    delete out.credit;
+  }
+  return out;
 }

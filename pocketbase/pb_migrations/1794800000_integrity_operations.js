@@ -1,10 +1,10 @@
 /// <reference path="../pb_data/types.d.ts" />
 migrate(
   (app) => {
-    const users = app.findCollectionByNameOrId("fuloos_users");
+    const users = app.findCollectionByNameOrId("qadr_users");
     app.save(
       new Collection({
-        name: "fuloos_operations",
+        name: "qadr_operations",
         type: "base",
         listRule: null,
         viewRule: null,
@@ -26,16 +26,16 @@ migrate(
           { name: "result", type: "json", required: true, maxSize: 1000000 },
         ],
         indexes: [
-          "CREATE UNIQUE INDEX idx_fuloos_operations_key ON fuloos_operations (user_id,key)",
+          "CREATE UNIQUE INDEX idx_qadr_operations_key ON qadr_operations (user_id,key)",
         ],
       }),
     );
-    const alerts = app.findCollectionByNameOrId("fuloos_captured_alerts");
+    const alerts = app.findCollectionByNameOrId("qadr_captured_alerts");
     alerts.fields.add(
       typeof RelationField === "function"
         ? new RelationField({
             name: "transaction_id",
-            collectionId: app.findCollectionByNameOrId("fuloos_transactions")
+            collectionId: app.findCollectionByNameOrId("qadr_transactions")
               .id,
             maxSelect: 1,
             cascadeDelete: false,
@@ -43,7 +43,7 @@ migrate(
         : {
             type: "relation",
             name: "transaction_id",
-            collectionId: app.findCollectionByNameOrId("fuloos_transactions")
+            collectionId: app.findCollectionByNameOrId("qadr_transactions")
               .id,
             maxSelect: 1,
             cascadeDelete: false,
@@ -52,9 +52,9 @@ migrate(
     app.save(alerts);
   },
   (app) => {
-    const alerts = app.findCollectionByNameOrId("fuloos_captured_alerts");
+    const alerts = app.findCollectionByNameOrId("qadr_captured_alerts");
     alerts.fields.removeByName("transaction_id");
     app.save(alerts);
-    app.delete(app.findCollectionByNameOrId("fuloos_operations"));
+    app.delete(app.findCollectionByNameOrId("qadr_operations"));
   },
 );

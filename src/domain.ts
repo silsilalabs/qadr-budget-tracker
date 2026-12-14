@@ -7,14 +7,20 @@ import {
   type FxStatus,
 } from "./currency.ts";
 import { validateSplits, validateTags } from "./enrichment.ts";
-import type { NetWorthItem, NetWorthSnapshot } from "./netWorth.ts";
+import type {
+  NetWorthAccountInclusion,
+  NetWorthItem,
+  NetWorthSnapshot,
+} from "./netWorth.ts";
+import type { LoanPayoffPlan } from "./loanPayoff.ts";
+import type { OnboardingState } from "./onboarding/onboardingState.ts";
 
 export type { FxSource, FxStatus } from "./currency.ts";
 
 export type AccountType =
   "current" | "savings" | "credit_card" | "cash" | "other";
 export type Kind = "expense" | "income" | "transfer";
-export type RecurringKind = "expense" | "income";
+export type RecurringKind = Kind;
 export type RecurringFrequency =
   "daily" | "weekly" | "monthly" | "quarterly" | "yearly";
 export type RecurringAmountType = "fixed" | "variable";
@@ -31,6 +37,8 @@ export interface UserSettings {
   confirm_foreign_mode: ConfirmForeignMode;
   /** Threshold in minor units of reporting_currency when confirm_foreign_mode === "above_threshold". */
   confirm_foreign_threshold: number;
+  /** Guided walkthrough state, persisted per user when the onboarding migration is applied. */
+  onboarding?: OnboardingState | null;
 }
 export const defaultUserSettings: UserSettings = {
   reporting_currency: DEFAULT_CURRENCY,
@@ -52,15 +60,37 @@ export interface Account {
   apr_bps?: number;
   minimum_payment?: number;
   household_id?: string | null;
+  /** Off-budget (tracking) account: left out of net worth and stats. */
+  off_budget?: boolean;
+  /** Display this same ledger account under Loans without changing its balance or budget flag. */
+  is_loan?: boolean;
+  /** Owned by the household (not by the member who created it). */
+  household_owned?: boolean;
+  /** Who holds the account (the creator, for a household-owned one). */
+  user_id?: string;
+  /** Show this account's name on the expenses it shares with a household. */
+  share_name_with_household?: boolean;
+  /** Manual position in lists (see src/ordering.ts). */
+  sort_order?: number | null;
 }
+export type CategoryShareMode = "never" | "ask" | "always";
 export interface Category {
   id: string;
+  household_owned?: boolean;
   household_id?: string | null;
   user_id?: string;
   name: string;
   description: string;
   color: string;
   emoji?: string;
+  /** Share spending in this category with a household automatically. */
+  share_mode?: CategoryShareMode;
+  share_household_id?: string | null;
+  share_percent?: number;
+  /** Only on these accounts (empty: any of your own accounts). */
+  share_account_ids?: string[];
+  /** Manual position in lists (see src/ordering.ts). */
+  sort_order?: number | null;
 }
 export interface TransactionSplit {
   category_id: string | null;
@@ -111,6 +141,14 @@ export interface Transaction {
   fx_source?: FxSource;
   /** Whether the account-currency `amount` is exact or an estimate awaiting confirmation. */
   fx_status?: FxStatus;
+  /** Household this expense is partly or fully shared with. */
+  share_household_id?: string | null;
+  /** The shared part, in the account's minor units (defaults to the whole amount). */
+  share_amount?: number | null;
+  /** Set when "Just me" was picked on an expense in an "always share" category. */
+  share_opt_out?: boolean;
+  /** Manual position within its day (see src/ordering.ts). */
+  sort_order?: number | null;
 }
 export interface RecurringSchedule {
   id: string;
@@ -121,6 +159,8 @@ export interface RecurringSchedule {
   currency?: string;
   amount_type: RecurringAmountType;
   account_id: string;
+  /** Receiving account for a transfer schedule. */
+  to_account_id?: string | null;
   category_id: string | null;
   frequency: RecurringFrequency;
   start_date: string;
@@ -138,18 +178,111 @@ export interface RecurringOccurrenceRecord {
 }
 export interface Budget {
   id: string;
+  household_owned?: boolean;
   category_id: string;
   amount: number;
   start_month: string;
   end_month: string | null;
   household_id?: string | null;
+  /** Manual position in lists (see src/ordering.ts). */
+  sort_order?: number | null;
 }
 export type HouseholdRole = "owner" | "editor" | "viewer";
 export type HouseholdMemberStatus = "active" | "pending";
 export interface Household {
   id: string;
   name: string;
-  owner_id: string;
+  /** Who created the household. Grants nothing: roles live on the members. */
+  owner_id: string | null;
+  /** Main currency for shared expenses. */
+  currency?: string;
+  /** reimburse: the household pays members back; split: members pay each other. */
+  settle_mode?: HouseholdSettleMode;
+  /** Split weights by user id; empty means equal shares. */
+  split?: Record<string, number>;
+}
+export type HouseholdSettleMode = "reimburse" | "split";
+/** What the household sees of a member's shared expense. */
+export interface HouseholdExpense {
+  id: string;
+  household_id: string;
+  paid_by: string | null;
+  transaction_id: string | null;
+  date: string;
+  payee: string;
+  /** The shared part, in minor units of `currency`. */
+  amount: number;
+  currency: string;
+  category_id: string | null;
+  note: string;
+  /** Set only when the paying account's name is shared. */
+  paid_from_account_id: string | null;
+  paid_from_label: string | null;
+  status: "open" | "void";
+  /**
+   * Who carries which part, fixed when the expense was shared. Missing on a
+   * server without per-expense shares (the app then splits by today's members).
+   */
+  shares?: HouseholdExpenseShare[];
+}
+/** One person's part of a shared expense, in minor units of its currency. */
+export interface HouseholdExpenseShare {
+  /** null: the person's login was deleted. */
+  user_id: string | null;
+  amount: number;
+}
+/** Someone who left or was removed, with what was open at that moment. */
+export interface HouseholdDeparture {
+  id: string;
+  household_id: string;
+  user_id: string | null;
+  member_email: string | null;
+  reason: "left" | "removed";
+  currency: string;
+  total: number;
+  by_currency: Record<string, number>;
+  left_at: string;
+}
+/** An owner's ask to delete a household (it goes once every owner asks). */
+export interface HouseholdDeleteRequest {
+  household_id: string;
+  user_id: string;
+  created: string;
+}
+export interface HouseholdSettlement {
+  id: string;
+  household_id: string;
+  created_by: string | null;
+  /** null: the household paid (reimburse mode). */
+  from_user: string | null;
+  to_user: string | null;
+  /** The paying account this settles, when settled per account. */
+  for_account_id: string | null;
+  amount: number;
+  currency: string;
+  date: string;
+  transaction_id: string | null;
+  note: string;
+}
+/** One thing that happened in a household, for its activity feed. */
+export type HouseholdActivityKind =
+  | "expense_shared"
+  | "settled"
+  | "member_joined"
+  | "member_left"
+  | "member_removed"
+  | "role_changed";
+export interface HouseholdActivity {
+  id: string;
+  household_id: string;
+  /** Who did it; null once their login is gone. */
+  actor_id: string | null;
+  kind: HouseholdActivityKind;
+  /** The expense, settle-up or member it's about. */
+  subject_id: string | null;
+  /** payee/amount/currency/date, from_user/to_user, user_id/role, from/to. */
+  details: Record<string, string | number | null>;
+  created: string;
 }
 export interface HouseholdMember {
   id: string;
@@ -159,6 +292,10 @@ export interface HouseholdMember {
   status: HouseholdMemberStatus;
   invite_code?: string;
   member_email?: string;
+  invited_by?: string | null;
+  invite_expires_at?: string | null;
+  invite_email?: string | null;
+  joined_at?: string | null;
 }
 export type GoalKind = "savings" | "sinking_fund";
 export type GoalStatus = "active" | "completed" | "paused";
@@ -169,6 +306,8 @@ export interface SavingsGoal {
   current_amount: number;
   target_date: string | null;
   account_id: string | null;
+  /** Recurring transfer earmarked to fund this goal. Planning only: it never moves money. */
+  recurring_schedule_id?: string | null;
   color: string;
   emoji?: string;
   kind: GoalKind;
@@ -260,6 +399,33 @@ export interface CapturedAlert {
   parsed_fx_source?: FxSource;
   parsed_fx_status?: FxStatus;
   warnings?: string[];
+  sms_hash?: string;
+  batch_id?: string;
+  merchant_key?: string;
+  txn_type?: string;
+}
+export type ImportBatchSource = "csv" | "pdf" | "sms" | "capture";
+/** One import run. `fingerprints` maps each created transaction id to its state at import time (see src/importBatches.ts). */
+export interface ImportBatch {
+  id: string;
+  source: ImportBatchSource;
+  imported_at: string;
+  included: number;
+  excluded: number;
+  duplicates: number;
+  fingerprints: Record<string, string>;
+}
+/** Opt-in end-to-end encrypted (AES-256-GCM) unparsed SMS cluster synced for desktop teaching. */
+export interface EncryptedSmsClusterRecord {
+  id: string;
+  cluster_hash: string;
+  sender_norm: string;
+  message_count: number;
+  salt_b64: string;
+  iv_b64: string;
+  ciphertext_b64: string;
+  created_at?: string;
+  expires_at?: string;
 }
 export interface Ledger {
   accounts: Account[];
@@ -276,6 +442,10 @@ export interface Ledger {
   captured_alerts?: CapturedAlert[];
   net_worth_items?: NetWorthItem[];
   net_worth_snapshots?: NetWorthSnapshot[];
+  net_worth_account_inclusions?: NetWorthAccountInclusion[];
+  loan_payoff_plans?: LoanPayoffPlan[];
+  /** Loaded on demand by the import history panel; not part of backups. */
+  import_batches?: ImportBatch[];
 }
 export const emptyLedger: Ledger = {
   accounts: [],
@@ -292,6 +462,8 @@ export const emptyLedger: Ledger = {
   captured_alerts: [],
   net_worth_items: [],
   net_worth_snapshots: [],
+  net_worth_account_inclusions: [],
+  loan_payoff_plans: [],
 };
 export function minor(value: string): number {
   if (!/^-?\d+(\.\d{1,2})?$/.test(value.trim()))
@@ -413,7 +585,7 @@ export function isIsoCalendarDate(value: string): boolean {
   return !Number.isNaN(ms) && new Date(ms).toISOString().slice(0, 10) === value;
 }
 export function validateTransaction(
-  t: Omit<Transaction, "id"> & { id?: string },
+  t: Omit<Transaction, "id" | "to_amount"> & { id?: string; to_amount?: number | null },
   ledger: Ledger,
 ): void {
   if (
@@ -433,7 +605,8 @@ export function validateTransaction(
       throw new Error("Choose two different accounts.");
     if (t.category_id) throw new Error("Transfers do not have a category.");
     if (
-      t.to_amount !== undefined &&
+      // Null explicitly clears an old cross-currency amount on save.
+      t.to_amount != null &&
       (!Number.isSafeInteger(t.to_amount) ||
         t.to_amount < 0 ||
         t.to_amount > 100_000_000_000)

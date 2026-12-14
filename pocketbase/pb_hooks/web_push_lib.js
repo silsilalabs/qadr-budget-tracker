@@ -6,7 +6,7 @@
   if (typeof module === "object" && module.exports) {
     module.exports = factory();
   } else {
-    root.FuloosWebPush = factory();
+    root.QadrWebPush = factory();
   }
 })(typeof globalThis !== "undefined" ? globalThis : this, function () {
   "use strict";
@@ -78,12 +78,12 @@
     var bodyObj = {
       subscription: normalizedSub,
       payload: {
-        title: String((message && message.title) || "Fuloos").slice(0, 120),
+        title: String((message && message.title) || "Qadr").slice(0, 120),
         body: String(
           (message && message.body) || "You have a new financial alert."
         ).slice(0, 240),
         url: String((message && message.url) || "/?settings=notifications"),
-        tag: String((message && message.tag) || "fuloos-alert").slice(0, 64),
+        tag: String((message && message.tag) || "qadr-alert").slice(0, 64),
       },
     };
 

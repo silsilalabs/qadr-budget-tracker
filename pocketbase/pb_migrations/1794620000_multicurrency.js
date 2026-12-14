@@ -1,7 +1,7 @@
 /// <reference path="../pb_data/types.d.ts" />
 // Additive upgrade: Explicit Multi-Currency Support.
-// Adds optional currency on fuloos_accounts and explicit original_amount,
-// original_currency, and fx_rate on fuloos_transactions with SQLite trigger validation.
+// Adds optional currency on qadr_accounts and explicit original_amount,
+// original_currency, and fx_rate on qadr_transactions with SQLite trigger validation.
 migrate(
   (app) => {
     const makeTextField = (opts) =>
@@ -13,11 +13,11 @@ migrate(
         ? new NumberField(opts)
         : { type: "number", ...opts };
 
-    const accounts = app.findCollectionByNameOrId("fuloos_accounts");
+    const accounts = app.findCollectionByNameOrId("qadr_accounts");
     accounts.fields.add(makeTextField({ name: "currency", max: 3 }));
     app.save(accounts);
 
-    const transactions = app.findCollectionByNameOrId("fuloos_transactions");
+    const transactions = app.findCollectionByNameOrId("qadr_transactions");
     transactions.fields.add(
       makeNumberField({
         name: "original_amount",
@@ -36,12 +36,12 @@ migrate(
       const when = action.toLowerCase();
       app
         .db()
-        .newQuery(`DROP TRIGGER IF EXISTS fuloos_transaction_multicurrency_${when}`)
+        .newQuery(`DROP TRIGGER IF EXISTS qadr_transaction_multicurrency_${when}`)
         .execute();
       app
         .db()
         .newQuery(
-          `CREATE TRIGGER fuloos_transaction_multicurrency_${when} BEFORE ${action} ON fuloos_transactions BEGIN
+          `CREATE TRIGGER qadr_transaction_multicurrency_${when} BEFORE ${action} ON qadr_transactions BEGIN
       SELECT CASE
         WHEN COALESCE(NEW.original_currency, '') != '' AND (length(NEW.original_currency) != 3 OR NEW.original_currency != upper(NEW.original_currency))
         THEN RAISE(ABORT, 'original_currency must be a 3-letter uppercase ISO currency code')
@@ -67,20 +67,20 @@ migrate(
   (app) => {
     app
       .db()
-      .newQuery("DROP TRIGGER IF EXISTS fuloos_transaction_multicurrency_insert")
+      .newQuery("DROP TRIGGER IF EXISTS qadr_transaction_multicurrency_insert")
       .execute();
     app
       .db()
-      .newQuery("DROP TRIGGER IF EXISTS fuloos_transaction_multicurrency_update")
+      .newQuery("DROP TRIGGER IF EXISTS qadr_transaction_multicurrency_update")
       .execute();
 
-    const transactions = app.findCollectionByNameOrId("fuloos_transactions");
+    const transactions = app.findCollectionByNameOrId("qadr_transactions");
     transactions.fields.removeByName("original_amount");
     transactions.fields.removeByName("original_currency");
     transactions.fields.removeByName("fx_rate");
     app.save(transactions);
 
-    const accounts = app.findCollectionByNameOrId("fuloos_accounts");
+    const accounts = app.findCollectionByNameOrId("qadr_accounts");
     accounts.fields.removeByName("currency");
     app.save(accounts);
   },

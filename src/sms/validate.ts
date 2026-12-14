@@ -1,4 +1,4 @@
-/* Strict post-parse validator for every `fuloos.sms/1` parser layer.
+/* Strict post-parse validator for every `qadr.sms/1` parser layer.
    Pure TypeScript, sandbox-safe (no DOM, React, Node, or i18n imports). */
 import { roundHalfAwayFromZero } from "../currency.ts";
 import type { Money, ParsedSmsV1 } from "./types.ts";

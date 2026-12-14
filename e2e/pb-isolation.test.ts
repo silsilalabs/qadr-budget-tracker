@@ -3,10 +3,10 @@ import test from "node:test";
 import { BackendError, PocketBaseBackend } from "../src/backend.ts";
 import { checkSchemaStatus } from "../src/schemaStatus.ts";
 
-const pbUrl = process.env.FULOOS_PB_URL;
+const pbUrl = process.env.QADR_PB_URL;
 if (!pbUrl) {
   throw new Error(
-    "FULOOS_PB_URL must be set when running pb-isolation.test.ts",
+    "QADR_PB_URL must be set when running pb-isolation.test.ts",
   );
 }
 
@@ -35,7 +35,7 @@ test("PocketBase migrations apply cleanly and enforce strict two-user isolation"
   assert.ok(signUpA.session?.user.id);
   assert.ok(signUpB.session?.user.id);
 
-  // 1. All expected fuloos_* collections exist after migrations run from empty.
+  // 1. All expected qadr_* collections exist after migrations run from empty.
   const schema = await checkSchemaStatus((table) =>
     backendA.probeCollection(table),
   );
@@ -189,7 +189,7 @@ test("PocketBase migrations apply cleanly and enforce strict two-user isolation"
     p256dh:
       "BNcRdreALRFXTkOOUHK1EtK2wtaz5Ry4YfYCA_0QTpQtUbVlUls0VJXg7A8u-Ts1XbjhazAkj7I99e8QcYP7DkM",
     auth: "tBHItJI5svbpez7KI4CCXg",
-    user_agent: "FuloosTest/1.0",
+    user_agent: "QadrTest/1.0",
     created_at_iso: "2026-01-15T10:00:00.000Z",
   });
 
@@ -478,11 +478,11 @@ test("PocketBase migrations apply cleanly and enforce strict two-user isolation"
     endpoint: pushSubA.endpoint,
     p256dh: pushSubA.p256dh,
     auth: pushSubA.auth,
-    user_agent: "FuloosTest/2.0",
+    user_agent: "QadrTest/2.0",
     created_at_iso: "2026-01-15T10:05:00.000Z",
   });
   assert.equal(updatedSubA.id, pushSubA.id);
-  assert.equal(updatedSubA.user_agent, "FuloosTest/2.0");
+  assert.equal(updatedSubA.user_agent, "QadrTest/2.0");
 
   // 7. Multi-currency round-trip and SQLite trigger enforcement.
   const usdAccount = await backendB.save("accounts", {
@@ -811,4 +811,28 @@ test("atomic operations roll back, are idempotent, preserve isolation and use fr
       ),
     isRejectedIsolation,
   );
+});
+
+test("historical SMS uses stable PocketBase transaction IDs across retries", async () => {
+  const api = makeBackend();
+  await api.signUp(`sms-${Date.now()}@example.test`, "TestPassword123!");
+  const account = await api.save("accounts", {
+    name: "Synthetic DIB", type: "current", opening_balance: 0,
+    opening_date: "2026-01-01", color: "#1d5b48",
+  });
+  const { smsRecordId } = await import("../src/sms/hash.ts");
+  const id = smsRecordId(account.id, "sample-message", api.kind);
+  assert.match(id, /^[a-z0-9]{15}$/);
+  const row = { id, type: "expense" as const, account_id: account.id,
+    to_account_id: null, category_id: null, date: "2026-01-02",
+    amount: 1250, payee: "Sample cafe", notes: "" };
+  await api.createMany("transactions", [row], (n, saved) => {
+    assert.equal(n, 1);
+    assert.equal(saved[0].id, id);
+  });
+  await assert.rejects(api.createMany("transactions", [{ ...row, amount: 5000 }],
+    () => assert.fail("Rejected replay reported progress")));
+  const transactions = (await api.load()).transactions;
+  assert.equal(transactions.length, 1);
+  assert.equal(transactions[0].amount, 1250);
 });

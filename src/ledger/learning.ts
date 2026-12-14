@@ -1,6 +1,6 @@
 /* Phase B: learning from each user's own categorisations.
 
-   The correction log (fuloos_ml_examples) is the source of truth. The personal model is rebuilt from it in the
+   The correction log (qadr_ml_examples) is the source of truth. The personal model is rebuilt from it in the
    browser every time it is needed, on top of whichever base model is loaded, so a new base model version never
    discards a user's training. Nothing here leaves the device except the log rows themselves, which hold the
    cleaned merchant text only (never the SMS). */
@@ -50,7 +50,7 @@ export interface LearningExample {
   created?: string;
 }
 
-/** Stored category_map: { "<canonical>": ["<category id>", ...] }. Fuloos uses the first existing id. */
+/** Stored category_map: { "<canonical>": ["<category id>", ...] }. Qadr uses the first existing id. */
 export function mapFromStored(
   raw: unknown,
   categoryIds: Set<string>,

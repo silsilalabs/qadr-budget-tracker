@@ -77,6 +77,19 @@ test("transfer validation rejects self transfers, missing destinations and categ
   );
   assert.throws(() => validateTransaction({ ...t, category_id: "x" }, ledger));
 });
+test("transfer validation accepts a cleared receiving amount for a joint account", () => {
+  const joint = { ...b, type: "current" as const, household_id: "home", household_owned: true };
+  const jointLedger = { ...ledger, accounts: [a, joint] };
+  // Editor saves null to clear any previous cross-currency receiving amount.
+  assert.doesNotThrow(() => validateTransaction({ ...t, to_amount: null }, jointLedger));
+  assert.doesNotThrow(() => validateTransaction({ ...t, to_amount: 1750 }, jointLedger));
+  for (const invalid of [-1, 1.25, NaN, 100_000_000_001]) {
+    assert.throws(
+      () => validateTransaction({ ...t, to_amount: invalid }, jointLedger),
+      /Receiving transfer amount/,
+    );
+  }
+});
 test("dates before the balance date are allowed and categories work for both income and expenses", () => {
   assert.doesNotThrow(() =>
     validateTransaction({ ...t, date: "2025-12-31" }, ledger),

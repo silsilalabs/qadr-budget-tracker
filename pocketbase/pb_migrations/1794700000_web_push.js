@@ -1,20 +1,20 @@
-// Additive upgrade: adds per-user Web Push subscriptions (`fuloos_push_subscriptions`)
-// and extends `fuloos_notification_log.channel` to allow `"push"`.
+// Additive upgrade: adds per-user Web Push subscriptions (`qadr_push_subscriptions`)
+// and extends `qadr_notification_log.channel` to allow `"push"`.
 migrate(
   (app) => {
     const owner =
-      "@request.auth.collectionName = 'fuloos_users' && user_id = @request.auth.id";
+      "@request.auth.collectionName = 'qadr_users' && user_id = @request.auth.id";
     const createOwner =
-      "@request.auth.collectionName = 'fuloos_users' && @request.body.user_id = @request.auth.id";
+      "@request.auth.collectionName = 'qadr_users' && @request.body.user_id = @request.auth.id";
     const updateOwner =
       owner +
       " && (@request.body.user_id:isset = false || @request.body.user_id = @request.auth.id)";
 
-    const users = app.findCollectionByNameOrId("fuloos_users");
+    const users = app.findCollectionByNameOrId("qadr_users");
 
     const subs = new Collection({
-      id: "fulooswebpush01",
-      name: "fuloos_push_subscriptions",
+      id: "qadrwebpush01",
+      name: "qadr_push_subscriptions",
       type: "base",
       listRule: owner,
       viewRule: owner,
@@ -63,8 +63,8 @@ migrate(
         },
       ],
       indexes: [
-        "CREATE UNIQUE INDEX idx_fuloos_push_sub_user_endpoint ON fuloos_push_subscriptions (user_id, endpoint)",
-        "CREATE INDEX idx_fuloos_push_sub_user ON fuloos_push_subscriptions (user_id)",
+        "CREATE UNIQUE INDEX idx_qadr_push_sub_user_endpoint ON qadr_push_subscriptions (user_id, endpoint)",
+        "CREATE INDEX idx_qadr_push_sub_user ON qadr_push_subscriptions (user_id)",
       ],
     });
     app.save(subs);
@@ -74,7 +74,7 @@ migrate(
       app
         .db()
         .newQuery(
-          `CREATE TRIGGER fuloos_push_subscriptions_${when} BEFORE ${action} ON fuloos_push_subscriptions BEGIN
+          `CREATE TRIGGER qadr_push_subscriptions_${when} BEFORE ${action} ON qadr_push_subscriptions BEGIN
       SELECT CASE WHEN trim(COALESCE(NEW.user_id,''))='' THEN RAISE(ABORT,'Push subscription requires a user') END;
       SELECT CASE WHEN trim(COALESCE(NEW.endpoint,''))='' OR length(NEW.endpoint)<10 OR length(NEW.endpoint)>2048 OR (NEW.endpoint NOT LIKE 'https://%' AND NEW.endpoint NOT LIKE 'http://localhost%' AND NEW.endpoint NOT LIKE 'http://127.0.0.1%') THEN RAISE(ABORT,'Push endpoint must be a valid HTTPS (or localhost) URL') END;
       SELECT CASE WHEN trim(COALESCE(NEW.p256dh,''))='' OR length(NEW.p256dh)<10 OR length(NEW.p256dh)>512 THEN RAISE(ABORT,'Push p256dh key must contain 10-512 characters') END;
@@ -89,13 +89,13 @@ migrate(
     app
       .db()
       .newQuery(
-        `CREATE TRIGGER fuloos_push_subscriptions_owner_update BEFORE UPDATE OF user_id ON fuloos_push_subscriptions WHEN NEW.user_id!=OLD.user_id BEGIN SELECT RAISE(ABORT,'Ownership cannot be changed'); END`,
+        `CREATE TRIGGER qadr_push_subscriptions_owner_update BEFORE UPDATE OF user_id ON qadr_push_subscriptions WHEN NEW.user_id!=OLD.user_id BEGIN SELECT RAISE(ABORT,'Ownership cannot be changed'); END`,
       )
       .execute();
 
-    // Extend fuloos_notification_log.channel to allow "push" alongside "email".
+    // Extend qadr_notification_log.channel to allow "push" alongside "email".
     try {
-      const logCol = app.findCollectionByNameOrId("fuloos_notification_log");
+      const logCol = app.findCollectionByNameOrId("qadr_notification_log");
       if (logCol) {
         const channelField = logCol.fields.getByName("channel");
         if (channelField && Array.isArray(channelField.values)) {
@@ -108,12 +108,12 @@ migrate(
           const when = action.toLowerCase();
           app
             .db()
-            .newQuery(`DROP TRIGGER IF EXISTS fuloos_notification_log_${when}`)
+            .newQuery(`DROP TRIGGER IF EXISTS qadr_notification_log_${when}`)
             .execute();
           app
             .db()
             .newQuery(
-              `CREATE TRIGGER fuloos_notification_log_${when} BEFORE ${action} ON fuloos_notification_log BEGIN
+              `CREATE TRIGGER qadr_notification_log_${when} BEFORE ${action} ON qadr_notification_log BEGIN
       SELECT CASE WHEN trim(COALESCE(NEW.user_id,''))='' THEN RAISE(ABORT,'Notification log requires a user') END;
       SELECT CASE WHEN trim(COALESCE(NEW.dedup_key,''))='' OR length(NEW.dedup_key)>200 THEN RAISE(ABORT,'Dedup key must contain 1-200 characters') END;
       SELECT CASE WHEN NEW.channel NOT IN ('email','push') THEN RAISE(ABORT,'Invalid notification channel') END;
@@ -130,14 +130,14 @@ migrate(
   },
   (app) => {
     for (const trigger of [
-      "fuloos_push_subscriptions_owner_update",
-      "fuloos_push_subscriptions_update",
-      "fuloos_push_subscriptions_insert",
+      "qadr_push_subscriptions_owner_update",
+      "qadr_push_subscriptions_update",
+      "qadr_push_subscriptions_insert",
     ]) {
       app.db().newQuery(`DROP TRIGGER IF EXISTS ${trigger}`).execute();
     }
     try {
-      app.delete(app.findCollectionByNameOrId("fuloos_push_subscriptions"));
+      app.delete(app.findCollectionByNameOrId("qadr_push_subscriptions"));
     } catch (_) {
       // Already deleted.
     }

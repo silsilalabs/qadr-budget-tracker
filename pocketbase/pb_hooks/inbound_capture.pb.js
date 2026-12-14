@@ -1,14 +1,14 @@
 /// <reference path="../pb_data/types.d.ts" />
-// Fuloos inbound email & shortcut alert capture hooks for PocketBase (v0.23+ / v0.40+).
+// Qadr inbound email & shortcut alert capture hooks for PocketBase (v0.23+ / v0.40+).
 
-routerAdd("POST", "/api/fuloos/inbound-email", (e) => {
+routerAdd("POST", "/api/qadr/inbound-email", (e) => {
   const lib = require(__hooks + "/inbound_capture_lib.js");
 
   let tokensCol;
   let alertsCol;
   try {
-    tokensCol = $app.findCollectionByNameOrId("fuloos_capture_tokens");
-    alertsCol = $app.findCollectionByNameOrId("fuloos_captured_alerts");
+    tokensCol = $app.findCollectionByNameOrId("qadr_capture_tokens");
+    alertsCol = $app.findCollectionByNameOrId("qadr_captured_alerts");
   } catch (_) {
     return e.json(503, {
       message: "Captured alerts migration is not installed on the server yet.",
@@ -37,7 +37,7 @@ routerAdd("POST", "/api/fuloos/inbound-email", (e) => {
   }
 
   const authHeader = e.request ? e.request.header.get("Authorization") : "";
-  const tokenHeader = e.request ? e.request.header.get("X-Fuloos-Token") : "";
+  const tokenHeader = e.request ? e.request.header.get("X-Qadr-Token") : "";
   const payload = lib.extractPayloadFields(body, authHeader, tokenHeader);
 
   if (!payload.token) {
@@ -46,7 +46,7 @@ routerAdd("POST", "/api/fuloos/inbound-email", (e) => {
 
   const incomingHash = lib.sha256Hex(payload.token);
   const tokenRecords = $app.findRecordsByFilter(
-    "fuloos_capture_tokens",
+    "qadr_capture_tokens",
     "token_hash = {:hash}",
     "",
     1,
@@ -83,7 +83,7 @@ routerAdd("POST", "/api/fuloos/inbound-email", (e) => {
 
   // Rate limit: max 20 captured alerts per minute per user.
   const recentMinute = $app.findRecordsByFilter(
-    "fuloos_captured_alerts",
+    "qadr_captured_alerts",
     "user_id = {:uid} && created_at_iso >= {:since}",
     "",
     21,
@@ -98,7 +98,7 @@ routerAdd("POST", "/api/fuloos/inbound-email", (e) => {
 
   const rawHash = lib.sha256Hex(rawText.replace(/\s+/g, " ").trim());
   const existing = $app.findRecordsByFilter(
-    "fuloos_captured_alerts",
+    "qadr_captured_alerts",
     "user_id = {:uid} && raw_hash = {:hash} && created_at_iso >= {:since}",
     "",
     1,
@@ -154,18 +154,18 @@ routerAdd("POST", "/api/fuloos/inbound-email", (e) => {
 
 routerAdd(
   "POST",
-  "/api/fuloos/capture-token/rotate",
+  "/api/qadr/capture-token/rotate",
   (e) => {
     const lib = require(__hooks + "/inbound_capture_lib.js");
 
     const auth = e.auth;
-    if (!auth || auth.collection().name !== "fuloos_users") {
+    if (!auth || auth.collection().name !== "qadr_users") {
       return e.json(401, { message: "Authentication required." });
     }
 
     let tokensCol;
     try {
-      tokensCol = $app.findCollectionByNameOrId("fuloos_capture_tokens");
+      tokensCol = $app.findCollectionByNameOrId("qadr_capture_tokens");
     } catch (_) {
       return e.json(503, {
         message: "Captured alerts migration is not installed on the server yet.",
@@ -183,7 +183,7 @@ routerAdd(
     const preview = token.slice(0, 8) + "…" + token.slice(-4);
 
     const existing = $app.findRecordsByFilter(
-      "fuloos_capture_tokens",
+      "qadr_capture_tokens",
       "user_id = {:uid}",
       "",
       1,
@@ -209,5 +209,5 @@ routerAdd(
       default_account_id: rec.getString("default_account_id") || null,
     });
   },
-  $apis.requireAuth("fuloos_users"),
+  $apis.requireAuth("qadr_users"),
 );

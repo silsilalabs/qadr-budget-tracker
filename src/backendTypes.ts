@@ -7,10 +7,19 @@ import {
   type CapturedAlert,
   type Category,
   type ConfirmForeignMode,
+  type HouseholdDeparture,
+  type HouseholdDeleteRequest,
   type DigestDay,
+  type EncryptedSmsClusterRecord,
   type GoalContribution,
   type Household,
+  type HouseholdActivity,
+  type HouseholdExpense,
   type HouseholdMember,
+  type ImportBatch,
+  type HouseholdRole,
+  type HouseholdSettleMode,
+  type HouseholdSettlement,
   type Ledger,
   type NotificationPreferences,
   type RecurringOccurrenceRecord,
@@ -21,6 +30,7 @@ import {
   type TransactionRule,
   type UserSettings,
 } from "./domain.ts";
+import type { HouseholdBalances } from "./sharedExpenses.ts";
 import {
   DEFAULT_CURRENCY,
   isValidFxSource,
@@ -28,7 +38,22 @@ import {
   normalizeCurrencyCode,
 } from "./currency.ts";
 import { normalizeSplits, normalizeTags } from "./enrichment.ts";
-import type { NetWorthItem, NetWorthSnapshot } from "./netWorth.ts";
+import type {
+  NetWorthAccountInclusion,
+  NetWorthItem,
+  NetWorthSnapshot,
+} from "./netWorth.ts";
+import type { LoanPayoffPlan, LoanPayoffPlanDraft } from "./loanPayoff.ts";
+import type { NetWorthPlanningData } from "./netWorthPlanningStore.ts";
+import type { WorkspaceSection } from "./workspaceData.ts";
+import type { KeysetProgress } from "./keysetPages.ts";
+import type { CategoryMovePreview } from "./categoryMovePreview.ts";
+
+/** How far the first workspace read has got, for the loading screen. */
+export type WorkspaceCoreProgress = { transactions: KeysetProgress };
+import type { UserProfile } from "./userProfile.ts";
+import type { LearnedTemplate } from "./sms/types.ts";
+import { parseOnboardingState } from "./onboarding/onboardingState.ts";
 
 export type BackendKind = "pocketbase" | "supabase";
 export type MfaMethod = "email_otp" | "totp";
@@ -41,6 +66,10 @@ export interface Session {
     email: string;
     verified?: boolean;
     mfaEnabled?: boolean;
+    displayName?: string;
+    bio?: string;
+    avatarUrl?: string;
+    avatarAccent?: string;
   };
 }
 
@@ -74,7 +103,29 @@ export type Table =
   | "net_worth_snapshots"
   | "push_subscriptions"
   | "households"
-  | "household_members";
+  | "household_members"
+  | "import_batches";
+
+export type ExpenseSharesInput =
+  | { people: string[] }
+  | { amounts: Record<string, number> };
+
+export interface SettleHouseholdInput {
+  householdId: string;
+  amount: number;
+  currency?: string;
+  /** reimburse: who is paid back (default you). split: who is paid. */
+  toUser?: string | null;
+  /** split: who pays (default you). */
+  fromUser?: string | null;
+  /** The paying account this settles, for a per-account settle-up. */
+  forAccountId?: string | null;
+  /** Also record a transfer between these accounts. */
+  fromAccountId?: string | null;
+  toAccountId?: string | null;
+  date?: string;
+  note?: string;
+}
 
 export interface PushSubscriptionRecord {
   id: string;
@@ -155,6 +206,7 @@ export type RecordTypes = {
   push_subscriptions: PushSubscriptionRecord;
   households: Household;
   household_members: HouseholdMember;
+  import_batches: ImportBatch;
 };
 
 export interface StorageLike {
@@ -210,10 +262,13 @@ export class MfaRequiredError extends BackendError {
 }
 
 /** Public contract implemented by both PocketBaseBackend and SupabaseBackend. */
-export interface FuloosBackend {
+export interface QadrBackend {
   readonly kind: BackendKind;
   readonly mfaMethod: MfaMethod;
   readonly url: string;
+  supportsRecurringTransfers?(): Promise<boolean>;
+  supportsLoanExpenseHistory?(): Promise<boolean>;
+  supportsAccountLoanClassification?(): Promise<boolean>;
   subscribe(listener: (session: Session | null) => void): () => void;
   signOut(): void;
   getSession(): Promise<Session | null>;
@@ -251,12 +306,17 @@ export interface FuloosBackend {
     email: string,
     password: string,
   ): Promise<{ session: Session | null; verificationRequired: boolean }>;
-  list<K extends "ml_settings" | "ml_examples">(
+  list<K extends "ml_settings" | "ml_examples" | "import_batches">(
     table: K,
   ): Promise<RecordTypes[K][]>;
   listCsvPresets(): Promise<CsvPresetRecord[]>;
   probeCollection(table: Table): Promise<boolean>;
   load(): Promise<Ledger>;
+  /** Optional phased reads; clients without both methods use the complete read. */
+  loadWorkspaceCore?(
+    onProgress?: (progress: WorkspaceCoreProgress) => void,
+  ): Promise<Ledger>;
+  loadWorkspaceSection?(section: WorkspaceSection): Promise<Partial<Ledger>>;
   save<K extends Table>(
     table: K,
     value: Record<string, unknown>,
@@ -290,6 +350,13 @@ export interface FuloosBackend {
   deleteNetWorthSnapshotAtomic(
     id: string,
   ): Promise<{ item: NetWorthItem; snapshots: NetWorthSnapshot[] }>;
+  loadNetWorthPlanning?(): Promise<NetWorthPlanningData>;
+  saveNetWorthAccountInclusion?(
+    accountId: string,
+    include: boolean,
+  ): Promise<NetWorthAccountInclusion>;
+  saveLoanPayoffPlan?(draft: LoanPayoffPlanDraft): Promise<LoanPayoffPlan>;
+  deleteLoanPayoffPlan?(accountId: string): Promise<void>;
   saveTransactionWithReceipt(
     value: Record<string, unknown>,
     id?: string,
@@ -308,6 +375,7 @@ export interface FuloosBackend {
     values: Omit<RecordTypes[K], "id">[],
     progress: (saved: number, records: RecordTypes[K][]) => void,
     shouldContinue?: () => boolean,
+    confirmExistingSms?: boolean,
   ): Promise<void>;
   deleteAccount(progress?: (step: string) => void): Promise<void>;
   removeMany(
@@ -348,6 +416,7 @@ export interface FuloosBackend {
     id: string,
     patch: { enabled?: boolean; default_account_id?: string | null },
   ): Promise<CaptureTokenInfo>;
+  hasCapturedAlertHash?(hash: string): Promise<boolean>;
   loadCapturedAlerts(): Promise<{
     alerts: CapturedAlert[];
     supported: boolean;
@@ -355,11 +424,32 @@ export interface FuloosBackend {
   createCapturedAlert(
     alert: Omit<CapturedAlert, "id">,
   ): Promise<CapturedAlert>;
+  createCapturedAlertsMany?(
+    alerts: Omit<CapturedAlert, "id">[],
+    onProgress?: (done: number, total: number) => void,
+  ): Promise<CapturedAlert[]>;
   updateCapturedAlertStatus(
     id: string,
     status: CaptureAlertStatus,
   ): Promise<CapturedAlert>;
+  updateCapturedAlertsStatusMany?(
+    ids: string[],
+    status: CaptureAlertStatus,
+  ): Promise<void>;
   deleteCapturedAlert(id: string): Promise<void>;
+  loadLearnedTemplates?(): Promise<{
+    templates: LearnedTemplate[];
+    supported: boolean;
+  }>;
+  deleteLearnedTemplateRemote?(id: string): Promise<void>;
+  loadEncryptedSmsClusters?(): Promise<{
+    clusters: EncryptedSmsClusterRecord[];
+    supported: boolean;
+  }>;
+  upsertEncryptedSmsClusters?(
+    clusters: Omit<EncryptedSmsClusterRecord, "id">[],
+  ): Promise<EncryptedSmsClusterRecord[]>;
+  deleteEncryptedSmsCluster?(id: string): Promise<void>;
   loadHouseholds(): Promise<{
     households: Household[];
     members: HouseholdMember[];
@@ -371,27 +461,133 @@ export interface FuloosBackend {
   }>;
   createHouseholdInvite(
     householdId: string,
-    role?: "editor" | "viewer",
+    role?: HouseholdRole,
+    inviteEmail?: string,
   ): Promise<HouseholdMember>;
   joinHouseholdByCode(inviteCode: string): Promise<{
     household: Household;
     member: HouseholdMember;
   }>;
-  leaveHousehold(householdId: string): Promise<void>;
-  removeHouseholdMember(memberId: string): Promise<void>;
+  /** Leave; the last owner names a successor when other members remain. */
+  leaveHousehold(
+    householdId: string,
+    successorMemberId?: string,
+    /** Leave even though money is still owed; the balance stays on record. */
+    keepBalance?: boolean,
+  ): Promise<void>;
+  removeHouseholdMember(memberId: string, keepBalance?: boolean): Promise<void>;
+  /** Delete a household others are still in: takes its name, and every
+   * owner's agreement when there are several. Not every server supports it. */
+  deleteHousehold?(
+    householdId: string,
+    confirmName: string,
+  ): Promise<{ deleted: boolean; waitingFor: string[] }>;
+  /** Owners who asked to delete a household and are waiting for the others. */
+  loadHouseholdDeleteRequests?(): Promise<HouseholdDeleteRequest[]>;
+  cancelHouseholdDelete?(householdId: string): Promise<void>;
+  /** Change a member's role (owners only). Not every server supports it. */
+  setHouseholdMemberRole?(
+    memberId: string,
+    role: HouseholdRole,
+  ): Promise<HouseholdMember>;
   shareAccountWithHousehold(
     accountId: string,
     householdId: string | null,
   ): Promise<Account>;
+  loadOwnedCategories?(householdId: string): Promise<{
+    enabled: boolean;
+    can_write: boolean;
+    can_assign_expenses?: boolean;
+    can_attribute_personal_expenses?: boolean;
+    categories: Category[];
+  } | null>;
+  assignOwnedExpenseCategory?(householdId: string, transactionId: string, categoryId: string | null): Promise<Transaction>;
+  attributePersonalExpense?(
+    transactionId: string,
+    householdId: string | null,
+    categoryId: string | null,
+    shareAmount?: number | null,
+  ): Promise<Transaction>;
+  createPersonalAttributedExpense?(input: {
+    householdId: string;
+    categoryId: string;
+    accountId: string;
+    amount: number;
+    date: string;
+    payee?: string;
+    notes?: string;
+    shareAmount?: number | null;
+    tags?: string[];
+    originalAmount?: number;
+    originalCurrency?: string;
+    fxRate?: number;
+    fxRateDate?: string | null;
+    fxSource?: string;
+    fxStatus?: string;
+  }): Promise<Transaction>;
+  saveOwnedCategory?(householdId: string, name: string, id?: string): Promise<Category>;
+  applyCategoryBatch?(items: Array<{ id: string; name?: string; description?: string; color?: string }>,
+    move?: { destination: string | null; takeLinked?: boolean }): Promise<void>;
+  /** Null when the server is too old to move categories with their links. */
+  previewCategoryMove?(ids: string[], destination: string): Promise<CategoryMovePreview | null>;
+  moveWorkspaceBudget?(id: string, destination: string | null, categoryId: string): Promise<void>;
+  canRoundTripPortableBackup?(): Promise<boolean>;
+  loadOwnedBudgets?(householdId: string): Promise<{
+    enabled: boolean;
+    can_write: boolean;
+    currency: string;
+    categories: Category[];
+    budgets: Budget[];
+  } | null>;
+  saveOwnedBudget?(householdId: string, currency: string, value: Omit<Budget, "id">, id?: string): Promise<Budget>;
+  /** Removes one household-owned budget. Needs migration 20261219000300. */
+  deleteOwnedBudget?(householdId: string, id: string): Promise<void>;
+  /** Saves manual positions for household-owned budgets. Needs migration 20261219000300. */
+  orderOwnedBudgets?(householdId: string, updates: { id: string; sort_order: number }[]): Promise<void>;
   shareBudgetWithHousehold(
     budgetId: string,
     householdId: string | null,
   ): Promise<Budget>;
+  /** Turn a shared-in account into one the household owns. */
+  giveAccountToHousehold?(accountId: string): Promise<Account>;
+  /** Shared expenses and settle-ups of the households you belong to. */
+  loadSharedExpenses?(): Promise<{
+    expenses: HouseholdExpense[];
+    settlements: HouseholdSettlement[];
+    /** Former members (servers with departure records). */
+    departures?: HouseholdDeparture[];
+    supported: boolean;
+  }>;
+  /** Who owes whom, worked out by the server in the household currency. */
+  loadHouseholdBalances?(householdId: string): Promise<HouseholdBalances | null>;
+  /** The household's recent activity, newest first; null when the server lacks it. */
+  loadHouseholdActivity?(householdId: string): Promise<HouseholdActivity[] | null>;
+  settleHousehold?(input: SettleHouseholdInput): Promise<HouseholdSettlement>;
+  /** Undo a settle-up; its transfer stays unless removeTransfer is set. */
+  deleteHouseholdSettlement?(id: string, removeTransfer?: boolean): Promise<void>;
+  /**
+   * Choose who shares one expense: some people (split by the household's
+   * weights among them), fixed amounts in minor units, or null for the
+   * household's usual split.
+   */
+  setHouseholdExpenseShares?(
+    expenseId: string,
+    shares: ExpenseSharesInput | null,
+  ): Promise<void>;
+  /** Change a household's settle mode (owners). */
+  setHouseholdSettleMode?(
+    householdId: string,
+    mode: HouseholdSettleMode,
+  ): Promise<Household>;
   loadUserSettings?(): Promise<{
     settings: UserSettings;
     supported: boolean;
   }>;
   saveUserSettings?(settings: UserSettings): Promise<UserSettings>;
+  loadUserProfile?(): Promise<UserProfile | null>;
+  saveUserProfile?(
+    profile: UserProfile,
+  ): Promise<{ profile: UserProfile; syncedAvatar: boolean }>;
   fetchFxRate?(
     from: string,
     to: string,
@@ -468,31 +664,59 @@ export interface BackendEnv {
 
 /**
  * Resolves which backend implementation to instantiate from Vite env vars.
- * Defaults to `pocketbase` unless `VITE_BACKEND=supabase` is set.
+ * Uses `VITE_BACKEND` when specified, otherwise picks PocketBase if `VITE_POCKETBASE_URL`
+ * is set, or Supabase if `VITE_SUPABASE_URL` and a publishable/anon key are set.
  */
 export function resolveBackendConfig(env: BackendEnv): ResolvedBackendConfig {
-  const requested = (env.VITE_BACKEND ?? "pocketbase").trim().toLowerCase();
+  const requested = (env.VITE_BACKEND ?? "").trim().toLowerCase();
+  const supabaseUrl = env.VITE_SUPABASE_URL?.trim();
+  const supabaseKey =
+    env.VITE_SUPABASE_ANON_KEY?.trim() ||
+    env.VITE_SUPABASE_PUBLISHABLE_KEY?.trim();
+  const pocketbaseUrl = env.VITE_POCKETBASE_URL?.trim();
+
   if (requested === "supabase") {
-    const url = env.VITE_SUPABASE_URL?.trim();
-    const anonKey =
-      env.VITE_SUPABASE_ANON_KEY?.trim() ||
-      env.VITE_SUPABASE_PUBLISHABLE_KEY?.trim();
-    if (!url || !anonKey) return null;
-    return { kind: "supabase", url, anonKey };
+    if (!supabaseUrl || !supabaseKey) return null;
+    return { kind: "supabase", url: supabaseUrl, anonKey: supabaseKey };
   }
-  const url = env.VITE_POCKETBASE_URL?.trim();
-  if (!url) return null;
-  return { kind: "pocketbase", url };
+  if (requested === "pocketbase") {
+    if (!pocketbaseUrl) return null;
+    return { kind: "pocketbase", url: pocketbaseUrl };
+  }
+  if (pocketbaseUrl) {
+    return { kind: "pocketbase", url: pocketbaseUrl };
+  }
+  if (supabaseUrl && supabaseKey) {
+    return { kind: "supabase", url: supabaseUrl, anonKey: supabaseKey };
+  }
+  return null;
 }
 
 /**
  * Normalizes a raw row from PocketBase (empty strings for missing fields)
- * or Postgres/Supabase (NULL for missing fields) into Fuloos domain types.
+ * or Postgres/Supabase (NULL for missing fields) into Qadr domain types.
  */
 export function normalizeRecord<K extends Table>(
   table: K,
   record: RecordTypes[K],
 ): RecordTypes[K] {
+  if (
+    table === "accounts" ||
+    table === "categories" ||
+    table === "transactions" ||
+    table === "budgets"
+  ) {
+    const raw = (record as { sort_order?: unknown }).sort_order;
+    const order = raw == null || raw === "" ? NaN : Number(raw);
+    if (!Number.isFinite(order)) {
+      if ("sort_order" in (record as object)) {
+        record = { ...record };
+        delete (record as { sort_order?: unknown }).sort_order;
+      }
+    } else if (order !== raw) {
+      record = { ...record, sort_order: order };
+    }
+  }
   if (table === "accounts") {
     const acc = { ...(record as Account) };
     if (acc.opening_balance != null) {
@@ -500,6 +724,15 @@ export function normalizeRecord<K extends Table>(
     }
     if (acc.emoji == null) {
       delete acc.emoji;
+    }
+    if (acc.off_budget === true) acc.off_budget = true;
+    else delete acc.off_budget;
+    // A false value still advertises the additive loan column to the editor.
+    if (typeof acc.is_loan !== "boolean") delete acc.is_loan;
+    if (acc.household_owned === true && acc.household_id) {
+      acc.household_owned = true;
+    } else {
+      delete acc.household_owned;
     }
     if (acc.currency && acc.currency.trim()) {
       acc.currency = acc.currency.trim().toUpperCase();
@@ -525,6 +758,11 @@ export function normalizeRecord<K extends Table>(
     } else {
       delete acc.household_id;
     }
+    if (acc.share_name_with_household === true) {
+      acc.share_name_with_household = true;
+    } else {
+      delete acc.share_name_with_household;
+    }
     return acc as RecordTypes[K];
   }
   if (table === "categories") {
@@ -537,6 +775,23 @@ export function normalizeRecord<K extends Table>(
       cat.household_id = String(cat.household_id).trim();
     } else {
       delete cat.household_id;
+    }
+    if (
+      (cat.share_mode === "always" || cat.share_mode === "ask") &&
+      cat.share_household_id
+    ) {
+      const pct = Math.trunc(Number(cat.share_percent));
+      cat.share_percent = pct >= 1 && pct <= 100 ? pct : 100;
+      cat.share_account_ids = Array.isArray(cat.share_account_ids)
+        ? cat.share_account_ids.filter(
+            (id): id is string => typeof id === "string" && !!id,
+          )
+        : [];
+    } else {
+      delete cat.share_mode;
+      delete cat.share_household_id;
+      delete cat.share_percent;
+      delete cat.share_account_ids;
     }
     return cat as RecordTypes[K];
   }
@@ -585,6 +840,17 @@ export function normalizeRecord<K extends Table>(
     } else {
       delete tx.to_amount;
     }
+    if (tx.share_household_id && String(tx.share_household_id).trim()) {
+      tx.share_household_id = String(tx.share_household_id).trim();
+      const share = Number(tx.share_amount);
+      if (Number.isFinite(share) && share > 0) tx.share_amount = Math.trunc(share);
+      else delete tx.share_amount;
+    } else {
+      delete tx.share_household_id;
+      delete tx.share_amount;
+    }
+    if (tx.share_opt_out === true) tx.share_opt_out = true;
+    else delete tx.share_opt_out;
     const receipt = tx.receipt ? String(tx.receipt) : undefined;
     delete tx.receipt;
     return {
@@ -644,6 +910,7 @@ export function normalizeRecord<K extends Table>(
       amount: Math.trunc(Number(r.amount ?? 0)),
       ...(currency ? { currency } : {}),
       notes: r.notes ?? "",
+      ...(r.type === "transfer" ? { to_account_id: r.to_account_id || null } : {}),
       category_id: r.category_id || null,
       end_date: r.end_date || null,
     } as RecordTypes[K];
@@ -696,6 +963,7 @@ export function normalizeRecord<K extends Table>(
       start_month: b.start_month,
       end_month: b.end_month || null,
       ...(b.household_id ? { household_id: b.household_id } : {}),
+      ...(typeof b.sort_order === "number" ? { sort_order: b.sort_order } : {}),
     } as RecordTypes[K];
   }
   if (table === "household_members") {
@@ -708,6 +976,12 @@ export function normalizeRecord<K extends Table>(
       status: m.status === "pending" ? "pending" : "active",
       invite_code: m.invite_code || undefined,
       member_email: m.member_email || undefined,
+      ...(m.invited_by ? { invited_by: m.invited_by } : {}),
+      ...(m.invite_expires_at
+        ? { invite_expires_at: m.invite_expires_at }
+        : {}),
+      ...(m.invite_email ? { invite_email: m.invite_email } : {}),
+      ...(m.joined_at ? { joined_at: m.joined_at } : {}),
     } as RecordTypes[K];
   }
   if (table === "goals") {
@@ -719,6 +993,9 @@ export function normalizeRecord<K extends Table>(
       current_amount: Math.trunc(Number(g.current_amount ?? 0)),
       target_date: g.target_date || null,
       account_id: g.account_id || null,
+      ...(g.recurring_schedule_id
+        ? { recurring_schedule_id: g.recurring_schedule_id }
+        : {}),
       color: g.color || "#1d5b48",
       emoji: g.emoji || undefined,
       kind: g.kind === "sinking_fund" ? "sinking_fund" : "savings",
@@ -810,6 +1087,19 @@ export function normalizeRecord<K extends Table>(
       default_account_id: t.default_account_id || null,
     } as RecordTypes[K];
   }
+  if (table === "import_batches") {
+    const b = record as Partial<ImportBatch>;
+    const fp = b.fingerprints;
+    return {
+      id: String(b.id ?? ""),
+      source: b.source ?? "csv",
+      imported_at: String(b.imported_at ?? ""),
+      included: Math.trunc(Number(b.included) || 0),
+      excluded: Math.trunc(Number(b.excluded) || 0),
+      duplicates: Math.trunc(Number(b.duplicates) || 0),
+      fingerprints: fp && typeof fp === "object" && !Array.isArray(fp) ? fp : {},
+    } as RecordTypes[K];
+  }
   if (table === "captured_alerts") {
     const a = record as Partial<CapturedAlert>;
     const source =
@@ -887,6 +1177,10 @@ export function normalizeRecord<K extends Table>(
       ...(Array.isArray(a.warnings) && a.warnings.length
         ? { warnings: a.warnings.map((w) => String(w)) }
         : {}),
+      ...(a.sms_hash ? { sms_hash: String(a.sms_hash) } : {}),
+      ...(a.batch_id ? { batch_id: String(a.batch_id) } : {}),
+      ...(a.merchant_key ? { merchant_key: String(a.merchant_key) } : {}),
+      ...(a.txn_type ? { txn_type: String(a.txn_type) } : {}),
     } as RecordTypes[K];
   }
   if (table === "user_settings") {
@@ -897,6 +1191,7 @@ export function normalizeRecord<K extends Table>(
         ? s.confirm_foreign_mode
         : "always";
     const threshold = Number(s.confirm_foreign_threshold);
+    const onboarding = parseOnboardingState(s.onboarding);
     return {
       id: String(s.id ?? ""),
       reporting_currency: normalizeCurrencyCode(
@@ -907,10 +1202,15 @@ export function normalizeRecord<K extends Table>(
         Number.isFinite(threshold) && threshold >= 0
           ? Math.trunc(threshold)
           : defaultUserSettings.confirm_foreign_threshold,
+      ...(onboarding ? { onboarding } : {}),
     } as RecordTypes[K];
   }
   if (table === "net_worth_items") {
     const i = record as NetWorthItem;
+    const linkedId =
+      typeof i.linked_account_id === "string" && i.linked_account_id.trim()
+        ? i.linked_account_id.trim()
+        : null;
     return {
       id: i.id,
       name: String(i.name ?? ""),
@@ -921,6 +1221,7 @@ export function normalizeRecord<K extends Table>(
       notes: i.notes ?? "",
       color: i.color || "#1d5b48",
       emoji: i.emoji || undefined,
+      ...(linkedId ? { linked_account_id: linkedId } : {}),
     } as RecordTypes[K];
   }
   if (table === "net_worth_snapshots") {

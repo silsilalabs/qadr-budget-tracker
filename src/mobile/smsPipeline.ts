@@ -1,3 +1,4 @@
+import { BRAND } from "../brand.ts";
 import type { ImportTransaction } from "../csv.ts";
 import { transactionKey } from "../csv.ts";
 import {
@@ -51,7 +52,7 @@ import {
 import { displayPayee } from "../ledger/smsImport.ts";
 import { applyRules } from "../rules.ts";
 import { sha256Hex } from "../sms/hash.ts";
-import { parseSmsV1 } from "../sms/parse.ts";
+import { hasVerificationCode, parseSmsV1, stripCompletedSmsReference } from "../sms/parse.ts";
 import {
   mapV1ToLegacySmsType,
   type LearnedTemplate,
@@ -117,7 +118,7 @@ export function splitEngineContext(ctx: SmsEngineContext): {
   };
 }
 
-/** Same splice the Android side does (FuloosLocalDb.buildEffectiveEngineContextJson). */
+/** Same splice the Android side does (QadrLocalDb.buildEffectiveEngineContextJson). */
 export function joinEngineContextJson(
   contextJson: string,
   modelJson: string | null,
@@ -144,9 +145,20 @@ export function reviveEngineContext(contextJson: string): SmsEngineContext {
 
 export type SmsDecisionAction = "auto_add" | "needs_review" | "unparsed" | "skip";
 
+export type SmsSkipCategory =
+  | "otp"
+  | "promo"
+  | "declined"
+  | "duplicate"
+  | "balance_notice"
+  | "unparsed"
+  | "other_card"
+  | "unlinked_sender";
+
 export interface SmsDecision {
   action: SmsDecisionAction;
   skipReason?: string;
+  skipCategory?: SmsSkipCategory;
   smsHash: string;
   androidSmsId?: string;
   timestampMs: number;
@@ -168,7 +180,7 @@ export interface SmsDecision {
   warnings?: string[];
   /** Present when the headless engine lacked a cached FX rate and native Kotlin should resolve it. */
   needsFxRate?: { from: string; to: string; date: string };
-  /** Canonical fuloos.sms/1 structured parse result (never contains SMS body text). */
+  /** Canonical qadr.sms/1 structured parse result (never contains SMS body text). */
   parsedV1?: ParsedSmsV1;
   /** Parser layer tag (e.g. "template:ADCB/debit_purchase", "universal@1", "learned:tpl_1"). */
   parsedBy?: string;
@@ -185,6 +197,15 @@ export interface BackfillMerchantGroup {
   decisions: SmsDecision[];
 }
 
+export interface BackfillSkipBucket {
+  category: SmsSkipCategory;
+  label: string;
+  pluralLabel: string;
+  description: string;
+  count: number;
+  decisions: SmsDecision[];
+}
+
 export interface BackfillSummary {
   totalScanned: number;
   readyToImport: SmsDecision[];
@@ -192,6 +213,7 @@ export interface BackfillSummary {
   lowConfidenceItems: SmsDecision[];
   skippedCount: number;
   duplicateCount: number;
+  skippedBuckets: BackfillSkipBucket[];
   oldestDate: string | null;
   newestDate: string | null;
   earliestBalanceAfter: number | null;
@@ -545,25 +567,36 @@ export function prepareEngineState(ctx: SmsEngineContext): PreparedEngineState {
 }
 
 /**
- * Evaluate one raw native SMS against the user's linked accounts, fuloos.sms/1 parser
+ * Evaluate one raw native SMS against the user's linked accounts, qadr.sms/1 parser
  * cascade, rules, and ML categoriser.
  * Pure, deterministic, and privacy-preserving (never mutates inputs or leaks raw SMS text).
  */
+export interface ProcessSmsOptions {
+  /** Message text with an incidental reference token removed for parsing only. */
+  parserBody?: string;
+  /** Route directly to a specific account link (used when rescuing a skipped SMS). */
+  forceLink?: SmsAccountLink;
+}
+
 export function processSingleSms(
   raw: RawNativeSms,
   ctx: SmsEngineContext,
   prepared: PreparedEngineState = prepareEngineState(ctx),
+  options: ProcessSmsOptions = {},
 ): SmsDecision {
   const smsHash = computeSmsHash(raw);
-  const maskedPreview = maskForDisplay(raw.body);
+  const previewableBody = backfillReviewBody(raw.body);
+  const maskedPreview = previewableBody ? maskForDisplay(previewableBody) : "";
   const cardInBody = extractCardLast4(raw.body, null);
 
   // Fast-path: check if sender matches ANY enabled link before doing heavy work.
-  const preliminaryLink = matchSmsToLink(raw.sender, cardInBody, ctx.links);
+  const preliminaryLink =
+    options.forceLink ?? matchSmsToLink(raw.sender, cardInBody, ctx.links);
   if (!preliminaryLink) {
     return {
       action: "skip",
       skipReason: "Sender/card is not linked to any enabled account.",
+      skipCategory: "unlinked_sender",
       smsHash,
       androidSmsId: raw.id,
       timestampMs: raw.timestampMs,
@@ -582,6 +615,7 @@ export function processSingleSms(
     return {
       action: "skip",
       skipReason: "Already processed this SMS.",
+      skipCategory: "duplicate",
       smsHash,
       androidSmsId: raw.id,
       timestampMs: raw.timestampMs,
@@ -609,7 +643,7 @@ export function processSingleSms(
       ? uaeToday(new Date(raw.timestampMs))
       : uaeToday();
 
-  const parsedV1 = parseSmsV1(raw.body, {
+  const parsedV1 = parseSmsV1(options.parserBody ?? raw.body, {
     sender: raw.sender,
     received_at: receivedAtIso,
     sms_hash: smsHash,
@@ -621,15 +655,17 @@ export function processSingleSms(
   const bank = parsedV1.bank.id;
   const finalCard = extractCardLast4(raw.body, parsedV1.instrument.last4);
   const link =
-    matchSmsToLink(raw.sender, finalCard, ctx.links) ?? preliminaryLink;
+    options.forceLink ??
+    matchSmsToLink(raw.sender, finalCard, ctx.links) ??
+    preliminaryLink;
   const linkedAccount = ctx.accounts.find((a) => a.id === link.account_id);
   const accCurrency = normalizeCurrencyCode(linkedAccount?.currency);
 
-  // Only otp, declined, and promo may skip silently.
+  // Only otp, declined, and promo may skip silently (unless user rescued this SMS).
   if (
-    parsedV1.kind === "otp" ||
-    parsedV1.kind === "declined" ||
-    parsedV1.kind === "promo"
+    (parsedV1.kind === "otp" ||
+      parsedV1.kind === "declined" ||
+      parsedV1.kind === "promo")
   ) {
     const reason =
       parsedV1.kind === "otp"
@@ -640,6 +676,7 @@ export function processSingleSms(
     return {
       action: "skip",
       skipReason: reason,
+      skipCategory: parsedV1.kind,
       smsHash,
       androidSmsId: raw.id,
       timestampMs: raw.timestampMs,
@@ -649,7 +686,7 @@ export function processSingleSms(
       accountCurrency: accCurrency,
       bank,
       cardLast4: finalCard,
-      maskedPreview,
+      maskedPreview: parsedV1.kind === "otp" ? "" : maskedPreview,
       duplicate: false,
       confidence: 0,
       decidedBy: "none",
@@ -661,9 +698,11 @@ export function processSingleSms(
 
   // Non-transaction or unvalidated messages from a linked sender are NEVER silently skipped:
   // - If it contains a money figure + debit/credit verb -> needs_review with low_confidence_parse
-  // - Otherwise -> unparsed (saved locally in FuloosLocalDb.unparsed_sms "Couldn't read" list)
+  // - Otherwise -> unparsed (saved locally in QadrLocalDb.unparsed_sms "Couldn't read" list)
   if (parsedV1.kind !== "transaction" || !parsedV1.amount || !parsedV1.direction) {
-    if (parsedV1.warnings.includes("low_confidence_parse")) {
+    if (
+      parsedV1.warnings.includes("low_confidence_parse")
+    ) {
       const cardNote = finalCard ? ` · Card ••${finalCard}` : "";
       const notes = `From ${bank ?? normalizeSender(raw.sender)} SMS${cardNote} · needs review`;
       const stubTx: ImportTransaction = {
@@ -682,6 +721,10 @@ export function processSingleSms(
         fx_source: "same_currency",
         fx_status: "estimated",
       };
+      const stubWarnings = [...parsedV1.warnings];
+      if (!stubWarnings.includes("low_confidence_parse")) {
+        stubWarnings.push("low_confidence_parse");
+      }
       return {
         action: "needs_review",
         smsHash,
@@ -701,7 +744,7 @@ export function processSingleSms(
         decidedBy: "none",
         topSuggestions: [],
         balanceAfter: parsedV1.balance_after?.minor ?? null,
-        warnings: [...parsedV1.warnings],
+        warnings: stubWarnings,
         parsedV1,
         parsedBy: parsedV1.parsed_by,
       };
@@ -713,6 +756,8 @@ export function processSingleSms(
         parsedV1.kind === "balance_notice"
           ? "Balance notice without transaction details."
           : "Message format not recognised.",
+      skipCategory:
+        parsedV1.kind === "balance_notice" ? "balance_notice" : "unparsed",
       smsHash,
       androidSmsId: raw.id,
       timestampMs: raw.timestampMs,
@@ -999,10 +1044,99 @@ export function processSingleSms(
   };
 }
 
+/** Only completed notices may discard a machine reference. Hidden
+ * authorization bodies must never be placed in history previews or Teach. */
+export function backfillReviewBody(body: string): string {
+  const cleaned = stripCompletedSmsReference(body);
+  return hasVerificationCode(cleaned) ? "" : cleaned;
+}
+
+export function rescueSkippedSms(
+  raw: RawNativeSms,
+  targetLink: SmsAccountLink,
+  ctx: SmsEngineContext,
+  prepared = prepareEngineState(ctx),
+): SmsDecision {
+  return processSingleSms(raw, ctx, prepared, {
+    parserBody: backfillReviewBody(raw.body) || raw.body,
+    forceLink: targetLink,
+  });
+}
+
+export function canImportSms(d: SmsDecision): boolean {
+  return !d.duplicate && d.parsedV1?.kind === "transaction" &&
+    Number.isSafeInteger(d.transaction?.amount) && (d.transaction?.amount ?? 0) > 0;
+}
+
+const SKIP_BUCKET_META: Record<
+  SmsSkipCategory,
+  { label: string; pluralLabel: string; description: string }
+> = {
+  otp: {
+    label: "OTP",
+    pluralLabel: "OTPs",
+    description: "One-time verification codes & login passwords.",
+  },
+  promo: {
+    label: "Promotion",
+    pluralLabel: "Promotions",
+    description: "Marketing offers, rewards & promotional alerts.",
+  },
+  declined: {
+    label: "Declined transaction",
+    pluralLabel: "Declined transactions",
+    description: "Failed or declined card/account attempts.",
+  },
+  duplicate: {
+    label: "Duplicate",
+    pluralLabel: "Duplicates",
+    description: "SMSes already imported or scanned previously.",
+  },
+  other_card: {
+    label: "Other card on same sender",
+    pluralLabel: "Other cards on same sender",
+    description: "Matched a different card linked to this bank sender.",
+  },
+  balance_notice: {
+    label: "Balance notice",
+    pluralLabel: "Balance notices",
+    description: "Balance updates with no debit/credit transaction.",
+  },
+  unparsed: {
+    label: "Unrecognised format",
+    pluralLabel: "Unrecognised formats",
+    description: `Messages ${BRAND.name} couldn't read automatically yet.`,
+  },
+  unlinked_sender: {
+    label: "Unlinked sender",
+    pluralLabel: "Unlinked senders",
+    description: "Messages whose sender/card didn't match an enabled link.",
+  },
+};
+
+export function inferSkipCategory(d: SmsDecision): SmsSkipCategory {
+  if (d.skipCategory) return d.skipCategory;
+  if (d.duplicate && d.action === "skip") return "duplicate";
+  const kind = d.parsedV1?.kind;
+  if (kind === "otp" || kind === "promo" || kind === "declined") return kind;
+  if (kind === "balance_notice") return "balance_notice";
+  if (d.action === "unparsed") return "unparsed";
+  const reason = (d.skipReason ?? "").toLowerCase();
+  if (reason.includes("otp") || reason.includes("one-time")) return "otp";
+  if (reason.includes("promo")) return "promo";
+  if (reason.includes("declined") || reason.includes("failed")) return "declined";
+  if (reason.includes("already processed") || reason.includes("duplicate"))
+    return "duplicate";
+  if (reason.includes("balance")) return "balance_notice";
+  if (reason.includes("not linked")) return "unlinked_sender";
+  return "unparsed";
+}
+
 /**
  * Group a historical backfill scan into:
  *  - readyToImport: high-confidence transactions ready for 1-click batch import
  *  - merchantGroups: low-confidence transactions grouped by cleaned merchant so the user only categorizes each merchant once
+ *  - skippedBuckets: categorised breakdown of every skipped / duplicate / unparsed SMS so the user knows WHAT was skipped and WHY
  */
 export function groupBackfillForReview(
   decisions: ReadonlyArray<SmsDecision>,
@@ -1011,6 +1145,7 @@ export function groupBackfillForReview(
   const lowConfidenceItems: SmsDecision[] = [];
   let skippedCount = 0;
   let duplicateCount = 0;
+  const skipBucketMap = new Map<SmsSkipCategory, SmsDecision[]>();
   let oldestDate: string | null = null;
   let newestDate: string | null = null;
   let earliestBalanceAfter: number | null = null;
@@ -1019,12 +1154,20 @@ export function groupBackfillForReview(
   let latestTs = -Infinity;
 
   for (const d of decisions) {
-    if (d.duplicate && d.action === "skip") {
+    if (d.duplicate) {
       duplicateCount++;
+      const cat = "duplicate";
+      const list = skipBucketMap.get(cat);
+      if (list) list.push(d);
+      else skipBucketMap.set(cat, [d]);
       continue;
     }
     if (d.action === "skip" || d.action === "unparsed" || !d.transaction) {
       skippedCount++;
+      const cat = inferSkipCategory(d);
+      const list = skipBucketMap.get(cat);
+      if (list) list.push(d);
+      else skipBucketMap.set(cat, [d]);
       continue;
     }
     const txDate = d.transaction.date;
@@ -1087,6 +1230,23 @@ export function groupBackfillForReview(
     (a, b) => b.count - a.count || b.totalFils - a.totalFils,
   );
 
+  const skippedBuckets: BackfillSkipBucket[] = [...skipBucketMap.entries()]
+    .map(([category, list]) => {
+      const meta = SKIP_BUCKET_META[category];
+      const sorted = list
+        .slice()
+        .sort((a, b) => (b.timestampMs || 0) - (a.timestampMs || 0));
+      return {
+        category,
+        label: meta.label,
+        pluralLabel: meta.pluralLabel,
+        description: meta.description,
+        count: sorted.length,
+        decisions: sorted,
+      };
+    })
+    .sort((a, b) => b.count - a.count);
+
   return {
     totalScanned: decisions.length,
     readyToImport,
@@ -1094,6 +1254,7 @@ export function groupBackfillForReview(
     lowConfidenceItems,
     skippedCount,
     duplicateCount,
+    skippedBuckets,
     oldestDate,
     newestDate,
     earliestBalanceAfter,

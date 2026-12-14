@@ -1,6 +1,8 @@
-import { Suspense, lazy, type ReactNode } from "react";
+import { Suspense, lazy, useState, useEffect, type ReactNode } from "react";
+import type { ChapterId } from "./onboarding/onboardingState";
 import { planAccountDeletion } from "./accountDeletion";
 import { BulkEdit } from "./BulkEdit";
+import type { MoveRequest } from "./moveToHomePlan";
 import { BudgetEditorModal, type BudgetDraft } from "./BudgetsView";
 import { planCategoryDeletion } from "./categoryDeletion";
 import {
@@ -11,17 +13,21 @@ import {
 } from "./client";
 import type { ImportTransaction } from "./csv";
 import { DataBackup } from "./DataBackup";
-import type { FuloosBackup, RestoreMode } from "./backup";
+import { ImportHistory } from "./ImportHistory";
+import type { ImportBatchInfo } from "./useImportAndBulk";
+import type { QadrBackup, RestoreMode } from "./backup";
 import { DeleteAccountDialog } from "./DeleteAccount";
 import { DeleteCategoriesDialog } from "./DeleteCategories";
 import { DeleteMoneyAccountDialog } from "./DeleteMoneyAccount";
 import { DeleteTransactionsDialog } from "./DeleteTransactions";
 import {
+  accountCurrency,
   emptyLedger,
   type Account,
   type Budget,
   type CapturedAlert,
   type Category,
+  type EncryptedSmsClusterRecord,
   type Ledger,
   type RecurringOccurrenceRecord,
   type RecurringSchedule,
@@ -30,10 +36,15 @@ import {
   type UserSettings,
 } from "./domain";
 import { ConfirmAmountsModal } from "./ConfirmAmountsModal";
-import { Editor, type EditorModalState } from "./EditorModal";
+import {
+  Editor,
+  type AttributedPersonalExpenseSave,
+  type EditorModalState,
+} from "./EditorModal";
+import type { OwnedHouseholdData } from "./householdWorkspaces";
+import type { LedgerScope } from "./scope";
 import { RulesManagerModal } from "./RulesManager";
 import { ConfirmOccurrenceModal, RecurringEditorModal } from "./RecurringView";
-import { HouseholdSettings } from "./HouseholdSettings";
 import { NotificationSettings } from "./NotificationSettings";
 import { SettingsDialog } from "./Settings";
 import { TeachSmsModal, type TeachSmsTarget } from "./TeachSmsModal";
@@ -43,7 +54,7 @@ import type {
   InboxDryRunSenderStats,
   UnparsedSmsItem,
 } from "./mobile/platformBridge";
-import type { SmsAccountLink } from "./mobile/smsLinks";
+import { normalizeSender, type SmsAccountLink, type SmsLinkAction } from "./mobile/smsLinks";
 import type { LearnedTemplate } from "./sms/types";
 
 const CsvImport = lazy(() =>
@@ -67,11 +78,18 @@ const SmsAutoCaptureModal = lazy(() =>
 );
 
 export function AppModals({
+  accountHomes,
+  scope,
+  ownedByHome,
+  periodRange,
+  onDrillDownAccount,
+  onSaveAttributedExpense,
   demo,
   session,
   ledger,
   setLedger,
   busy,
+  backupBusy = false,
   hidden,
   concealed,
   load,
@@ -87,7 +105,14 @@ export function AppModals({
   setUnparsedSmsOpen,
   unparsedSmsItems = [],
   onDismissUnparsedSms,
+  onDismissUnparsedMany,
+  smsOwnerKey,
   onTeachUnparsedSms,
+  onUploadEncryptedClusters,
+  learnedTemplates = [],
+  onStageToInbox,
+  onOpenTriageInbox,
+  onUnparsedAdded,
   teachSmsTarget = null,
   setTeachSmsTarget,
   onSaveLearnedTemplate,
@@ -104,9 +129,12 @@ export function AppModals({
   transactionsToDelete,
   setTransactionsToDelete,
   deleteTransactions,
+  onLoadImportBatches,
+  importLinksReady,
   bulkItems,
   setBulkItems,
   bulkUpdate,
+  moveToHome,
   importOpen,
   setImportOpen,
   smsOpen,
@@ -117,6 +145,7 @@ export function AppModals({
   setCaptureAlertsOpen,
   smsAutoCaptureOpen,
   smsAutoCaptureAccountId,
+  smsLinkAction,
   setSmsAutoCaptureOpen,
   smsLinks,
   onSmsLinksChange,
@@ -139,6 +168,7 @@ export function AppModals({
   setConfirmOcc,
   confirmCreateOccurrence,
   confirmLinkOccurrence,
+  confirmTransferHistory,
   modal,
   setModal,
   rulesOpen,
@@ -147,12 +177,28 @@ export function AppModals({
   deleteRule,
   restoreBackup,
   security,
+  onOpenHelp,
+  onOpenHelpArticle,
+  onRestartWalkthrough,
+  onStartChapter,
 }: {
+  accountHomes?: { id: string; name: string }[];
+  scope?: LedgerScope;
+  ownedByHome?: Record<string, OwnedHouseholdData>;
+  periodRange?: { from?: string; to?: string; label: string };
+  onDrillDownAccount?: (
+    accountId: string,
+    filter: "all" | "personal" | "household",
+  ) => void;
+  onSaveAttributedExpense?: (
+    input: AttributedPersonalExpenseSave,
+  ) => Promise<void>;
   demo: boolean;
   session: Session | null;
   ledger: Ledger;
   setLedger: (l: Ledger) => void;
   busy: boolean;
+  backupBusy?: boolean;
   hidden: boolean;
   concealed: (v: number, currency?: string) => string;
   load: () => Promise<void>;
@@ -180,7 +226,19 @@ export function AppModals({
   setUnparsedSmsOpen?: (v: boolean) => void;
   unparsedSmsItems?: UnparsedSmsItem[];
   onDismissUnparsedSms?: (item: UnparsedSmsItem) => void;
-  onTeachUnparsedSms?: (item: UnparsedSmsItem) => void;
+  onDismissUnparsedMany?: (items: UnparsedSmsItem[]) => Promise<void> | void;
+  smsOwnerKey: string;
+  onTeachUnparsedSms?: (items: UnparsedSmsItem[]) => void;
+  onUploadEncryptedClusters?: (
+    clusters: Omit<EncryptedSmsClusterRecord, "id">[],
+  ) => Promise<void>;
+  learnedTemplates?: LearnedTemplate[];
+  onStageToInbox?: (
+    drafts: Omit<CapturedAlert, "id">[],
+    onProgress?: (done: number, total: number) => void,
+  ) => Promise<number>;
+  onOpenTriageInbox?: () => void;
+  onUnparsedAdded?: () => void;
   teachSmsTarget?: TeachSmsTarget | null;
   setTeachSmsTarget?: (target: TeachSmsTarget | null) => void;
   onSaveLearnedTemplate?: (
@@ -200,8 +258,14 @@ export function AppModals({
   transactionsToDelete: string[] | null;
   setTransactionsToDelete: (ids: string[] | null) => void;
   deleteTransactions: (ids: string[]) => void;
+  onLoadImportBatches?: () => Promise<void>;
+  importLinksReady: boolean;
   bulkItems: Transaction[] | null;
   setBulkItems: (items: Transaction[] | null) => void;
+  moveToHome?: (
+    requests: MoveRequest[],
+    progress: (records: Transaction[]) => void,
+  ) => Promise<void>;
   bulkUpdate: (
     rows: Transaction[],
     progress: (records: Transaction[]) => void,
@@ -216,6 +280,7 @@ export function AppModals({
   setCaptureAlertsOpen: (v: boolean) => void;
   smsAutoCaptureOpen: boolean;
   smsAutoCaptureAccountId?: string;
+  smsLinkAction?: SmsLinkAction;
   setSmsAutoCaptureOpen: (v: boolean) => void;
   smsLinks: SmsAccountLink[];
   onSmsLinksChange: (next: SmsAccountLink[]) => Promise<void>;
@@ -232,6 +297,8 @@ export function AppModals({
     source?: string,
     onSaved?: (n: number) => void,
     paired?: Transaction[],
+    confirmExistingSms?: boolean,
+    batch?: ImportBatchInfo,
   ) => Promise<void>;
   createCategories: (
     rows: Omit<Category, "id">[],
@@ -270,11 +337,33 @@ export function AppModals({
     transactionId: string,
     existingConfirmationId?: string,
   ) => Promise<void>;
+  confirmTransferHistory: (
+    schedule: RecurringSchedule,
+    transactionIds: readonly string[],
+  ) => Promise<void>;
   modal: EditorModalState;
   setModal: (v: EditorModalState) => void;
-  restoreBackup: (backup: FuloosBackup, mode: RestoreMode) => Promise<void>;
+  restoreBackup: (backup: QadrBackup, mode: RestoreMode) => Promise<void>;
   security?: ReactNode;
+  onOpenHelp?: () => void;
+  onOpenHelpArticle?: (articleId: string) => void;
+  onRestartWalkthrough?: () => void;
+  onStartChapter?: (chapterId: ChapterId) => void;
 }) {
+  const [savedGroup, setSavedGroup] = useState<{ items: UnparsedSmsItem[]; link: SmsAccountLink } | null>(null);
+  useEffect(() => { if (!smsAutoCaptureOpen) setSavedGroup(null); }, [smsAutoCaptureOpen]);
+  const [transferScheduleOwner, setTransferScheduleOwner] = useState<string>();
+  const checkingTransferSchedules = Boolean(recurringModal?.open);
+  const sessionId = session?.user.id;
+  useEffect(() => {
+    if (demo || !sessionId || !checkingTransferSchedules || !backend?.supportsRecurringTransfers) return;
+    let canceled = false;
+    void backend.supportsRecurringTransfers().then(
+      (supported) => { if (!canceled) setTransferScheduleOwner(supported ? sessionId : undefined); },
+      () => { if (!canceled) setTransferScheduleOwner(undefined); },
+    );
+    return () => { canceled = true; };
+  }, [demo, sessionId, checkingTransferSchedules]);
   return (
     <>
       {settingsOpen && (
@@ -301,6 +390,38 @@ export function AppModals({
               : undefined
           }
           onRunInboxDryRun={onRunInboxDryRun}
+          onOpenHelp={
+            onOpenHelp
+              ? () => {
+                  setSettingsOpen(false);
+                  onOpenHelp();
+                }
+              : undefined
+          }
+          onOpenHelpArticle={
+            onOpenHelpArticle
+              ? (articleId) => {
+                  setSettingsOpen(false);
+                  onOpenHelpArticle(articleId);
+                }
+              : undefined
+          }
+          onRestartWalkthrough={
+            onRestartWalkthrough
+              ? () => {
+                  setSettingsOpen(false);
+                  onRestartWalkthrough();
+                }
+              : undefined
+          }
+          onStartChapter={
+            onStartChapter
+              ? (chapterId) => {
+                  setSettingsOpen(false);
+                  onStartChapter(chapterId);
+                }
+              : undefined
+          }
           pendingAlertCount={pendingAlertCount}
           unparsedSmsCount={unparsedSmsItems.length}
           linkedSmsCount={smsLinks.length}
@@ -350,101 +471,23 @@ export function AppModals({
               }
             />
           }
-          household={
-            <HouseholdSettings
-              demo={demo}
-              userId={session?.user.id}
-              userEmail={session?.user.email}
-              accounts={ledger.accounts}
-              budgets={ledger.budgets ?? []}
-              categories={ledger.categories}
-              busy={busy}
-              onLoadHouseholds={
-                !demo && backend ? () => backend!.loadHouseholds() : undefined
-              }
-              onCreateHousehold={
-                !demo && backend
-                  ? (name) => backend!.createHousehold(name)
-                  : undefined
-              }
-              onCreateInvite={
-                !demo && backend
-                  ? (householdId, role) =>
-                      backend!.createHouseholdInvite(householdId, role)
-                  : undefined
-              }
-              onJoinHousehold={
-                !demo && backend
-                  ? (code) => backend!.joinHouseholdByCode(code)
-                  : undefined
-              }
-              onLeaveHousehold={
-                !demo && backend
-                  ? (householdId) => backend!.leaveHousehold(householdId)
-                  : undefined
-              }
-              onRemoveMember={
-                !demo && backend
-                  ? (memberId) => backend!.removeHouseholdMember(memberId)
-                  : undefined
-              }
-              onToggleCategoryShare={async (id, household_id) => {
-                if (demo) {
-                  setLedger({
-                    ...ledger,
-                    categories: ledger.categories.map((c) =>
-                      c.id === id ? { ...c, household_id } : c,
-                    ),
-                  });
-                  return;
-                }
-                if (!backend) return;
-                await backend.save("categories", { household_id }, id);
-                await load();
-              }}
-              onToggleAccountShare={async (accountId, householdId) => {
-                if (demo) {
-                  setLedger({
-                    ...ledger,
-                    accounts: ledger.accounts.map((a) =>
-                      a.id === accountId
-                        ? { ...a, household_id: householdId }
-                        : a,
-                    ),
-                  });
-                  return;
-                }
-                if (!backend) return;
-                await backend.shareAccountWithHousehold(accountId, householdId);
-                await load();
-              }}
-              onToggleBudgetShare={async (budgetId, householdId) => {
-                if (demo) {
-                  setLedger({
-                    ...ledger,
-                    budgets: (ledger.budgets ?? []).map((b) =>
-                      b.id === budgetId
-                        ? { ...b, household_id: householdId }
-                        : b,
-                    ),
-                  });
-                  return;
-                }
-                if (!backend) return;
-                await backend.shareBudgetWithHousehold(budgetId, householdId);
-                await load();
-              }}
-              onReloadLedger={!demo && backend ? load : undefined}
-            />
-          }
           dataBackup={
-            <DataBackup
-              ledger={ledger}
-              demo={demo}
-              presetStore={presetStore}
-              busy={busy}
-              onRestore={restoreBackup}
-            />
+            <>
+              <DataBackup
+                ledger={ledger}
+                demo={demo}
+                ownerId={session?.user.id}
+                presetStore={presetStore}
+                busy={busy || backupBusy}
+                onRestore={restoreBackup}
+              />
+              <ImportHistory
+                ledger={ledger}
+                busy={busy || backupBusy || !importLinksReady}
+                onLoad={onLoadImportBatches}
+                onUndo={deleteTransactions}
+              />
+            </>
           }
           onDeleteAccount={
             !demo && session
@@ -510,10 +553,14 @@ export function AppModals({
         <BulkEdit
           items={bulkItems}
           ledger={ledger}
+          households={accountHomes}
+          ownedByHome={ownedByHome}
+          userId={demo ? undefined : session?.user.id}
           onClose={() => {
             if (!busy) setBulkItems(null);
           }}
           onApply={bulkUpdate}
+          onMoveToHome={moveToHome}
         />
       )}
       {importOpen && (
@@ -521,13 +568,15 @@ export function AppModals({
           <CsvImport
             ledger={ledger}
             onClose={() => setImportOpen(false)}
-            onImport={(rows, progress, paired) =>
+            onImport={(rows, progress, paired, stats) =>
               importTransactions(
                 rows,
                 progress,
                 "CSV import:",
                 undefined,
                 paired,
+                false,
+                { source: "csv", ...stats },
               )
             }
             onCreateCategories={createCategories}
@@ -535,6 +584,7 @@ export function AppModals({
             onCreateCategory={async (value) => {
               await save("categories", value);
             }}
+            onOpenHelpArticle={onOpenHelpArticle}
           />
         </Suspense>
       )}
@@ -545,8 +595,11 @@ export function AppModals({
             owner={demo ? "demo" : (session?.user.id ?? "anonymous")}
             learning={learningStore}
             onClose={() => setSmsOpen(false)}
-            onImport={(rows, progress, onSaved) =>
-              importTransactions(rows, progress, "SMS import:", onSaved)
+            onImport={(rows, progress, onSaved, stats) =>
+              importTransactions(rows, progress, "SMS import:", onSaved, [], false, {
+                source: "sms",
+                ...stats,
+              })
             }
           />
         </Suspense>
@@ -556,13 +609,15 @@ export function AppModals({
           <PdfImport
             ledger={ledger}
             onClose={() => setPdfOpen(false)}
-            onImport={(rows, progress, paired) =>
+            onImport={(rows, progress, paired, stats) =>
               importTransactions(
                 rows,
                 progress,
                 "PDF import:",
                 undefined,
                 paired,
+                false,
+                { source: "pdf", ...stats },
               )
             }
           />
@@ -606,13 +661,23 @@ export function AppModals({
             owner={demo ? "demo" : (session?.user.id ?? "anonymous")}
             learning={learningStore}
             links={smsLinks}
+            learnedTemplates={learnedTemplates}
+            backendKind={demo ? "supabase" : (backend?.kind ?? "supabase")}
+            savedGroup={savedGroup}
             initialAccountId={smsAutoCaptureAccountId}
+            entryAction={smsLinkAction}
             onLinksChange={onSmsLinksChange}
             onImportTransactions={(rows, progress, source, onSaved) =>
-              importTransactions(rows, progress, source, onSaved)
+              importTransactions(rows, progress, source, onSaved, [], true, { source: "sms" })
             }
+            onStageToInbox={onStageToInbox}
+            onOpenTriageInbox={onOpenTriageInbox}
+            smsOwnerKey={smsOwnerKey}
+            onTeach={setTeachSmsTarget}
+            onUnparsedAdded={onUnparsedAdded}
             onOpenCaptureAlerts={() => setCaptureAlertsOpen(true)}
-            onClose={() => setSmsAutoCaptureOpen(false)}
+            onOpenHelpArticle={onOpenHelpArticle}
+            onClose={() => { setSavedGroup(null); setSmsAutoCaptureOpen(false); }}
           />
         </Suspense>
       )}
@@ -620,6 +685,7 @@ export function AppModals({
         <RecurringEditorModal
           item={recurringModal.item}
           initialDraft={recurringModal.initialDraft}
+          allowTransfer={demo || Boolean(sessionId && sessionId === transferScheduleOwner)}
           ledger={ledger}
           concealed={concealed}
           busy={busy}
@@ -649,6 +715,7 @@ export function AppModals({
           schedule={confirmOcc.schedule}
           occurrenceDate={confirmOcc.occurrenceDate}
           existingConfirmation={confirmOcc.existingConfirmation}
+          demo={demo}
           ledger={ledger}
           busy={busy}
           onClose={() => {
@@ -656,11 +723,20 @@ export function AppModals({
           }}
           onConfirmCreate={confirmCreateOccurrence}
           onConfirmLink={confirmLinkOccurrence}
+          onConfirmTransferHistory={confirmTransferHistory}
         />
       )}
       {modal && (
         <Editor
           modal={modal}
+          accountHomes={accountHomes}
+          scope={scope}
+          ownedByHome={ownedByHome}
+          periodRange={periodRange}
+          onDrillDownAccount={onDrillDownAccount}
+          onSaveAttributedExpense={onSaveAttributedExpense}
+          allowLoanClassification={demo || backend?.kind === "supabase"}
+          userId={demo ? undefined : session?.user.id}
           ledger={ledger}
           busy={busy}
           demo={demo}
@@ -705,7 +781,15 @@ export function AppModals({
           items={unparsedSmsItems}
           busy={busy}
           onDismiss={onDismissUnparsedSms}
+          onDismissMany={onDismissUnparsedMany}
+          reviewAction={items => smsLinks.filter(link => link.enabled &&
+            link.senders.some(sender => normalizeSender(sender) === normalizeSender(items[0].sender)))
+            .map(link => <button type="button" className="secondary compact-btn" key={link.id}
+              disabled={busy} onClick={() => { setUnparsedSmsOpen(false); setSavedGroup({ items, link }); setSmsAutoCaptureOpen(true); }}>
+              Review for {ledger.accounts.find(a => a.id === link.account_id)?.name ?? link.senders[0]}
+            </button>)}
           onTeach={onTeachUnparsedSms}
+          onUploadEncryptedClusters={onUploadEncryptedClusters}
           onClose={() => {
             if (!busy) setUnparsedSmsOpen(false);
           }}
@@ -714,6 +798,10 @@ export function AppModals({
       {teachSmsTarget && setTeachSmsTarget && onSaveLearnedTemplate && (
         <TeachSmsModal
           target={teachSmsTarget}
+          links={smsLinks}
+          fallbackCurrency={accountCurrency(ledger.accounts[0])}
+          accounts={ledger.accounts.filter(account => account.id === teachSmsTarget.accountId || smsLinks.some(link =>
+            link.enabled && link.account_id === account.id && link.senders.some(sender => normalizeSender(sender) === normalizeSender(teachSmsTarget.sender))))}
           busy={busy}
           onSave={onSaveLearnedTemplate}
           onClose={() => {

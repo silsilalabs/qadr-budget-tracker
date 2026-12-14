@@ -1,0 +1,212 @@
+/* Long-press / right-click options menu (src/ui/ItemMenu.tsx) */
+.item-menu {
+  position: fixed;
+  z-index: 1000;
+  min-width: 200px;
+  max-width: min(320px, calc(100vw - 16px));
+  padding: var(--sl-space-1, 4px);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.18);
+  animation: item-menu-in 120ms ease-out;
+}
+.item-menu-title {
+  padding: 8px 12px 6px;
+  font-size: var(--sl-text-sm);
+  font-weight: 600;
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.item-menu button.item-menu-action {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 38px;
+  padding-block: 8px;
+  padding-inline: 12px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: var(--sl-text-md);
+  text-align: start;
+  cursor: pointer;
+}
+.item-menu button.item-menu-action:hover,
+.item-menu button.item-menu-action:focus-visible {
+  background: var(--hover-surface);
+  outline: none;
+}
+.item-menu button.item-menu-action:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.item-menu button.item-menu-action.is-danger {
+  color: #b5493c;
+}
+[data-theme="dark"] .item-menu button.item-menu-action.is-danger {
+  color: #ec8c7f;
+}
+.item-menu-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 999;
+  background: rgba(0, 0, 0, 0.32);
+}
+/* Phones: a bottom sheet with big touch targets. */
+.item-menu.is-sheet {
+  inset: auto 0 0 0;
+  max-width: none;
+  padding: 8px 8px calc(8px + env(safe-area-inset-bottom));
+  border-radius: 18px 18px 0 0;
+  border-bottom: 0;
+  animation: item-menu-up 160ms ease-out;
+}
+.item-menu.is-sheet button.item-menu-action {
+  min-height: 48px;
+  font-size: var(--sl-text-lg);
+}
+.item-menu.is-sheet button.item-menu-cancel {
+  justify-content: center;
+  margin-top: 4px;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+  color: var(--muted);
+}
+@keyframes item-menu-in {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+}
+@keyframes item-menu-up {
+  from {
+    transform: translateY(100%);
+  }
+}
+@media (pointer: coarse) {
+  [data-item-menu] {
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+}
+
+/* Drag to reorder (src/ui/reorder.ts) */
+.icon-button.reorder-handle {
+  width: 24px;
+  min-width: 24px;
+  height: 28px;
+  padding: 0;
+  flex-shrink: 0;
+  color: var(--muted);
+  cursor: grab;
+  touch-action: none;
+  opacity: 0.55;
+}
+.icon-button.reorder-handle:hover,
+.icon-button.reorder-handle:focus-visible,
+[data-reorder-id]:hover .icon-button.reorder-handle {
+  opacity: 1;
+}
+body.is-reordering,
+body.is-reordering * {
+  cursor: grabbing !important;
+  user-select: none;
+}
+[data-reorder-id].is-dragging {
+  opacity: 0.45;
+}
+[data-reorder-id].drop-before {
+  box-shadow: inset 0 3px 0 var(--accent);
+}
+[data-reorder-id].drop-after {
+  box-shadow: inset 0 -3px 0 var(--accent);
+}
+.account-card[data-reorder-id].drop-before {
+  box-shadow: -4px 0 0 var(--accent);
+}
+.account-card[data-reorder-id].drop-after {
+  box-shadow: 4px 0 0 var(--accent);
+}
+[dir="rtl"] .account-card[data-reorder-id].drop-before {
+  box-shadow: 4px 0 0 var(--accent);
+}
+[dir="rtl"] .account-card[data-reorder-id].drop-after {
+  box-shadow: -4px 0 0 var(--accent);
+}
+tr[data-reorder-id].drop-before > td {
+  box-shadow: inset 0 3px 0 var(--accent);
+}
+tr[data-reorder-id].drop-after > td {
+  box-shadow: inset 0 -3px 0 var(--accent);
+}
+.tx-table.has-reorder .tx-check {
+  width: 58px;
+}
+.reorder-spacer {
+  display: inline-block;
+  width: 24px;
+  margin-inline-end: 4px;
+  vertical-align: middle;
+}
+.tx-table .tx-check .reorder-handle {
+  vertical-align: middle;
+  margin-inline-end: 4px;
+}
+.compact-lead {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+/* Bulk add (src/BulkAddModal.tsx) */
+.bulk-add-modal {
+  width: 520px;
+}
+.bulk-add-modal textarea.bulk-add-input {
+  width: 100%;
+  min-height: 160px;
+  resize: vertical;
+  font-family: inherit;
+  line-height: 1.5;
+}
+.bulk-add-preview {
+  display: grid;
+  gap: 2px;
+  max-height: 240px;
+  overflow-y: auto;
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--soft-surface);
+}
+.bulk-add-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 6px;
+}
+.bulk-add-row.is-skipped {
+  opacity: 0.55;
+}
+.bulk-add-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 550;
+}
+.bulk-add-status {
+  flex-shrink: 0;
+}

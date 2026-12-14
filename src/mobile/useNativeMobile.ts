@@ -19,7 +19,7 @@ import {
  *  - Registers the signed-in account with the Android background SMS workers
  *    (PocketBase token, or the Supabase project whose session they share via the Keystore)
  *  - Syncs serialized SMS engine context (links, categories, rules, ML examples, base model, existing ledger keys) for offline background processing
- *  - Syncs Android StatusBar color with Fuloos light/dark theme
+ *  - Syncs Android StatusBar color with Qadr light/dark theme
  *  - Handles hardware Back button and deep links from Android notifications
  *  - Refreshes ledger on resume or when background SMS processing adds a transaction
  */
@@ -31,10 +31,10 @@ export function useNativeMobile({
   ledger,
   links,
   learningStore,
-  page,
   hasOpenModal,
   onCloseTopModal,
   onNavigate,
+  onBack,
   onOpenCaptureAlerts,
   onOpenSmsAutoCapture,
   onReloadLedger,
@@ -52,6 +52,7 @@ export function useNativeMobile({
   hasOpenModal: boolean;
   onCloseTopModal: () => void;
   onNavigate: (page: string) => void;
+  onBack: () => boolean;
   onOpenCaptureAlerts: () => void;
   onOpenSmsAutoCapture: () => void;
   onReloadLedger: () => void;
@@ -161,7 +162,7 @@ export function useNativeMobile({
       );
       if (platformBridge.getPlatform() === "android") {
         void StatusBar.setBackgroundColor({
-          color: dark ? "#0f1914" : "#f5f7f3",
+          color: themeCanvasHex(dark ? "#17131A" : "#FBF7F1"),
         }).catch(() => {});
       }
     };
@@ -178,27 +179,12 @@ export function useNativeMobile({
   useEffect(() => {
     if (!platformBridge.isNativePlatform()) return;
     let handle: { remove: () => Promise<void> } | null = null;
-    const secondaryPages = new Set([
-      "Budgets",
-      "Recurring",
-      "Goals",
-      "Net Worth",
-      "Reports",
-      "Categories",
-    ]);
     void CapApp.addListener("backButton", () => {
       if (hasOpenModal) {
         onCloseTopModal();
         return;
       }
-      if (secondaryPages.has(page)) {
-        onNavigate("More");
-        return;
-      }
-      if (page !== "Overview") {
-        onNavigate("Overview");
-        return;
-      }
+      if (onBack()) return;
       void CapApp.minimizeApp().catch(() => {});
     }).then((h) => {
       handle = h;
@@ -206,7 +192,7 @@ export function useNativeMobile({
     return () => {
       void handle?.remove();
     };
-  }, [hasOpenModal, page, onCloseTopModal, onNavigate]);
+  }, [hasOpenModal, onCloseTopModal, onBack]);
 
   // 5. Notification deep links, live smsProcessed refresh, and resume catch-up sync
   useEffect(() => {
@@ -223,6 +209,9 @@ export function useNativeMobile({
         onOpenSmsAutoCapture();
       } else if (action === "open_transaction") {
         onNavigate("Transactions");
+        onReloadLedger();
+      } else if (action === "open_household") {
+        onNavigate("Household");
         onReloadLedger();
       }
     };
@@ -268,4 +257,12 @@ export function useNativeMobile({
     onReloadLedger,
     onResumeSession,
   ]);
+}
+
+/** The page background from brand/theme.css, as the #RRGGBB the status bar API needs. */
+function themeCanvasHex(fallback: string): string {
+  const value = getComputedStyle(document.documentElement)
+    .getPropertyValue("--sl-canvas")
+    .trim();
+  return /^#[0-9a-f]{6}$/i.test(value) ? value : fallback;
 }

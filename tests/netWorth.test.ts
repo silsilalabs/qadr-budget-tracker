@@ -332,3 +332,28 @@ test("demoLedger contains valid net worth items and snapshots", () => {
     validateNetWorthSnapshot(snap);
   }
 });
+
+test("classifying an account as a loan never double-counts or flips its ledger value", () => {
+  const accounts: Account[] = [
+    { id: "current", name: "Cash", type: "current", opening_balance: 50_000, opening_date: "2026-02-01", color: "#000000" },
+    { id: "card", name: "Card", type: "credit_card", opening_balance: -20_000, opening_date: "2026-02-01", color: "#000000" },
+    { id: "loan", name: "Loan", type: "current", opening_balance: -30_000, opening_date: "2026-02-01", color: "#000000" },
+  ];
+  const transactions: Transaction[] = [{
+    id: "payment", type: "transfer", amount: 5_000, account_id: "current", to_account_id: "loan",
+    category_id: null, date: "2026-02-05", payee: "", notes: "",
+  }];
+  const before = computeNetWorthSummary(accounts, transactions, [], "2026-02-28");
+  const [cash, card, loan] = accounts;
+  for (const converted of [loan, card, cash]) {
+    const after = computeNetWorthSummary(
+      accounts.map((a) => a.id === converted.id ? { ...a, is_loan: true } : a),
+      transactions, [], "2026-02-28",
+    );
+    assert.equal(after.netWorth, before.netWorth);
+    assert.equal(after.totalAssets, before.totalAssets);
+    assert.equal(after.totalLiabilities, before.totalLiabilities);
+    assert.equal(after.accountLiabilities, before.accountLiabilities);
+    assert.equal(after.loanAccountLiabilities, { loan: 25_000, card: 20_000, current: 0 }[converted.id]);
+  }
+});

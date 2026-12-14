@@ -400,10 +400,10 @@ test("smsPipeline: groupBackfillForReview groups repeated unfamiliar merchants t
   assert.equal(summary.latestBalanceAfter, 494000);
 });
 
-test("headless bundle android/app/src/main/assets/fuloos-sms-engine.js runs inside a bare JS isolate", async () => {
+test("headless bundle android/app/src/main/assets/qadr-sms-engine.js runs inside a bare JS isolate", async () => {
   const bundleCode = await readFile(
     new URL(
-      "../android/app/src/main/assets/fuloos-sms-engine.js",
+      "../android/app/src/main/assets/qadr-sms-engine.js",
       import.meta.url,
     ),
     "utf8",
@@ -414,7 +414,7 @@ test("headless bundle android/app/src/main/assets/fuloos-sms-engine.js runs insi
   sandbox.globalThis = sandbox;
   runInNewContext(bundleCode, sandbox);
 
-  const engine = sandbox.FuloosSmsEngine as {
+  const engine = sandbox.QadrSmsEngine as {
     version: string;
     processSmsJson: (raw: string, ctx: string) => string;
     processBatchJson: (rawList: string, ctx: string) => string;
@@ -456,7 +456,7 @@ test("headless bundle android/app/src/main/assets/fuloos-sms-engine.js runs insi
   assert.equal(singleOut.capturedAlertDraft?.parsed_amount, 6500);
 });
 
-test("migration 1794860000_native_sms_capture extends fuloos_captured_alerts and triggers cleanly", async () => {
+test("migration 1794860000_native_sms_capture extends qadr_captured_alerts and triggers cleanly", async () => {
   const sourceField = {
     name: "source",
     type: "select",
@@ -466,7 +466,7 @@ test("migration 1794860000_native_sms_capture extends fuloos_captured_alerts and
   const executedSql: string[] = [];
 
   const col = {
-    name: "fuloos_captured_alerts",
+    name: "qadr_captured_alerts",
     fields: {
       getByName: (name: string) => fields.find((f) => f.name === name) ?? null,
       add: (f: Record<string, unknown>) => fields.push(f),
@@ -483,7 +483,7 @@ test("migration 1794860000_native_sms_capture extends fuloos_captured_alerts and
 
   const app = {
     findCollectionByNameOrId: (name: string) => {
-      assert.equal(name, "fuloos_captured_alerts");
+      assert.equal(name, "qadr_captured_alerts");
       return col;
     },
     save: () => {
@@ -546,7 +546,7 @@ test("migration 1794860000_native_sms_capture extends fuloos_captured_alerts and
   assert.equal(createTriggers.length, 2);
   for (const sql of createTriggers) {
     assert.match(sql, /'sms_native'/);
-    assert.match(sql, /fuloos_accounts/);
+    assert.match(sql, /qadr_accounts/);
     assert.match(sql, /NEW\.confidence < 0 OR NEW\.confidence > 1/);
   }
 
@@ -816,7 +816,7 @@ function tinyHashedModel() {
 test("headless bundle uses the base model after the context crosses the JSON bridge", async () => {
   const bundleCode = await readFile(
     new URL(
-      "../android/app/src/main/assets/fuloos-sms-engine.js",
+      "../android/app/src/main/assets/qadr-sms-engine.js",
       import.meta.url,
     ),
     "utf8",
@@ -824,7 +824,7 @@ test("headless bundle uses the base model after the context crosses the JSON bri
   const sandbox: Record<string, unknown> = {};
   sandbox.globalThis = sandbox;
   runInNewContext(bundleCode, sandbox);
-  const engine = sandbox.FuloosSmsEngine as {
+  const engine = sandbox.QadrSmsEngine as {
     processSmsJson: (raw: string, ctx: string) => string;
     processBatchJson: (rawList: string, ctx: string) => string;
   };

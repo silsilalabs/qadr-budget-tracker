@@ -269,9 +269,9 @@ test("demo ledger ships valid, non-overlapping budgets with this month's progres
 test("budgets migration enforces ownership rules, fils, valid months and no overlaps", async () => {
   const db = new DatabaseSync(":memory:");
   try {
-    db.exec(`CREATE TABLE fuloos_categories(id TEXT PRIMARY KEY,user_id TEXT,name TEXT);
-      CREATE TABLE fuloos_budgets(id TEXT PRIMARY KEY,user_id TEXT,category_id TEXT,amount NUMERIC,start_month TEXT,end_month TEXT DEFAULT '');
-      INSERT INTO fuloos_categories VALUES('food','user-a','Food'),('fun','user-a','Fun'),('foreign','user-b','Private');`);
+    db.exec(`CREATE TABLE qadr_categories(id TEXT PRIMARY KEY,user_id TEXT,name TEXT);
+      CREATE TABLE qadr_budgets(id TEXT PRIMARY KEY,user_id TEXT,category_id TEXT,amount NUMERIC,start_month TEXT,end_month TEXT DEFAULT '');
+      INSERT INTO qadr_categories VALUES('food','user-a','Food'),('fun','user-a','Fun'),('foreign','user-b','Private');`);
     const saved: Record<string, unknown>[] = [];
     let down: ((app: unknown) => void) | undefined;
     const app = {
@@ -304,7 +304,7 @@ test("budgets migration enforces ownership rules, fils, valid months and no over
     );
     assert.equal(saved.length, 1);
     const c = saved[0];
-    assert.equal(c.name, "fuloos_budgets");
+    assert.equal(c.name, "qadr_budgets");
     assert.match(String(c.listRule), /user_id = @request.auth.id/);
     assert.match(String(c.viewRule), /user_id = @request.auth.id/);
     assert.match(String(c.deleteRule), /user_id = @request.auth.id/);
@@ -316,12 +316,12 @@ test("budgets migration enforces ownership rules, fils, valid months and no over
     const fields = c.fields as { name: string; collectionId?: string }[];
     assert.equal(
       fields.find((f) => f.name === "category_id")?.collectionId,
-      "fuloos_categories_id",
+      "qadr_categories_id",
     );
 
     const insert = (values: string) =>
       db.exec(
-        `INSERT INTO fuloos_budgets(id,user_id,category_id,amount,start_month,end_month) VALUES(${values})`,
+        `INSERT INTO qadr_budgets(id,user_id,category_id,amount,start_month,end_month) VALUES(${values})`,
       );
     insert("'b1','user-a','food',120000,'2026-01','2026-03'");
     insert("'b2','user-a','food',150000,'2026-04',''");
@@ -389,23 +389,23 @@ test("budgets migration enforces ownership rules, fils, valid months and no over
 
     // Updates are validated too, excluding the row itself.
     db.exec(
-      "UPDATE fuloos_budgets SET amount=130000, end_month='2026-02' WHERE id='b1'",
+      "UPDATE qadr_budgets SET amount=130000, end_month='2026-02' WHERE id='b1'",
     );
     assert.throws(
-      () => db.exec("UPDATE fuloos_budgets SET end_month='' WHERE id='b1'"),
+      () => db.exec("UPDATE qadr_budgets SET end_month='' WHERE id='b1'"),
       /overlap/,
     );
     assert.throws(
-      () => db.exec("UPDATE fuloos_budgets SET user_id='user-b' WHERE id='b1'"),
+      () => db.exec("UPDATE qadr_budgets SET user_id='user-b' WHERE id='b1'"),
       /ownership cannot be changed|same user/,
     );
 
     // Deleting a category removes its budgets.
-    db.exec("DELETE FROM fuloos_categories WHERE id='food'");
+    db.exec("DELETE FROM qadr_categories WHERE id='food'");
     assert.equal(
       db
         .prepare(
-          "SELECT count(*) AS n FROM fuloos_budgets WHERE category_id='food'",
+          "SELECT count(*) AS n FROM qadr_budgets WHERE category_id='food'",
         )
         .get()?.n,
       0,
@@ -413,7 +413,7 @@ test("budgets migration enforces ownership rules, fils, valid months and no over
     assert.equal(
       db
         .prepare(
-          "SELECT count(*) AS n FROM fuloos_budgets WHERE category_id='fun'",
+          "SELECT count(*) AS n FROM qadr_budgets WHERE category_id='fun'",
         )
         .get()?.n,
       2,
@@ -425,7 +425,7 @@ test("budgets migration enforces ownership rules, fils, valid months and no over
       ...app,
       delete: (col: { name: string }) => deleted.push(col.name),
     });
-    assert.deepEqual(deleted, ["fuloos_budgets"]);
+    assert.deepEqual(deleted, ["qadr_budgets"]);
     const triggers = db
       .prepare(
         "SELECT count(*) AS n FROM sqlite_master WHERE type='trigger' AND name LIKE '%budget%'",

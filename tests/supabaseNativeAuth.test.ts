@@ -101,9 +101,9 @@ test("native auth storage swallows read errors but surfaces write errors", async
       throw new Error("plugin missing");
     },
   });
-  assert.equal(await storage.getItem("fuloos-supabase-auth"), null);
-  await assert.doesNotReject(async () => storage.removeItem("fuloos-supabase-auth"));
-  await assert.rejects(async () => storage.setItem("fuloos-supabase-auth", "x"), /keystore/);
+  assert.equal(await storage.getItem("qadr-supabase-auth"), null);
+  await assert.doesNotReject(async () => storage.removeItem("qadr-supabase-auth"));
+  await assert.rejects(async () => storage.setItem("qadr-supabase-auth", "x"), /keystore/);
 });
 
 test("Supabase session lives under the fixed key the Android workers read", async () => {
@@ -118,32 +118,66 @@ test("Supabase session lives under the fixed key the Android workers read", asyn
   assert.equal(stored.user.id, USER_ID);
 });
 
-test("Google sign-in in the app redirects to fuloos://auth-callback and finishes with the PKCE code", async () => {
-  const f = fixture((url) => {
+test("Google sign-in in the app opens system browser via openOAuthUrl and finishes with the PKCE code", async () => {
+  const opened: string[] = [];
+  const store = new Map<string, string>();
+  const calls: Array<{ path: string; search: string; body: unknown }> = [];
+  const storage = createNativeAuthStorage({
+    authStorageGetItem: async (k) => store.get(k) ?? null,
+    authStorageSetItem: async (k, v) => {
+      store.set(k, v);
+    },
+    authStorageRemoveItem: async (k) => {
+      store.delete(k);
+    },
+  });
+  const fetcher = (async (input: RequestInfo | URL, init: RequestInit = {}) => {
+    const url = new URL(
+      typeof input === "string" ? input : input instanceof URL ? input.href : input.url,
+    );
+    const body =
+      typeof init.body === "string" ? JSON.parse(init.body) : init.body;
+    calls.push({ path: url.pathname, search: url.search, body });
     if (url.pathname === "/auth/v1/token" && url.searchParams.get("grant_type") === "pkce") {
       return json(authPayload("g"));
     }
     return json({}, 404);
-  });
+  }) as typeof fetch;
+  const backend = new SupabaseBackend(
+    "https://proj.supabase.co",
+    "sb_publishable_test_key",
+    storage,
+    fetcher,
+    {
+      redirectTo: NATIVE_AUTH_REDIRECT,
+      openOAuthUrl: async (url) => {
+        opened.push(url);
+      },
+      autoRefreshToken: false,
+      detectSessionInUrl: false,
+    },
+  );
   const published: Array<string | null> = [];
-  f.backend.subscribe((s) => published.push(s?.token ?? null));
+  backend.subscribe((s) => published.push(s?.token ?? null));
 
-  // Outside a browser supabase-js only builds the URL; it still stores the PKCE verifier.
-  await f.backend.signInWithGoogle();
-  assert.ok(f.store.get(`${SUPABASE_AUTH_STORAGE_KEY}-code-verifier`));
+  await backend.signInWithGoogle();
+  assert.equal(opened.length, 1);
+  assert.match(opened[0], /\/auth\/v1\/authorize\?provider=google/);
+  assert.match(opened[0], /redirect_to=qadr%3A%2F%2Fauth-callback/);
+  assert.ok(store.get(`${SUPABASE_AUTH_STORAGE_KEY}-code-verifier`));
 
-  const session = await f.backend.completeAuthRedirect(
-    "fuloos://auth-callback?code=abc-123",
+  const session = await backend.completeAuthRedirect(
+    "qadr://auth-callback?code=abc-123",
   );
   assert.equal(session?.user.id, USER_ID);
-  const exchange = f.calls.filter((c) => c.search.includes("grant_type=pkce"));
+  const exchange = calls.filter((c) => c.search.includes("grant_type=pkce"));
   assert.equal(exchange.length, 1);
   assert.equal((exchange[0].body as { auth_code?: string }).auth_code, "abc-123");
   assert.ok(published.at(-1));
 
   // The same link delivered twice (pending + live event) is only exchanged once.
-  await f.backend.completeAuthRedirect("fuloos://auth-callback?code=abc-123");
-  assert.equal(f.calls.filter((c) => c.search.includes("grant_type=pkce")).length, 1);
+  await backend.completeAuthRedirect("qadr://auth-callback?code=abc-123");
+  assert.equal(calls.filter((c) => c.search.includes("grant_type=pkce")).length, 1);
 });
 
 test("a cancelled provider redirect surfaces its error", async () => {
@@ -151,7 +185,7 @@ test("a cancelled provider redirect surfaces its error", async () => {
   await assert.rejects(
     () =>
       f.backend.completeAuthRedirect(
-        "fuloos://auth-callback?error=access_denied&error_description=User%20cancelled",
+        "qadr://auth-callback?error=access_denied&error_description=User%20cancelled",
       ),
     (e: unknown) => e instanceof BackendError && /User cancelled/.test(e.message),
   );

@@ -2,14 +2,14 @@
 
 // Hourly notification runner: evaluates opt-in users' upcoming bills, overdue
 // recurring items, budget 80%/100% thresholds, and weekly summary digests.
-cronAdd("fuloos_notifications_hourly", "0 * * * *", () => {
+cronAdd("qadr_notifications_hourly", "0 * * * *", () => {
   const lib = require(__hooks + "/notifications_lib.js");
 
   let prefsCol;
   let logCol;
   try {
-    prefsCol = $app.findCollectionByNameOrId("fuloos_notification_prefs");
-    logCol = $app.findCollectionByNameOrId("fuloos_notification_log");
+    prefsCol = $app.findCollectionByNameOrId("qadr_notification_prefs");
+    logCol = $app.findCollectionByNameOrId("qadr_notification_log");
   } catch (_) {
     // Notifications migration not applied yet; nothing to do.
     return;
@@ -22,8 +22,8 @@ cronAdd("fuloos_notifications_hourly", "0 * * * *", () => {
 
   const appUrl = $os.getenv("APP_URL") || "";
   const settings = $app.settings();
-  const senderAddress = settings.meta.senderAddress || "noreply@fuloos.local";
-  const senderName = settings.meta.senderName || "Fuloos";
+  const senderAddress = settings.meta.senderAddress || "noreply@qadr.local";
+  const senderName = settings.meta.senderName || "Qadr";
 
   const dispatcher = lib.createChannelDispatcher({
     email: (recipient, message) => {
@@ -43,7 +43,7 @@ cronAdd("fuloos_notifications_hourly", "0 * * * *", () => {
           let subs = [];
           try {
             subs = $app.findRecordsByFilter(
-              "fuloos_push_subscriptions",
+              "qadr_push_subscriptions",
               "user_id = {:uid}",
               "",
               50,
@@ -86,7 +86,7 @@ cronAdd("fuloos_notifications_hourly", "0 * * * *", () => {
     $app.findRecordsByFilter(collection, filter, sort, limit, offset, params);
   const prefRecords = lib.readAllRecords(
     find,
-    "fuloos_notification_prefs",
+    "qadr_notification_prefs",
     "email_enabled = true || channels != ''",
     {},
     (record) => record,
@@ -122,7 +122,7 @@ cronAdd("fuloos_notifications_hourly", "0 * * * *", () => {
 
       let userRec;
       try {
-        userRec = $app.findRecordById("fuloos_users", userId);
+        userRec = $app.findRecordById("qadr_users", userId);
       } catch (_) {
         continue;
       }
@@ -178,14 +178,14 @@ cronAdd("fuloos_notifications_hourly", "0 * * * *", () => {
       const loadAll = (collection, mapper) => {
         try {
           const relation =
-            collection === "fuloos_transactions"
+            collection === "qadr_transactions"
               ? "account_id.household_id"
-              : collection === "fuloos_budgets" ||
-                  collection === "fuloos_categories"
+              : collection === "qadr_budgets" ||
+                  collection === "qadr_categories"
                 ? "household_id"
                 : null;
           const shared = relation
-            ? `${relation} != '' && (${relation}.owner_id = {:uid} || (${relation}.fuloos_household_members_via_household_id.user_id ?= {:uid} && ${relation}.fuloos_household_members_via_household_id.status ?= 'active'))`
+            ? `${relation} != '' && (${relation}.owner_id = {:uid} || (${relation}.qadr_household_members_via_household_id.user_id ?= {:uid} && ${relation}.qadr_household_members_via_household_id.status ?= 'active'))`
             : "";
           const filter =
             "user_id = {:uid}" + (shared ? " || (" + shared + ")" : "");
@@ -202,14 +202,14 @@ cronAdd("fuloos_notifications_hourly", "0 * * * *", () => {
       };
 
       const ledger = {
-        recurring: loadAll("fuloos_recurring", toPlainRecurring),
+        recurring: loadAll("qadr_recurring", toPlainRecurring),
         recurring_occurrences: loadAll(
-          "fuloos_recurring_occurrences",
+          "qadr_recurring_occurrences",
           toPlainOccurrence,
         ),
-        budgets: loadAll("fuloos_budgets", toPlainBudget),
-        categories: loadAll("fuloos_categories", toPlainCategory),
-        transactions: loadAll("fuloos_transactions", toPlainTx),
+        budgets: loadAll("qadr_budgets", toPlainBudget),
+        categories: loadAll("qadr_categories", toPlainCategory),
+        transactions: loadAll("qadr_transactions", toPlainTx),
       };
 
       const pending = lib.collectPendingNotifications(ledger, prefs, asOfDate);
@@ -218,7 +218,7 @@ cronAdd("fuloos_notifications_hourly", "0 * * * *", () => {
         if (!dispatcher.supports(ev.channel)) continue;
 
         const existing = $app.findRecordsByFilter(
-          "fuloos_notification_log",
+          "qadr_notification_log",
           "user_id = {:uid} && dedup_key = {:key}",
           "",
           1,
@@ -274,17 +274,17 @@ cronAdd("fuloos_notifications_hourly", "0 * * * *", () => {
 });
 
 // Authenticated, rate-limited test email endpoint.
-routerAdd("POST", "/api/fuloos/notify-test", (e) => {
+routerAdd("POST", "/api/qadr/notify-test", (e) => {
   const lib = require(__hooks + "/notifications_lib.js");
 
   const auth = e.auth;
-  if (!auth || auth.collection().name !== "fuloos_users") {
+  if (!auth || auth.collection().name !== "qadr_users") {
     return e.json(401, { message: "Authentication required." });
   }
 
   let logCol;
   try {
-    logCol = $app.findCollectionByNameOrId("fuloos_notification_log");
+    logCol = $app.findCollectionByNameOrId("qadr_notification_log");
   } catch (_) {
     return e.json(503, {
       message: "Notifications migration is not installed on the server yet.",
@@ -308,7 +308,7 @@ routerAdd("POST", "/api/fuloos/notify-test", (e) => {
     .slice(0, 19);
 
   const recentHour = $app.findRecordsByFilter(
-    "fuloos_notification_log",
+    "qadr_notification_log",
     "user_id = {:uid} && event_type = 'test' && sent_at >= {:since}",
     "-sent_at",
     10,
@@ -332,8 +332,8 @@ routerAdd("POST", "/api/fuloos/notify-test", (e) => {
 
   const appUrl = $os.getenv("APP_URL") || "";
   const settings = $app.settings();
-  const senderAddress = settings.meta.senderAddress || "noreply@fuloos.local";
-  const senderName = settings.meta.senderName || "Fuloos";
+  const senderAddress = settings.meta.senderAddress || "noreply@qadr.local";
+  const senderName = settings.meta.senderName || "Qadr";
 
   const message = lib.buildEmailMessage(
     { eventType: "test", payload: {} },

@@ -1,0 +1,1168 @@
+/* Onboarding walkthrough, coach-mark spotlight, recommended categories, and Help UI.
+   Uses Qadr semantic tokens so light/dark themes, compact/relaxed density, and RTL stay consistent. */
+
+.tour-sr-only {
+  position: fixed;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ---------- Overlay & Spotlight ---------- */
+
+.tour-backdrop,
+.tour-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+}
+
+.tour-backdrop.is-centered {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(20, 14, 24, 0.56);
+  backdrop-filter: blur(2px);
+}
+
+.tour-scrim-full {
+  position: fixed;
+  inset: 0;
+  background: rgba(20, 14, 24, 0.56);
+  backdrop-filter: blur(2px);
+}
+
+.tour-scrim-piece {
+  position: fixed;
+  background: rgba(20, 14, 24, 0.56);
+}
+
+.tour-hole-blocker {
+  position: fixed;
+  background: transparent;
+}
+
+.tour-spotlight-ring {
+  position: fixed;
+  pointer-events: none;
+  border-radius: var(--sl-radius-control, 12px);
+  border: 2px solid var(--accent);
+  box-shadow:
+    0 0 0 4px color-mix(in srgb, var(--sl-primary) 22%, transparent),
+    0 8px 28px rgba(0, 0, 0, 0.25);
+  transition:
+    top 0.2s ease,
+    left 0.2s ease,
+    width 0.2s ease,
+    height 0.2s ease;
+}
+
+.tour-spotlight-ring.is-interactive {
+  border-color: var(--sl-highlight);
+  box-shadow:
+    0 0 0 4px color-mix(in srgb, var(--sl-highlight) 28%, transparent),
+    0 8px 28px rgba(0, 0, 0, 0.25);
+}
+
+/* ---------- Step Card & Welcome Card ---------- */
+
+.tour-card {
+  position: fixed;
+  z-index: 1205;
+  width: min(440px, calc(100vw - 24px));
+  max-height: calc(100dvh - 28px);
+  overflow-y: auto;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border-strong, var(--line));
+  border-radius: var(--sl-radius-card, 16px);
+  box-shadow: 0 18px 48px rgba(18, 12, 22, 0.32);
+  padding: 18px;
+  display: grid;
+  gap: 12px;
+  outline: none;
+}
+
+.tour-card.is-centered {
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+}
+
+.tour-card.is-form-card {
+  width: min(620px, calc(100vw - 24px));
+}
+
+.tour-welcome-card {
+  position: relative;
+  top: auto;
+  left: auto;
+  transform: none;
+  width: min(460px, calc(100vw - 24px));
+  text-align: center;
+  justify-items: center;
+  padding: 26px 22px;
+  gap: 14px;
+}
+
+.tour-welcome-mark {
+  width: 58px;
+  height: 58px;
+  border-radius: 16px;
+  background: var(--sl-icon-bg);
+  display: grid;
+  place-items: center;
+}
+
+.tour-welcome-estimate {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--surface-2, var(--soft-surface));
+  color: var(--text-soft, var(--text));
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.tour-welcome-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  margin-top: 4px;
+}
+
+.tour-welcome-actions button {
+  min-height: 44px;
+}
+
+.tour-arrow {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  background: var(--surface);
+  border: 1px solid var(--border-strong, var(--line));
+  transform: translate(-50%, -50%) rotate(45deg);
+  pointer-events: none;
+}
+
+.tour-arrow.is-top {
+  top: 0;
+  border-right: none;
+  border-bottom: none;
+}
+
+.tour-arrow.is-bottom {
+  bottom: -12px;
+  border-left: none;
+  border-top: none;
+}
+
+.tour-arrow.is-left {
+  left: 0;
+  border-right: none;
+  border-top: none;
+}
+
+.tour-arrow.is-right {
+  right: -12px;
+  border-left: none;
+  border-bottom: none;
+}
+
+/* ---------- Card Header, Chapter List & Menu ---------- */
+
+.tour-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.tour-card-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+}
+
+.tour-chapter-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  min-height: 32px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.tour-chapter-pill.is-static {
+  cursor: default;
+}
+
+.tour-step-counter {
+  font-variant-numeric: tabular-nums;
+}
+
+.tour-menu-wrap {
+  position: relative;
+}
+
+.tour-menu-btn {
+  min-width: 44px;
+  min-height: 44px;
+}
+
+.tour-menu-popover {
+  position: absolute;
+  top: calc(100% + 4px);
+  inset-inline-end: 0;
+  min-width: 176px;
+  background: var(--surface);
+  border: 1px solid var(--border-strong, var(--line));
+  border-radius: var(--sl-radius-control, 12px);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.24);
+  padding: 4px;
+  display: grid;
+  z-index: 1210;
+}
+
+.tour-menu-popover button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 10px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text);
+  text-align: start;
+  font-size: 0.88rem;
+}
+
+.tour-menu-popover button:hover {
+  background: var(--hover-surface);
+}
+
+.tour-chapter-list {
+  list-style: none;
+  margin: 0;
+  padding: 8px;
+  border-radius: var(--sl-radius-control, 12px);
+  background: var(--canvas);
+  border: 1px solid var(--line);
+  display: grid;
+  gap: 4px;
+}
+
+.tour-chapter-row button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 36px;
+  padding: 5px 8px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text);
+  text-align: start;
+  font-size: 0.85rem;
+}
+
+.tour-chapter-row.is-current button {
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.tour-chapter-tick {
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  border: 1.5px solid var(--border-strong, var(--line));
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.tour-chapter-row.is-done .tour-chapter-tick {
+  background: var(--sl-success-bg);
+  border-color: var(--sl-success-fg);
+  color: var(--sl-success-fg);
+}
+
+.tour-step-title {
+  font-size: 1.12rem;
+  line-height: 1.3;
+}
+
+.tour-step-body {
+  font-size: 0.94rem;
+  line-height: 1.5;
+}
+
+.tour-cta-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.tour-card-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+
+.tour-footer-left {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.tour-nav-btn,
+.tour-skip-ch-btn {
+  min-height: 44px;
+}
+
+.tour-action-hint {
+  font-weight: 600;
+  color: var(--accent);
+}
+
+/* ---------- Action-step floating pause pill ---------- */
+
+.tour-paused-pill {
+  position: fixed;
+  bottom: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 1190;
+  max-width: calc(100vw - 24px);
+  padding: 10px 16px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--accent-on);
+  font-size: 0.86rem;
+  font-weight: 600;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.28);
+  pointer-events: none;
+}
+
+/* ---------- Setup Inline Forms ---------- */
+
+.tour-form-body {
+  display: grid;
+  gap: 12px;
+}
+
+.tour-field {
+  display: grid;
+  gap: 6px;
+}
+
+.tour-field-label {
+  font-size: 0.86rem;
+  font-weight: 650;
+  color: var(--text);
+}
+
+.tour-seg-row,
+.tour-chip-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.tour-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 8px 13px;
+  border-radius: var(--sl-radius-control, 12px);
+  border: 1px solid var(--border-strong, var(--line));
+  background: var(--surface);
+  color: var(--text);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.tour-chip.is-selected {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.tour-existing-note {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 12px;
+  border-radius: var(--sl-radius-control, 12px);
+  background: var(--sl-success-bg);
+  color: var(--sl-success-fg);
+  font-size: 0.86rem;
+  font-weight: 600;
+}
+
+.tour-inline-list {
+  display: grid;
+  gap: 10px;
+  max-height: 300px;
+  overflow-y: auto;
+  padding-inline-end: 2px;
+}
+
+.tour-inline-card {
+  border: 1px solid var(--line);
+  border-radius: var(--sl-radius-control, 12px);
+  background: var(--canvas);
+  padding: 12px;
+  display: grid;
+  gap: 8px;
+}
+
+.tour-inline-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.tour-mini-field {
+  display: grid;
+  gap: 4px;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.tour-mini-field input {
+  width: 100%;
+  min-height: 40px;
+  padding: 7px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 0.9rem;
+}
+
+.tour-form-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.tour-form-actions button {
+  min-height: 44px;
+}
+
+.tour-choice-cards {
+  display: grid;
+  gap: 10px;
+}
+
+.tour-choice-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  width: 100%;
+  min-height: 60px;
+  padding: 13px 14px;
+  border-radius: var(--sl-radius-control, 12px);
+  border: 1px solid var(--border-strong, var(--line));
+  background: var(--surface);
+  color: var(--text);
+  text-align: start;
+}
+
+.tour-choice-card.is-recommended {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.tour-choice-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--accent);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  border: 1px solid var(--line);
+}
+
+.tour-choice-text {
+  display: grid;
+  gap: 2px;
+}
+
+.tour-back-link {
+  justify-self: start;
+  min-height: 36px;
+}
+
+.tour-custom-cat-list {
+  display: grid;
+  gap: 8px;
+  max-height: 240px;
+  overflow-y: auto;
+}
+
+.tour-custom-cat-row {
+  display: grid;
+  grid-template-columns: 58px minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 8px;
+}
+
+.tour-custom-cat-row input,
+.tour-emoji-select {
+  min-height: 40px;
+  padding: 6px 8px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--text);
+}
+
+.tour-color-dots {
+  display: flex;
+  gap: 4px;
+}
+
+.tour-color-dot {
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  border: 2px solid transparent;
+  padding: 0;
+}
+
+.tour-color-dot.is-selected {
+  border-color: var(--text);
+  transform: scale(1.1);
+}
+
+.tour-budget-list {
+  display: grid;
+  gap: 8px;
+  max-height: 280px;
+  overflow-y: auto;
+}
+
+.tour-budget-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: var(--sl-radius-control, 12px);
+  border: 1px solid var(--line);
+  background: var(--canvas);
+}
+
+.tour-budget-cat {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.tour-budget-cat strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.9rem;
+}
+
+.tour-budget-input-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.tour-budget-input-wrap input {
+  width: 130px;
+  min-height: 38px;
+  padding: 6px 9px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.tour-finish-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.tour-finish-stat {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding: 12px 8px;
+  border-radius: var(--sl-radius-control, 12px);
+  background: var(--canvas);
+  border: 1px solid var(--line);
+  text-align: center;
+  font-size: 0.88rem;
+}
+
+.tour-finish-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+}
+
+.tour-finish-actions button {
+  min-height: 44px;
+}
+
+/* ---------- Recommended Categories Chooser ---------- */
+
+.rec-cat-chooser {
+  display: grid;
+  gap: 12px;
+}
+
+.rec-cat-toolbar {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.rec-cat-toolbar-actions {
+  display: flex;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.rec-cat-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  max-height: 320px;
+  overflow-y: auto;
+  padding-inline-end: 2px;
+}
+
+.rec-cat-chooser.is-compact .rec-cat-grid {
+  max-height: 240px;
+}
+
+.rec-cat-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 9px 10px;
+  border-radius: var(--sl-radius-control, 12px);
+  border: 1px solid var(--line);
+  background: var(--canvas);
+  cursor: pointer;
+}
+
+.rec-cat-item.is-selected {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.rec-cat-item input[type="checkbox"] {
+  margin-top: 3px;
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+}
+
+.rec-cat-emoji {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  font-size: 1rem;
+  flex-shrink: 0;
+}
+
+.rec-cat-info {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.rec-cat-name-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 0.88rem;
+}
+
+.rec-cat-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--sl-success-bg);
+  color: var(--sl-success-fg);
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.rec-cat-extra {
+  display: grid;
+  gap: 6px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+
+.rec-cat-extra-head {
+  display: grid;
+  gap: 2px;
+  font-size: 0.85rem;
+}
+
+.rec-cat-success {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 10px;
+  border-radius: var(--sl-radius-control, 12px);
+  background: var(--sl-success-bg);
+  color: var(--sl-success-fg);
+  font-size: 0.86rem;
+  font-weight: 600;
+}
+
+.rec-cat-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.rec-cat-actions button {
+  min-height: 44px;
+}
+
+.rec-cat-modal {
+  width: min(680px, calc(100vw - 24px));
+}
+
+/* ---------- Pause Chip, Existing User Banner & Skipped Empty State ---------- */
+
+.tour-pause-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 6px 3px 4px;
+  border-radius: 999px;
+  border: 1px solid var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+  margin-bottom: 12px;
+  max-width: 100%;
+}
+
+.tour-pause-chip-main {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 4px 10px;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font-size: 0.86rem;
+  font-weight: 700;
+}
+
+.tour-pause-chip-close {
+  min-width: 32px;
+  min-height: 32px;
+}
+
+.tour-existing-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 10px 14px;
+  margin-bottom: 14px;
+  border-radius: var(--sl-radius-control, 12px);
+  border: 1px solid var(--accent);
+  background: var(--accent-soft);
+  color: var(--text);
+}
+
+.tour-existing-banner-copy {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.tour-existing-banner-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.tour-skipped-empty {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  padding: 18px;
+  margin-bottom: 16px;
+}
+
+.tour-skipped-empty h3 {
+  margin-bottom: 4px;
+}
+
+.tour-skipped-empty-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* ---------- Help Page & Contextual Help Sheet ---------- */
+
+.help-page {
+  display: grid;
+  gap: 16px;
+}
+
+.help-walkthrough-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  padding-block: var(--sl-space-4);
+}
+
+.help-walkthrough-info {
+  display: grid;
+  gap: 4px;
+}
+
+.help-walkthrough-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.help-chapter-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+  width: 100%;
+}
+
+.help-search-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: var(--sl-radius-control, 12px);
+  border: 1px solid var(--border-strong, var(--line));
+  background: var(--surface);
+}
+
+.help-search-wrap:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent-soft);
+}
+
+:root[data-theme="dark"] .help-search-wrap input,
+.help-search-wrap input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  outline: none;
+  box-shadow: none;
+  padding: 0;
+  background: transparent;
+  color: var(--text);
+  font-size: 0.96rem;
+}
+
+:root[data-theme="dark"] .help-search-wrap input:focus,
+.help-search-wrap input:focus {
+  border: none;
+  outline: none;
+  box-shadow: none;
+}
+
+.help-sections {
+  display: grid;
+  gap: 18px;
+}
+
+.help-section {
+  display: grid;
+  gap: 10px;
+}
+
+.help-section-title {
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.help-article-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 10px;
+}
+
+.help-article-card {
+  display: grid;
+  gap: 6px;
+  padding: 14px;
+  border-radius: var(--sl-radius-card, 16px);
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--text);
+  text-align: start;
+  align-content: start;
+}
+
+.help-article-card:hover {
+  border-color: var(--accent);
+}
+
+.help-article-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.help-article-card strong {
+  font-size: 0.96rem;
+  line-height: 1.35;
+}
+
+.help-platform-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--surface-2, var(--soft-surface));
+  color: var(--text-soft, var(--muted));
+  font-size: 0.72rem;
+  font-weight: 650;
+  flex-shrink: 0;
+}
+
+.help-article-view {
+  display: grid;
+  gap: 14px;
+  padding-block: 20px;
+}
+
+.help-no-results {
+  padding-block-start: var(--panel-inset);
+  text-align: center;
+}
+
+.help-article-body {
+  display: grid;
+  gap: 10px;
+  font-size: 0.95rem;
+  line-height: 1.6;
+}
+
+.help-article-cta-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-top: 6px;
+}
+
+.help-related-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.help-cat-table {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 6px;
+}
+
+.help-cat-pill {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--canvas);
+  font-size: 0.86rem;
+}
+
+/* Contextual "?" button */
+.help-context-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--muted);
+  flex-shrink: 0;
+}
+
+.help-context-btn:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+/* Contextual Help Sheet (Side sheet on web, Bottom sheet on APK/narrow mobile) */
+.help-sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1250;
+  background: rgba(20, 14, 24, 0.48);
+  display: flex;
+  justify-content: flex-end;
+  align-items: stretch;
+}
+
+.help-sheet {
+  width: min(440px, 100vw);
+  max-height: 100dvh;
+  overflow-y: auto;
+  background: var(--surface);
+  color: var(--text);
+  border-inline-start: 1px solid var(--border-strong, var(--line));
+  padding: 20px;
+  display: grid;
+  align-content: start;
+  gap: 14px;
+  box-shadow: -12px 0 36px rgba(0, 0, 0, 0.22);
+}
+
+.help-sheet-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+/* ---------- Mobile & Android APK overrides ---------- */
+
+@media (max-width: 680px) {
+  .rec-cat-grid,
+  .tour-inline-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .tour-custom-cat-row {
+    grid-template-columns: 54px minmax(0, 1fr) auto;
+  }
+
+  .tour-color-dots {
+    grid-column: 1 / -1;
+  }
+
+  .tour-finish-stats {
+    grid-template-columns: 1fr;
+  }
+
+  .help-sheet-backdrop {
+    align-items: flex-end;
+    justify-content: center;
+  }
+
+  .help-sheet {
+    width: 100vw;
+    max-height: 82dvh;
+    border-inline-start: none;
+    border-top: 1px solid var(--border-strong, var(--line));
+    border-radius: var(--sl-radius-sheet, 24px) var(--sl-radius-sheet, 24px) 0 0;
+    box-shadow: 0 -10px 32px rgba(0, 0, 0, 0.28);
+  }
+}
+
+body.is-apk-mode .tour-card button,
+body.is-apk-mode .rec-cat-actions button,
+body.is-apk-mode .help-sheet button {
+  min-height: 48px;
+}
+
+body.is-apk-mode .tour-menu-btn {
+  min-width: 48px;
+  min-height: 48px;
+}
+
+body.is-apk-mode .help-context-btn {
+  width: 48px;
+  height: 48px;
+}
+
+body.is-apk-mode .help-sheet-backdrop {
+  align-items: flex-end;
+  justify-content: center;
+}
+
+body.is-apk-mode .help-sheet {
+  width: 100vw;
+  max-height: 84dvh;
+  border-inline-start: none;
+  border-top: 1px solid var(--border-strong, var(--line));
+  border-radius: var(--sl-radius-sheet, 24px) var(--sl-radius-sheet, 24px) 0 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tour-spotlight-ring,
+  .tour-card {
+    transition: none !important;
+    animation: none !important;
+  }
+}

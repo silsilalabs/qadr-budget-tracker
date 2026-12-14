@@ -3,7 +3,12 @@ import test from "node:test";
 import { PocketBaseBackend } from "../src/backend.ts";
 import type { Account, Budget, HouseholdMember } from "../src/domain.ts";
 import {
+  activeOwners,
+  canChangeRole,
   canEditHouseholdRole,
+  inviteDaysLeft,
+  normalizeInviteEmail,
+  planLeave,
   generateDemoInviteCode,
   householdMembersFor,
   isSharedRecord,
@@ -173,4 +178,111 @@ test("PocketBaseBackend.loadHouseholds tolerates MissingCollectionError (404)", 
   await pb.signIn("a@example.com", "secret");
   const res = await pb.loadHouseholds();
   assert.deepEqual(res, { households: [], members: [], supported: false });
+});
+
+const member = (
+  id: string,
+  user: string | null,
+  role: HouseholdMember["role"],
+  extra: Partial<HouseholdMember> = {},
+): HouseholdMember => ({
+  id,
+  household_id: "hh1",
+  user_id: user,
+  role,
+  status: user ? "active" : "pending",
+  ...extra,
+});
+
+test("userRoleInHousehold ignores a creator who is no longer a member", () => {
+  const members = [member("m1", "u2", "owner")];
+  assert.equal(userRoleInHousehold(members, "hh1", "u1", "u1"), null);
+  assert.equal(userRoleInHousehold(members, "hh1", "u2", "u1"), "owner");
+});
+
+test("planLeave: last owner names a successor, co-owner leaves freely, sole member ends it", () => {
+  const members = [
+    member("o1", "u1", "owner", { joined_at: "2026-01-01" }),
+    member("v1", "u3", "viewer", { joined_at: "2026-02-01" }),
+    member("e1", "u2", "editor", { joined_at: "2026-03-01" }),
+    member("p1", null, "editor", { invite_code: "CODE2345" }),
+  ];
+  const plan = planLeave(members, "hh1", "u1");
+  assert.equal(plan.kind, "needs-successor");
+  assert.deepEqual(
+    plan.kind === "needs-successor" ? plan.candidates.map((m) => m.id) : [],
+    ["e1", "v1"],
+  );
+  assert.equal(planLeave(members, "hh1", "u2").kind, "simple");
+
+  const coOwned = members.map((m) =>
+    m.id === "e1" ? { ...m, role: "owner" as const } : m,
+  );
+  assert.equal(planLeave(coOwned, "hh1", "u1").kind, "simple");
+
+  assert.equal(
+    planLeave([member("o1", "u1", "owner")], "hh1", "u1").kind,
+    "last-member",
+  );
+});
+
+test("canChangeRole keeps at least one owner", () => {
+  const solo = member("o1", "u1", "owner");
+  const other = member("e1", "u2", "editor");
+  assert.equal(canChangeRole([solo, other], solo, "editor"), false);
+  assert.equal(canChangeRole([solo, other], other, "owner"), true);
+  assert.equal(canChangeRole([solo, other], other, "editor"), false);
+  const co = member("o2", "u2", "owner");
+  assert.equal(canChangeRole([solo, co], solo, "viewer"), true);
+  assert.deepEqual(
+    activeOwners([solo, co, other], "hh1").map((m) => m.id),
+    ["o1", "o2"],
+  );
+});
+
+test("inviteDaysLeft and normalizeInviteEmail", () => {
+  const now = new Date("2026-12-08T12:00:00Z");
+  assert.equal(
+    inviteDaysLeft({ invite_expires_at: "2026-12-15T12:00:00Z" }, now),
+    7,
+  );
+  assert.equal(
+    inviteDaysLeft({ invite_expires_at: "2026-12-08T13:00:00Z" }, now),
+    1,
+  );
+  assert.equal(
+    inviteDaysLeft({ invite_expires_at: "2026-12-08T11:00:00Z" }, now),
+    0,
+  );
+  assert.equal(inviteDaysLeft({ invite_expires_at: null }, now), null);
+  assert.equal(
+    normalizeInviteEmail("  Partner@Example.TEST "),
+    "partner@example.test",
+  );
+  assert.equal(normalizeInviteEmail("   "), undefined);
+  assert.throws(() => normalizeInviteEmail("not-an-email"), /valid email/);
+});
+
+test("normalizeRecord keeps household_owned only with a household", async () => {
+  const { normalizeRecord } = await import("../src/backendTypes.ts");
+  const base = {
+    id: "a1",
+    name: "Joint",
+    type: "current" as const,
+    opening_balance: 0,
+    opening_date: "2026-01-01",
+    color: "#1d5b48",
+  };
+  assert.equal(
+    normalizeRecord("accounts", { ...base, household_id: "hh1", household_owned: true }).household_owned,
+    true,
+  );
+  assert.equal(
+    "household_owned" in normalizeRecord("accounts", { ...base, household_owned: true }),
+    false,
+  );
+  assert.equal(
+    "household_owned" in normalizeRecord("accounts", { ...base, household_id: "hh1", household_owned: false }),
+    false,
+  );
 });

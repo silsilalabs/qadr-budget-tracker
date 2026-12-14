@@ -189,7 +189,7 @@ test("1794660000_credit_card_tools migration enforces integer and range invarian
   const db = new DatabaseSync(":memory:");
   try {
     db.exec(
-      `CREATE TABLE fuloos_accounts(
+      `CREATE TABLE qadr_accounts(
         id TEXT PRIMARY KEY,
         user_id TEXT,
         name TEXT,
@@ -214,7 +214,7 @@ test("1794660000_credit_card_tools migration enforces integer and range invarian
     };
     const app = {
       findCollectionByNameOrId: (name: string) => {
-        assert.equal(name, "fuloos_accounts");
+        assert.equal(name, "qadr_accounts");
         return accountsCollection;
       },
       save: () => {},
@@ -248,33 +248,33 @@ test("1794660000_credit_card_tools migration enforces integer and range invarian
     ]);
 
     db.exec(
-      `INSERT INTO fuloos_accounts VALUES('c1','u1','Card','credit_card','#696198',-50000,'2026-01-01',2500000,20,10,2499,50000);`,
+      `INSERT INTO qadr_accounts VALUES('c1','u1','Card','credit_card','#696198',-50000,'2026-01-01',2500000,20,10,2499,50000);`,
     );
     assert.throws(
       () =>
         db.exec(
-          `INSERT INTO fuloos_accounts VALUES('c2','u1','Bad Day','credit_card','#696198',0,'2026-01-01',0,32,10,0,0);`,
+          `INSERT INTO qadr_accounts VALUES('c2','u1','Bad Day','credit_card','#696198',0,'2026-01-01',0,32,10,0,0);`,
         ),
       /statement_day/,
     );
     assert.throws(
       () =>
         db.exec(
-          `INSERT INTO fuloos_accounts VALUES('c3','u1','Bad Due','credit_card','#696198',0,'2026-01-01',0,15,-1,0,0);`,
+          `INSERT INTO qadr_accounts VALUES('c3','u1','Bad Due','credit_card','#696198',0,'2026-01-01',0,15,-1,0,0);`,
         ),
       /payment_due_day/,
     );
     assert.throws(
       () =>
         db.exec(
-          `INSERT INTO fuloos_accounts VALUES('c4','u1','Bad APR','credit_card','#696198',0,'2026-01-01',0,15,5,100001,0);`,
+          `INSERT INTO qadr_accounts VALUES('c4','u1','Bad APR','credit_card','#696198',0,'2026-01-01',0,15,5,100001,0);`,
         ),
       /apr_bps/,
     );
     assert.throws(
       () =>
         db.exec(
-          `INSERT INTO fuloos_accounts VALUES('c5','u1','Bad Limit','credit_card','#696198',0,'2026-01-01',12.5,15,5,0,0);`,
+          `INSERT INTO qadr_accounts VALUES('c5','u1','Bad Limit','credit_card','#696198',0,'2026-01-01',12.5,15,5,0,0);`,
         ),
       /credit_limit/,
     );

@@ -1,3 +1,8 @@
+import { BRAND } from "./brand.ts";
+import type { WorkspaceSection } from "./workspaceData.ts";
+import { readAllByKeyset, type KeysetProgress } from "./keysetPages.ts";
+import { normalizeCategoryMovePreview } from "./categoryMovePreview.ts";
+import { smsRecordId } from "./sms/hash.ts";
 import {
   createClient,
   type Session as SupabaseSession,
@@ -7,15 +12,24 @@ import {
   defaultNotificationPreferences,
   defaultRecurringPreferences,
   defaultUserSettings,
+  today,
   type Account,
   type Budget,
   type CaptureAlertStatus,
   type CaptureTokenInfo,
   type CapturedAlert,
   type Category,
+  type EncryptedSmsClusterRecord,
   type GoalContribution,
   type Household,
+  type HouseholdDeparture,
+  type HouseholdDeleteRequest,
+  type HouseholdActivity,
+  type HouseholdExpense,
   type HouseholdMember,
+  type HouseholdRole,
+  type HouseholdSettleMode,
+  type HouseholdSettlement,
   type Ledger,
   type NotificationPreferences,
   type RecurringOccurrenceRecord,
@@ -25,7 +39,19 @@ import {
   type TransactionRule,
   type UserSettings,
 } from "./domain.ts";
-import type { NetWorthItem, NetWorthSnapshot } from "./netWorth.ts";
+import type {
+  NetWorthAccountInclusion,
+  NetWorthItem,
+  NetWorthSnapshot,
+} from "./netWorth.ts";
+import type { LoanPayoffPlan, LoanPayoffPlanDraft } from "./loanPayoff.ts";
+import {
+  loanPayoffPlanPayload,
+  normalizeLoanPayoffPlan,
+  normalizeNetWorthAccountInclusion,
+  type NetWorthPlanningData,
+} from "./netWorthPlanningStore.ts";
+import type { LearnedTemplate } from "./sms/types.ts";
 import {
   BackendError,
   IMPORT_BATCH_SIZE,
@@ -35,7 +61,7 @@ import {
   serializeDismissedKeys,
   validateBackendOrigin,
   type CsvPresetRecord,
-  type FuloosBackend,
+  type QadrBackend,
   type PushSubscriptionRecord,
   type RecordTypes,
   type SavedNotificationPreferences,
@@ -44,26 +70,43 @@ import {
   type Session,
   type StorageLike,
   type Table,
+  type ExpenseSharesInput,
+  type SettleHouseholdInput,
   type TotpEnrollment,
+  type WorkspaceCoreProgress,
 } from "./backendTypes.ts";
+import {
+  attachShares,
+  normalizeHouseholdBalances,
+  normalizeHouseholdExpense,
+  normalizeHouseholdSettlement,
+  type HouseholdBalances,
+  type HouseholdExpenseShareRow,
+} from "./sharedExpenses.ts";
+import {
+  isValidAvatarUrl,
+  normalizeAccent,
+  normalizeUserProfile,
+  type UserProfile,
+} from "./userProfile.ts";
 
 /**
  * Expected Supabase RPC and Edge Function names paired with this client:
  *
  * SQL RPCs (Phase 3):
- * - `fuloos_household_invite(household_id, role)` -> HouseholdMember
- * - `fuloos_household_join(code)` -> { household, member }
- * - `fuloos_share_account(account_id, household_id)` -> Account
- * - `fuloos_share_budget(budget_id, household_id)` -> Budget
- * - `fuloos_contribute_goal(goal_id, payload)` -> { goal, contribution, transaction }
- * - `fuloos_remove_goal_contribution(contribution_id)` -> SavingsGoal
- * - `fuloos_import_captured_alert(alert_id, transaction)` -> Transaction
- * - `fuloos_save_net_worth_item(draft, item_id, operation_key)` -> { item, snapshots }
- * - `fuloos_save_net_worth_valuation(item_id, value, date, notes, operation_key)` -> { item, snapshots }
- * - `fuloos_delete_net_worth_snapshot(snapshot_id)` -> { item, snapshots }
- * - `fuloos_rotate_capture_token()` -> { id, token, token_preview, enabled, default_account_id }
- * - `fuloos_update_transactions(rows)` -> Transaction[]
- * - `fuloos_delete_account()` -> void
+ * - `qadr_household_invite(household_id, role)` -> HouseholdMember
+ * - `qadr_household_join(code)` -> { household, member }
+ * - `qadr_share_account(account_id, household_id)` -> Account
+ * - `qadr_share_budget(budget_id, household_id)` -> Budget
+ * - `qadr_contribute_goal(goal_id, payload)` -> { goal, contribution, transaction }
+ * - `qadr_remove_goal_contribution(contribution_id)` -> SavingsGoal
+ * - `qadr_import_captured_alert(alert_id, transaction)` -> Transaction
+ * - `qadr_save_net_worth_item(draft, item_id, operation_key)` -> { item, snapshots }
+ * - `qadr_save_net_worth_valuation(item_id, value, date, notes, operation_key)` -> { item, snapshots }
+ * - `qadr_delete_net_worth_snapshot(snapshot_id)` -> { item, snapshots }
+ * - `qadr_rotate_capture_token()` -> { id, token, token_preview, enabled, default_account_id }
+ * - `qadr_update_transactions(rows)` -> Transaction[]
+ * - `qadr_delete_account()` -> void
  *
  * Edge Functions (Phase 4):
  * - `notify-test` (POST, JWT) -> { ok, message }
@@ -80,6 +123,7 @@ const PAGE_SIZE = 500;
 
 const NULLABLE_TEXT_FIELDS = new Set([
   "to_account_id",
+  "recurring_schedule_id",
   "category_id",
   "consent_at",
   "end_date",
@@ -136,16 +180,66 @@ export interface SessionStorageLike {
  * Fixed so the Android background workers can find the session supabase-js stores
  * (see android/.../SecureAuthStore.kt, which only accepts keys with this prefix).
  */
-export const SUPABASE_AUTH_STORAGE_KEY = "fuloos-supabase-auth";
+export const SUPABASE_AUTH_STORAGE_KEY = "qadr-supabase-auth";
 
 /** Deep link the Android app registers for OAuth and email redirects. */
-export const NATIVE_AUTH_REDIRECT = "fuloos://auth-callback";
+export const NATIVE_AUTH_REDIRECT = "qadr://auth-callback";
 
 export interface SupabaseBackendOptions {
   redirectTo?: string;
+  openOAuthUrl?: (url: string) => Promise<void>;
   autoRefreshToken?: boolean;
   detectSessionInUrl?: boolean;
   storageKey?: string;
+}
+
+const AUTH_CALLBACK_PARAMS = [
+  "code",
+  "error",
+  "error_code",
+  "error_description",
+  "state",
+];
+
+function readAuthCallbackFromHref(href: string): {
+  hadCode: boolean;
+  error: string | null;
+  cleanedHref: string | null;
+} {
+  let parsed: URL;
+  try {
+    parsed = new URL(href);
+  } catch {
+    return { hadCode: false, error: null, cleanedHref: null };
+  }
+  const search = parsed.searchParams;
+  const hashParams = new URLSearchParams(parsed.hash.replace(/^#/, ""));
+  const hadCode = search.has("code");
+  const error =
+    search.get("error_description") ??
+    hashParams.get("error_description") ??
+    search.get("error") ??
+    hashParams.get("error") ??
+    null;
+
+  let changed = false;
+  for (const key of AUTH_CALLBACK_PARAMS) {
+    if (search.has(key)) {
+      search.delete(key);
+      changed = true;
+    }
+    if (hashParams.has(key)) {
+      hashParams.delete(key);
+      changed = true;
+    }
+  }
+  if (!changed) {
+    return { hadCode, error, cleanedHref: null };
+  }
+  const nextSearch = search.toString();
+  const nextHash = hashParams.toString();
+  const cleanedHref = `${parsed.pathname}${nextSearch ? `?${nextSearch}` : ""}${nextHash ? `#${nextHash}` : ""}`;
+  return { hadCode, error, cleanedHref };
 }
 
 interface SupabaseLikeError {
@@ -187,7 +281,44 @@ function hasVerifiedTotpFactor(user: SupabaseSession["user"]): boolean {
   );
 }
 
-export class SupabaseBackend implements FuloosBackend {
+function extractSupabaseUserMeta(user: SupabaseSession["user"]): {
+  displayName?: string;
+  bio?: string;
+  avatarUrl?: string;
+  avatarAccent?: string;
+} {
+  const meta = (user.user_metadata ?? {}) as Record<string, unknown>;
+  const rawName =
+    typeof meta.display_name === "string" && meta.display_name.trim()
+      ? meta.display_name.trim()
+      : typeof meta.full_name === "string" && meta.full_name.trim()
+        ? meta.full_name.trim()
+        : typeof meta.name === "string" && meta.name.trim()
+          ? meta.name.trim()
+          : undefined;
+  const rawBio =
+    typeof meta.bio === "string" && meta.bio.trim()
+      ? meta.bio.trim()
+      : undefined;
+  const rawAvatar =
+    typeof meta.avatar_url === "string" && isValidAvatarUrl(meta.avatar_url)
+      ? meta.avatar_url.trim()
+      : typeof meta.picture === "string" && isValidAvatarUrl(meta.picture)
+        ? meta.picture.trim()
+        : undefined;
+  const rawAccent =
+    typeof meta.avatar_accent === "string" && meta.avatar_accent.trim()
+      ? normalizeAccent(meta.avatar_accent)
+      : undefined;
+  return {
+    ...(rawName ? { displayName: rawName } : {}),
+    ...(rawBio ? { bio: rawBio } : {}),
+    ...(rawAvatar ? { avatarUrl: rawAvatar } : {}),
+    ...(rawAccent ? { avatarAccent: rawAccent } : {}),
+  };
+}
+
+export class SupabaseBackend implements QadrBackend {
   readonly kind = "supabase" as const;
   readonly mfaMethod = "totp" as const;
   readonly url: string;
@@ -198,6 +329,8 @@ export class SupabaseBackend implements FuloosBackend {
   private listeners = new Set<(session: Session | null) => void>();
   private fetcher: typeof fetch;
   private redirectTo?: string;
+  private openOAuthUrl?: (url: string) => Promise<void>;
+  private detectSessionInUrl: boolean;
   readonly storageKey: string;
   private handledRedirects = new Set<string>();
 
@@ -212,6 +345,11 @@ export class SupabaseBackend implements FuloosBackend {
     const trimmedKey = anonKey.trim();
     if (!trimmedKey) {
       throw new Error("Supabase anon/publishable key is required.");
+    }
+    if (trimmedKey.startsWith("sb_secret_")) {
+      throw new Error(
+        "Do not use a Supabase secret key in browser code. Use the publishable or anon key.",
+      );
     }
     this.anonKey = trimmedKey;
     const baseFetch: typeof fetch =
@@ -229,6 +367,9 @@ export class SupabaseBackend implements FuloosBackend {
       (isBrowser
         ? `${window.location.origin}${window.location.pathname}`
         : undefined);
+    this.openOAuthUrl = options.openOAuthUrl;
+    this.detectSessionInUrl =
+      options.detectSessionInUrl ?? (isBrowser && !fetcher);
     this.storageKey = options.storageKey ?? SUPABASE_AUTH_STORAGE_KEY;
 
     this.client = createClient(this.url, this.anonKey, {
@@ -237,8 +378,7 @@ export class SupabaseBackend implements FuloosBackend {
         storageKey: this.storageKey,
         persistSession: Boolean(storage),
         autoRefreshToken: options.autoRefreshToken ?? (isBrowser && !fetcher),
-        detectSessionInUrl:
-          options.detectSessionInUrl ?? (isBrowser && !fetcher),
+        detectSessionInUrl: this.detectSessionInUrl,
         flowType: "pkce",
       },
       global: {
@@ -268,6 +408,7 @@ export class SupabaseBackend implements FuloosBackend {
             mfaEnabled:
               hasVerifiedTotpFactor(sbSession.user) ||
               this.session.user.mfaEnabled,
+            ...extractSupabaseUserMeta(sbSession.user),
           },
         });
       }
@@ -328,7 +469,7 @@ export class SupabaseBackend implements FuloosBackend {
         );
       }
       return new MissingCollectionError(
-        "Fuloos backend is not configured yet. Apply the Supabase migrations before using live accounts.",
+        `${BRAND.name} backend is not configured yet. Apply the Supabase migrations before using live accounts.`,
         404,
       );
     }
@@ -384,6 +525,7 @@ export class SupabaseBackend implements FuloosBackend {
         email: sbSession.user.email ?? "",
         verified: Boolean(sbSession.user.email_confirmed_at),
         mfaEnabled,
+        ...extractSupabaseUserMeta(sbSession.user),
       },
     };
     this.pendingMfa = false;
@@ -392,11 +534,33 @@ export class SupabaseBackend implements FuloosBackend {
   }
 
   async getSession(): Promise<Session | null> {
+    let urlCallback: ReturnType<typeof readAuthCallbackFromHref> | null = null;
+    let initError: { message?: string; status?: number } | null = null;
+    if (this.detectSessionInUrl && typeof window !== "undefined") {
+      urlCallback = readAuthCallbackFromHref(window.location.href);
+      const init = await this.client.auth.initialize();
+      if (init?.error) initError = init.error;
+      if (urlCallback.cleanedHref && typeof window.history?.replaceState === "function") {
+        window.history.replaceState(
+          window.history.state,
+          "",
+          urlCallback.cleanedHref,
+        );
+      }
+    }
     const { data, error } = await this.client.auth.getSession();
     if (error) throw this.toError(error);
     if (!data.session) {
       this.pendingMfa = false;
       this.publish(null);
+      if (urlCallback?.error || initError || urlCallback?.hadCode) {
+        throw new BackendError(
+          urlCallback?.error ||
+            initError?.message ||
+            "Could not complete sign-in. Please try again.",
+          400,
+        );
+      }
       return null;
     }
     return this.resolveSession(data.session);
@@ -404,7 +568,7 @@ export class SupabaseBackend implements FuloosBackend {
 
   /**
    * Finishes an OAuth or email-link redirect that reopened the app through
-   * `fuloos://auth-callback` (PKCE code, or an error from the provider).
+   * `qadr://auth-callback` (PKCE code, or an error from the provider).
    */
   async completeAuthRedirect(url: string): Promise<Session | null> {
     if (this.handledRedirects.has(url)) return this.session;
@@ -475,11 +639,20 @@ export class SupabaseBackend implements FuloosBackend {
   }
 
   async signInWithGoogle(): Promise<Session | null> {
-    const { error } = await this.client.auth.signInWithOAuth({
+    const options: { redirectTo?: string; skipBrowserRedirect?: boolean } = {};
+    if (this.redirectTo) options.redirectTo = this.redirectTo;
+    if (this.openOAuthUrl) options.skipBrowserRedirect = true;
+    const { data, error } = await this.client.auth.signInWithOAuth({
       provider: "google",
-      options: this.redirectTo ? { redirectTo: this.redirectTo } : undefined,
+      options: Object.keys(options).length > 0 ? options : undefined,
     });
     if (error) throw this.toError(error);
+    if (this.openOAuthUrl) {
+      if (!data?.url) {
+        throw new BackendError("Could not start Google sign-in.", 500);
+      }
+      await this.openOAuthUrl(data.url);
+    }
     return null;
   }
 
@@ -532,7 +705,7 @@ export class SupabaseBackend implements FuloosBackend {
     }
     const { data, error } = await this.client.auth.mfa.enroll({
       factorType: "totp",
-      friendlyName: "Fuloos Authenticator",
+      friendlyName: `${BRAND.name} Authenticator`,
     });
     if (error || !data?.totp) {
       throw this.toError(
@@ -601,6 +774,7 @@ export class SupabaseBackend implements FuloosBackend {
         email: data.session.user.email ?? "",
         verified: Boolean(data.session.user.email_confirmed_at),
         mfaEnabled: true,
+        ...extractSupabaseUserMeta(data.session.user),
       },
     };
     this.pendingMfa = false;
@@ -691,13 +865,51 @@ export class SupabaseBackend implements FuloosBackend {
   }
 
   async changePassword(
-    _oldPassword: string,
+    oldPassword: string,
     password: string,
     passwordConfirm: string,
   ): Promise<void> {
     if (!this.session) throw new Error("Please sign in.");
     if (password !== passwordConfirm) {
       throw new BackendError("New passwords do not match.", 400);
+    }
+    const wrong = () =>
+      new BackendError("Current password is incorrect.", 400);
+    if (!oldPassword || !this.session.user.email) throw wrong();
+    // Verify with a direct token request so the live (possibly AAL2) session
+    // in this.client is never replaced or downgraded.
+    const response = await this.fetcher(
+      `${this.url}/auth/v1/token?grant_type=password`,
+      {
+        method: "POST",
+        headers: { apikey: this.anonKey, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email: this.session.user.email,
+          password: oldPassword,
+        }),
+      },
+    );
+    if (response.status === 400 || response.status === 401) throw wrong();
+    if (!response.ok) {
+      throw new BackendError(
+        response.status === 429
+          ? "Too many attempts. Please wait and try again."
+          : "Could not verify your current password.",
+        response.status,
+      );
+    }
+    // Revoke the throwaway session the check created (best effort).
+    const check = (await response.json().catch(() => null)) as {
+      access_token?: string;
+    } | null;
+    if (check?.access_token) {
+      await this.fetcher(`${this.url}/auth/v1/logout?scope=local`, {
+        method: "POST",
+        headers: {
+          apikey: this.anonKey,
+          Authorization: `Bearer ${check.access_token}`,
+        },
+      }).catch(() => {});
     }
     const { error } = await this.client.auth.updateUser({ password });
     if (error) throw this.toError(error);
@@ -774,20 +986,30 @@ export class SupabaseBackend implements FuloosBackend {
     return { session: null, verificationRequired: true };
   }
 
-  private async rows<T>(table: Table): Promise<T[]> {
-    const items: T[] = [];
-    for (let from = 0; ; from += PAGE_SIZE) {
-      const { data, error, status } = await this.client
-        .from(`fuloos_${table}`)
-        .select("*")
+  private async rows<T>(
+    table: Table,
+    onProgress?: (progress: KeysetProgress) => void,
+  ): Promise<T[]> {
+    return this.keysetRows<T>(`qadr_${table}`, { table }, onProgress);
+  }
+
+  /** Reads a whole table without OFFSET, so later pages stay as cheap as the first. */
+  private keysetRows<T>(
+    name: string,
+    context?: { table: Table },
+    onProgress?: (progress: KeysetProgress) => void,
+  ): Promise<T[]> {
+    return readAllByKeyset<T & { id: string }>(async (bounds, limit) => {
+      let query = this.client.from(name).select("*");
+      if (bounds.after) query = query.gt("id", bounds.after);
+      if (bounds.from) query = query.gte("id", bounds.from);
+      if (bounds.before) query = query.lt("id", bounds.before);
+      const { data, error, status } = await query
         .order("id", { ascending: true })
-        .range(from, from + PAGE_SIZE - 1);
-      if (error) throw this.toError(error, status, { table });
-      const page = (data ?? []) as T[];
-      items.push(...page);
-      if (page.length < PAGE_SIZE) break;
-    }
-    return items;
+        .limit(limit);
+      if (error) throw this.toError(error, status, context);
+      return (data ?? []) as Array<T & { id: string }>;
+    }, { pageSize: PAGE_SIZE, onProgress });
   }
 
   private async optionalRows<T>(table: Table): Promise<T[]> {
@@ -855,7 +1077,7 @@ export class SupabaseBackend implements FuloosBackend {
     return data as T;
   }
 
-  async list<K extends "ml_settings" | "ml_examples">(
+  async list<K extends "ml_settings" | "ml_examples" | "import_batches">(
     table: K,
   ): Promise<RecordTypes[K][]> {
     if (!this.session) throw new Error("Please sign in.");
@@ -868,10 +1090,25 @@ export class SupabaseBackend implements FuloosBackend {
     return this.rows<CsvPresetRecord>("csv_presets");
   }
 
+  async supportsRecurringTransfers(): Promise<boolean> {
+    const { error } = await this.client.from("qadr_recurring").select("to_account_id").limit(0);
+    return !error;
+  }
+
+  async supportsLoanExpenseHistory(): Promise<boolean> {
+    const { error } = await this.client.from("qadr_recurring_occurrences").select("loan_history_link").limit(0);
+    return !error;
+  }
+
+  async supportsAccountLoanClassification(): Promise<boolean> {
+    const { error } = await this.client.from("qadr_accounts").select("is_loan").limit(0);
+    return !error;
+  }
+
   async probeCollection(table: Table): Promise<boolean> {
     if (!this.session) throw new Error("Please sign in.");
     const { error, status } = await this.client
-      .from(`fuloos_${table}`)
+      .from(`qadr_${table}`)
       .select("id")
       .limit(1);
     if (!error) return true;
@@ -880,68 +1117,111 @@ export class SupabaseBackend implements FuloosBackend {
     throw mapped;
   }
 
-  async load(): Promise<Ledger> {
+  async loadWorkspaceCore(
+    onProgress?: (progress: WorkspaceCoreProgress) => void,
+  ): Promise<Ledger> {
     if (!this.session) throw new Error("Please sign in.");
-    const [
-      accounts,
-      categories,
-      records,
-      recurring,
-      recurringOccurrences,
-      recurringPrefs,
-      userSettingsRows,
-      budgets,
-      goals,
-      goalContributions,
-      rules,
-      netWorthItems,
-      netWorthSnapshots,
-    ] = await Promise.all([
-      this.rows<Account>("accounts"),
-      this.rows<Category>("categories"),
-      this.rows<Transaction>("transactions"),
-      this.optionalRows<RecurringSchedule>("recurring"),
-      this.optionalRows<RecurringOccurrenceRecord>("recurring_occurrences"),
-      this.optionalRows<SavedRecurringPreferences>("recurring_prefs"),
-      this.optionalRows<SavedUserSettings>("user_settings"),
-      this.optionalRows<Budget>("budgets"),
-      this.optionalRows<SavingsGoal>("goals"),
-      this.optionalRows<GoalContribution>("goal_contributions"),
-      this.optionalRows<TransactionRule>("rules"),
-      this.optionalRows<NetWorthItem>("net_worth_items"),
-      this.optionalRows<NetWorthSnapshot>("net_worth_snapshots"),
-    ]);
+    const [accounts, categories, records, userSettingsRows, budgets, rules] =
+      await Promise.all([
+        this.rows<Account>("accounts"),
+        this.rows<Category>("categories"),
+        this.rows<Transaction>("transactions", (p) =>
+          onProgress?.({ transactions: p }),
+        ),
+        this.optionalRows<SavedUserSettings>("user_settings"),
+        this.optionalRows<Budget>("budgets"),
+        this.optionalRows<TransactionRule>("rules"),
+      ]);
     return {
       accounts: accounts.map((a) => normalizeRecord("accounts", a)),
       categories: categories.map((c) => normalizeRecord("categories", c)),
       transactions: records.map((t) => normalizeRecord("transactions", t)),
-      recurring: recurring.map((r) => normalizeRecord("recurring", r)),
-      recurring_occurrences: recurringOccurrences.map((o) =>
-        normalizeRecord("recurring_occurrences", o),
-      ),
-      recurring_prefs: recurringPrefs[0]
-        ? normalizeRecord("recurring_prefs", recurringPrefs[0])
-        : { ...defaultRecurringPreferences },
       user_settings: userSettingsRows[0]
         ? normalizeRecord("user_settings", userSettingsRows[0])
         : { ...defaultUserSettings },
       budgets: budgets.map((b) => normalizeRecord("budgets", b)),
-      goals: goals.map((g) => normalizeRecord("goals", g)),
-      goal_contributions: goalContributions.map((c) =>
-        normalizeRecord("goal_contributions", c),
-      ),
       rules: rules.map((r) => normalizeRecord("rules", r)),
-      net_worth_items: netWorthItems.map((i) =>
-        normalizeRecord("net_worth_items", i),
-      ),
-      net_worth_snapshots: netWorthSnapshots.map((s) =>
-        normalizeRecord("net_worth_snapshots", s),
+    };
+  }
+
+  async loadWorkspaceSection(section: WorkspaceSection): Promise<Partial<Ledger>> {
+    if (!this.session) throw new Error("Please sign in.");
+    if (section === "netWorth") return this.loadNetWorthSection(true);
+    if (section === "loanPlans") {
+      const plans = await this.readPlanningRows(
+        "qadr_loan_payoff_plans",
+        normalizeLoanPayoffPlan,
+      );
+      return { loan_payoff_plans: plans.records };
+    }
+    return this.loadWorkspaceLedgerSection(section);
+  }
+
+  private async loadWorkspaceLedgerSection(
+    section: "recurring" | "goals",
+  ): Promise<Partial<Ledger>> {
+    if (section === "recurring") {
+      const [schedules, occurrences, prefs] = await Promise.all([
+        this.optionalRows<RecurringSchedule>("recurring"),
+        this.optionalRows<RecurringOccurrenceRecord>("recurring_occurrences"),
+        this.optionalRows<SavedRecurringPreferences>("recurring_prefs"),
+      ]);
+      return {
+        recurring: schedules.map((r) => normalizeRecord("recurring", r)),
+        recurring_occurrences: occurrences.map((o) =>
+          normalizeRecord("recurring_occurrences", o),
+        ),
+        recurring_prefs: prefs[0]
+          ? normalizeRecord("recurring_prefs", prefs[0])
+          : { ...defaultRecurringPreferences },
+      };
+    }
+    const [goals, contributions] = await Promise.all([
+      this.optionalRows<SavingsGoal>("goals"),
+      this.optionalRows<GoalContribution>("goal_contributions"),
+    ]);
+    return {
+      goals: goals.map((g) => normalizeRecord("goals", g)),
+      goal_contributions: contributions.map((c) =>
+        normalizeRecord("goal_contributions", c),
       ),
     };
   }
 
+  private async loadNetWorthSection(
+    includeAccountInclusions: boolean,
+  ): Promise<Partial<Ledger>> {
+    const [items, snapshots, inclusions] = await Promise.all([
+      this.optionalRows<NetWorthItem>("net_worth_items"),
+      this.optionalRows<NetWorthSnapshot>("net_worth_snapshots"),
+      includeAccountInclusions
+        ? this.readPlanningRows(
+            "qadr_net_worth_account_inclusions",
+            normalizeNetWorthAccountInclusion,
+          )
+        : null,
+    ]);
+    return {
+      net_worth_items: items.map((i) => normalizeRecord("net_worth_items", i)),
+      net_worth_snapshots: snapshots.map((s) =>
+        normalizeRecord("net_worth_snapshots", s),
+      ),
+      ...(inclusions ? { net_worth_account_inclusions: inclusions.records } : {}),
+    };
+  }
+
+  async load(): Promise<Ledger> {
+    const [core, recurring, goals, netWorth] = await Promise.all([
+      this.loadWorkspaceCore(),
+      this.loadWorkspaceLedgerSection("recurring"),
+      this.loadWorkspaceLedgerSection("goals"),
+      this.loadNetWorthSection(false),
+    ]);
+    return { ...core, ...recurring, ...goals, ...netWorth };
+  }
+
   /**
-   * Translates Fuloos payloads to Postgres column conventions:
+   * Translates Qadr payloads to Postgres column conventions:
    * - converts empty strings on nullable FK/date/enum/text columns to `null`
    * - enforces current `user_id` on insert
    * - preserves multi-currency fields (`original_currency`, `original_amount`, `fx_*`)
@@ -999,12 +1279,12 @@ export class SupabaseBackend implements FuloosBackend {
     const body = this.prepareBody(table, value, session.user.id, Boolean(id));
     const query = id
       ? this.client
-          .from(`fuloos_${table}`)
+          .from(`qadr_${table}`)
           .update(body)
           .eq("id", id)
           .select("*")
           .single()
-      : this.client.from(`fuloos_${table}`).insert(body).select("*").single();
+      : this.client.from(`qadr_${table}`).insert(body).select("*").single();
     const { data, error, status } = await query;
     if (error) throw this.toError(error, status, { table });
     if (this.session?.user.id !== session.user.id) {
@@ -1025,7 +1305,7 @@ export class SupabaseBackend implements FuloosBackend {
       goal: SavingsGoal;
       contribution: GoalContribution;
       transaction: Transaction | null;
-    }>("fuloos_contribute_goal", {
+    }>("qadr_contribute_goal", {
       goal_id: goalId,
       payload: body,
     });
@@ -1040,7 +1320,7 @@ export class SupabaseBackend implements FuloosBackend {
 
   async removeGoalContribution(id: string): Promise<SavingsGoal> {
     const goal = await this.rpc<SavingsGoal>(
-      "fuloos_remove_goal_contribution",
+      "qadr_remove_goal_contribution",
       { contribution_id: id },
     );
     return normalizeRecord("goals", goal);
@@ -1050,7 +1330,7 @@ export class SupabaseBackend implements FuloosBackend {
     id: string,
     transaction: Record<string, unknown>,
   ): Promise<Transaction> {
-    const tx = await this.rpc<Transaction>("fuloos_import_captured_alert", {
+    const tx = await this.rpc<Transaction>("qadr_import_captured_alert", {
       alert_id: id,
       transaction,
     });
@@ -1065,7 +1345,7 @@ export class SupabaseBackend implements FuloosBackend {
     const res = await this.rpc<{
       item: NetWorthItem;
       snapshots: NetWorthSnapshot[];
-    }>("fuloos_save_net_worth_item", {
+    }>("qadr_save_net_worth_item", {
       draft,
       item_id: id ?? null,
       operation_key: operationKey,
@@ -1088,7 +1368,7 @@ export class SupabaseBackend implements FuloosBackend {
     const res = await this.rpc<{
       item: NetWorthItem;
       snapshots: NetWorthSnapshot[];
-    }>("fuloos_save_net_worth_valuation", {
+    }>("qadr_save_net_worth_valuation", {
       item_id: itemId,
       value,
       date,
@@ -1109,7 +1389,7 @@ export class SupabaseBackend implements FuloosBackend {
     const res = await this.rpc<{
       item: NetWorthItem;
       snapshots: NetWorthSnapshot[];
-    }>("fuloos_delete_net_worth_snapshot", {
+    }>("qadr_delete_net_worth_snapshot", {
       snapshot_id: id,
     });
     return {
@@ -1127,54 +1407,95 @@ export class SupabaseBackend implements FuloosBackend {
     removeReceipt = false,
   ): Promise<Transaction> {
     if (!this.session) throw new Error("Please sign in.");
-    if (!receiptFile) {
-      if (removeReceipt && id) {
-        const listed = await this.client.storage
-          .from(RECEIPTS_BUCKET)
-          .list(id)
-          .catch(() => ({ data: null }));
-        const paths = (listed.data ?? [])
-          .filter((f) => f.name)
-          .map((f) => `${id}/${f.name}`);
-        if (paths.length) {
-          await this.client.storage
-            .from(RECEIPTS_BUCKET)
-            .remove(paths)
-            .catch(() => {});
-        }
+    const bucket = () => this.client.storage.from(RECEIPTS_BUCKET);
+    const listNames = async (folder: string): Promise<string[] | null> => {
+      try {
+        const listed = await bucket().list(folder);
+        if (listed.error || !listed.data) return null;
+        return listed.data.map((f) => f.name).filter(Boolean);
+      } catch {
+        return null;
       }
-      const nextValue = removeReceipt ? { ...value, receipt: null } : value;
-      return this.save("transactions", nextValue, id);
+    };
+    const removeFiles = async (folder: string, names: string[]) => {
+      if (!names.length) return;
+      await bucket()
+        .remove(names.map((n) => `${folder}/${n}`))
+        .catch(() => {});
+    };
+    if (!receiptFile) {
+      const saved = await this.save(
+        "transactions",
+        removeReceipt ? { ...value, receipt: null } : value,
+        id,
+      );
+      // Delete stored files only once the row no longer points at them.
+      if (removeReceipt && id) {
+        const names = await listNames(id);
+        if (names) await removeFiles(id, names);
+      }
+      return saved;
     }
 
     const session = this.session;
     const safeName = sanitizeFilename(receiptFile.name);
+    const upload = async (folder: string) => {
+      const { error } = await bucket().upload(
+        `${folder}/${safeName}`,
+        receiptFile,
+        { upsert: true, contentType: receiptFile.type || undefined },
+      );
+      if (error) throw this.toError(error);
+    };
     if (id) {
-      const { error: uploadErr } = await this.client.storage
-        .from(RECEIPTS_BUCKET)
-        .upload(`${id}/${safeName}`, receiptFile, {
-          upsert: true,
-          contentType: receiptFile.type || undefined,
-        });
-      if (uploadErr) throw this.toError(uploadErr);
-      return this.save("transactions", { ...value, receipt: safeName }, id);
+      const before = await listNames(id);
+      await upload(id);
+      let saved: Transaction;
+      try {
+        saved = await this.save(
+          "transactions",
+          { ...value, receipt: safeName },
+          id,
+        );
+      } catch (err) {
+        // The old row still points at its old file; drop only a newly uploaded
+        // file when listing succeeded and confirmed it did not overwrite one.
+        if (before && !before.includes(safeName)) {
+          await removeFiles(id, [safeName]);
+        }
+        throw err;
+      }
+      if (before) {
+        await removeFiles(
+          id,
+          before.filter((n) => n !== safeName),
+        );
+      }
+      return saved;
     }
 
     const created = await this.save("transactions", {
       ...value,
       receipt: null,
     });
-    const { error: uploadErr } = await this.client.storage
-      .from(RECEIPTS_BUCKET)
-      .upload(`${created.id}/${safeName}`, receiptFile, {
-        upsert: true,
-        contentType: receiptFile.type || undefined,
-      });
-    if (uploadErr) throw this.toError(uploadErr);
-    if (this.session?.user.id !== session.user.id) {
-      throw new Error("Session changed. Please sign in again.");
+    let uploaded = false;
+    try {
+      await upload(created.id);
+      uploaded = true;
+      if (this.session?.user.id !== session.user.id) {
+        throw new Error("Session changed. Please sign in again.");
+      }
+      return await this.save(
+        "transactions",
+        { receipt: safeName },
+        created.id,
+      );
+    } catch (err) {
+      // Roll back so retrying Save does not leave a duplicate transaction.
+      if (uploaded) await removeFiles(created.id, [safeName]);
+      await this.remove("transactions", created.id).catch(() => {});
+      throw err;
     }
-    return this.save("transactions", { receipt: safeName }, created.id);
   }
 
   async getReceiptBlob(txId: string, filename: string): Promise<Blob> {
@@ -1214,7 +1535,7 @@ export class SupabaseBackend implements FuloosBackend {
       }
       const chunk = values.slice(offset, offset + IMPORT_BATCH_SIZE);
       const result = await this.rpc<Transaction[]>(
-        "fuloos_update_transactions",
+        "qadr_update_transactions",
         {
           rows: chunk.map((t) => ({
             id: t.id,
@@ -1256,6 +1577,7 @@ export class SupabaseBackend implements FuloosBackend {
     values: Omit<RecordTypes[K], "id">[],
     progress: (saved: number, records: RecordTypes[K][]) => void,
     shouldContinue: () => boolean = () => true,
+    confirmExistingSms = false,
   ): Promise<void> {
     const session = this.session;
     if (!session) throw new Error("Please sign in.");
@@ -1271,10 +1593,29 @@ export class SupabaseBackend implements FuloosBackend {
           session.user.id,
         ),
       );
-      const { data, error, status } = await this.client
-        .from(`fuloos_${table}`)
-        .insert(prepared)
-        .select("*");
+      const collection = this.client.from(`qadr_${table}`);
+      const ids = prepared.map(row => row.id);
+      if (confirmExistingSms && (table !== "transactions" ||
+          ids.some(id => typeof id !== "string" || !id) || new Set(ids).size !== ids.length)) {
+        throw new Error("Cannot confirm an SMS batch without distinct transaction IDs.");
+      }
+      let { data, error, status } = confirmExistingSms
+        ? await collection
+            .upsert(prepared, {
+              onConflict: "id",
+              ignoreDuplicates: true,
+              defaultToNull: false,
+            })
+            .select("*")
+        : await collection
+            .insert(prepared, { defaultToNull: false })
+            .select("*");
+      if (confirmExistingSms && !error && data?.length !== chunk.length) {
+        // A replay can return fewer rows, including zero. Confirm the whole
+        // owner-scoped batch and retain any edits made after the original save.
+        ({ data, error, status } = await collection.select("*")
+          .eq("user_id", session.user.id).in("id", ids));
+      }
       if (error) {
         throw this.toError(error, status, { table, batch: true });
       }
@@ -1282,7 +1623,8 @@ export class SupabaseBackend implements FuloosBackend {
       if (
         !Array.isArray(rows) ||
         rows.length !== chunk.length ||
-        rows.some((r) => !r?.id)
+        rows.some((r) => !r?.id) ||
+        (confirmExistingSms && !ids.every(id => rows.some(row => row.id === id)))
       ) {
         throw new Error(
           "The server returned an unexpected batch result. Reload the ledger before retrying.",
@@ -1304,7 +1646,7 @@ export class SupabaseBackend implements FuloosBackend {
     if (!this.session) throw new Error("Please sign in.");
     progress("Deleting your account…");
     try {
-      await this.rpc<void>("fuloos_delete_account");
+      await this.rpc<void>("qadr_delete_account");
     } catch (e) {
       if (e instanceof MissingCollectionError) {
         throw new Error(
@@ -1329,7 +1671,7 @@ export class SupabaseBackend implements FuloosBackend {
       }
       const chunk = ids.slice(offset, offset + IMPORT_BATCH_SIZE);
       const { error, status } = await this.client
-        .from(`fuloos_${table}`)
+        .from(`qadr_${table}`)
         .delete()
         .in("id", chunk);
       if (error) {
@@ -1342,7 +1684,7 @@ export class SupabaseBackend implements FuloosBackend {
   async remove(table: Table, id: string): Promise<void> {
     if (!this.session) throw new Error("Please sign in.");
     const { error, status } = await this.client
-      .from(`fuloos_${table}`)
+      .from(`qadr_${table}`)
       .delete()
       .eq("id", id);
     if (error) throw this.toError(error, status, { table });
@@ -1426,15 +1768,135 @@ export class SupabaseBackend implements FuloosBackend {
 
   async saveUserSettings(settings: UserSettings): Promise<UserSettings> {
     if (!this.session) throw new Error("Please sign in.");
-    const body = {
-      reporting_currency: settings.reporting_currency.trim().toUpperCase() || "AED",
+    const baseBody: Record<string, unknown> = {
+      reporting_currency:
+        settings.reporting_currency.trim().toUpperCase() || "AED",
       confirm_foreign_mode: settings.confirm_foreign_mode,
       confirm_foreign_threshold: Math.max(
         0,
         Math.trunc(Number(settings.confirm_foreign_threshold) || 0),
       ),
     };
-    return this.save("user_settings", body, settings.id || undefined);
+    const body =
+      settings.onboarding !== undefined
+        ? { ...baseBody, onboarding: settings.onboarding }
+        : baseBody;
+    try {
+      return await this.save("user_settings", body, settings.id || undefined);
+    } catch (e) {
+      const msg = e instanceof Error ? e.message.toLowerCase() : "";
+      if (
+        settings.onboarding !== undefined &&
+        (msg.includes("onboarding") ||
+          msg.includes("column") ||
+          msg.includes("schema cache") ||
+          msg.includes("pgrst204") ||
+          msg.includes("42703"))
+      ) {
+        const saved = await this.save(
+          "user_settings",
+          baseBody,
+          settings.id || undefined,
+        );
+        return { ...saved, onboarding: settings.onboarding };
+      }
+      throw e;
+    }
+  }
+
+  async loadUserProfile(): Promise<UserProfile | null> {
+    if (!this.session) return null;
+    const base = normalizeUserProfile({
+      display_name: this.session.user.displayName ?? "",
+      bio: this.session.user.bio ?? "",
+      avatar_data: this.session.user.avatarUrl ?? null,
+      avatar_accent: this.session.user.avatarAccent,
+    });
+    try {
+      const { data, error } = await this.client
+        .from("qadr_user_settings")
+        .select("display_name,bio,avatar_data,avatar_accent")
+        .eq("user_id", this.session.user.id)
+        .maybeSingle();
+      if (error || !data) return base;
+      const row = data as Partial<UserProfile>;
+      return normalizeUserProfile({
+        display_name: row.display_name || base.display_name,
+        bio: row.bio || base.bio,
+        avatar_data: row.avatar_data ?? base.avatar_data,
+        avatar_accent: row.avatar_accent || base.avatar_accent,
+      });
+    } catch {
+      return base;
+    }
+  }
+
+  async saveUserProfile(
+    input: UserProfile,
+  ): Promise<{ profile: UserProfile; syncedAvatar: boolean }> {
+    if (!this.session) throw new Error("Please sign in.");
+    const normalized = normalizeUserProfile(input);
+
+    // Sync lightweight fields into Supabase Auth metadata (never store base64 image in JWT).
+    const { data: authData, error: authErr } =
+      await this.client.auth.updateUser({
+        data: {
+          display_name: normalized.display_name,
+          bio: normalized.bio,
+          avatar_accent: normalized.avatar_accent,
+        },
+      });
+    if (authErr) throw this.toError(authErr);
+
+    let syncedAvatar = false;
+    try {
+      const { data: existing } = await this.client
+        .from("qadr_user_settings")
+        .select("id")
+        .eq("user_id", this.session.user.id)
+        .maybeSingle();
+      const payload = {
+        display_name: normalized.display_name || null,
+        bio: normalized.bio || null,
+        avatar_data: normalized.avatar_data,
+        avatar_accent: normalized.avatar_accent,
+      };
+      if (existing && typeof existing.id === "string") {
+        const { error: updErr } = await this.client
+          .from("qadr_user_settings")
+          .update(payload)
+          .eq("id", existing.id);
+        if (!updErr) syncedAvatar = true;
+      } else {
+        const { error: insErr } = await this.client
+          .from("qadr_user_settings")
+          .insert({
+            user_id: this.session.user.id,
+            reporting_currency: defaultUserSettings.reporting_currency,
+            confirm_foreign_mode: defaultUserSettings.confirm_foreign_mode,
+            confirm_foreign_threshold:
+              defaultUserSettings.confirm_foreign_threshold,
+            ...payload,
+          });
+        if (!insErr) syncedAvatar = true;
+      }
+    } catch {
+      syncedAvatar = false;
+    }
+
+    const updatedUser = authData?.user;
+    this.publish({
+      ...this.session,
+      user: {
+        ...this.session.user,
+        ...(updatedUser ? extractSupabaseUserMeta(updatedUser) : {}),
+        displayName: normalized.display_name || undefined,
+        bio: normalized.bio || undefined,
+        avatarAccent: normalized.avatar_accent,
+      },
+    });
+
+    return { profile: normalized, syncedAvatar };
   }
 
   async fetchFxRate(
@@ -1546,7 +2008,7 @@ export class SupabaseBackend implements FuloosBackend {
     enabled: boolean;
     default_account_id: string | null;
   }> {
-    return this.rpc("fuloos_rotate_capture_token");
+    return this.rpc("qadr_rotate_capture_token");
   }
 
   async updateCaptureTokenSettings(
@@ -1555,6 +2017,14 @@ export class SupabaseBackend implements FuloosBackend {
   ): Promise<CaptureTokenInfo> {
     if (!this.session) throw new Error("Please sign in.");
     return this.save("capture_tokens", patch, id);
+  }
+
+  async hasCapturedAlertHash(hash: string): Promise<boolean> {
+    if (!this.session) throw new Error("Please sign in.");
+    const { data, error, status } = await this.client.from("qadr_captured_alerts")
+      .select("sms_hash").eq("user_id", this.session.user.id).eq("sms_hash", hash).maybeSingle();
+    if (error) throw this.toError(error, status);
+    return data?.sms_hash === hash;
   }
 
   async loadCapturedAlerts(): Promise<{
@@ -1583,6 +2053,71 @@ export class SupabaseBackend implements FuloosBackend {
     return this.save("captured_alerts", alert);
   }
 
+  async createCapturedAlertsMany(
+    alerts: Omit<CapturedAlert, "id">[],
+    onProgress?: (done: number, total: number) => void,
+  ): Promise<CapturedAlert[]> {
+    const session = this.session;
+    if (!session) throw new Error("Please sign in.");
+    if (!alerts.length) return [];
+
+    const created: CapturedAlert[] = [];
+    for (let offset = 0; offset < alerts.length; offset += IMPORT_BATCH_SIZE) {
+      const chunk = alerts.slice(offset, offset + IMPORT_BATCH_SIZE);
+      const prepared = chunk.map((item) =>
+        this.prepareBody(
+          "captured_alerts",
+          item as unknown as Record<string, unknown>,
+          session.user.id,
+        ),
+      );
+      const hasSmsHashes = chunk.every((a) => Boolean(a.sms_hash?.trim()));
+      let res = hasSmsHashes
+        ? await this.client
+            .from("qadr_captured_alerts")
+            .upsert(prepared, {
+              onConflict: "user_id,sms_hash",
+              ignoreDuplicates: true,
+            })
+            .select("*")
+        : await this.client
+            .from("qadr_captured_alerts")
+            .insert(prepared)
+            .select("*");
+
+      // Older installations have a partial unique index that PostgREST cannot
+      // infer as an upsert target. Keep the hashes on every write so a racing
+      // insert still meets the database's uniqueness constraint.
+      if (hasSmsHashes && res.error?.code === "42P10") {
+        const existing = await this.client.from("qadr_captured_alerts")
+          .select("sms_hash").eq("user_id", session.user.id)
+          .in("sms_hash", chunk.map(row => row.sms_hash!));
+        if (existing.error) throw this.toError(existing.error, existing.status);
+        const seen = new Set(existing.data.map(row => row.sms_hash));
+        const pending = prepared.filter(row => !seen.has(row.sms_hash)).map(row => ({
+          ...row, id: smsRecordId(session.user.id, String(row.sms_hash)),
+        }));
+        if (!pending.length) {
+          onProgress?.(offset + chunk.length, alerts.length);
+          continue;
+        }
+        res = await this.client.from("qadr_captured_alerts").insert(pending).select("*");
+      }
+      if (res.error) {
+        throw this.toError(res.error, res.status, {
+          table: "captured_alerts",
+          batch: true,
+        });
+      }
+      const rows = Array.isArray(res.data) ? (res.data as CapturedAlert[]) : [];
+      for (const r of rows) {
+        created.push(normalizeRecord("captured_alerts", r));
+      }
+      onProgress?.(Math.min(offset + chunk.length, alerts.length), alerts.length);
+    }
+    return created;
+  }
+
   async updateCapturedAlertStatus(
     id: string,
     status: CaptureAlertStatus,
@@ -1591,9 +2126,169 @@ export class SupabaseBackend implements FuloosBackend {
     return this.save("captured_alerts", { status }, id);
   }
 
+  async updateCapturedAlertsStatusMany(
+    ids: string[],
+    status: CaptureAlertStatus,
+  ): Promise<void> {
+    if (!this.session) throw new Error("Please sign in.");
+    if (!ids.length) return;
+    for (let offset = 0; offset < ids.length; offset += IMPORT_BATCH_SIZE) {
+      const chunk = ids.slice(offset, offset + IMPORT_BATCH_SIZE);
+      const { error, status: httpStatus } = await this.client
+        .from("qadr_captured_alerts")
+        .update({ status })
+        .in("id", chunk);
+      if (error) {
+        throw this.toError(error, httpStatus, {
+          table: "captured_alerts",
+          batch: true,
+        });
+      }
+    }
+  }
+
   async deleteCapturedAlert(id: string): Promise<void> {
     if (!this.session) throw new Error("Please sign in.");
     return this.remove("captured_alerts", id);
+  }
+
+  async loadLearnedTemplates(): Promise<{
+    templates: LearnedTemplate[];
+    supported: boolean;
+  }> {
+    if (!this.session) throw new Error("Please sign in.");
+    const { data, error, status } = await this.client
+      .from("qadr_learned_templates")
+      .select("*")
+      .order("hits", { ascending: false });
+    if (error) {
+      const mapped = this.toError(error, status);
+      if (mapped instanceof MissingCollectionError) {
+        return { templates: [], supported: false };
+      }
+      throw mapped;
+    }
+    const rows = Array.isArray(data) ? data : [];
+    const templates: LearnedTemplate[] = rows
+      .filter((r) => r && typeof r.id === "string" && r.pattern)
+      .map((r) => ({
+        template_version: 1 as const,
+        id: String(r.id),
+        sender_norm: String(r.sender_norm ?? ""),
+        skeleton_hash: String(r.skeleton_hash ?? ""),
+        pattern: r.pattern as LearnedTemplate["pattern"],
+        field_map: (r.field_map ?? {}) as Record<string, string>,
+        direction: r.direction === "credit" ? "credit" : "debit",
+        txn_type: (r.txn_type ?? "other") as LearnedTemplate["txn_type"],
+        bank_id: r.bank_id ? String(r.bank_id) : null,
+        created_at: String(r.created_at ?? new Date().toISOString()),
+        hits: Number(r.hits ?? 0),
+        last_hit_at: r.last_hit_at ? String(r.last_hit_at) : null,
+      }));
+    return { templates, supported: true };
+  }
+
+  async deleteLearnedTemplateRemote(id: string): Promise<void> {
+    const session = this.session;
+    if (!session) throw new Error("Please sign in.");
+    const { error, status } = await this.client
+      .from("qadr_learned_templates")
+      .delete()
+      .eq("id", id)
+      .eq("user_id", session.user.id);
+    if (error) {
+      const mapped = this.toError(error, status);
+      if (mapped instanceof MissingCollectionError) return;
+      throw mapped;
+    }
+  }
+
+  async loadEncryptedSmsClusters(): Promise<{
+    clusters: EncryptedSmsClusterRecord[];
+    supported: boolean;
+  }> {
+    if (!this.session) throw new Error("Please sign in.");
+    const nowIso = new Date().toISOString();
+    const { data, error, status } = await this.client
+      .from("qadr_encrypted_sms_clusters")
+      .select("*")
+      .gt("expires_at", nowIso)
+      .order("message_count", { ascending: false });
+    if (error) {
+      const mapped = this.toError(error, status);
+      if (mapped instanceof MissingCollectionError) {
+        return { clusters: [], supported: false };
+      }
+      throw mapped;
+    }
+    const rows = Array.isArray(data) ? data : [];
+    const clusters: EncryptedSmsClusterRecord[] = rows.map((r) => ({
+      id: String(r.id ?? ""),
+      cluster_hash: String(r.cluster_hash ?? ""),
+      sender_norm: String(r.sender_norm ?? ""),
+      message_count: Math.max(1, Math.trunc(Number(r.message_count ?? 1))),
+      salt_b64: String(r.salt_b64 ?? ""),
+      iv_b64: String(r.iv_b64 ?? ""),
+      ciphertext_b64: String(r.ciphertext_b64 ?? ""),
+      created_at: r.created_at ? String(r.created_at) : undefined,
+      expires_at: r.expires_at ? String(r.expires_at) : undefined,
+    }));
+    return { clusters, supported: true };
+  }
+
+  async upsertEncryptedSmsClusters(
+    clusters: Omit<EncryptedSmsClusterRecord, "id">[],
+  ): Promise<EncryptedSmsClusterRecord[]> {
+    const session = this.session;
+    if (!session) throw new Error("Please sign in.");
+    if (!clusters.length) return [];
+    const defaultExpires = new Date(
+      Date.now() + 7 * 24 * 60 * 60 * 1000,
+    ).toISOString();
+    const rows = clusters.map((c) => ({
+      user_id: session.user.id,
+      cluster_hash: c.cluster_hash,
+      sender_norm: c.sender_norm,
+      message_count: Math.max(1, Math.trunc(c.message_count)),
+      salt_b64: c.salt_b64,
+      iv_b64: c.iv_b64,
+      ciphertext_b64: c.ciphertext_b64,
+      expires_at: c.expires_at ?? defaultExpires,
+    }));
+    const { data, error, status } = await this.client
+      .from("qadr_encrypted_sms_clusters")
+      .upsert(rows, { onConflict: "user_id,cluster_hash" })
+      .select("*");
+    if (error) {
+      throw this.toError(error, status);
+    }
+    const out = Array.isArray(data) ? data : [];
+    return out.map((r) => ({
+      id: String(r.id ?? ""),
+      cluster_hash: String(r.cluster_hash ?? ""),
+      sender_norm: String(r.sender_norm ?? ""),
+      message_count: Math.max(1, Math.trunc(Number(r.message_count ?? 1))),
+      salt_b64: String(r.salt_b64 ?? ""),
+      iv_b64: String(r.iv_b64 ?? ""),
+      ciphertext_b64: String(r.ciphertext_b64 ?? ""),
+      created_at: r.created_at ? String(r.created_at) : undefined,
+      expires_at: r.expires_at ? String(r.expires_at) : undefined,
+    }));
+  }
+
+  async deleteEncryptedSmsCluster(id: string): Promise<void> {
+    const session = this.session;
+    if (!session) throw new Error("Please sign in.");
+    const { error, status } = await this.client
+      .from("qadr_encrypted_sms_clusters")
+      .delete()
+      .eq("id", id)
+      .eq("user_id", session.user.id);
+    if (error) {
+      const mapped = this.toError(error, status);
+      if (mapped instanceof MissingCollectionError) return;
+      throw mapped;
+    }
   }
 
   async loadHouseholds(): Promise<{
@@ -1632,7 +2327,7 @@ export class SupabaseBackend implements FuloosBackend {
       error: hhErr,
       status: hhStatus,
     } = await this.client
-      .from("fuloos_households")
+      .from("qadr_households")
       .insert({
         name: trimmed,
         owner_id: this.session.user.id,
@@ -1658,7 +2353,7 @@ export class SupabaseBackend implements FuloosBackend {
       error: memErr,
       status: memStatus,
     } = await this.client
-      .from("fuloos_household_members")
+      .from("qadr_household_members")
       .insert({
         household_id: household.id,
         user_id: this.session.user.id,
@@ -1680,11 +2375,13 @@ export class SupabaseBackend implements FuloosBackend {
 
   async createHouseholdInvite(
     householdId: string,
-    role: "editor" | "viewer" = "editor",
+    role: HouseholdRole = "editor",
+    inviteEmail?: string,
   ): Promise<HouseholdMember> {
-    const member = await this.rpc<HouseholdMember>("fuloos_household_invite", {
+    const member = await this.rpc<HouseholdMember>("qadr_household_invite", {
       household_id: householdId,
       role,
+      ...(inviteEmail ? { invite_email: inviteEmail } : {}),
     });
     return normalizeRecord("household_members", member);
   }
@@ -1698,21 +2395,39 @@ export class SupabaseBackend implements FuloosBackend {
     const result = await this.rpc<{
       household: Household;
       member: HouseholdMember;
-    }>("fuloos_household_join", { code });
+    }>("qadr_household_join", { code });
     return {
       household: result.household,
       member: normalizeRecord("household_members", result.member),
     };
   }
 
-  async leaveHousehold(householdId: string): Promise<void> {
+  async leaveHousehold(
+    householdId: string,
+    successorMemberId?: string,
+    keepBalance?: boolean,
+  ): Promise<void> {
     if (!this.session) throw new Error("Please sign in.");
+    try {
+      // keep_balance is sent only when set, so servers without it still work.
+      await this.rpc("qadr_household_leave", {
+        household_id: householdId,
+        successor_member_id: successorMemberId ?? null,
+        ...(keepBalance ? { keep_balance: true } : {}),
+      });
+      return;
+    } catch (e) {
+      if (!(e instanceof MissingCollectionError)) throw e;
+    }
+    // Server without the household roles migration: the old behaviour.
     const { households, members, supported } = await this.loadHouseholds();
     if (!supported) return;
     const household = households.find((h) => h.id === householdId);
     if (household && household.owner_id === this.session.user.id) {
-      await this.remove("households", householdId);
-      return;
+      // Never fall back to deleting the household: the others would lose it.
+      throw new Error(
+        "Leaving as the owner needs the latest server update. Apply the household roles migration, or delete the household instead.",
+      );
     }
     const member = members.find(
       (m) =>
@@ -1723,30 +2438,547 @@ export class SupabaseBackend implements FuloosBackend {
     }
   }
 
-  async removeHouseholdMember(memberId: string): Promise<void> {
+  async deleteHousehold(
+    householdId: string,
+    confirmName: string,
+  ): Promise<{ deleted: boolean; waitingFor: string[] }> {
     if (!this.session) throw new Error("Please sign in.");
+    try {
+      const res = await this.rpc<{ deleted?: boolean; waiting_for?: string[] }>(
+        "qadr_household_delete",
+        { household_id: householdId, confirm_name: confirmName },
+      );
+      return {
+        deleted: res?.deleted === true,
+        waitingFor: Array.isArray(res?.waiting_for) ? res.waiting_for : [],
+      };
+    } catch (e) {
+      if (!(e instanceof MissingCollectionError)) throw e;
+    }
+    // Older server: a plain delete, as before.
+    await this.remove("households", householdId);
+    return { deleted: true, waitingFor: [] };
+  }
+
+  async loadHouseholdDeleteRequests(): Promise<HouseholdDeleteRequest[]> {
+    if (!this.session) return [];
+    const { data, error, status } = await this.client
+      .from("qadr_household_delete_requests")
+      .select("household_id, user_id, created");
+    if (error) {
+      const err = this.toError(error, status);
+      if (err instanceof MissingCollectionError) return [];
+      throw err;
+    }
+    return (data ?? []) as HouseholdDeleteRequest[];
+  }
+
+  async cancelHouseholdDelete(householdId: string): Promise<void> {
+    await this.rpc("qadr_household_cancel_delete", { household_id: householdId });
+  }
+
+  async removeHouseholdMember(
+    memberId: string,
+    keepBalance?: boolean,
+  ): Promise<void> {
+    if (!this.session) throw new Error("Please sign in.");
+    try {
+      await this.rpc("qadr_household_remove_member", {
+        member_id: memberId,
+        ...(keepBalance ? { keep_balance: true } : {}),
+      });
+      return;
+    } catch (e) {
+      if (!(e instanceof MissingCollectionError)) throw e;
+    }
     return this.remove("household_members", memberId);
+  }
+
+  async setHouseholdMemberRole(
+    memberId: string,
+    role: HouseholdRole,
+  ): Promise<HouseholdMember> {
+    try {
+      const member = await this.rpc<HouseholdMember>(
+        "qadr_household_set_role",
+        {
+          member_id: memberId,
+          role,
+        },
+      );
+      return normalizeRecord("household_members", member);
+    } catch (e) {
+      if (e instanceof MissingCollectionError) {
+        throw new Error(
+          "Changing roles needs the latest server update (household roles migration).",
+        );
+      }
+      throw e;
+    }
   }
 
   async shareAccountWithHousehold(
     accountId: string,
     householdId: string | null,
   ): Promise<Account> {
-    const account = await this.rpc<Account>("fuloos_share_account", {
+    const account = await this.rpc<Account>("qadr_share_account", {
       account_id: accountId,
       household_id: householdId,
     });
     return normalizeRecord("accounts", account);
   }
 
+  private sharedRows<T>(table: string): Promise<T[]> {
+    return this.keysetRows<T>(table);
+  }
+
+  async loadSharedExpenses(): Promise<{
+    expenses: HouseholdExpense[];
+    settlements: HouseholdSettlement[];
+    departures: HouseholdDeparture[];
+    supported: boolean;
+  }> {
+    if (!this.session) throw new Error("Please sign in.");
+    try {
+      const optional = <T,>(table: string) =>
+        this.sharedRows<T>(table).catch((e) => {
+          if (e instanceof MissingCollectionError) return [] as T[];
+          throw e;
+        });
+      const [expenses, settlements, shares, departures] = await Promise.all([
+        this.sharedRows<HouseholdExpense>("qadr_household_expenses"),
+        this.sharedRows<HouseholdSettlement>("qadr_household_settlements"),
+        // Older servers have no per-expense parts: split by today's members.
+        optional<HouseholdExpenseShareRow>("qadr_household_expense_shares"),
+        optional<HouseholdDeparture>("qadr_household_departures"),
+      ]);
+      return {
+        expenses: attachShares(expenses.map(normalizeHouseholdExpense), shares),
+        settlements: settlements.map(normalizeHouseholdSettlement),
+        departures: departures.map((d) => ({
+          ...d,
+          total: Number(d.total) || 0,
+          by_currency: d.by_currency ?? {},
+        })),
+        supported: true,
+      };
+    } catch (e) {
+      if (e instanceof MissingCollectionError) {
+        return { expenses: [], settlements: [], departures: [], supported: false };
+      }
+      throw e;
+    }
+  }
+
+  async loadHouseholdBalances(
+    householdId: string,
+  ): Promise<HouseholdBalances | null> {
+    try {
+      const raw = await this.rpc<unknown>("qadr_household_balances", {
+        p_household_id: householdId,
+      });
+      return normalizeHouseholdBalances(raw);
+    } catch (e) {
+      // Older server: the app shows its own per-currency balances.
+      if (e instanceof MissingCollectionError) return null;
+      throw e;
+    }
+  }
+
+  async loadHouseholdActivity(
+    householdId: string,
+  ): Promise<HouseholdActivity[] | null> {
+    if (!this.session) throw new Error("Please sign in.");
+    const { data, error, status } = await this.client
+      .from("qadr_household_activity")
+      .select("*")
+      .eq("household_id", householdId)
+      .order("created", { ascending: false })
+      .limit(30);
+    if (error) {
+      const mapped = this.toError(error, status);
+      if (mapped instanceof MissingCollectionError) return null;
+      throw mapped;
+    }
+    return (data ?? []) as HouseholdActivity[];
+  }
+
+  async settleHousehold(
+    input: SettleHouseholdInput,
+  ): Promise<HouseholdSettlement> {
+    const row = await this.rpc<HouseholdSettlement>("qadr_household_settle", {
+      household_id: input.householdId,
+      amount: Math.trunc(input.amount),
+      to_user: input.toUser ?? null,
+      from_user: input.fromUser ?? null,
+      for_account_id: input.forAccountId ?? null,
+      from_account_id: input.fromAccountId ?? null,
+      to_account_id: input.toAccountId ?? null,
+      settle_date: input.date ?? today(),
+      note: input.note ?? "",
+      currency: input.currency ?? null,
+    });
+    return normalizeHouseholdSettlement(row);
+  }
+
+  async setHouseholdExpenseShares(
+    expenseId: string,
+    shares: ExpenseSharesInput | null,
+  ): Promise<void> {
+    await this.rpc("qadr_household_set_expense_shares", {
+      p_expense_id: expenseId,
+      p_people: shares && "people" in shares ? shares.people : null,
+      p_amounts:
+        shares && "amounts" in shares
+          ? Object.fromEntries(
+              Object.entries(shares.amounts).map(([k, v]) => [k, Math.trunc(v)]),
+            )
+          : null,
+    });
+  }
+
+  async deleteHouseholdSettlement(
+    id: string,
+    removeTransfer = false,
+  ): Promise<void> {
+    try {
+      await this.rpc("qadr_household_delete_settlement", {
+        settlement_id: id,
+        remove_transfer: removeTransfer,
+      });
+      return;
+    } catch (e) {
+      if (!(e instanceof MissingCollectionError)) throw e;
+    }
+    // Older server: deleting the row removes its transfer as well, so it
+    // can't keep the transfer. Refuse rather than remove money records.
+    if (!removeTransfer) {
+      const found = await this.client
+        .from("qadr_household_settlements")
+        .select("transaction_id")
+        .eq("id", id)
+        .maybeSingle();
+      if (found.error) throw this.toError(found.error, found.status);
+      if (found.data?.transaction_id) {
+        throw new Error(
+          "Keeping the transfer needs the latest server update (household settle-up migration).",
+        );
+      }
+    }
+    const { error, status } = await this.client
+      .from("qadr_household_settlements")
+      .delete()
+      .eq("id", id);
+    if (error) throw this.toError(error, status);
+  }
+
+  async setHouseholdSettleMode(
+    householdId: string,
+    mode: HouseholdSettleMode,
+  ): Promise<Household> {
+    const { data, error, status } = await this.client
+      .from("qadr_households")
+      .update({ settle_mode: mode })
+      .eq("id", householdId)
+      .select("*")
+      .single();
+    if (error) throw this.toError(error, status, { table: "households" });
+    return data as Household;
+  }
+
+  async giveAccountToHousehold(accountId: string): Promise<Account> {
+    try {
+      const account = await this.rpc<Account>(
+        "qadr_account_give_to_household",
+        { account_id: accountId },
+      );
+      return normalizeRecord("accounts", account);
+    } catch (e) {
+      if (e instanceof MissingCollectionError) {
+        throw new Error(
+          "Household accounts need the latest server update (household accounts migration).",
+        );
+      }
+      throw e;
+    }
+  }
+
+  async applyCategoryBatch(items: Array<{ id: string; name?: string; description?: string; color?: string }>,
+    move?: { destination: string | null; takeLinked?: boolean }) {
+    await this.rpc("qadr_apply_category_batch", {
+      p_items: items, p_move: !!move, p_destination: move?.destination ?? null,
+      // Sent only when asked for, so plain moves keep working on servers
+      // without the category-move migration.
+      ...(move?.takeLinked ? { p_take_linked: true } : {}),
+    });
+  }
+
+  async previewCategoryMove(ids: string[], destination: string) {
+    try {
+      const raw = await this.rpc<unknown>("qadr_preview_category_move", {
+        p_ids: ids, p_destination: destination,
+      });
+      return normalizeCategoryMovePreview(raw);
+    } catch (error) {
+      if (error instanceof MissingCollectionError) return null;
+      throw error;
+    }
+  }
+
+  async moveWorkspaceBudget(id: string, destination: string | null, categoryId: string) {
+    await this.rpc("qadr_move_workspace_budget", {
+      p_id: id, p_destination: destination, p_category: categoryId,
+    });
+  }
+
+  async loadOwnedCategories(householdId: string) {
+    const args = { p_household_id: householdId };
+    try {
+      const capability = await this.rpc<{
+        enabled: boolean;
+        can_write: boolean;
+        can_assign_expenses?: boolean;
+        can_attribute_personal_expenses?: boolean;
+      }>("qadr_owned_category_capability", args);
+      const categories = await this.rpc<Category[]>("qadr_list_owned_categories", args);
+      return { ...capability, categories: categories.map((c) => normalizeRecord("categories", c)) };
+    } catch (error) {
+      if (error instanceof MissingCollectionError) return null;
+      throw error;
+    }
+  }
+
+  async assignOwnedExpenseCategory(householdId: string, transactionId: string, categoryId: string | null) {
+    const expense = await this.rpc<Transaction>("qadr_assign_owned_expense_category", {
+      p_household_id: householdId, p_transaction_id: transactionId, p_category_id: categoryId,
+    });
+    return normalizeRecord("transactions", expense);
+  }
+
+  async attributePersonalExpense(
+    transactionId: string,
+    householdId: string | null,
+    categoryId: string | null,
+    shareAmount?: number | null,
+  ) {
+    const expense = await this.rpc<Transaction>("qadr_attribute_personal_expense", {
+      p_transaction_id: transactionId,
+      p_household_id: householdId,
+      p_category_id: categoryId,
+      p_share_amount: shareAmount ?? null,
+    });
+    return normalizeRecord("transactions", expense);
+  }
+
+  async createPersonalAttributedExpense(input: {
+    householdId: string;
+    categoryId: string;
+    accountId: string;
+    amount: number;
+    date: string;
+    payee?: string;
+    notes?: string;
+    shareAmount?: number | null;
+    tags?: string[];
+    originalAmount?: number;
+    originalCurrency?: string;
+    fxRate?: number;
+    fxRateDate?: string | null;
+    fxSource?: string;
+    fxStatus?: string;
+  }) {
+    const expense = await this.rpc<Transaction>("qadr_create_personal_attributed_expense", {
+      p_household_id: input.householdId,
+      p_category_id: input.categoryId,
+      p_account_id: input.accountId,
+      p_amount: Math.trunc(input.amount),
+      p_date: input.date,
+      p_payee: input.payee ?? "",
+      p_notes: input.notes ?? "",
+      p_share_amount: input.shareAmount != null ? Math.trunc(input.shareAmount) : null,
+      p_tags: input.tags ?? [],
+      p_original_amount: input.originalAmount ?? null,
+      p_original_currency: input.originalCurrency ?? null,
+      p_fx_rate: input.fxRate ?? null,
+      p_fx_rate_date: input.fxRateDate ?? null,
+      p_fx_source: input.fxSource ?? null,
+      p_fx_status: input.fxStatus ?? "exact",
+    });
+    return normalizeRecord("transactions", expense);
+  }
+
+  async saveOwnedCategory(householdId: string, name: string, id?: string) {
+    const category = await this.rpc<Category>("qadr_save_owned_category", {
+      p_household_id: householdId, p_name: name, p_id: id ?? null,
+    });
+    return normalizeRecord("categories", category);
+  }
+
+  async loadOwnedBudgets(householdId: string) {
+    const args = { p_household_id: householdId };
+    try {
+      const [capability, categories, budgets] = await Promise.all([
+        this.rpc<{ enabled: boolean; can_write: boolean; currency: string }>("qadr_owned_budget_capability", args),
+        this.rpc<Category[]>("qadr_list_owned_categories", args),
+        this.rpc<Budget[]>("qadr_list_owned_budgets", args),
+      ]);
+      return {
+        ...capability,
+        categories: categories.map((category) => normalizeRecord("categories", category)),
+        budgets: budgets.map((budget) => normalizeRecord("budgets", budget)),
+      };
+    } catch (error) {
+      if (error instanceof MissingCollectionError) return null;
+      throw error;
+    }
+  }
+
+  async saveOwnedBudget(householdId: string, currency: string, value: Omit<Budget, "id">, id?: string) {
+    const budget = await this.rpc<Budget>("qadr_save_owned_budget_in_currency", {
+      p_household_id: householdId, p_currency: currency, p_category_id: value.category_id,
+      p_amount: value.amount, p_start_month: value.start_month, p_end_month: value.end_month,
+      p_id: id ?? null,
+    });
+    return normalizeRecord("budgets", budget);
+  }
+
+  async deleteOwnedBudget(householdId: string, id: string) {
+    try {
+      await this.rpc("qadr_delete_owned_budget", { p_household_id: householdId, p_id: id });
+    } catch (error) {
+      if (error instanceof MissingCollectionError) {
+        throw new Error("Deleting a household budget needs the latest database update. Until then, you can end it instead.");
+      }
+      throw error;
+    }
+  }
+
+  async orderOwnedBudgets(householdId: string, updates: { id: string; sort_order: number }[]) {
+    if (!updates.length) return;
+    try {
+      await this.rpc("qadr_order_owned_budgets", {
+        p_household_id: householdId,
+        p_ids: updates.map((u) => u.id),
+        p_orders: updates.map((u) => u.sort_order),
+      });
+    } catch (error) {
+      if (error instanceof MissingCollectionError) {
+        throw new Error("Reordering household budgets needs the latest database update.");
+      }
+      throw error;
+    }
+  }
+
+  async canRoundTripPortableBackup() {
+    try {
+      return await this.rpc<boolean>("qadr_can_roundtrip_portable_backup");
+    } catch (error) {
+      if (error instanceof MissingCollectionError) return true; // Pre-feature server.
+      throw error;
+    }
+  }
+
   async shareBudgetWithHousehold(
     budgetId: string,
     householdId: string | null,
   ): Promise<Budget> {
-    const budget = await this.rpc<Budget>("fuloos_share_budget", {
+    const budget = await this.rpc<Budget>("qadr_share_budget", {
       budget_id: budgetId,
       household_id: householdId,
     });
     return normalizeRecord("budgets", budget);
+  }
+
+  private async readPlanningRows<T>(
+    table: "qadr_net_worth_account_inclusions" | "qadr_loan_payoff_plans",
+    normalize: (record: Record<string, unknown>) => T,
+  ): Promise<{ records: T[]; supported: boolean }> {
+    const response = await this.client.from(table).select("*");
+    if (response.error) {
+      const mapped = this.toError(response.error, response.status);
+      if (mapped instanceof MissingCollectionError) {
+        return { records: [], supported: false };
+      }
+      throw mapped;
+    }
+    return {
+      records: ((response.data ?? []) as Record<string, unknown>[]).map(normalize),
+      supported: true,
+    };
+  }
+
+  async loadNetWorthPlanning(): Promise<NetWorthPlanningData> {
+    if (!this.session) throw new Error("Please sign in.");
+    const [inclusions, loanPlans] = await Promise.all([
+      this.readPlanningRows(
+        "qadr_net_worth_account_inclusions",
+        normalizeNetWorthAccountInclusion,
+      ),
+      this.readPlanningRows("qadr_loan_payoff_plans", normalizeLoanPayoffPlan),
+    ]);
+    // Keep any existing data if only one migration is installed; portable
+    // backup preflight must still detect unrepresentable records.
+    return {
+      inclusions: inclusions.records,
+      loanPlans: loanPlans.records,
+      supported: inclusions.supported && loanPlans.supported,
+    };
+  }
+
+  async saveNetWorthAccountInclusion(
+    accountId: string,
+    include: boolean,
+  ): Promise<NetWorthAccountInclusion> {
+    if (!this.session) throw new Error("Please sign in.");
+    const userId = this.session.user.id;
+    const { data, error, status } = await this.client
+      .from("qadr_net_worth_account_inclusions")
+      .upsert(
+        {
+          user_id: userId,
+          account_id: accountId,
+          include_in_net_worth: include,
+        },
+        { onConflict: "user_id,account_id" },
+      )
+      .select("*")
+      .single();
+    if (error) {
+      throw this.toError(error, status);
+    }
+    return normalizeNetWorthAccountInclusion(
+      (data ?? {
+        account_id: accountId,
+        include_in_net_worth: include,
+      }) as Record<string, unknown>,
+    );
+  }
+
+  async saveLoanPayoffPlan(
+    draft: LoanPayoffPlanDraft,
+  ): Promise<LoanPayoffPlan> {
+    if (!this.session) throw new Error("Please sign in.");
+    const userId = this.session.user.id;
+    const payload = loanPayoffPlanPayload(draft, userId);
+    const { data, error, status } = await this.client
+      .from("qadr_loan_payoff_plans")
+      .upsert(payload, { onConflict: "user_id,account_id" })
+      .select("*")
+      .single();
+    if (error) {
+      throw this.toError(error, status);
+    }
+    return normalizeLoanPayoffPlan(data as Record<string, unknown>);
+  }
+
+  async deleteLoanPayoffPlan(accountId: string): Promise<void> {
+    if (!this.session) throw new Error("Please sign in.");
+    const { error, status } = await this.client
+      .from("qadr_loan_payoff_plans")
+      .delete()
+      .eq("account_id", accountId);
+    if (error) {
+      throw this.toError(error, status);
+    }
   }
 }

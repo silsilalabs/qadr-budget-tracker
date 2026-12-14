@@ -1,3 +1,7 @@
+import { AccountOptions } from "./AccountOptions";
+import { isReadOnlyAccount } from "./accountOptionGroups";
+import { hasAccountNameConflict } from "./accountNames";
+import { hasCategoryNameConflict } from "./categoryNames";
 import { translateText as uiText } from "./i18n";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -27,6 +31,7 @@ import {
   type FxStatus,
 } from "./currency";
 import { CurrencyPicker } from "./CurrencyPicker";
+import { confirmDialog } from "./dialogStore";
 import {
   accountCurrency,
   balance,
@@ -55,7 +60,23 @@ import {
 } from "./enrichment";
 import { fxRateService } from "./fxRates";
 import { applyRules } from "./rules";
+import {
+  categoryShareFor,
+  initialSharePart,
+  shareFields,
+  type SharePart,
+} from "./sharedExpenses";
 import { TagInput } from "./TagInput";
+import { isHouseholdScope, type LedgerScope } from "./scope";
+import {
+  accountPeriodBreakdown,
+  buildAttributionPreview,
+  buildCategoryPickerGroups,
+  findOwnedCategory,
+  type OwnedHouseholdData,
+} from "./householdWorkspaces";
+import { CategoryOptions } from "./CategoryOptions";
+import { CATEGORY_EMPTY_LABELS } from "./categoryOptions";
 
 export const ACCOUNT_TYPES: Record<AccountType, string> = {
   current: "Current",
@@ -75,10 +96,31 @@ const COLORS = [
 ];
 
 export type EditorModalState =
-  | { kind: "account"; item?: Account }
+  | { kind: "account"; item?: Account; home?: { id: string; name: string } }
   | { kind: "category"; item?: Category }
   | { kind: "transaction"; item?: Transaction }
   | null;
+
+export interface AttributedPersonalExpenseSave {
+  existing?: Transaction;
+  accountId: string;
+  amount: number;
+  date: string;
+  payee: string;
+  notes: string;
+  tags: string[];
+  categoryId: string | null;
+  householdId: string | null;
+  shareAmount: number | null;
+  originalAmount?: number;
+  originalCurrency?: string;
+  fxRate?: number;
+  fxRateDate?: string | null;
+  fxSource?: FxSource;
+  fxStatus?: FxStatus;
+  receiptFile?: File | null;
+  removeReceipt?: boolean;
+}
 
 interface SplitDraftRow {
   category_id: string;
@@ -88,6 +130,14 @@ interface SplitDraftRow {
 
 export function Editor({
   modal,
+  accountHomes = [],
+  allowLoanClassification = false,
+  scope = "all",
+  ownedByHome = {},
+  periodRange,
+  onDrillDownAccount,
+  onSaveAttributedExpense,
+  userId,
   ledger,
   busy,
   demo = false,
@@ -97,6 +147,22 @@ export function Editor({
   onUnlinkOccurrence,
 }: {
   modal: NonNullable<EditorModalState>;
+  /** Households the person can add accounts to (owner or editor). */
+  accountHomes?: { id: string; name: string }[];
+  allowLoanClassification?: boolean;
+  /** Active workspace scope so new records default to the current workspace. */
+  scope?: LedgerScope;
+  /** Loaded household-owned categories and capabilities by household ID. */
+  ownedByHome?: Record<string, OwnedHouseholdData>;
+  /** Active period range for showing Personal / Household / Total breakdown on personal cards. */
+  periodRange?: { from?: string; to?: string; label: string };
+  onDrillDownAccount?: (
+    accountId: string,
+    attributionFilter: "all" | "personal" | "household",
+  ) => void;
+  onSaveAttributedExpense?: (input: AttributedPersonalExpenseSave) => Promise<void>;
+  /** Signed-in user, to tell your own accounts from other members'. */
+  userId?: string;
   ledger: Ledger;
   busy: boolean;
   demo?: boolean;
@@ -111,19 +177,58 @@ export function Editor({
   onUnlinkOccurrence: (occurrenceId: string) => void;
 }) {
   const item = modal.item;
+  // A duplicate arrives as a filled-in item with no id: it is saved as new.
+  const editId = item?.id || undefined;
   const txItem = modal.kind === "transaction" ? modal.item : undefined;
   const accItem = modal.kind === "account" ? modal.item : undefined;
   const [accountType, setAccountType] = useState<AccountType>(
     accItem?.type ?? "current",
   );
+  const [offBudget, setOffBudget] = useState(accItem?.off_budget === true);
+  const catItem = modal.kind === "category" ? modal.item : undefined;
+  const [catShareHome, setCatShareHome] = useState(() =>
+    catItem?.share_mode === "always" ? (catItem.share_household_id ?? "") : "",
+  );
+  const [catSharePercent, setCatSharePercent] = useState(() =>
+    String(catItem?.share_percent ?? 100),
+  );
+  const [catShareAccounts, setCatShareAccounts] = useState<string[]>(
+    () => catItem?.share_account_ids ?? [],
+  );
+  const [shareName, setShareName] = useState(
+    accItem?.share_name_with_household === true,
+  );
+  // New accounts only: "" = mine, otherwise the household that will own it.
+  const fixedHome = modal.kind === "account" && !item ? modal.home : undefined;
+  const [accountHome, setAccountHome] = useState(fixedHome?.id ?? "");
   const [accountFormCurrency, setAccountFormCurrency] = useState<string>(() =>
     normalizeCurrencyCode(accItem?.currency),
   );
   const [kind, setKind] = useState<Kind>(txItem ? txItem.type : "expense"),
     [error, setError] = useState("");
-  const [accountId, setAccountId] = useState(
-    () => txItem?.account_id ?? ledger.accounts[0]?.id ?? "",
+  // Someone else's shared account is read-only here, so a new entry never
+  // starts on one.
+  const usableAccounts = ledger.accounts.filter(
+    (a) => !isReadOnlyAccount(a, userId),
   );
+  const defaultNewAccountId = (() => {
+    if (txItem?.account_id) return txItem.account_id;
+    if (isHouseholdScope(scope)) {
+      const homeOwned = usableAccounts.find(
+        (a) => a.household_owned && a.household_id === scope,
+      );
+      if (homeOwned) return homeOwned.id;
+      const homeAny = usableAccounts.find((a) => a.household_id === scope);
+      if (homeAny) return homeAny.id;
+    } else if (scope === "me") {
+      const mine = usableAccounts.find(
+        (a) => !a.household_owned && (!a.user_id || !userId || a.user_id === userId),
+      );
+      if (mine) return mine.id;
+    }
+    return usableAccounts[0]?.id ?? "";
+  })();
+  const [accountId, setAccountId] = useState(defaultNewAccountId);
   const [toAccountId, setToAccountId] = useState(
     () => txItem?.to_account_id ?? "",
   );
@@ -183,6 +288,62 @@ export function Editor({
   const [categoryId, setCategoryId] = useState(
     txItem?.type !== "transfer" ? (txItem?.category_id ?? "") : "",
   );
+  // Sharing with a household: "" = not shared.
+  const [shareHousehold, setShareHousehold] = useState(
+    () => txItem?.share_household_id ?? "",
+  );
+  const [sharePart, setSharePart] = useState<SharePart>(() =>
+    initialSharePart(txItem),
+  );
+  const [shareText, setShareText] = useState(() =>
+    txItem?.share_amount
+      ? formatCurrencyInput(txItem.share_amount, accCurr)
+      : "",
+  );
+  // Percentage behind an automatic custom share; cleared once it is typed by hand.
+  const [shareAutoPercent, setShareAutoPercent] = useState<number | null>(null);
+  const shareHomes = accountHomes.filter(
+    (h) =>
+      selectedAccount &&
+      !selectedAccount.household_owned &&
+      (!selectedAccount.user_id || !userId || selectedAccount.user_id === userId) &&
+      selectedAccount.household_id !== h.id,
+  );
+  // A new expense in an "always share" category starts out shared.
+  useEffect(() => {
+    if (txItem || kind !== "expense") return;
+    const cat = ledger.categories.find((c) => c.id === categoryId);
+    const auto = categoryShareFor(cat, accountId);
+    if (auto && shareHomes.some((h) => h.id === auto.householdId)) {
+      setShareHousehold(auto.householdId);
+      setSharePart(auto.percent === 50 ? "half" : auto.percent === 100 ? "all" : "custom");
+      setShareAutoPercent(
+        auto.percent !== 50 && auto.percent !== 100 ? auto.percent : null,
+      );
+      if (auto.percent !== 50 && auto.percent !== 100) {
+        const total = amountText.trim()
+          ? parseCurrencyMinorSafe(amountText, accCurr)
+          : 0;
+        setShareText(
+          total ? formatCurrencyInput(Math.round((total * auto.percent) / 100), accCurr) : "",
+        );
+      }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [categoryId, accountId]);
+  // Keep an automatic custom share in step with the amount.
+  useEffect(() => {
+    if (shareAutoPercent === null || sharePart !== "custom") return;
+    const total = amountText.trim()
+      ? parseCurrencyMinorSafe(amountText, accCurr)
+      : 0;
+    setShareText(
+      total
+        ? formatCurrencyInput(Math.round((total * shareAutoPercent) / 100), accCurr)
+        : "",
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [amountText, accCurr]);
   const [payee, setPayee] = useState(txItem?.payee ?? "");
   const [notes, setNotes] = useState(txItem?.notes ?? "");
   const [tags, setTags] = useState<string[]>(txItem?.tags ?? []);
@@ -450,6 +611,33 @@ export function Editor({
     }
   }
 
+  // Only sent when sharing is on or was on, so older servers keep working.
+  function categoryShareFields(): Record<string, unknown> {
+    const home = accountHomes.some((h) => h.id === catShareHome)
+      ? catShareHome
+      : "";
+    if (!home) {
+      return catItem?.share_mode && catItem.share_mode !== "never"
+        ? { share_mode: "never", share_household_id: null }
+        : {};
+    }
+    const pct = Math.trunc(Number(catSharePercent));
+    if (!Number.isFinite(pct) || pct < 1 || pct > 100)
+      throw new Error("Share between 1% and 100%.");
+    return {
+      share_mode: "always",
+      share_household_id: home,
+      share_percent: pct,
+      share_account_ids: catShareAccounts.filter((id) =>
+        personalAccounts.some((a) => a.id === id),
+      ),
+    };
+  }
+  // Your own accounts (not household-owned, not another member's).
+  const personalAccounts = ledger.accounts.filter(
+    (a) => !a.household_owned && (!a.user_id || !userId || a.user_id === userId),
+  );
+
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setError("");
@@ -526,18 +714,45 @@ export function Editor({
           color: s("color"),
           emoji: s("emoji"),
           ...creditCardFields,
+          // Only sent when set or changed, so saving accounts keeps working
+          // on a database that does not have the column yet.
+          ...(offBudget || accItem?.off_budget === true
+            ? { off_budget: offBudget }
+            : {}),
+          ...(shareName || accItem?.share_name_with_household === true
+            ? { share_name_with_household: shareName }
+            : {}),
+          ...(!editId && accountHome
+            ? { household_id: accountHome, household_owned: true }
+            : {}),
         };
         if (!value.name) throw new Error("Enter an account name.");
-        await save("accounts", value, item?.id);
+        if (
+          hasAccountNameConflict(ledger.accounts, value.name, {
+            viewerId: userId,
+            accountId: editId,
+            newHouseholdId: accountHome || undefined,
+          })
+        )
+          throw new Error(uiText("An account in this space already has that name."));
+        await save("accounts", value, editId);
       } else if (modal.kind === "category") {
         const value = {
           name: s("name"),
           description: s("description"),
           color: s("color"),
           emoji: s("emoji"),
+          ...categoryShareFields(),
         };
         if (!value.name) throw new Error("Enter a category name.");
-        await save("categories", value, item?.id);
+        if (
+          hasCategoryNameConflict(ledger.categories, value.name, {
+            viewerId: userId,
+            categoryId: editId,
+          })
+        )
+          throw new Error(uiText("You already have a category with that name."));
+        await save("categories", value, editId);
       } else {
         const chosenAccountId = accountId || s("account_id");
         const chosenToAccountId = kind === "transfer" ? toAccountId || s("to_account_id") : null;
@@ -622,10 +837,70 @@ export function Editor({
 
         const activeSplits =
           kind !== "transfer" && splits.length > 0 ? parsedSplits : [];
-        const value: Record<string, unknown> = {
+        const selectedOwnedCat =
+          kind === "expense" && activeSplits.length === 0
+            ? findOwnedCategory(categoryId, ownedByHome, ledger.categories)
+            : undefined;
+        const previousOwnedCat = txItem?.category_id
+          ? findOwnedCategory(txItem.category_id, ownedByHome, ledger.categories)
+          : undefined;
+        const targetAccount = ledger.accounts.find((a) => a.id === chosenAccountId);
+        const isOwnedCategoryFlow =
+          kind === "expense" &&
+          activeSplits.length === 0 &&
+          Boolean(targetAccount) &&
+          Boolean(selectedOwnedCat || previousOwnedCat) &&
+          Boolean(onSaveAttributedExpense);
+
+        if (isOwnedCategoryFlow && targetAccount && onSaveAttributedExpense) {
+          if (!chosenDate || !isIsoCalendarDate(chosenDate)) {
+            throw new Error("Choose a valid date.");
+          }
+          if (!(txAmount > 0)) {
+            throw new Error(`Enter a valid ${srcCurr} amount.`);
+          }
+          let effectiveShare: number | null = null;
+          if (!targetAccount.household_owned && selectedOwnedCat?.household_id) {
+            effectiveShare =
+              sharePart === "all"
+                ? txAmount
+                : sharePart === "half"
+                  ? Math.round(txAmount / 2)
+                  : parseCurrencyMinor(shareText, srcCurr);
+            if (!Number.isFinite(effectiveShare) || effectiveShare <= 0) {
+              throw new Error("Enter the shared amount.");
+            }
+            if (effectiveShare > txAmount) {
+              throw new Error("The shared part can't be more than the expense.");
+            }
+          }
+          await onSaveAttributedExpense({
+            existing: txItem,
+            accountId: chosenAccountId,
+            amount: txAmount,
+            date: chosenDate,
+            payee: payee.trim(),
+            notes: notes.trim(),
+            tags,
+            categoryId: categoryId || null,
+            householdId: selectedOwnedCat?.household_id ?? null,
+            shareAmount: effectiveShare,
+            originalAmount: origAmount,
+            originalCurrency: origCurrency,
+            fxRate: finalRate,
+            fxRateDate: finalRateDate,
+            fxSource: finalSource,
+            fxStatus: finalStatus,
+            receiptFile,
+            removeReceipt,
+          });
+          return;
+        }
+
+        const value = {
           type: kind,
           amount: txAmount,
-          ...(toAmount !== undefined ? { to_amount: toAmount } : { to_amount: null }),
+          to_amount: toAmount ?? null,
           original_amount: origAmount,
           original_currency: origCurrency,
           fx_rate: finalRate,
@@ -640,12 +915,29 @@ export function Editor({
           notes: notes.trim(),
           tags,
           splits: activeSplits,
+          ...shareFields(
+            kind === "expense" && shareHomes.some((h) => h.id === shareHousehold)
+              ? shareHousehold
+              : "",
+            sharePart,
+            txAmount,
+            () => parseCurrencyMinor(shareText, srcCurr),
+            Boolean(txItem?.share_household_id),
+            kind === "expense" &&
+              Boolean(
+                categoryShareFor(
+                  ledger.categories.find((c) => c.id === categoryId),
+                  chosenAccountId,
+                ),
+              ),
+            Boolean(txItem?.share_opt_out),
+          ),
         };
         validateTransaction(
-          { ...(value as Omit<Transaction, "id">), id: item?.id },
+          { ...value, id: editId },
           ledger,
         );
-        await save("transactions", value, item?.id, {
+        await save("transactions", value, editId, {
           receiptFile,
           removeReceipt,
         });
@@ -654,10 +946,110 @@ export function Editor({
       setError(errorMessage(e));
     }
   }
+  const mayClassifyLoan =
+    allowLoanClassification &&
+    accItem?.id &&
+    (demo || typeof accItem.is_loan === "boolean") &&
+    (demo ||
+      (userId && !accItem.household_owned && accItem.user_id === userId) ||
+      accountHomes.some((home) => home.id === accItem.household_id));
+
+  async function changeLoanClassification() {
+    if (!accItem?.id || !mayClassifyLoan || busy) return;
+    const asLoan = accItem.is_loan !== true;
+    const action = uiText(asLoan ? "Move to Loans" : "Move out of Loans");
+    const positive = asLoan && balance(accItem, ledger.transactions) > 0;
+    const confirmed = await confirmDialog({
+      title: action,
+      confirmLabel: action,
+      cancelLabel: uiText("Cancel"),
+      message: uiText(
+        positive
+          ? "This account has a positive balance. It will stay positive and will not count as debt. Transactions, budget status and other settings are unchanged."
+          : "This changes only the loan classification. Its balance, transactions, budget status and other settings are unchanged.",
+      ),
+    });
+    if (!confirmed) return;
+    setError("");
+    try {
+      // This must stay a sparse update: not an account-editor submission.
+      await save("accounts", { is_loan: asLoan }, accItem.id);
+    } catch (e) {
+      setError(errorMessage(e));
+    }
+  }
+
+  const categoryGroups = useMemo(
+    () =>
+      modal.kind === "transaction"
+        ? buildCategoryPickerGroups({
+            account: selectedAccount,
+            kind,
+            hasSplits: splits.length > 0,
+            userId,
+            legacyCategories: ledger.categories,
+            households: accountHomes,
+            ownedByHome,
+            currentCategoryId: categoryId || txItem?.category_id,
+            translate: uiText,
+          })
+        : [],
+    [
+      modal.kind,
+      selectedAccount,
+      kind,
+      splits.length,
+      userId,
+      ledger.categories,
+      accountHomes,
+      ownedByHome,
+      categoryId,
+      txItem?.category_id,
+    ],
+  );
+  const selectedOwnedCategory = useMemo(
+    () =>
+      modal.kind === "transaction" && kind === "expense" && splits.length === 0
+        ? findOwnedCategory(categoryId, ownedByHome, ledger.categories)
+        : undefined,
+    [modal.kind, kind, splits.length, categoryId, ownedByHome, ledger.categories],
+  );
+  const previousOwnedCategory = useMemo(
+    () =>
+      modal.kind === "transaction" && txItem?.category_id
+        ? findOwnedCategory(txItem.category_id, ownedByHome, ledger.categories)
+        : undefined,
+    [modal.kind, txItem?.category_id, ownedByHome, ledger.categories],
+  );
+  const attributionPreview = useMemo(
+    () =>
+      buildAttributionPreview(
+        selectedOwnedCategory,
+        selectedAccount,
+        accountHomes,
+      ),
+    [selectedOwnedCategory, selectedAccount, accountHomes],
+  );
+  const removingHouseholdAttribution = Boolean(
+    modal.kind === "transaction" &&
+      txItem &&
+      previousOwnedCategory &&
+      !selectedOwnedCategory &&
+      selectedAccount &&
+      !selectedAccount.household_owned,
+  );
+  const accountBreakdown = useMemo(
+    () =>
+      modal.kind === "account" && accItem?.id && !accItem.household_owned
+        ? accountPeriodBreakdown(accItem, ledger.transactions, periodRange)
+        : null,
+    [modal.kind, accItem, ledger.transactions, periodRange],
+  );
+
   return (
     <dialog
       ref={dialog}
-      className="modal"
+      className="modal record-editor-modal"
       onCancel={(e) => {
         e.preventDefault();
         onClose();
@@ -671,7 +1063,7 @@ export function Editor({
         <div>
           <span className="eyebrow">{uiText("MAKE IT YOURS")}</span>
           <h2 id="modal-title">
-            {item ? uiText("Edit") : uiText("Add")} {modal.kind}
+            {editId ? uiText("Edit") : uiText("Add")} {modal.kind}
           </h2>
         </div>
         <button
@@ -965,14 +1357,7 @@ export function Editor({
                     setUserEditedAccountAmount(false);
                   }}
                 >
-                  {ledger.accounts.map((a) => {
-                    const c = accountCurrency(a);
-                    return (
-                      <option value={a.id} key={a.id}>
-                        {a.name} ({c})
-                      </option>
-                    );
-                  })}
+                  <AccountOptions accounts={ledger.accounts} keep={txItem ? accountId : null} />
                 </select>
               </label>
               {kind === "transfer" ? (
@@ -990,11 +1375,7 @@ export function Editor({
                     <option value="" disabled>
                       {uiText("Choose account")}
                     </option>
-                    {ledger.accounts.map((a) => (
-                      <option value={a.id} key={a.id}>
-                        {a.name} ({accountCurrency(a)})
-                      </option>
-                    ))}
+                    <AccountOptions accounts={ledger.accounts} keep={txItem ? toAccountId : null} />
                   </select>
                 </label>
               ) : (
@@ -1004,23 +1385,61 @@ export function Editor({
                     key={kind}
                     name="category_id"
                     value={categoryId}
-                    disabled={splits.length > 0}
-                    onChange={(e) => setCategoryId(e.target.value)}
+                    disabled={
+                      splits.length > 0 ||
+                      (selectedAccount?.household_owned === true &&
+                        ledger.categories.some((c) => c.id === categoryId && c.household_owned))
+                    }
+                    onChange={(e) => {
+                      const nextId = e.target.value;
+                      const prevOwned = findOwnedCategory(categoryId, ownedByHome, ledger.categories);
+                      const nextOwned = findOwnedCategory(nextId, ownedByHome, ledger.categories);
+                      setCategoryId(nextId);
+                      if (selectedAccount && !selectedAccount.household_owned) {
+                        if (nextOwned?.household_id) {
+                          setShareHousehold(nextOwned.household_id);
+                          setShareAutoPercent(null);
+                        } else if (prevOwned) {
+                          setShareHousehold("");
+                          setShareAutoPercent(null);
+                        }
+                      }
+                    }}
                   >
                     <option value="">
                       {splits.length > 0
                         ? uiText("Split across categories")
-                        : uiText("Uncategorized")}
+                        : uiText(CATEGORY_EMPTY_LABELS.none)}
                     </option>
-                    {ledger.categories.map((c) => (
-                      <option value={c.id} key={c.id}>
-                        {c.name}
-                      </option>
-                    ))}
+                    <CategoryOptions groups={categoryGroups} />
                   </select>
                 </label>
               )}
             </div>
+            {attributionPreview && (
+              <div className="attribution-preview" role="status">
+                <strong>
+                  {uiText("Shared with")} {attributionPreview.householdName} · {attributionPreview.categoryName}
+                </strong>
+                <p>
+                  {uiText("Stays on")} {attributionPreview.accountName}.{" "}
+                  {uiText("Counts once toward this household's budget and is excluded from your personal spending.")}
+                </p>
+                <p className="muted small">
+                  {attributionPreview.showsCardName
+                    ? uiText("Household members see only the date, payee, shared amount, category, and this card's name. Never your balance, notes, or other transactions.")
+                    : uiText("Household members see only the date, payee, shared amount, and category. Your card name, balance, notes, and other transactions stay private.")}
+                </p>
+              </div>
+            )}
+            {removingHouseholdAttribution && (
+              <div className="attribution-preview" role="status">
+                <strong>{uiText("Moving back to your personal workspace")}</strong>
+                <p className="muted small">
+                  {uiText("This charge stays on your card and will be removed from the household budget and shared expenses without duplicating the transaction.")}
+                </p>
+              </div>
+            )}
             <label>
               {uiText("Date")}
               <input
@@ -1049,6 +1468,84 @@ export function Editor({
                 }
               />
             </label>
+            {kind === "expense" && shareHomes.length > 0 && (
+              <div className="field-block">
+                <span className="field-label">{uiText("Share with household")}</span>
+                <div
+                  className="segmented full"
+                  role="group"
+                  aria-label={uiText("Share with household")}
+                >
+                  <button
+                    type="button"
+                    aria-pressed={!shareHousehold}
+                    className={`segmented-btn ${!shareHousehold ? "active" : ""}`}
+                    onClick={() => {
+                      setShareHousehold("");
+                      if (selectedOwnedCategory) setCategoryId("");
+                    }}
+                  >
+                    {uiText("Just me")}
+                  </button>
+                  {shareHomes.map((h) => (
+                    <button
+                      key={h.id}
+                      type="button"
+                      aria-pressed={shareHousehold === h.id}
+                      className={`segmented-btn ${shareHousehold === h.id ? "active" : ""}`}
+                      onClick={() => {
+                        setShareHousehold(h.id);
+                        if (selectedOwnedCategory && selectedOwnedCategory.household_id !== h.id) {
+                          setCategoryId("");
+                        }
+                      }}
+                    >
+                      {h.name}
+                    </button>
+                  ))}
+                </div>
+                {shareHousehold && (
+                  <div className="share-part-row">
+                    <div
+                      className="segmented"
+                      role="group"
+                      aria-label={uiText("How much")}
+                    >
+                      {(["all", "half", "custom"] as const).map((part) => (
+                        <button
+                          key={part}
+                          type="button"
+                          aria-pressed={sharePart === part}
+                          className={`segmented-btn ${sharePart === part ? "active" : ""}`}
+                          onClick={() => setSharePart(part)}
+                        >
+                          {uiText(part === "all" ? "All" : part === "half" ? "Half" : "Custom")}
+                        </button>
+                      ))}
+                    </div>
+                    {sharePart === "custom" && (
+                      <input
+                        aria-label={uiText("Shared amount")}
+                        inputMode="decimal"
+                        value={shareText}
+                        onChange={(e) => {
+                          setShareAutoPercent(null);
+                          setShareText(e.target.value);
+                        }}
+                        placeholder={accCurr}
+                      />
+                    )}
+                  </div>
+                )}
+                {!attributionPreview && (
+                  <p className="form-hint">
+                    {shareHousehold
+                      ? uiText("The household sees the date, payee, shared amount and category. Not this account, unless you turn on its name in the account settings.")
+                      : uiText("Only you see this expense.")}
+                  </p>
+                )}
+              </div>
+            )}
             <label>
               {" "}
               {uiText("Notes")}{" "}
@@ -1098,7 +1595,7 @@ export function Editor({
                   <button
                     type="button"
                     className="secondary compact-btn"
-                    disabled={busy}
+                    disabled={busy || Boolean(selectedOwnedCategory)}
                     onClick={() => {
                       if (splits.length === 0) {
                         const half = Math.floor(parsedParentAmount / 2);
@@ -1142,6 +1639,11 @@ export function Editor({
                       : uiText("Add split")}
                   </button>
                 </div>
+                {selectedOwnedCategory && (
+                  <p className="form-hint">
+                    {uiText("Split transactions can't use household-owned categories yet. Choose a personal category to split, or use All / Half / Custom above.")}
+                  </p>
+                )}
                 {splits.length > 0 && (
                   <div className="splits-list">
                     {splits.map((row, idx) => (
@@ -1159,12 +1661,8 @@ export function Editor({
                             )
                           }
                         >
-                          <option value="">{uiText("Uncategorized")}</option>
-                          {ledger.categories.map((c) => (
-                            <option key={c.id} value={c.id}>
-                              {c.name}
-                            </option>
-                          ))}
+                          <option value="">{uiText(CATEGORY_EMPTY_LABELS.none)}</option>
+                          <CategoryOptions categories={ledger.categories} />
                         </select>
                         <input
                           aria-label={`Split ${idx + 1} amount`}
@@ -1422,7 +1920,7 @@ export function Editor({
               {uiText(
                 "Enter what your bank shows at the end of a day. Transactions after that day are added to it. Earlier ones are already part of it, so you can add past transactions at any time without changing this balance. Leave it blank to just add up your transactions. Use a negative balance for credit card debt or an overdraft.",
               )}{" "}
-              {modal.item && (
+              {modal.item?.id && (
                 <>
                   {uiText("The app currently shows")}{" "}
                   {money(
@@ -1433,6 +1931,224 @@ export function Editor({
                 </>
               )}
             </p>
+            {accountBreakdown && (accountHomes.length > 0 || accountBreakdown.household > 0) && accItem && (
+              <section
+                className="account-spending-breakdown"
+                aria-label={uiText("Spending breakdown")}
+              >
+                <div className="enrichment-section-head">
+                  <span className="field-label">
+                    {uiText("Spending breakdown")}
+                    {periodRange?.label ? ` · ${periodRange.label}` : ""}
+                  </span>
+                </div>
+                <div className="account-breakdown-grid">
+                  <div className="account-breakdown-cell">
+                    <span className="muted small">{uiText("Personal")}</span>
+                    <strong className="num">
+                      {money(accountBreakdown.personal, accountCurrency(accItem))}
+                    </strong>
+                  </div>
+                  <div className="account-breakdown-cell">
+                    <span className="muted small">{uiText("Household")}</span>
+                    <strong className="num">
+                      {money(accountBreakdown.household, accountCurrency(accItem))}
+                    </strong>
+                  </div>
+                  <div className="account-breakdown-cell">
+                    <span className="muted small">{uiText("Total")}</span>
+                    <strong className="num">
+                      {money(accountBreakdown.total, accountCurrency(accItem))}
+                    </strong>
+                  </div>
+                </div>
+                {accountBreakdown.byHousehold.length > 0 && (
+                  <p className="form-hint">
+                    {accountBreakdown.byHousehold
+                      .map((entry) => {
+                        const name =
+                          accountHomes.find((h) => h.id === entry.householdId)?.name ??
+                          uiText("Household");
+                        return `${name}: ${money(entry.amount, accountCurrency(accItem))}`;
+                      })
+                      .join(" · ")}
+                  </p>
+                )}
+                {onDrillDownAccount && (
+                  <div className="household-card-actions">
+                    <button
+                      type="button"
+                      className="secondary compact-btn"
+                      onClick={() => {
+                        onClose();
+                        onDrillDownAccount(accItem.id, "personal");
+                      }}
+                    >
+                      {uiText("Personal")} ({accountBreakdown.personalCount})
+                    </button>
+                    <button
+                      type="button"
+                      className="secondary compact-btn"
+                      onClick={() => {
+                        onClose();
+                        onDrillDownAccount(accItem.id, "household");
+                      }}
+                    >
+                      {uiText("Household")} ({accountBreakdown.householdCount})
+                    </button>
+                    <button
+                      type="button"
+                      className="text-button"
+                      onClick={() => {
+                        onClose();
+                        onDrillDownAccount(accItem.id, "all");
+                      }}
+                    >
+                      {uiText("All activity")} ({accountBreakdown.totalCount})
+                    </button>
+                  </div>
+                )}
+              </section>
+            )}
+            {fixedHome && (
+              <p>{uiText("Owned by")} <strong>{fixedHome.name}</strong></p>
+            )}
+            {!editId && !fixedHome && accountHomes.length > 0 && (
+              <div className="field-block">
+                <span className="field-label">{uiText("Belongs to")}</span>
+                <div
+                  className="segmented full"
+                  role="group"
+                  aria-label={uiText("Belongs to")}
+                >
+                  <button
+                    type="button"
+                    aria-pressed={!accountHome}
+                    className={`segmented-btn ${!accountHome ? "active" : ""}`}
+                    onClick={() => setAccountHome("")}
+                  >
+                    {uiText("Just me")}
+                  </button>
+                  {accountHomes.map((h) => (
+                    <button
+                      key={h.id}
+                      type="button"
+                      aria-pressed={accountHome === h.id}
+                      className={`segmented-btn ${accountHome === h.id ? "active" : ""}`}
+                      onClick={() => setAccountHome(h.id)}
+                    >
+                      {h.name}
+                    </button>
+                  ))}
+                </div>
+                <p className="form-hint">
+                  {accountHome
+                    ? uiText(
+                        "A household account: every member can see it, owners and editors can use it, and it stays with the household if you leave.",
+                      )
+                    : uiText(
+                        "Private to you. You can share it with a household later.",
+                      )}
+                </p>
+              </div>
+            )}
+            {accItem?.household_owned && (
+              <p className="form-hint">
+                {uiText(
+                  "This account belongs to the household. It stays with the household if you leave.",
+                )}
+              </p>
+            )}
+            {accountHomes.length > 0 &&
+              !accItem?.household_owned &&
+              !accountHome && (
+                <div className="field-block">
+                  <span className="field-label">
+                    {uiText("On shared expenses")}
+                  </span>
+                  <div
+                    className="segmented full"
+                    role="group"
+                    aria-label={uiText("On shared expenses")}
+                  >
+                    <button
+                      type="button"
+                      aria-pressed={!shareName}
+                      className={`segmented-btn ${!shareName ? "active" : ""}`}
+                      onClick={() => setShareName(false)}
+                    >
+                      {uiText("Hide this account")}
+                    </button>
+                    <button
+                      type="button"
+                      aria-pressed={shareName}
+                      className={`segmented-btn ${shareName ? "active" : ""}`}
+                      onClick={() => setShareName(true)}
+                    >
+                      {uiText("Show its name")}
+                    </button>
+                  </div>
+                  <p className="form-hint">
+                    {shareName
+                      ? uiText(
+                          "Expenses you share from this account show its name, so the household can see which account paid. Its balance and other transactions stay private.",
+                        )
+                      : uiText(
+                          "Expenses you share from this account show as paid from a personal account.",
+                        )}
+                  </p>
+                </div>
+              )}
+            <div className="field-block">
+              <span className="field-label">{uiText("Budget")}</span>
+              <div
+                className="segmented full"
+                role="group"
+                aria-label={uiText("Budget")}
+              >
+                <button
+                  type="button"
+                  aria-pressed={!offBudget}
+                  className={`segmented-btn ${!offBudget ? "active" : ""}`}
+                  onClick={() => setOffBudget(false)}
+                >
+                  {uiText("On budget")}
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={offBudget}
+                  className={`segmented-btn ${offBudget ? "active" : ""}`}
+                  onClick={() => setOffBudget(true)}
+                >
+                  {uiText("Off budget")}
+                </button>
+              </div>
+              <p className="form-hint">
+                {offBudget
+                  ? uiText(
+                      "Off-budget accounts keep their balance and history but are left out of net worth, income and expense totals, spending, budgets and reports. Use it for investments, loans or accounts you only want to track.",
+                    )
+                  : uiText(
+                      "Counts in net worth, totals, spending, budgets and reports.",
+                    )}
+              </p>
+            </div>
+            {mayClassifyLoan && (
+              <div className="field-block">
+                <span className="field-label">{uiText("Loan classification")}</span>
+                <p className="form-hint">
+                  {uiText("Loan classification saves separately. Other unsaved changes are not applied.")}
+                </p>
+                <button
+                  type="button"
+                  className="secondary"
+                  disabled={busy}
+                  onClick={() => void changeLoanClassification()}
+                >
+                  {uiText(accItem?.is_loan ? "Move out of Loans" : "Move to Loans")}
+                </button>
+              </div>
+            )}
             {accountType === "credit_card" && (
               <div className="enrichment-section">
                 <div className="enrichment-section-head">
@@ -1561,6 +2277,77 @@ export function Editor({
                 COLORS[ledger.categories.length % COLORS.length]
               }
             />
+            {accountHomes.length > 0 && !catItem?.household_id && (
+              <div className="field-block">
+                <span className="field-label">
+                  {uiText("Share with household")}
+                </span>
+                <div
+                  className="segmented full"
+                  role="group"
+                  aria-label={uiText("Share with household")}
+                >
+                  <button
+                    type="button"
+                    aria-pressed={!catShareHome}
+                    className={`segmented-btn ${!catShareHome ? "active" : ""}`}
+                    onClick={() => setCatShareHome("")}
+                  >
+                    {uiText("Never")}
+                  </button>
+                  {accountHomes.map((h) => (
+                    <button
+                      key={h.id}
+                      type="button"
+                      aria-pressed={catShareHome === h.id}
+                      className={`segmented-btn ${catShareHome === h.id ? "active" : ""}`}
+                      onClick={() => setCatShareHome(h.id)}
+                    >
+                      {uiText("Always with")} {h.name}
+                    </button>
+                  ))}
+                </div>
+                {catShareHome && (
+                  <>
+                    <label>
+                      {uiText("Share (%)")}
+                      <input
+                        inputMode="numeric"
+                        value={catSharePercent}
+                        onChange={(e) => setCatSharePercent(e.target.value)}
+                      />
+                    </label>
+                    <span className="field-label">
+                      {uiText("Only on these accounts")}{" "}
+                      <span className="muted">{uiText("Optional")}</span>
+                    </span>
+                    {personalAccounts.map((a) => (
+                      <label key={a.id} className="checkbox-inline">
+                        <input
+                          type="checkbox"
+                          checked={catShareAccounts.includes(a.id)}
+                          onChange={(e) =>
+                            setCatShareAccounts((ids) =>
+                              e.target.checked
+                                ? [...ids, a.id]
+                                : ids.filter((id) => id !== a.id),
+                            )
+                          }
+                        />
+                        {a.name}
+                      </label>
+                    ))}
+                  </>
+                )}
+                <p className="form-hint">
+                  {catShareHome
+                    ? uiText(
+                        "New expenses in this category on your own accounts are shared automatically. You can still change each one.",
+                      )
+                    : uiText("Expenses in this category stay private unless you share them.")}
+                </p>
+              </div>
+            )}
           </>
         )}
         {error && (
@@ -1595,4 +2382,12 @@ export function Editor({
       </form>
     </dialog>
   );
+}
+
+function parseCurrencyMinorSafe(text: string, currency: string): number {
+  try {
+    return parseCurrencyMinor(text, currency);
+  } catch {
+    return 0;
+  }
 }

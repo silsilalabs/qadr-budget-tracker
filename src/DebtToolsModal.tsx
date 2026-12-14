@@ -1,5 +1,6 @@
 import { translateText as uiText } from "./i18n";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { rangeTargets, shiftHeld } from "./rangeSelect";
 import { Calculator, Flame, Snowflake, X } from "lucide-react";
 import {
   simulateDebtPayoff,
@@ -59,6 +60,8 @@ export function DebtToolsModal({
     dialog.current?.showModal();
   }, []);
 
+  // The last debt ticked by hand, where a Shift-click range starts.
+  const includeAnchor = useRef<string | null>(null);
   const [rows, setRows] = useState<EditableDebtRow[]>(() => {
     const list: EditableDebtRow[] = [];
     for (const acc of ledger.accounts) {
@@ -236,15 +239,23 @@ export function DebtToolsModal({
                           type="checkbox"
                           checked={r.included}
                           aria-label={`Include ${r.name}`}
-                          onChange={(e) =>
+                          onChange={(e) => {
+                            const range = new Set(
+                              rangeTargets(
+                                rows.map((item) => item.id),
+                                includeAnchor.current,
+                                r.id,
+                                shiftHeld(e),
+                              ),
+                            );
+                            const included = e.target.checked;
+                            includeAnchor.current = r.id;
                             setRows((prev) =>
                               prev.map((item) =>
-                                item.id === r.id
-                                  ? { ...item, included: e.target.checked }
-                                  : item,
+                                range.has(item.id) ? { ...item, included } : item,
                               ),
-                            )
-                          }
+                            );
+                          }}
                         />
                       </td>
                       <td>

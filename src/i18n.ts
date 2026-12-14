@@ -1,5 +1,8 @@
 import { ARABIC_UI } from "./arabicUi.ts";
+import { withBrand } from "./brand.ts";
 import { formatCurrency } from "./currency.ts";
+import { helpAr, helpEn } from "./help/helpI18n.ts";
+import { onboardingAr, onboardingEn } from "./onboarding/onboardingI18n.ts";
 import {
   createContext,
   createElement,
@@ -13,7 +16,7 @@ import {
 
 export type Locale = "en" | "ar";
 export type Direction = "ltr" | "rtl";
-export const LOCALE_STORAGE_KEY = "fuloos.locale";
+export const LOCALE_STORAGE_KEY = "qadr.locale";
 
 export function dir(locale: Locale): Direction {
   return locale === "ar" ? "rtl" : "ltr";
@@ -21,7 +24,57 @@ export function dir(locale: Locale): Direction {
 
 const en = {
   // Brand & Workspace
-  "brand.name": "fuloos",
+  "brand.name": "{app}",
+  "web.logIn": "Log in",
+  "web.openQadr": "Open {app}",
+  "web.downloadAndroid": "Download for Android",
+  "web.landingPreview": "Sample workspace",
+  "web.budgetOverview": "Budget overview",
+  "web.previewAmount": "AED 1,374.43",
+  "web.browserTitle": "In your browser",
+  "web.browserBody": "Open your workspace to manage transactions, budgets, accounts and reports.",
+  "web.androidTitle": "On Android",
+  "web.androidBody": "Install the signed APK from GitHub Releases to review bank SMS and use the mobile workspace.",
+  "web.householdTitle": "With your household",
+  "web.householdBody": "Share a joint account, split expenses with a partner or family, and settle up, while your other accounts stay private.",
+  "web.landingKicker": "UAE budget tracker",
+  "web.landingTitle": "See where your dirhams go.",
+  "web.landingBody": "Track accounts, spending and budgets in one ledger. Review UAE bank messages on Android and check the bigger picture on the web.",
+  "web.landingFeatures": "Workspace features",
+  "web.landingAccounts": "Accounts and balances",
+  "web.landingActivity": "Spending and transfers",
+  "web.landingReports": "Budgets and insights",
+  "web.accountAccess": "Account access",
+  "web.home": "Home",
+  "web.activity": "Activity",
+  "web.insights": "Insights",
+  "web.navigation": "Workspace navigation",
+  "web.planning": "Planning",
+  "web.household": "Household",
+  "web.sharedExpenses": "Shared expenses",
+  "web.reviewQueue": "Review queue",
+  "web.reviewMessages": "Review bank messages",
+  "web.reviewCount": "{count} to review",
+  "web.reviewBody": "Check amounts and accounts before adding bank messages to your ledger.",
+  "web.noReview": "No bank messages are waiting for review.",
+  "web.spendingTrend": "Cumulative spending for the selected period",
+  "web.homeDescription": "See spending, balances and recent activity for your workspace.",
+  "web.activityDescription": "Browse spending, income and transfers.",
+  "web.insightsDescription": "Understand trends across your ledger.",
+  "web.totalSpent": "Spent in this period",
+  "home.budgetNetWorth": "On-budget net worth",
+  "home.trend": "Daily on-budget net worth",
+  "home.partialFx": "Some exchange rates unavailable",
+  "home.noWorthHistory": "No on-budget balance history in this period.",
+  "home.pickAccounts": "Choose accounts to show on Home",
+  "home.pickLimit": "{count} of 4 selected",
+  "home.editAccounts": "Edit Home accounts",
+  "home.addAccount": "Add account",
+  "home.add": "Add",
+  "home.edit": "Edit",
+  "home.cancel": "Cancel",
+  "home.save": "Save",
+  "home.noPinnedAccounts": "No accounts to show here.",
   "workspace.label": "YOUR WORKSPACE",
   "workspace.personal": "Personal workspace",
   "workspace.demo": "Demo workspace",
@@ -36,6 +89,8 @@ const en = {
   // Navigation
   "nav.Overview": "Overview",
   "nav.Transactions": "Transactions",
+  "nav.Inbox": "Inbox",
+  "nav.FX review": "FX review",
   "nav.Recurring": "Recurring",
   "nav.Budgets": "Budgets",
   "nav.Goals": "Goals",
@@ -43,6 +98,12 @@ const en = {
   "nav.Reports": "Reports",
   "nav.Accounts": "Accounts",
   "nav.Categories": "Categories",
+  "nav.Profile": "Profile",
+  "nav.Household": "Household",
+  "nav.Household accounts": "Joint accounts",
+  "nav.Household budgets": "Shared budgets",
+  "nav.Household categories": "Shared categories",
+  "nav.Household members": "Members",
 
   // Page Titles & Subtitles
   "header.eyebrow": "YOUR MONEY, IN VIEW",
@@ -50,6 +111,10 @@ const en = {
   "header.subtitle.Overview": "Your everyday finances, all in one calm place.",
   "header.subtitle.Transactions":
     "The small details behind the bigger picture.",
+  "header.subtitle.Inbox":
+    "Sort scanned bank transactions grouped by merchant, at your own pace.",
+  "header.subtitle.FX review":
+    "Check and correct converted values from foreign-currency transactions.",
   "header.subtitle.Recurring":
     "Subscriptions, bills and regular income — balances stay untouched until paid.",
   "header.subtitle.Budgets":
@@ -63,6 +128,18 @@ const en = {
     "Every account. One place to see where you stand.",
   "header.subtitle.Categories":
     "Organize your money in a way that makes sense to you.",
+  "header.subtitle.Profile":
+    "Personalize your photo, display name, and workspace identity.",
+  "header.subtitle.Household":
+    "What the household owes, who paid, and settling up.",
+  "header.subtitle.Household accounts":
+    "Accounts you share with the household or hand over to it.",
+  "header.subtitle.Household budgets":
+    "Budgets the whole household plans with.",
+  "header.subtitle.Household categories":
+    "Categories everyone in the household can use.",
+  "header.subtitle.Household members":
+    "Who is in the household, their roles, and invites.",
 
   // Primary Action Buttons
   "action.addTransaction": "Add transaction",
@@ -86,6 +163,8 @@ const en = {
   "common.retry": "Retry",
   "common.loading": "Loading…",
   "common.loadingWorkspace": "Loading your workspace…",
+  "common.refreshingWorkspace": "Refreshing workspace…",
+  "common.workspaceLoadError": "Couldn’t load your workspace",
   "common.dateRange": "Date range",
   "common.selectAll": "Select all",
   "common.selectedCount": "{count} selected",
@@ -152,7 +231,7 @@ const en = {
   "budgets.title": "Budgets",
   "goals.title": "Goals",
   "netWorth.title": "Net Worth",
-  "reports.title": "Fuloos Financial Report",
+  "reports.title": "{app} Financial Report",
   "reports.netCashFlow": "Net cash flow",
 
   // Quick Add
@@ -201,7 +280,7 @@ const en = {
   "auth.feature2": "Categories that feel like you",
   "auth.feature3": "Made for life in the UAE",
   "auth.storyFooter": "YOUR MONEY, IN VIEW.",
-  "auth.welcome": "Welcome to Fuloos",
+  "auth.welcome": "Welcome to {appFull}",
   "auth.signInTitle": "Good to have you here.",
   "auth.signUpTitle": "Make yourself at home.",
   "auth.signInSubtitle": "Sign in to pick up where you left off.",
@@ -261,13 +340,65 @@ const en = {
   "lang.switchLabel": "Switch language",
   "lang.shortEn": "EN",
   "lang.shortAr": "العربية",
+  ...onboardingEn,
+  ...helpEn,
 } as const;
 
 export type TranslationKey = keyof typeof en;
 
 const ar: Record<TranslationKey, string> = {
   // Brand & Workspace
-  "brand.name": "فلوس",
+  "brand.name": "{app}",
+  "web.logIn": "تسجيل الدخول",
+  "web.openQadr": "افتح {app}",
+  "web.downloadAndroid": "تنزيل لأندرويد",
+  "web.landingPreview": "مثال على مساحة العمل",
+  "web.budgetOverview": "نظرة عامة على الميزانية",
+  "web.previewAmount": "١٬٣٧٤٫٤٣ د.إ",
+  "web.browserTitle": "في المتصفح",
+  "web.browserBody": "افتح مساحة عملك لإدارة المعاملات والميزانيات والحسابات والتقارير.",
+  "web.androidTitle": "على أندرويد",
+  "web.androidBody": "ثبّت ملف APK الموقّع من إصدارات GitHub لمراجعة رسائل البنك واستخدام مساحة العمل على هاتفك.",
+  "web.householdTitle": "مع أهل منزلك",
+  "web.householdBody": "شارك حسابًا مشتركًا، وقسّم المصروفات مع شريكك أو عائلتك، وسوِّ الحسابات، مع بقاء حساباتك الأخرى خاصة.",
+  "web.landingKicker": "متتبع الميزانية في الإمارات",
+  "web.landingTitle": "اعرف أين تذهب دراهمك.",
+  "web.landingBody": "تابع الحسابات والإنفاق والميزانيات في سجل واحد. راجع رسائل البنوك الإماراتية على أندرويد وتابع الصورة الأوسع على الويب.",
+  "web.landingFeatures": "ميزات مساحة العمل",
+  "web.landingAccounts": "الحسابات والأرصدة",
+  "web.landingActivity": "الإنفاق والتحويلات",
+  "web.landingReports": "الميزانيات والتحليلات",
+  "web.accountAccess": "الدخول إلى الحساب",
+  "web.home": "الرئيسية",
+  "web.activity": "النشاط",
+  "web.insights": "التحليلات",
+  "web.navigation": "التنقل في مساحة العمل",
+  "web.planning": "التخطيط",
+  "web.household": "الأسرة",
+  "web.sharedExpenses": "المصاريف المشتركة",
+  "web.reviewQueue": "قائمة المراجعة",
+  "web.reviewMessages": "راجع رسائل البنك",
+  "web.reviewCount": "{count} للمراجعة",
+  "web.reviewBody": "تحقق من المبالغ والحسابات قبل إضافة رسائل البنك إلى سجلك.",
+  "web.noReview": "لا توجد رسائل بنك بانتظار المراجعة.",
+  "web.spendingTrend": "الإنفاق التراكمي للفترة المحددة",
+  "web.homeDescription": "تابع الإنفاق والأرصدة وأحدث المعاملات في مساحة عملك.",
+  "web.activityDescription": "تصفح الإنفاق والدخل والتحويلات.",
+  "web.insightsDescription": "اطلع على الاتجاهات في سجلك.",
+  "web.totalSpent": "الإنفاق خلال هذه الفترة",
+  "home.budgetNetWorth": "صافي قيمة حسابات الميزانية",
+  "home.trend": "صافي قيمة حسابات الميزانية يومياً",
+  "home.partialFx": "بعض أسعار الصرف غير متاحة",
+  "home.noWorthHistory": "لا يوجد سجل لأرصدة حسابات الميزانية في هذه الفترة.",
+  "home.pickAccounts": "اختر الحسابات التي تظهر في الصفحة الرئيسية",
+  "home.pickLimit": "تم اختيار {count} من 4",
+  "home.editAccounts": "تعديل حسابات الصفحة الرئيسية",
+  "home.addAccount": "إضافة حساب",
+  "home.add": "إضافة",
+  "home.edit": "تعديل",
+  "home.cancel": "إلغاء",
+  "home.save": "حفظ",
+  "home.noPinnedAccounts": "لا توجد حسابات لعرضها هنا.",
   "workspace.label": "مساحة العمل",
   "workspace.personal": "مساحة عمل شخصية",
   "workspace.demo": "مساحة العرض التجريبي",
@@ -282,6 +413,8 @@ const ar: Record<TranslationKey, string> = {
   // Navigation
   "nav.Overview": "نظرة عامة",
   "nav.Transactions": "المعاملات",
+  "nav.Inbox": "الوارد",
+  "nav.FX review": "مراجعة الصرف",
   "nav.Recurring": "المدفوعات المتكررة",
   "nav.Budgets": "الميزانيات",
   "nav.Goals": "الأهداف",
@@ -289,12 +422,20 @@ const ar: Record<TranslationKey, string> = {
   "nav.Reports": "التقارير",
   "nav.Accounts": "الحسابات",
   "nav.Categories": "الفئات",
+  "nav.Profile": "الملف الشخصي",
+  "nav.Household": "الأسرة",
+  "nav.Household accounts": "الحسابات المشتركة",
+  "nav.Household budgets": "الميزانيات المشتركة",
+  "nav.Household categories": "الفئات المشتركة",
+  "nav.Household members": "الأعضاء",
 
   // Page Titles & Subtitles
   "header.eyebrow": "أموالك في متناول نظرك",
   "header.title.Overview": "صورة أكثر وضوحاً.",
   "header.subtitle.Overview": "شؤونك المالية اليومية في مكان واحد هادئ.",
   "header.subtitle.Transactions": "التفاصيل الصغيرة التي تصنع الصورة الكبيرة.",
+  "header.subtitle.Inbox": "رتّب المعاملات الممسوحة حسب التاجر في وقتك المناسب.",
+  "header.subtitle.FX review": "راجع وصحّح القيم المحوّلة لمعاملات العملات الأجنبية.",
   "header.subtitle.Recurring":
     "الاشتراكات والفواتير والدخل المنتظم — تبقى الأرصدة كما هي حتى الدفع.",
   "header.subtitle.Budgets": "الحدود الشهرية لكل فئة، ومدى توافق إنفاقك معها.",
@@ -305,6 +446,12 @@ const ar: Record<TranslationKey, string> = {
   "header.subtitle.Reports": "التفاصيل الصغيرة التي تصنع الصورة الكبيرة.",
   "header.subtitle.Accounts": "كل حساباتك في مكان واحد لترى وضعك المالي بوضوح.",
   "header.subtitle.Categories": "نظّم أموالك بالطريقة التي تناسبك.",
+  "header.subtitle.Profile": "خصّص صورتك واسمك وهوية مساحتك المالية.",
+  "header.subtitle.Household": "ما تدين به الأسرة، ومن دفع، وتسوية الحساب.",
+  "header.subtitle.Household accounts": "الحسابات التي تشاركها مع الأسرة أو تسلّمها لها.",
+  "header.subtitle.Household budgets": "الميزانيات التي تخطط بها الأسرة كلها.",
+  "header.subtitle.Household categories": "الفئات التي يمكن لكل أفراد الأسرة استخدامها.",
+  "header.subtitle.Household members": "من في الأسرة، وأدوارهم، والدعوات.",
 
   // Primary Action Buttons
   "action.addTransaction": "إضافة معاملة",
@@ -328,6 +475,8 @@ const ar: Record<TranslationKey, string> = {
   "common.retry": "إعادة المحاولة",
   "common.loading": "جارٍ التحميل…",
   "common.loadingWorkspace": "جارٍ تحميل مساحة العمل…",
+  "common.refreshingWorkspace": "جارٍ تحديث مساحة العمل…",
+  "common.workspaceLoadError": "تعذّر تحميل مساحة العمل",
   "common.dateRange": "النطاق الزمني",
   "common.selectAll": "تحديد الكل",
   "common.selectedCount": "تم تحديد {count}",
@@ -393,7 +542,7 @@ const ar: Record<TranslationKey, string> = {
   "budgets.title": "الميزانيات",
   "goals.title": "الأهداف",
   "netWorth.title": "صافي الثروة",
-  "reports.title": "التقرير المالي من فلوس",
+  "reports.title": "التقرير المالي من {app}",
   "reports.netCashFlow": "صافي التدفق النقدي",
 
   // Quick Add
@@ -442,7 +591,7 @@ const ar: Record<TranslationKey, string> = {
   "auth.feature2": "فئات مصممة لتناسب أسلوبك",
   "auth.feature3": "مصمم للحياة في الإمارات",
   "auth.storyFooter": "أموالك في متناول نظرك.",
-  "auth.welcome": "مرحباً بك في فلوس",
+  "auth.welcome": "مرحباً بك في {app}",
   "auth.signInTitle": "يسعدنا وجودك هنا.",
   "auth.signUpTitle": "أهلاً بك في بيتك.",
   "auth.signInSubtitle": "سجّل الدخول للمتابعة من حيث توقفت.",
@@ -500,6 +649,8 @@ const ar: Record<TranslationKey, string> = {
   "lang.switchLabel": "تبديل اللغة",
   "lang.shortEn": "EN",
   "lang.shortAr": "العربية",
+  ...onboardingAr,
+  ...helpAr,
 };
 
 export const MESSAGES: Record<Locale, Record<TranslationKey, string>> = {
@@ -573,7 +724,7 @@ export function t(
       template = template.replaceAll(`{${k}}`, String(v));
     }
   }
-  return template;
+  return withBrand(template, locale);
 }
 
 export function formatLocalizedCurrency(
@@ -708,5 +859,6 @@ const PHRASES: Record<string, string> = {
   ...ARABIC_UI,
 };
 export function translateText(english: string): string {
-  return currentLocale === "ar" ? (PHRASES[english] ?? english) : english;
+  const text = currentLocale === "ar" ? (PHRASES[english] ?? english) : english;
+  return withBrand(text, currentLocale);
 }

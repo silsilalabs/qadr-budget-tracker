@@ -1,4 +1,4 @@
-/* Canonical on-device SMS parsing schema (`fuloos.sms/1`).
+/* Canonical on-device SMS parsing schema (`qadr.sms/1`).
    Pure TypeScript, sandbox-safe (no DOM, React, Node, or i18n imports). */
 import { getCurrencyDecimals } from "../currency.ts";
 import type { SmsType } from "../ledger/sms.ts";
@@ -74,7 +74,7 @@ export interface ParseConfidence {
 }
 
 export interface ParsedSmsV1 {
-  schema: "fuloos.sms/1";
+  schema: "qadr.sms/1";
   kind: SmsKind;
   direction: "debit" | "credit" | null;
   txn_type: SmsTxnType | null;
@@ -107,9 +107,12 @@ export type LearnedSlotKind =
   | "CARD"
   | "MERCHANT"
   | "BAL"
+  | "NAME"
+  | "WORD"
   | "NUM";
 
 export interface LearnedTemplatePattern {
+  redaction_version?: 1;
   /** Wording-only template string with slot placeholders (e.g. "{CUR} {AMOUNT} at {MERCHANT}"). */
   skeleton: string;
   /** Token sequence used to compile a tolerant regex matcher. */
@@ -156,6 +159,8 @@ export interface ParseContext {
   disable_bank_templates?: boolean;
   /** Testing/benchmark switch: skip learned templates when true. */
   disable_learned_templates?: boolean;
+  /** Bypass OTP/declined/promo fast-exits when the user explicitly rescues a skipped SMS. */
+  ignore_non_tx_filters?: boolean;
 }
 
 export interface LegacyTypeMapping {
@@ -164,7 +169,7 @@ export interface LegacyTypeMapping {
   direction: "debit" | "credit" | null;
 }
 
-/** Map any of the 17 legacy SmsType values onto canonical `fuloos.sms/1` fields. */
+/** Map any of the 17 legacy SmsType values onto canonical `qadr.sms/1` fields. */
 export function mapLegacySmsType(type: SmsType): LegacyTypeMapping {
   switch (type) {
     case "purchase":
@@ -204,7 +209,7 @@ export function mapLegacySmsType(type: SmsType): LegacyTypeMapping {
   }
 }
 
-/** Map canonical `fuloos.sms/1` fields back to legacy SmsType for adapters. */
+/** Map canonical `qadr.sms/1` fields back to legacy SmsType for adapters. */
 export function mapV1ToLegacySmsType(
   kind: SmsKind,
   txnType: SmsTxnType | null,

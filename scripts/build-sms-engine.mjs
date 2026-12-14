@@ -5,14 +5,14 @@ import { build } from "vite";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const outDir = resolve(root, "dist-mobile-engine");
-const bundleName = "fuloos-sms-engine.js";
+const bundleName = "qadr-sms-engine.js";
 
 /**
  * Strips transitive React imports (pulled in via domain.ts -> i18n.ts) so the
  * headless Android JavaScriptSandbox bundle contains zero DOM/React/Node code.
  */
 const stripReactPlugin = {
-  name: "fuloos-strip-react-for-headless",
+  name: "qadr-strip-react-for-headless",
   resolveId(id) {
     if (id === "react" || id.startsWith("react/")) {
       return "\0headless-react-stub";
@@ -52,7 +52,7 @@ await build({
     target: "es2020",
     lib: {
       entry: resolve(root, "src/mobile/headlessEntry.ts"),
-      name: "FuloosSmsEngineBundle",
+      name: "QadrSmsEngineBundle",
       formats: ["iife"],
       fileName: () => bundleName,
     },

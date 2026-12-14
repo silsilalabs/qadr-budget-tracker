@@ -1,9 +1,9 @@
 // Additive account security upgrade:
-// - Adds opt-in `mfa_enabled` bool field on `fuloos_users` (defaults to false so existing users are not forced into MFA).
-// - Configures Email OTP and conditional MFA (`mfa_enabled = true`) on `fuloos_users`.
+// - Adds opt-in `mfa_enabled` bool field on `qadr_users` (defaults to false so existing users are not forced into MFA).
+// - Configures Email OTP and conditional MFA (`mfa_enabled = true`) on `qadr_users`.
 migrate(
   (app) => {
-    const users = app.findCollectionByNameOrId("fuloos_users");
+    const users = app.findCollectionByNameOrId("qadr_users");
     if (!users.fields.getByName("mfa_enabled")) {
       const fieldDef = { name: "mfa_enabled", type: "bool" };
       users.fields.add(
@@ -29,7 +29,7 @@ migrate(
     app.save(users);
   },
   (app) => {
-    const users = app.findCollectionByNameOrId("fuloos_users");
+    const users = app.findCollectionByNameOrId("qadr_users");
     users.mfa = {
       ...(users.mfa || {}),
       enabled: false,

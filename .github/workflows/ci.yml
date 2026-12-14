@@ -1,4 +1,4 @@
-name: Check Fuloos
+name: Check Qadr
 
 on:
   push:
@@ -63,3 +63,56 @@ jobs:
           key: pocketbase-${{ runner.os }}-0.40.6
       - name: Run PocketBase integration tests
         run: npm run test:pb
+
+  supabase-sms:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - uses: supabase/setup-cli@v3
+        with:
+          version: 2.75.0
+      - name: Verify SMS retries against disposable Supabase
+        run: |
+          project="$RUNNER_TEMP/qadr-sms"
+          mkdir -p "$project"
+          supabase init --workdir "$project"
+          mkdir -p "$project/supabase/migrations"
+          cp e2e/fixtures/sms-transactions.sql "$project/supabase/migrations/20260101000000_sms_fixture.sql"
+          cp e2e/fixtures/sms-triage-and-e2e-sync.sql "$project/supabase/migrations/20261201000000_sms_triage_and_e2e_sync.sql"
+          supabase start --workdir "$project" -x studio,logflare,vector,edge-runtime,imgproxy,realtime,storage-api,postgres-meta,supavisor
+          export QADR_LOCAL_ANON_KEY="$(supabase status --workdir "$project" -o json | jq -er .ANON_KEY)"
+          node --experimental-strip-types --test e2e/supabase-sms.test.ts
+
+  postgres-migrations:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: local-test-only
+        ports:
+          - 5432/tcp
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v7
+      - name: Test migrations and policies against disposable PostgreSQL
+        env:
+          PGHOST: 127.0.0.1
+          PGPORT: ${{ job.services.postgres.ports[5432] }}
+          PGUSER: postgres
+          PGPASSWORD: local-test-only
+        run: |
+          if ! command -v psql >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y postgresql-client
+          fi
+          bash supabase/tests/run.sh

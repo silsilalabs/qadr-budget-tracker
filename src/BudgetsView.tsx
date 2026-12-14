@@ -1,8 +1,22 @@
+import { WorkspaceItemEditor, type WorkspaceItemOperations } from "./WorkspaceItemEditor";
 import { translateText as uiText } from "./i18n";
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import type { QadrBackend } from "./backendTypes";
+import { isHouseholdScope, type LedgerScope, type ScopeHousehold } from "./scope";
+import {
+  applyPersonalSpendingExclusion,
+  householdExpenseToVirtualTransaction,
+  openHouseholdExpensesInRange,
+  virtualHouseholdExpenseAccount,
+} from "./householdWorkspaces";
 import { PeriodPicker } from "./PeriodPicker";
 import {
+  ArrowDown,
   ArrowRight,
+  ArrowUp,
+  CalendarClock,
+  GripVertical,
+  ListPlus,
   Pencil,
   PiggyBank,
   Plus,
@@ -14,6 +28,7 @@ import {
   budgetForMonth,
   budgetReport,
   unbudgetedCategories,
+  ownedBudgetPartRouter,
   validateBudget,
   type BudgetProgress,
 } from "./budgets";
@@ -25,8 +40,18 @@ import {
   today,
   type Budget,
   type Category,
+  type HouseholdExpense,
   type Ledger,
+  type Transaction,
 } from "./domain";
+import { HelpContextButton } from "./help/ContextualHelp";
+import { standardItemMenu, useItemActions } from "./itemActions";
+import { applyOrder, compareOrder, planMove, type DropPosition } from "./ordering";
+import { confirmDialog } from "./dialogStore";
+import { itemMenuProps, type ItemMenuSpec } from "./ui/ItemMenu";
+import { reorderHandleProps, reorderRowProps } from "./ui/reorder";
+import { CategoryOptions } from "./CategoryOptions";
+import { buildCategoryChoiceGroups, flattenPickerGroups, sortPickerGroups } from "./categoryOptions";
 
 export type BudgetDraft = Omit<Budget, "id">;
 
@@ -66,16 +91,21 @@ function BudgetRow({
   concealed,
   caption,
   actions,
+  lead,
+  rowProps,
 }: {
   row: BudgetProgress;
   concealed: (v: number) => string;
   caption?: string;
   actions?: React.ReactNode;
+  lead?: React.ReactNode;
+  rowProps?: React.HTMLAttributes<HTMLDivElement>;
 }) {
   const pct = Number.isFinite(row.ratio) ? Math.round(row.ratio * 100) : null;
   const fill = row.budget > 0 ? Math.min(row.actual / row.budget, 1) : 1;
   return (
-    <div className={`category-item budget-row ${row.status}`}>
+    <div className={`category-item budget-row ${row.status}`} {...rowProps}>
+      {lead}
       <CategoryIcon category={row.category} />
       <div>
         <div className="budget-row-head">
@@ -117,74 +147,80 @@ function BudgetRow({
   );
 }
 
-export function BudgetsPage({
-  ledger,
+type BoardRow = { row: BudgetProgress; budget: Budget };
+type BoardMoves = { moveUp: (() => void) | null; moveDown: (() => void) | null };
+
+/**
+ * One budgets layout for every workspace: three summary tiles, this month's
+ * budgets with progress (left) and every budget period (right). Me, Home and
+ * Everything all render this, so a change to one changes them all.
+ */
+function BudgetBoard({
   month,
-  onMonthChange,
+  report,
+  monthRows,
+  allBudgets,
+  categoryById,
+  unbudgeted,
   concealed,
   busy,
+  tour,
+  canAdd,
+  hasCategories,
+  rowCaption,
+  badgesFor,
+  rowActions,
+  menuFor,
+  reorder,
   onAdd,
-  onEdit,
-  onDelete,
+  onBulkAdd,
+  showAddButton = false,
 }: {
-  ledger: Ledger;
   month: string;
-  onMonthChange: (month: string) => void;
+  report: ReturnType<typeof budgetReport>;
+  monthRows: BoardRow[];
+  allBudgets: Budget[];
+  categoryById: Map<string, Category>;
+  unbudgeted: { category: Category; actual: number }[];
   concealed: (v: number) => string;
   busy: boolean;
-  onAdd: (draft?: Partial<BudgetDraft>) => void;
-  onEdit: (budget: Budget) => void;
-  onDelete: (budget: Budget) => void;
+  tour?: boolean;
+  canAdd: boolean;
+  hasCategories: boolean;
+  rowCaption: (budget: Budget) => string;
+  badgesFor: (budget: Budget) => React.ReactNode;
+  rowActions: (budget: Budget, categoryName: string) => React.ReactNode;
+  menuFor: (budget: Budget, title: string, moves?: BoardMoves) => ItemMenuSpec | null;
+  reorder: {
+    enabled: boolean;
+    group: string;
+    onReorder: (list: readonly Budget[], id: string, targetId: string, position: DropPosition) => void;
+  };
+  onAdd: (draft: Partial<BudgetDraft>) => void;
+  onBulkAdd?: () => void;
+  showAddButton?: boolean;
 }) {
-  const repCurr = reportingCurrency(ledger);
-  const report = useMemo(
-    () => budgetReport(ledger, month, month, { reportingCurrency: repCurr }),
-    [ledger, month, repCurr],
-  );
-  const unbudgeted = useMemo(
-    () => unbudgetedCategories(ledger, month),
-    [ledger, month],
-  );
-  const budgets = ledger.budgets ?? [];
-  const categoryById = new Map(ledger.categories.map((c) => [c.id, c]));
-  const allBudgets = budgets
-    .slice()
-    .sort(
-      (a, b) =>
-        (categoryById.get(a.category_id)?.name ?? "").localeCompare(
-          categoryById.get(b.category_id)?.name ?? "",
-        ) || b.start_month.localeCompare(a.start_month),
-    );
-  const budgetMonths = useMemo(() => {
-    // Dot every month that has at least one budget, so gaps are easy to spot.
-    const set = new Set<string>();
-    for (const b of budgets) {
-      if (!/^\d{4}-\d{2}$/.test(b.start_month)) continue;
-      const last = b.end_month || shiftMonth(month, 60);
-      for (let m = b.start_month; m <= last; m = shiftMonth(m, 1)) set.add(m);
-    }
-    return set;
-  }, [budgets, month]);
+  const monthBudgets = monthRows.map((x) => x.budget);
   const left = report.totalBudget - report.totalActual;
   const overCount = report.rows.filter((r) => r.status === "over").length;
-
+  const movesFor = (index: number): BoardMoves => {
+    const id = monthBudgets[index]?.id;
+    return {
+      moveUp: reorder.enabled && index > 0
+        ? () => reorder.onReorder(monthBudgets, id, monthBudgets[index - 1].id, "before")
+        : null,
+      moveDown: reorder.enabled && index < monthBudgets.length - 1
+        ? () => reorder.onReorder(monthBudgets, id, monthBudgets[index + 1].id, "after")
+        : null,
+    };
+  };
+  const menuProps = (budget: Budget, title: string, moves?: BoardMoves) => {
+    const menu = menuFor(budget, title, moves);
+    return menu ? itemMenuProps(() => menu) : {};
+  };
   return (
     <>
-      <div className="period-row">
-        <PeriodPicker
-          label="Budget month"
-          month={month}
-          currentMonth={today().slice(0, 7)}
-          activeMonths={budgetMonths}
-          onChange={(next) => onMonthChange(next.month)}
-        />
-        <span className="muted">
-          {uiText("Budgets compare against expenses only")}
-          {(report.estimatedCount ?? 0) > 0 &&
-            ` · includes ${report.estimatedCount} estimated ${report.estimatedCount === 1 ? "amount" : "amounts"}`}
-        </span>
-      </div>
-      <section className="stats">
+      <section className="stats" data-tour={tour ? "budgets-summary" : undefined}>
         <article className="stat net">
           <div className="stat-label">
             {" "}
@@ -233,36 +269,48 @@ export function BudgetsPage({
               <h2>{monthLabel(month)}</h2>
               <p>{uiText("Spending against each category's monthly limit")}</p>
             </div>
+            {onBulkAdd && (
+              <button type="button" className="secondary" disabled={busy} onClick={onBulkAdd}>
+                <ListPlus size={15} /> {uiText("Add several")}
+              </button>
+            )}
+            {showAddButton && canAdd && hasCategories && (
+              <button type="button" className="secondary" disabled={busy} onClick={() => onAdd({ start_month: month })}>
+                <Plus size={15} /> {uiText("Add budget")}
+              </button>
+            )}
             <span className="count">{report.rows.length}</span>
           </div>
-          {report.rows.map((row) => {
-            const budget = budgetForMonth(budgets, row.category.id, month)!;
+          {monthRows.map(({ row, budget }, index) => {
+            const moves = movesFor(index);
             return (
               <BudgetRow
                 key={row.category.id}
                 row={row}
                 concealed={concealed}
-                caption={budgetPeriod(budget)}
-                actions={
-                  <>
+                caption={rowCaption(budget)}
+                rowProps={{
+                  ...reorderRowProps(budget.id, reorder.group),
+                  ...menuProps(budget, `${row.category.name} ${uiText("budget")}`, moves),
+                }}
+                lead={
+                  reorder.enabled && monthBudgets.length > 1 ? (
                     <button
-                      className="icon-button"
-                      aria-label={`Edit ${row.category.name} budget`}
-                      disabled={busy}
-                      onClick={() => onEdit(budget)}
+                      {...reorderHandleProps({
+                        id: budget.id,
+                        group: reorder.group,
+                        label: `${uiText("Drag to reorder")} ${row.category.name}`,
+                        disabled: busy,
+                        onDrop: (targetId, position) =>
+                          reorder.onReorder(monthBudgets, budget.id, targetId, position),
+                        onStep: (delta) => (delta < 0 ? moves.moveUp : moves.moveDown)?.(),
+                      })}
                     >
-                      <Pencil size={15} />
+                      <GripVertical size={15} aria-hidden />
                     </button>
-                    <button
-                      className="icon-button"
-                      aria-label={`Delete ${row.category.name} budget`}
-                      disabled={busy}
-                      onClick={() => onDelete(budget)}
-                    >
-                      <Trash2 size={15} />
-                    </button>
-                  </>
+                  ) : null
                 }
+                actions={rowActions(budget, row.category.name)}
               />
             );
           })}
@@ -273,15 +321,11 @@ export function BudgetsPage({
                 {uiText("No budgets for")} {monthLabel(month)}
               </h3>
               <p>
-                {ledger.categories.length
-                  ? uiText(
-                      "Set a monthly limit for a category to track your spending against it.",
-                    )
-                  : uiText(
-                      "Create a category first, then give it a monthly limit.",
-                    )}
+                {hasCategories
+                  ? uiText("Set a monthly limit for a category to track your spending against it.")
+                  : uiText("Create a category first, then give it a monthly limit.")}
               </p>
-              {ledger.categories.length > 0 && (
+              {canAdd && hasCategories && (
                 <button
                   className="primary empty-cta"
                   disabled={busy}
@@ -299,9 +343,7 @@ export function BudgetsPage({
               <div className="panel-heading">
                 <div>
                   <h2>{uiText("Not budgeted yet")}</h2>
-                  <p>
-                    {uiText("Categories with spending this month but no limit")}
-                  </p>
+                  <p>{uiText("Categories with spending this month but no limit")}</p>
                 </div>
               </div>
               {unbudgeted.map(({ category, actual }) => (
@@ -313,16 +355,16 @@ export function BudgetsPage({
                       {concealed(actual)} {uiText("spent")}
                     </p>
                   </div>
-                  <button
-                    className="text-button"
-                    disabled={busy}
-                    onClick={() =>
-                      onAdd({ category_id: category.id, start_month: month })
-                    }
-                  >
-                    {" "}
-                    {uiText("Set budget")} <ArrowRight size={15} />
-                  </button>
+                  {canAdd && (
+                    <button
+                      className="text-button"
+                      disabled={busy}
+                      onClick={() => onAdd({ category_id: category.id, start_month: month })}
+                    >
+                      {" "}
+                      {uiText("Set budget")} <ArrowRight size={15} />
+                    </button>
+                  )}
                 </div>
               ))}
             </section>
@@ -339,36 +381,21 @@ export function BudgetsPage({
               const category = categoryById.get(b.category_id);
               if (!category) return null;
               return (
-                <div className="category-item" key={b.id}>
+                <div
+                  className="category-item"
+                  key={b.id}
+                  {...menuProps(b, `${category.name} · ${budgetPeriod(b)}`)}
+                >
                   <CategoryIcon category={category} />
                   <div>
                     <b>
-                      {category.name}{" "}
-                      {b.household_id && (
-                        <span className="shared-badge">{uiText("Shared")}</span>
-                      )}
+                      {category.name} {badgesFor(b)}
                     </b>
                     <p>
-                      {concealed(b.amount)} {uiText("a month ·")}{" "}
-                      {budgetPeriod(b)}
+                      {concealed(b.amount)} {uiText("a month ·")} {budgetPeriod(b)}
                     </p>
                   </div>
-                  <button
-                    className="icon-button"
-                    aria-label={`Edit ${category.name} budget ${budgetPeriod(b)}`}
-                    disabled={busy}
-                    onClick={() => onEdit(b)}
-                  >
-                    <Pencil size={15} />
-                  </button>
-                  <button
-                    className="icon-button"
-                    aria-label={`Delete ${category.name} budget ${budgetPeriod(b)}`}
-                    disabled={busy}
-                    onClick={() => onDelete(b)}
-                  >
-                    <Trash2 size={15} />
-                  </button>
+                  {rowActions(b, category.name)}
                 </div>
               );
             })}
@@ -378,15 +405,434 @@ export function BudgetsPage({
                 <h3>{uiText("No budgets yet")}</h3>
                 <p>
                   {" "}
-                  {uiText(
-                    "Budgets repeat every month until you give them an end month.",
-                  )}{" "}
+                  {uiText("Budgets repeat every month until you give them an end month.")}{" "}
                 </p>
               </div>
             )}
           </section>
         </div>
       </div>
+    </>
+  );
+}
+
+/** Ended before the month on screen. */
+const closedBefore = (budget: Budget, month: string) =>
+  !!budget.end_month && budget.end_month < month;
+
+const sortAllBudgets = (list: readonly Budget[], categoryById: Map<string, Category>) =>
+  list
+    .slice()
+    .sort(
+      (a, b) =>
+        (categoryById.get(a.category_id)?.name ?? "").localeCompare(
+          categoryById.get(b.category_id)?.name ?? "",
+        ) || b.start_month.localeCompare(a.start_month),
+    );
+
+const orderMonthRows = (rows: readonly BudgetProgress[], budgets: readonly Budget[], month: string): BoardRow[] =>
+  rows
+    .map((row, i) => ({ row, i, budget: budgetForMonth(budgets as Budget[], row.category.id, month)! }))
+    .filter((x) => !!x.budget)
+    .sort((a, b) => compareOrder(a.budget, b.budget) || a.i - b.i)
+    .map(({ row, budget }) => ({ row, budget }));
+
+export function BudgetsPage({
+  ledger,
+  workspaceItemOperations,
+  month,
+  onMonthChange,
+  concealed,
+  busy,
+  onAdd,
+  onEdit,
+  onDelete,
+  onBulkAdd,
+  onOpenHelpArticle,
+  ownedBackend,
+  households,
+  householdExpenses = [],
+  ownedCreateSignal = 0,
+  scope = "all",
+}: {
+  ledger: Ledger;
+  workspaceItemOperations?: WorkspaceItemOperations;
+  month: string;
+  onMonthChange: (month: string) => void;
+  concealed: (v: number, currency?: string) => string;
+  ownedBackend?: OwnedBudgetBackend | null;
+  households?: ScopeHousehold[];
+  householdExpenses?: HouseholdExpense[];
+  ownedCreateSignal?: number;
+  scope?: LedgerScope;
+  busy: boolean;
+  onAdd: (draft?: Partial<BudgetDraft>) => void;
+  onEdit: (budget: Budget) => void;
+  onDelete: (budget: Budget) => void;
+  onBulkAdd?: () => void;
+  onOpenHelpArticle?: (articleId: string) => void;
+}) {
+  const actions = useItemActions();
+  const repCurr = reportingCurrency(ledger);
+  const [owned, setOwned] = useState<Record<string, OwnedBudgetData>>({});
+  const [ownedError, setOwnedError] = useState("");
+  const [moving, setMoving] = useState<{ budget: Budget; categoryName: string } | null>(null);
+  const [ownedRevision, reloadOwned] = useState(0);
+  const [ownedForm, setOwnedForm] = useState<OwnedForm | null>(null);
+  const [ownedSaving, setOwnedSaving] = useState(false);
+  const moveButton = (budget: Budget, categoryName: string) => workspaceItemOperations && (
+    <button className="text-button" aria-label={`${uiText("Move budget")}: ${categoryName}`} disabled={busy || ownedSaving}
+      onClick={() => setMoving({ budget, categoryName })}>
+      {uiText("Move")}
+    </button>
+  );
+  useEffect(() => {
+    let active = true;
+    setOwned({});
+    setOwnedError("");
+    if (!ownedBackend?.loadOwnedBudgets) return;
+    const homes = (households ?? []).filter((home) => scope === "all" || scope === home.id);
+    void Promise.allSettled(homes.map(async (home) => [
+      home.id, await ownedBackend.loadOwnedBudgets!(home.id),
+    ] as const)).then((results) => {
+      if (!active) return;
+      const records: Record<string, OwnedBudgetData> = {};
+      for (const result of results) {
+        if (result.status === "rejected") setOwnedError(errorMessage(result.reason));
+        else if (result.value[1]) records[result.value[0]] = result.value[1];
+      }
+      setOwned(records);
+    });
+    return () => { active = false; };
+  }, [ownedBackend, households, scope, ownedRevision]);
+  useEffect(() => { setOwnedForm(null); }, [scope]);
+
+  const inHouseholdWorkspace = isHouseholdScope(scope);
+  // The page's own "Add budget" button bumps this counter. Only a press made
+  // while this page is open counts, so opening Budgets (or switching to Home)
+  // later never pops the form open by itself.
+  const handledCreateSignal = useRef(ownedCreateSignal);
+  const signalScope = useRef(scope);
+  useEffect(() => {
+    if (signalScope.current !== scope) {
+      // A press waiting for one workspace never opens the form in another.
+      signalScope.current = scope;
+      handledCreateSignal.current = ownedCreateSignal;
+      return;
+    }
+    if (ownedCreateSignal === handledCreateSignal.current) return;
+    const data = inHouseholdWorkspace ? owned[scope] : undefined;
+    if (inHouseholdWorkspace && !data && !ownedError) return; // Still loading: open once it arrives.
+    handledCreateSignal.current = ownedCreateSignal;
+    if (data?.enabled && data.can_write && ownedBackend?.saveOwnedBudget) {
+      setOwnedForm({ homeId: scope });
+    }
+  }, [ownedCreateSignal, inHouseholdWorkspace, scope, owned, ownedError, ownedBackend]);
+
+  const visibleHomes = useMemo(() => (households ?? []).filter((h) =>
+    (scope === "all" || scope === h.id) &&
+    (owned[h.id]?.enabled || !!owned[h.id]?.budgets.length)), [households, scope, owned]);
+  const ownedCategoryIds = useMemo(
+    () => new Set(visibleHomes.flatMap((h) => owned[h.id].categories.map((c) => c.id))),
+    [visibleHomes, owned],
+  );
+  const legacyLedger = useMemo(
+    () => ({
+      ...ledger,
+      transactions: applyPersonalSpendingExclusion(ledger.transactions, ownedCategoryIds),
+    }),
+    [ledger, ownedCategoryIds],
+  );
+  const routeOwnedPart = useMemo(() => ownedBudgetPartRouter(
+    ledger.accounts,
+    visibleHomes.flatMap((h) => owned[h.id].categories),
+    new Set(visibleHomes.map((h) => h.id)),
+  ), [ledger.accounts, visibleHomes, owned]);
+  const legacyOptions = useMemo(() => ({
+    reportingCurrency: repCurr,
+    includePart: (tx: Transaction, categoryId: string | null) => !routeOwnedPart(tx, categoryId),
+  }), [repCurr, routeOwnedPart]);
+  const report = useMemo(
+    () => budgetReport(legacyLedger, month, month, legacyOptions),
+    [legacyLedger, month, legacyOptions],
+  );
+  const unbudgeted = useMemo(
+    () => unbudgetedCategories(legacyLedger, month, legacyOptions).filter((row) => !row.category.household_owned),
+    [legacyLedger, month, legacyOptions],
+  );
+  const budgets = ledger.budgets ?? [];
+  const categoryById = new Map(ledger.categories.map((c) => [c.id, c]));
+  const allBudgets = sortAllBudgets(budgets, categoryById);
+  const budgetMonths = useMemo(() => {
+    // Dot every month that has at least one budget, so gaps are easy to spot.
+    const set = new Set<string>();
+    for (const b of [...budgets, ...visibleHomes.flatMap((h) => owned[h.id].budgets)]) {
+      if (!/^\d{4}-\d{2}$/.test(b.start_month)) continue;
+      const last = b.end_month || shiftMonth(month, 60);
+      for (let m = b.start_month; m <= last; m = shiftMonth(m, 1)) set.add(m);
+    }
+    return set;
+  }, [budgets, month, owned, visibleHomes]);
+  const monthRows = useMemo(() => orderMonthRows(report.rows, budgets, month), [report.rows, budgets, month]);
+
+  const updateOwned = (homeId: string, change: (list: Budget[]) => Budget[]) =>
+    setOwned((previous) => !previous[homeId] ? previous : ({
+      ...previous,
+      [homeId]: { ...previous[homeId], budgets: change(previous[homeId].budgets) },
+    }));
+  async function ownedWrite(work: () => Promise<void>) {
+    setOwnedSaving(true);
+    setOwnedError("");
+    try { await work(); }
+    catch (err) { setOwnedError(errorMessage(err)); }
+    finally { setOwnedSaving(false); }
+  }
+
+  const personalBoard = (tour: boolean) => (
+    <BudgetBoard
+      month={month}
+      report={report}
+      monthRows={monthRows}
+      allBudgets={allBudgets}
+      categoryById={categoryById}
+      unbudgeted={unbudgeted}
+      concealed={concealed}
+      busy={busy}
+      tour={tour}
+      canAdd
+      hasCategories={ledger.categories.length > 0}
+      rowCaption={(budget) => budget.household_id ? `${budgetPeriod(budget)} · ${uiText("Shared-in")}` : budgetPeriod(budget)}
+      badgesFor={(b) => <>
+        {b.household_id && <span className="shared-badge">{uiText("Shared-in")}</span>}
+        {closedBefore(b, month) && <span className="shared-badge">{uiText("Closed")}</span>}
+      </>}
+      rowActions={(budget, name) => (
+        <>
+          {moveButton(budget, name)}
+          <button
+            className="icon-button"
+            aria-label={`Edit ${name} budget ${budgetPeriod(budget)}`}
+            disabled={busy}
+            onClick={() => onEdit(budget)}
+          >
+            <Pencil size={15} />
+          </button>
+          <button
+            className="icon-button"
+            aria-label={`Delete ${name} budget ${budgetPeriod(budget)}`}
+            disabled={busy}
+            onClick={() => onDelete(budget)}
+          >
+            <Trash2 size={15} />
+          </button>
+        </>
+      )}
+      menuFor={(budget, title, moves) => standardItemMenu(actions, "budget", budget, title, moves ?? {})}
+      reorder={{
+        enabled: actions.canReorder,
+        group: "budgets-month",
+        onReorder: (list, id, targetId, position) => actions.reorder("budget", list, id, targetId, position),
+      }}
+      onAdd={(draft) => onAdd(draft)}
+      onBulkAdd={onBulkAdd}
+    />
+  );
+
+  const householdBoard = (house: ScopeHousehold) => {
+    const data = owned[house.id];
+    const canWrite = !!(data.enabled && data.can_write && ownedBackend?.saveOwnedBudget);
+    const canDelete = canWrite && !!ownedBackend?.deleteOwnedBudget;
+    const canOrder = canWrite && !!ownedBackend?.orderOwnedBudgets;
+    const homeLedger = householdBudgetLedger(ledger, data, openHouseholdExpensesInRange(householdExpenses, house.id));
+    const options = {
+      reportingCurrency: data.currency,
+      includePart: (tx: Transaction, categoryId: string | null) => routeOwnedPart(tx, categoryId) === house.id,
+    };
+    const homeReport = budgetReport(homeLedger, month, month, options);
+    const homeUnbudgeted = unbudgetedCategories(homeLedger, month, options);
+    const homeCategories = new Map(data.categories.map((c) => [c.id, c]));
+    const amount = (v: number) => concealed(v, data.currency);
+    const busyNow = busy || ownedSaving;
+    const edit = (budget: Budget) => setOwnedForm({ homeId: house.id, item: budget });
+    const end = (budget: Budget) => setOwnedForm({ homeId: house.id, item: budget, ending: true });
+    const remove = (budget: Budget, name: string) => void ownedWrite(async () => {
+      const ok = await confirmDialog({
+        title: uiText("Delete this budget?"),
+        message: `${name} · ${budgetPeriod(budget)}. ${uiText("Your transactions are not affected.")}`,
+        confirmLabel: uiText("Delete budget"),
+        tone: "danger",
+      });
+      if (!ok) return;
+      await ownedBackend!.deleteOwnedBudget!(house.id, budget.id);
+      updateOwned(house.id, (list) => list.filter((b) => b.id !== budget.id));
+    });
+    const reorderOwned = (list: readonly Budget[], id: string, targetId: string, position: DropPosition) => {
+      const updates = planMove(list, id, targetId, position);
+      if (!updates.length) return;
+      void ownedWrite(async () => {
+        await ownedBackend!.orderOwnedBudgets!(house.id, updates);
+        updateOwned(house.id, (all) => applyOrder(all, updates));
+      });
+    };
+    return (
+      <BudgetBoard
+        month={month}
+        report={homeReport}
+        monthRows={orderMonthRows(homeReport.rows, data.budgets, month)}
+        allBudgets={sortAllBudgets(data.budgets, homeCategories)}
+        categoryById={homeCategories}
+        unbudgeted={homeUnbudgeted}
+        concealed={amount}
+        busy={busyNow}
+        canAdd={canWrite}
+        hasCategories={data.categories.length > 0}
+        rowCaption={budgetPeriod}
+        badgesFor={(b) => closedBefore(b, month) && <span className="shared-badge">{uiText("Closed")}</span>}
+        rowActions={(budget, name) => canWrite && (
+          <>
+            {moveButton(budget, name)}
+            {!budget.end_month && (
+              <button
+                className="text-button"
+                aria-label={`${uiText("End budget")}: ${name}`}
+                disabled={busyNow}
+                onClick={() => end(budget)}
+              >
+                {uiText("End")}
+              </button>
+            )}
+            <button
+              className="icon-button"
+              aria-label={`Edit ${name} budget ${budgetPeriod(budget)}`}
+              disabled={busyNow}
+              onClick={() => edit(budget)}
+            >
+              <Pencil size={15} />
+            </button>
+            {canDelete && (
+              <button
+                className="icon-button"
+                aria-label={`Delete ${name} budget ${budgetPeriod(budget)}`}
+                disabled={busyNow}
+                onClick={() => remove(budget, name)}
+              >
+                <Trash2 size={15} />
+              </button>
+            )}
+          </>
+        )}
+        menuFor={(budget, title, moves) => !canWrite ? null : {
+          title,
+          actions: [
+            { label: "Edit", icon: Pencil, onSelect: () => edit(budget), disabled: busyNow },
+            !budget.end_month && { label: "End budget", icon: CalendarClock, onSelect: () => end(budget), disabled: busyNow },
+            moves?.moveUp && { label: "Move up", icon: ArrowUp, onSelect: moves.moveUp, disabled: busyNow },
+            moves?.moveDown && { label: "Move down", icon: ArrowDown, onSelect: moves.moveDown, disabled: busyNow },
+            canDelete && {
+              label: "Delete budget", icon: Trash2, danger: true, disabled: busyNow,
+              onSelect: () => remove(budget, homeCategories.get(budget.category_id)?.name ?? uiText("Category")),
+            },
+          ],
+        }}
+        reorder={{ enabled: canOrder, group: `owned-budgets-${house.id}`, onReorder: reorderOwned }}
+        onAdd={(draft) => setOwnedForm({ homeId: house.id, draft })}
+        showAddButton={!inHouseholdWorkspace}
+      />
+    );
+  };
+
+  const formHome = ownedForm ? owned[ownedForm.homeId] : undefined;
+  const hasPersonal = budgets.length > 0 || report.rows.length > 0 || report.unbudgeted > 0;
+  const showPersonal = !inHouseholdWorkspace || visibleHomes.length === 0 || hasPersonal;
+
+  return (
+    <>
+      {moving && workspaceItemOperations && (
+        <WorkspaceItemEditor kind="budget" budget={moving.budget} categoryName={moving.categoryName}
+          homes={households ?? []}
+          operations={{ ...workspaceItemOperations, moveBudget: async (...args) => {
+            await workspaceItemOperations.moveBudget(...args);
+            reloadOwned((value) => value + 1);
+          }}}
+          onClose={() => setMoving(null)} />
+      )}
+      {ownedForm && formHome && ownedBackend?.saveOwnedBudget && (
+        <BudgetEditorModal
+          ledger={householdBudgetLedger(ledger, formHome, [])}
+          item={ownedForm.item}
+          currency={formHome.currency}
+          draft={{ start_month: month, ...ownedForm.draft }}
+          busy={ownedSaving}
+          owned
+          ending={ownedForm.ending}
+          selectedMonth={month}
+          onClose={() => { if (!ownedSaving) setOwnedForm(null); }}
+          onSave={async (draft, id) => {
+            const homeId = ownedForm.homeId;
+            setOwnedSaving(true);
+            try {
+              const saved = await ownedBackend.saveOwnedBudget!(homeId, formHome.currency, draft, id);
+              updateOwned(homeId, (list) => [...list.filter((b) => b.id !== saved.id), saved]
+                .sort((a, b) => a.start_month.localeCompare(b.start_month) || a.id.localeCompare(b.id)));
+              setOwnedForm(null);
+            } finally {
+              setOwnedSaving(false);
+            }
+          }}
+        />
+      )}
+      <div className="period-row">
+        <PeriodPicker
+          label="Budget month"
+          month={month}
+          currentMonth={today().slice(0, 7)}
+          activeMonths={budgetMonths}
+          onChange={(next) => onMonthChange(next.month)}
+        />
+        <span className="muted">
+          {uiText("Budgets compare against expenses only")}
+          {(report.estimatedCount ?? 0) > 0 &&
+            ` · includes ${report.estimatedCount} estimated ${report.estimatedCount === 1 ? "amount" : "amounts"}`}
+        </span>
+        {onOpenHelpArticle && (
+          <HelpContextButton
+            articleId="budgets-vs-actual"
+            topicLabel={uiText("Budgets")}
+            onOpenHelpArticle={onOpenHelpArticle}
+          />
+        )}
+      </div>
+      {ownedError && <p className="error" role="alert">{ownedError}</p>}
+      {inHouseholdWorkspace && visibleHomes.map((house) => (
+        <section key={house.id} className="budget-workspace" aria-label={`${house.name} ${uiText("household-owned budgets")}`}>
+          {householdBoard(house)}
+        </section>
+      ))}
+      {showPersonal && (
+        <section className="budget-workspace" aria-label={uiText(inHouseholdWorkspace ? "Shared from a personal workspace" : "Personal and shared-in budgets")}>
+          {visibleHomes.length > 0 && (
+            <div className="accounts-section-head">
+              <h2>
+                {inHouseholdWorkspace
+                  ? uiText("Shared from a personal workspace")
+                  : uiText("Personal and shared-in budgets")}
+              </h2>
+            </div>
+          )}
+          {personalBoard(true)}
+        </section>
+      )}
+      {!inHouseholdWorkspace && visibleHomes.map((house) => (
+        <section key={house.id} className="budget-workspace" aria-label={`${house.name} ${uiText("household-owned budgets")}`}>
+          <div className="accounts-section-head">
+            <h2>{house.name} · {uiText("Owned by this household")}</h2>
+            <span className="muted">
+              {uiText("Counts expenses from household-owned accounts and household-attributed personal card charges.")}
+            </span>
+          </div>
+          {householdBoard(house)}
+        </section>
+      ))}
     </>
   );
 }
@@ -428,7 +874,7 @@ export function BudgetReportPanel({
       </div>
       {report.rows.length > 0 ? (
         <>
-          <div className="filters">
+          <div className="panel-bleed filters">
             <b>
               {uiText("Budgeted")} {concealed(report.totalBudget)}
             </b>
@@ -482,6 +928,28 @@ export function BudgetReportPanel({
   );
 }
 
+type OwnedBudgetBackend = Pick<QadrBackend, "loadOwnedBudgets" | "saveOwnedBudget" | "deleteOwnedBudget" | "orderOwnedBudgets">;
+type OwnedBudgetData = NonNullable<Awaited<ReturnType<NonNullable<QadrBackend["loadOwnedBudgets"]>>>>;
+type OwnedForm = { homeId: string; item?: Budget; ending?: boolean; draft?: Partial<BudgetDraft> };
+
+/** The ledger a household's own budgets are measured against. */
+function householdBudgetLedger(ledger: Ledger, data: OwnedBudgetData, householdExpenses: HouseholdExpense[]): Ledger {
+  const virtualCurrencies = [...new Set(householdExpenses.map((e) => e.currency || "AED"))];
+  return {
+    ...ledger,
+    accounts: [
+      ...ledger.accounts,
+      ...virtualCurrencies.map(virtualHouseholdExpenseAccount),
+    ],
+    transactions: [
+      ...ledger.transactions,
+      ...householdExpenses.map(householdExpenseToVirtualTransaction),
+    ],
+    categories: data.categories,
+    budgets: data.budgets,
+  };
+}
+
 export function BudgetEditorModal({
   ledger,
   item,
@@ -489,9 +957,17 @@ export function BudgetEditorModal({
   busy,
   onClose,
   onSave,
+  currency,
+  owned = false,
+  ending = false,
+  selectedMonth,
 }: {
   ledger: Ledger;
   item?: Budget;
+  currency?: string;
+  owned?: boolean;
+  ending?: boolean;
+  selectedMonth?: string;
   draft?: Partial<BudgetDraft>;
   busy: boolean;
   onClose: () => void;
@@ -500,23 +976,27 @@ export function BudgetEditorModal({
   const dialog = useRef<HTMLDialogElement>(null);
   const [error, setError] = useState("");
   const [repeats, setRepeats] = useState(
-    item ? !item.end_month : !draft?.end_month,
+    !ending && (item ? !item.end_month : !draft?.end_month),
   );
   useEffect(() => {
     dialog.current?.showModal();
   }, []);
   const initial = item ?? draft ?? {};
   // Prefer a category that is still free in the starting month so a new budget does not clash.
+  // The first category without a budget, as the picker lists them.
+  const pickerOrder = flattenPickerGroups(
+    sortPickerGroups(buildCategoryChoiceGroups({ categories: ledger.categories })),
+  );
   const defaultCategory =
     initial.category_id ??
     (
-      ledger.categories.find(
+      pickerOrder.find(
         (c) =>
           !initial.start_month ||
           !budgetForMonth(ledger.budgets ?? [], c.id, initial.start_month),
-      ) ?? ledger.categories[0]
+      ) ?? pickerOrder[0]
     )?.id;
-  const repCurr = reportingCurrency(ledger);
+  const repCurr = currency ?? reportingCurrency(ledger);
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setError("");
@@ -524,9 +1004,9 @@ export function BudgetEditorModal({
       s = (key: string) => String(f.get(key) ?? "").trim();
     try {
       const value: BudgetDraft = {
-        category_id: s("category_id"),
-        amount: parseCurrencyMinor(s("amount"), repCurr),
-        start_month: s("start_month"),
+        category_id: ending && item ? item.category_id : s("category_id"),
+        amount: ending && item ? item.amount : parseCurrencyMinor(s("amount"), repCurr),
+        start_month: ending && item ? item.start_month : s("start_month"),
         end_month: repeats ? null : s("end_month") || null,
       };
       if (!repeats && !value.end_month)
@@ -554,7 +1034,7 @@ export function BudgetEditorModal({
         <div>
           <span className="eyebrow">{uiText("SPEND WITH INTENTION")}</span>
           <h2 id="budget-modal-title">
-            {item ? uiText("Edit") : uiText("Add")} {uiText("budget")}
+            {ending ? uiText("End household budget") : owned ? uiText(item ? "Edit household budget" : "Add household budget") : <>{item ? uiText("Edit") : uiText("Add")} {uiText("budget")}</>}
           </h2>
         </div>
         <button
@@ -567,6 +1047,8 @@ export function BudgetEditorModal({
         </button>
       </div>
       <form onSubmit={submit}>
+        {ending && <p>{uiText("Choose the final month this budget applies to. Earlier months and transaction history stay in place.")}</p>}
+        <div hidden={ending}>
         {!ledger.categories.length && (
           <div className="notice">
             {uiText("Create a category first to set a budget.")}
@@ -575,12 +1057,8 @@ export function BudgetEditorModal({
         <label>
           {" "}
           {uiText("Category")}{" "}
-          <select name="category_id" required defaultValue={defaultCategory}>
-            {ledger.categories.map((c) => (
-              <option value={c.id} key={c.id}>
-                {c.name}
-              </option>
-            ))}
+          <select name="category_id" required={!ending} disabled={ending} defaultValue={defaultCategory}>
+            <CategoryOptions categories={ledger.categories} />
           </select>
         </label>
         <label>
@@ -588,8 +1066,9 @@ export function BudgetEditorModal({
           {uiText("Monthly limit")} <span className="muted">{repCurr}</span>
           <input
             name="amount"
-            required
-            autoFocus
+            required={!ending}
+            disabled={ending}
+            autoFocus={!ending}
             inputMode="decimal"
             placeholder={formatCurrencyInput(0, repCurr)}
             defaultValue={
@@ -599,8 +1078,9 @@ export function BudgetEditorModal({
             }
           />
         </label>
+        </div>
         <div className="form-row">
-          <label>
+          <label hidden={ending}>
             {" "}
             {uiText("Starts")}{" "}
             <input
@@ -608,7 +1088,8 @@ export function BudgetEditorModal({
               type="month"
               placeholder="YYYY-MM"
               pattern="[0-9]{4}-[0-9]{2}"
-              required
+              required={!ending}
+              disabled={ending}
               min="1970-01"
               max="2100-12"
               defaultValue={initial.start_month}
@@ -616,7 +1097,7 @@ export function BudgetEditorModal({
           </label>
           <label>
             {" "}
-            {uiText("Ends")}{" "}
+            {uiText(ending ? "Final month" : "Ends")}{" "}
             <input
               name="end_month"
               type="month"
@@ -626,11 +1107,11 @@ export function BudgetEditorModal({
               max="2100-12"
               disabled={repeats}
               required={!repeats}
-              defaultValue={initial.end_month ?? ""}
+              defaultValue={ending && item ? (selectedMonth && selectedMonth > item.start_month ? selectedMonth : item.start_month) : initial.end_month ?? ""}
             />
           </label>
         </div>
-        <label className="budget-check">
+        <label className="budget-check" hidden={ending}>
           <input
             type="checkbox"
             checked={repeats}
@@ -638,7 +1119,7 @@ export function BudgetEditorModal({
           />{" "}
           {uiText("Repeat every month with no end date")}{" "}
         </label>
-        <p className="form-hint">
+        <p className="form-hint" hidden={ending}>
           {" "}
           {uiText(
             "Only expenses count toward a budget. Editing the amount changes every month this budget covers; to change it from a later month, give this budget an end month and add a new one.",
@@ -663,7 +1144,7 @@ export function BudgetEditorModal({
             className="primary"
             disabled={busy || !ledger.categories.length}
           >
-            {busy ? uiText("Saving…") : uiText("Save budget")}
+            {busy ? uiText("Saving…") : uiText(ending ? "End budget" : "Save budget")}
           </button>
         </div>
       </form>

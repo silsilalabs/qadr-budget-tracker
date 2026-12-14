@@ -1,9 +1,9 @@
 apply plugin: 'com.android.application'
 apply plugin: 'org.jetbrains.kotlin.android'
 
-def envVersionCode = System.getenv("FULOOS_VERSION_CODE") ?: (project.findProperty("versionCode") ?: "1")
+def envVersionCode = System.getenv("QADR_VERSION_CODE") ?: (project.findProperty("versionCode") ?: "1")
 def resolvedVersionCode = envVersionCode.toString().isInteger() ? Math.max(1, envVersionCode.toString().toInteger()) : 1
-def resolvedVersionName = (System.getenv("FULOOS_VERSION_NAME") ?: (project.findProperty("versionName") ?: "1.0.0")).toString()
+def resolvedVersionName = (System.getenv("QADR_VERSION_NAME") ?: (project.findProperty("versionName") ?: "1.3.0")).toString()
 
 def keystorePath = System.getenv("ANDROID_KEYSTORE_PATH")
 def keystorePassword = System.getenv("ANDROID_KEYSTORE_PASSWORD")
@@ -12,7 +12,7 @@ def keyPasswordValue = System.getenv("ANDROID_KEY_PASSWORD")
 def hasReleaseSigning = keystorePath && file(keystorePath).exists() && keystorePassword && keyAliasName && keyPasswordValue
 
 android {
-    namespace = "dev.danishali.fuloos"
+    namespace = "com.silsilalabs.qadr"
     compileSdk = rootProject.ext.compileSdkVersion
 
     buildFeatures {
@@ -20,7 +20,7 @@ android {
     }
 
     defaultConfig {
-        applicationId "dev.danishali.fuloos"
+        applicationId "com.silsilalabs.qadr"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode resolvedVersionCode

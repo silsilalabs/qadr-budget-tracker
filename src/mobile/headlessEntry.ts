@@ -1,8 +1,8 @@
 /**
- * Headless JS entry point bundled into `android/app/src/main/assets/fuloos-sms-engine.js`
+ * Headless JS entry point bundled into `android/app/src/main/assets/qadr-sms-engine.js`
  * and executed inside Android Jetpack JavaScriptEngine by SmsProcessWorker.
  *
- * Exposes `globalThis.FuloosSmsEngine` with pure JSON-in / JSON-out functions so Kotlin
+ * Exposes `globalThis.QadrSmsEngine` with pure JSON-in / JSON-out functions so Kotlin
  * and the Web/Capacitor UI share 100% identical SMS parsing, routing, and ML categorisation.
  */
 import { matchSmsToLink, extractCardLast4, type SmsAccountLink } from "./smsLinks.ts";
@@ -66,5 +66,5 @@ const api = {
   matchSenderJson,
 };
 
-(globalThis as unknown as { FuloosSmsEngine: typeof api }).FuloosSmsEngine = api;
+(globalThis as unknown as { QadrSmsEngine: typeof api }).QadrSmsEngine = api;
 export default api;

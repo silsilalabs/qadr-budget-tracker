@@ -370,15 +370,15 @@ test("notifications_lib escapes HTML, formats AED, includes APP_URL manage link,
         daysUntil: 2,
       },
     },
-    "https://fuloos.example.com/",
+    "https://qadr.example.com/",
   );
 
   assert.match(msg.text, /AED 5,000\.00/);
-  assert.match(msg.text, /https:\/\/fuloos\.example\.com\/\?settings=notifications/);
+  assert.match(msg.text, /https:\/\/qadr\.example\.com\/\?settings=notifications/);
   assert.ok(!msg.html.includes("<script>"));
   assert.ok(msg.html.includes("&lt;script&gt;"));
   assert.ok(msg.html.includes("&amp; Villa"));
-  assert.ok(msg.html.includes("https://fuloos.example.com/?settings=notifications"));
+  assert.ok(msg.html.includes("https://qadr.example.com/?settings=notifications"));
   // Privacy: unrelated transactions like Spinneys/Mall are not in this item's email
   assert.ok(!msg.text.includes("Spinneys"));
 

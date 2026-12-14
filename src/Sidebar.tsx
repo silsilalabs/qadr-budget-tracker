@@ -1,7 +1,10 @@
 import {
+  BarChart3,
+  CircleHelp,
+  Globe2,
+  Inbox,
   Landmark,
   LayoutDashboard,
-  Leaf,
   LogOut,
   PiggyBank,
   ReceiptText,
@@ -10,27 +13,43 @@ import {
   Tags,
   Target,
   Wallet,
+  HandCoins,
 } from "lucide-react";
 import { backend, type Session } from "./client";
 import { emptyLedger, type Ledger } from "./domain";
-import { useLocale, type TranslationKey } from "./i18n";
+import { useLocale } from "./i18n";
+import { webPageLabelKey } from "./AppHeader";
+import { isHouseholdPage } from "./householdPages";
+import { UserAvatar } from "./UserAvatar";
+import { resolveProfileDisplay, type UserProfile } from "./userProfile";
 
-const NAV_ITEMS = [
-  { name: "Overview", icon: LayoutDashboard },
-  { name: "Transactions", icon: ReceiptText },
-  { name: "Recurring", icon: Repeat },
-  { name: "Budgets", icon: PiggyBank },
-  { name: "Goals", icon: Target },
-  { name: "Net Worth", icon: Landmark },
-  { name: "Reports", icon: LayoutDashboard },
-  { name: "Accounts", icon: Wallet },
-  { name: "Categories", icon: Tags },
+const NAV_GROUPS = [
+  { label: "workspace.label", items: [
+    { name: "Overview", icon: LayoutDashboard, tourId: "nav-overview" },
+    { name: "Transactions", icon: ReceiptText, tourId: "nav-transactions" },
+    { name: "Accounts", icon: Wallet, tourId: "nav-accounts" },
+    { name: "Reports", icon: BarChart3, tourId: "nav-reports" },
+    { name: "Inbox", icon: Inbox, tourId: "nav-inbox" },
+    { name: "FX review", icon: Globe2, tourId: "nav-fx-review" },
+  ] },
+  { label: "web.planning", items: [
+    { name: "Budgets", icon: PiggyBank, tourId: "nav-budgets" },
+    { name: "Recurring", icon: Repeat, tourId: "nav-recurring" },
+    { name: "Goals", icon: Target, tourId: "nav-goals" },
+    { name: "Net Worth", icon: Landmark, tourId: "nav-net-worth" },
+    { name: "Categories", icon: Tags, tourId: "nav-categories" },
+  ] },
+  { label: "web.household", items: [
+    { name: "Household", icon: HandCoins, tourId: "nav-household" },
+  ] },
 ] as const;
 
 export function Sidebar({
   page,
   demo,
   session,
+  userProfile,
+  inboxCount = 0,
   onNavigate,
   onOpenSettings,
   onSignOutDemo,
@@ -38,11 +57,21 @@ export function Sidebar({
   page: string;
   demo: boolean;
   session: Session | null;
+  userProfile?: UserProfile | null;
+  inboxCount?: number;
   onNavigate: (page: string) => void;
   onOpenSettings: () => void;
   onSignOutDemo: (empty: Ledger) => void;
 }) {
   const { t } = useLocale();
+  const display = resolveProfileDisplay({
+    profile: userProfile,
+    sessionUser: session?.user,
+    demo,
+    demoLabel: t("workspace.demo"),
+    demoSubtitle: t("workspace.demoSubtitle"),
+    personalLabel: t("workspace.personal"),
+  });
   return (
     <aside className="sidebar">
       <a
@@ -54,43 +83,62 @@ export function Sidebar({
         }}
       >
         <span className="brand-icon">
-          <Leaf size={23} />
+          <img src="/icons/icon.svg" alt="" width={23} height={23} />
         </span>
-        {t("brand.name")}<span className="brand-dot">.</span>
+        {t("brand.name")}
       </a>
-      <div className="workspace-label">{t("workspace.label")}</div>
-      <nav>
-        {NAV_ITEMS.map(({ name, icon: Icon }) => (
-          <button
-            className={`nav-item ${page === name ? "active" : ""}`}
-            key={name}
-            onClick={() => onNavigate(name)}
-          >
-            <Icon size={19} />
-            {t(`nav.${name}` as TranslationKey)}
-            {page === name && <span className="nav-dot" />}
-          </button>
+      <nav aria-label={t("web.navigation")}>
+        {NAV_GROUPS.map(({ label, items }) => (
+          <div className="web-sidebar-group" key={label}>
+            {/* A one-entry group names itself: "Household" over "Household" reads twice. */}
+            {items.length > 1 && <div className="workspace-label">{t(label)}</div>}
+            {items.map(({ name, icon: Icon, tourId }) => {
+              // Household's tabs each have a page name, and all of them light up the one entry.
+              const active = page === name || (name === "Household" && isHouseholdPage(page));
+              return (
+              <button
+                type="button"
+                className={`nav-item ${active ? "active" : ""}`}
+                aria-current={active ? "page" : undefined}
+                data-tour={tourId}
+                key={name}
+                onClick={() => onNavigate(name)}
+              >
+                <Icon size={18} aria-hidden />
+                {t(webPageLabelKey(name))}
+                {name === "Inbox" && inboxCount > 0 && (
+                  <span className="web-nav-badge">{inboxCount}</span>
+                )}
+              </button>
+              );
+            })}
+          </div>
         ))}
       </nav>
-      <div className="sidebar-note">
-        <span className="tiny-leaf">
-          <Leaf size={19} />
-        </span>
-        <b>{t("sidebar.noteTitle")}</b>
-        <p>{t("sidebar.noteBody")}</p>
-      </div>
-      <div className="profile">
-        <span className="avatar">
-          {demo ? "D" : session?.user.email?.slice(0, 1).toUpperCase()}
-        </span>
-        <div>
-          <b>{demo ? t("workspace.demo") : session?.user.email?.split("@")[0]}</b>
-          <small>
-            {demo ? t("workspace.demoSubtitle") : t("workspace.personal")}
-          </small>
-        </div>
+      <div className={`profile ${page === "Profile" ? "is-active" : ""}`}>
+        <button
+          type="button"
+          className="profile-trigger"
+          aria-label={t("nav.Profile")}
+          title={t("nav.Profile")}
+          onClick={() => onNavigate("Profile")}
+        >
+          <UserAvatar
+            avatarUrl={display.avatarUrl}
+            initials={display.initials}
+            accent={display.accent}
+            size={36}
+            alt={display.displayName}
+            className="avatar"
+          />
+          <div className="profile-meta">
+            <b>{display.displayName}</b>
+            <small>{display.subtitle}</small>
+          </div>
+        </button>
         <button
           className="icon-button"
+          data-tour="nav-settings"
           aria-label={t("common.settings")}
           title={t("common.settings")}
           onClick={onOpenSettings}
@@ -112,6 +160,16 @@ export function Sidebar({
           <LogOut size={18} />
         </button>
       </div>
+      <button
+        type="button"
+        className={`nav-item ${page === "Help" ? "active" : ""}`}
+        aria-current={page === "Help" ? "page" : undefined}
+        data-tour="nav-help"
+        onClick={() => onNavigate("Help")}
+      >
+        <CircleHelp size={18} aria-hidden />
+        {t("nav.Help")}
+      </button>
     </aside>
   );
 }

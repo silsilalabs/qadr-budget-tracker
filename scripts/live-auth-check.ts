@@ -1,32 +1,32 @@
-// Smoke test for the Fuloos auth flow against a running PocketBase server.
+// Smoke test for the Qadr auth flow against a running PocketBase server.
 //
 // Uses the app's own PocketBaseBackend, so it exercises the same requests the
 // browser makes. Run it yourself with a throwaway test email:
 //
-//   FULOOS_PB_URL=https://pb.danishali.dev \
-//   FULOOS_TEST_EMAIL=you+fuloos-test@example.com \
-//   FULOOS_TEST_PASSWORD='a-long-random-password' \
+//   QADR_PB_URL=https://pb.danishali.dev \
+//   QADR_TEST_EMAIL=you+qadr-test@example.com \
+//   QADR_TEST_PASSWORD='a-long-random-password' \
 //   npm run check:live -- --signup
 //
 // Without --signup it only signs in to an existing user. Without any
 // credentials it only runs the read-only collection checks. The script never
-// deletes users (fuloos_users has no delete rule); remove test users from the
+// deletes users (qadr_users has no delete rule); remove test users from the
 // PocketBase dashboard. It creates and deletes one "Live check" account.
 import { PocketBaseBackend } from "../src/backend.ts";
 
-const url = process.env.FULOOS_PB_URL ?? "https://pb.danishali.dev";
-const email = process.env.FULOOS_TEST_EMAIL;
-const password = process.env.FULOOS_TEST_PASSWORD;
+const url = process.env.QADR_PB_URL ?? "https://pb.danishali.dev";
+const email = process.env.QADR_TEST_EMAIL;
+const password = process.env.QADR_TEST_PASSWORD;
 const signup = process.argv.includes("--signup");
 
 const collections = [
-  "fuloos_users",
-  "fuloos_accounts",
-  "fuloos_categories",
-  "fuloos_transactions",
-  "fuloos_recurring",
-  "fuloos_recurring_occurrences",
-  "fuloos_recurring_prefs",
+  "qadr_users",
+  "qadr_accounts",
+  "qadr_categories",
+  "qadr_transactions",
+  "qadr_recurring",
+  "qadr_recurring_occurrences",
+  "qadr_recurring_prefs",
 ];
 
 let failures = 0;
@@ -61,7 +61,7 @@ await step("server health", async () => {
 for (const name of collections) {
   await step(`collection ${name} exists`, async () => {
     const path =
-      name === "fuloos_users"
+      name === "qadr_users"
         ? `/api/collections/${name}/auth-methods`
         : `/api/collections/${name}/records?perPage=1`;
     const res = await fetch(`${url}${path}`);
@@ -72,7 +72,7 @@ for (const name of collections) {
 
 if (!email || !password) {
   console.log(
-    "\nSet FULOOS_TEST_EMAIL and FULOOS_TEST_PASSWORD to test sign-up and sign-in.",
+    "\nSet QADR_TEST_EMAIL and QADR_TEST_PASSWORD to test sign-up and sign-in.",
   );
 } else {
   const storage = memoryStorage();
@@ -96,7 +96,7 @@ if (!email || !password) {
     console.log("\nSkipping the remaining checks because sign-in failed.");
   } else {
     await step("session saved to storage", async () => {
-      const saved = JSON.parse(storage.map.get("fuloos.auth.v1") ?? "null");
+      const saved = JSON.parse(storage.map.get("qadr.auth.v1") ?? "null");
       expect(saved?.token && saved.user?.id === userId, "not stored");
     });
 
@@ -132,7 +132,7 @@ if (!email || !password) {
 
     await step("sign out clears storage", async () => {
       backend.signOut();
-      expect(!storage.map.has("fuloos.auth.v1"), "still stored");
+      expect(!storage.map.has("qadr.auth.v1"), "still stored");
     });
 
     await step("wrong password is rejected", async () => {

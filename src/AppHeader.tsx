@@ -1,31 +1,55 @@
-import { ArrowRight, Plus } from "lucide-react";
+import { ArrowRight, Plus, Settings as SettingsIcon } from "lucide-react";
 import type { Session } from "./client";
+import { LedgerScopeSwitch } from "./LedgerScopeSwitch";
 import { today } from "./domain";
 import { useLocale, type TranslationKey } from "./i18n";
 import { LanguageToggle } from "./LanguageToggle";
 import { PeriodPicker } from "./PeriodPicker";
 import { periodDates, type PeriodSpan } from "./period";
+import type { LedgerScope, ScopeHousehold } from "./scope";
 import { ThemeToggle } from "./ThemeToggle";
+import { UserAvatar } from "./UserAvatar";
+import { resolveProfileDisplay, type UserProfile } from "./userProfile";
+
+/** Pages whose own controls are the work, so the header offers no add button. */
+const PAGES_WITHOUT_PRIMARY_ACTION = new Set(["Profile", "Help", "Inbox", "FX review"]);
+
+export function webPageLabelKey(page: string): TranslationKey {
+  if (page === "Overview") return "web.home";
+  if (page === "Transactions") return "web.activity";
+  if (page === "Reports") return "web.insights";
+  return `nav.${page}` as TranslationKey;
+}
 
 export function AppTopbar({
   page,
   demo,
   session,
+  userProfile,
   currency = "AED",
+  onOpenProfile,
   onOpenSettings,
 }: {
   page: string;
   demo: boolean;
   session: Session | null;
+  userProfile?: UserProfile | null;
   currency?: string;
+  onOpenProfile?: () => void;
   onOpenSettings: () => void;
 }) {
   const { t } = useLocale();
+  const display = resolveProfileDisplay({
+    profile: userProfile,
+    sessionUser: session?.user,
+    demo,
+    demoLabel: t("workspace.demo"),
+  });
   return (
     <header className="topbar">
       <span>
         {t("topbar.breadcrumb")} <span className="slash">/</span>{" "}
-        <b>{t(`nav.${page}` as TranslationKey)}</b>
+        <b>{t(webPageLabelKey(page))}</b>
       </span>
       <div className="topbar-right">
         <LanguageToggle />
@@ -35,12 +59,28 @@ export function AppTopbar({
         </span>
         <button
           type="button"
-          className="small-avatar"
+          className="icon-button"
           aria-label={t("common.settings")}
           title={t("common.settings")}
           onClick={onOpenSettings}
         >
-          {demo ? "D" : session?.user.email?.slice(0, 1).toUpperCase()}
+          <SettingsIcon size={17} />
+        </button>
+        <button
+          type="button"
+          className="small-avatar-btn"
+          aria-label={onOpenProfile ? t("nav.Profile") : t("common.settings")}
+          title={display.displayName}
+          onClick={onOpenProfile ?? onOpenSettings}
+        >
+          <UserAvatar
+            avatarUrl={display.avatarUrl}
+            initials={display.initials}
+            accent={display.accent}
+            size={32}
+            alt={display.displayName}
+            className="small-avatar"
+          />
         </button>
       </div>
     </header>
@@ -57,8 +97,12 @@ export function AppPageHeader({
   rangeFrom,
   span,
   activeMonths,
+  scopes = [],
+  scope = "all",
+  onScopeChange,
   onExitDemo,
   onPrimaryAction,
+  showPrimaryAction = true,
   onRetry,
   onPeriodChange,
 }: {
@@ -71,8 +115,13 @@ export function AppPageHeader({
   rangeFrom: string;
   span: PeriodSpan;
   activeMonths: Set<string>;
+  /** Households you belong to; the scope switch shows only when there is one. */
+  scopes?: ScopeHousehold[];
+  scope?: LedgerScope;
+  onScopeChange?: (next: LedgerScope) => void;
   onExitDemo: () => void;
   onPrimaryAction: () => void;
+  showPrimaryAction?: boolean;
   onRetry: () => void;
   onPeriodChange: (next: {
     span: PeriodSpan;
@@ -81,11 +130,13 @@ export function AppPageHeader({
   }) => void;
 }) {
   const { t } = useLocale();
-  const title =
-    page === "Overview"
-      ? t("header.title.Overview")
-      : t(`nav.${page}` as TranslationKey);
-  const subtitle = t(`header.subtitle.${page}` as TranslationKey);
+  const title = t(webPageLabelKey(page));
+  const subtitle = t(
+    page === "Overview" ? "web.homeDescription"
+      : page === "Transactions" ? "web.activityDescription"
+      : page === "Reports" ? "web.insightsDescription"
+      : `header.subtitle.${page}` as TranslationKey,
+  );
   const primaryActionLabel =
     page === "Accounts"
       ? t("action.addAccount")
@@ -110,20 +161,22 @@ export function AppPageHeader({
           </button>
         </div>
       )}
-      <div className="page-heading">
+      <div className="page-heading" id="workspace-heading">
         <div>
-          <div className="eyebrow">{t("header.eyebrow")}</div>
           <h1>{title}</h1>
           <p>{subtitle}</p>
         </div>
-        <button
-          className="primary"
-          disabled={loading || busy}
-          onClick={onPrimaryAction}
-        >
-          <Plus size={18} />
-          {primaryActionLabel}
-        </button>
+        {showPrimaryAction && !PAGES_WITHOUT_PRIMARY_ACTION.has(page) && !page.startsWith("Household") && (
+          <button
+            className="primary"
+            data-tour={page === "Accounts" ? "accounts-add" : undefined}
+            disabled={loading || busy}
+            onClick={onPrimaryAction}
+          >
+            <Plus size={18} />
+            {primaryActionLabel}
+          </button>
+        )}
       </div>
       {error && (
         <div className="error" role="alert">
@@ -132,9 +185,10 @@ export function AppPageHeader({
       )}
       {loading && (
         <div className="loading-inline" role="status">
-          {t("common.loadingWorkspace")}
+          {t("common.refreshingWorkspace")}
         </div>
       )}
+      <LedgerScopeSwitch page={page} households={scopes} scope={scope} onChange={onScopeChange} />
       {(page === "Overview" ||
         page === "Transactions" ||
         page === "Reports") && (

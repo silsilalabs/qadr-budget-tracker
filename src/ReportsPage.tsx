@@ -17,6 +17,7 @@ import {
 } from "./reportsAnalytics";
 import { Empty } from "./TransactionList";
 import "./styles/reports-analytics.css";
+import { brandFilePrefix } from "./brand";
 
 function formatShortMonth(ym: string): string {
   const idx = Number(ym.slice(5, 7)) - 1;
@@ -114,7 +115,7 @@ export function ReportsPage({
   return (
     <>
       <div className="print-report-header">
-        <h1>{uiText("Fuloos Financial Report")}</h1>
+        <h1>{uiText("{app} Financial Report")}</h1>
         <span>
           {rangeLabel} · {repCurr}
         </span>
@@ -163,7 +164,7 @@ export function ReportsPage({
                 });
                 downloadBlob(
                   csv,
-                  `fuloos-report-${today()}.csv`,
+                  `${brandFilePrefix()}-report-${today()}.csv`,
                   "text/csv;charset=utf-8",
                 );
               }}
@@ -180,7 +181,7 @@ export function ReportsPage({
           </div>
         </div>
 
-        <div className="reports-kpis">
+        <div className="panel-inset reports-kpis">
           <div className="reports-kpi">
             <span className="reports-kpi-label">{uiText("Income")}</span>
             <span className="reports-kpi-value">
@@ -249,7 +250,7 @@ export function ReportsPage({
           </span>
         </div>
         {!yoy.available || !yoy.prior || !yoy.delta ? (
-          <p className="reports-note">
+          <p className="panel-inset reports-note">
             {" "}
             {uiText(
               "Year-over-year comparison is available for specific periods (Month, YTD, 12M, or Custom).",
@@ -258,7 +259,7 @@ export function ReportsPage({
         ) : (
           <>
             {!yoy.hasPriorData && (
-              <p className="reports-note">
+              <p className="panel-inset reports-note">
                 {" "}
                 {uiText(
                   "No transactions recorded in the prior-year period (",
@@ -266,7 +267,7 @@ export function ReportsPage({
                 {formatRangeShort(yoy.priorRange!)}).
               </p>
             )}
-            <div className="reports-table-wrap">
+            <div className="panel-bleed reports-table-wrap">
               <table className="reports-table">
                 <thead>
                   <tr>
@@ -384,7 +385,7 @@ export function ReportsPage({
           </div>
         </div>
         {payees.items.length > 0 ? (
-          <div className="reports-table-wrap">
+          <div className="panel-bleed reports-table-wrap">
             <table className="reports-table">
               <thead>
                 <tr>
@@ -439,7 +440,7 @@ export function ReportsPage({
           </span>
         </div>
         {trends.categories.length > 0 ? (
-          <div className="reports-table-wrap">
+          <div className="panel-bleed reports-table-wrap">
             <table className="reports-table">
               <thead>
                 <tr>

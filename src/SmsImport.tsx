@@ -1,3 +1,4 @@
+import { AccountOptions } from "./AccountOptions";
 import { translateText as uiText } from "./i18n";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ImportProgress } from "./ImportProgress";
@@ -22,6 +23,8 @@ import {
   type RawSms,
 } from "./ledger/sms";
 import { ALL_SMS_BANKS as BANK_NAMES } from "./sms/bankTemplates";
+import { CategoryOptions } from "./CategoryOptions";
+import { CATEGORY_EMPTY_LABELS } from "./categoryOptions";
 
 type Edit = Partial<Pick<ImportTransaction, "date" | "payee" | "category_id">>;
 
@@ -43,6 +46,8 @@ export function SmsImport({
     progress: (n: number) => void,
     /** Called with how many of the rows (in order) are confirmed saved, possibly after the dialog closed. */
     onSaved: (n: number) => void,
+    /** Rows left out of this import, for the import history. */
+    stats: { excluded: number; duplicates: number },
   ) => Promise<void>;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -337,6 +342,17 @@ export function SmsImport({
           );
         },
         onSaved,
+        {
+          duplicates: includeDuplicates
+            ? 0
+            : importable.filter((r) => r.duplicate).length,
+          excluded:
+            rows.length -
+            selected.length -
+            (includeDuplicates
+              ? 0
+              : importable.filter((r) => r.duplicate).length),
+        },
       );
       // Saving continues in the background queue.
       onClose();
@@ -398,11 +414,7 @@ export function SmsImport({
                 value={account}
                 onChange={(e) => setAccount(e.target.value)}
               >
-                {ledger.accounts.map((a) => (
-                  <option key={a.id} value={a.id}>
-                    {a.name}
-                  </option>
-                ))}
+                <AccountOptions accounts={ledger.accounts} />
               </select>
             </label>
             <label>
@@ -522,7 +534,7 @@ export function SmsImport({
           <p className="muted small">
             {" "}
             {uiText(
-              "When on, Fuloos keeps the cleaned merchant name, amount, payee and category you choose for each imported expense",
+              "When on, {app} keeps the cleaned merchant name, amount, payee and category you choose for each imported expense",
             )}{" "}
             {learning.scope === "account"
               ? " in your account"
@@ -616,13 +628,8 @@ export function SmsImport({
                     updateMap({ ...map, [c]: e.target.value || null })
                   }
                 >
-                  <option value="">{uiText("Leave uncategorised")}</option>
-                  {ledger.categories.map((cat) => (
-                    <option key={cat.id} value={cat.id}>
-                      {cat.emoji ? `${cat.emoji} ` : ""}
-                      {cat.name}
-                    </option>
-                  ))}
+                  <option value="">{uiText(CATEGORY_EMPTY_LABELS.none)}</option>
+                  <CategoryOptions categories={ledger.categories} />
                 </select>
               </label>
             ))}
@@ -768,7 +775,7 @@ export function SmsImport({
                             : "—"}
                         </td>
                         <td>
-                          {t?.type === "expense" ? (
+                          {t && t.type !== "transfer" ? (
                             <>
                               <select
                                 aria-label={`Category for message ${r.index + 1}`}
@@ -781,14 +788,9 @@ export function SmsImport({
                                 }
                               >
                                 <option value="">
-                                  {uiText("Uncategorised")}
+                                  {uiText(CATEGORY_EMPTY_LABELS.none)}
                                 </option>
-                                {ledger.categories.map((c) => (
-                                  <option key={c.id} value={c.id}>
-                                    {c.emoji ? `${c.emoji} ` : ""}
-                                    {c.name}
-                                  </option>
-                                ))}
+                                <CategoryOptions categories={ledger.categories} />
                               </select>
                               {s && s.decidedBy !== "none" && (
                                 <small className="muted">
@@ -803,7 +805,7 @@ export function SmsImport({
                               )}
                             </>
                           ) : t ? (
-                            "Income"
+                            uiText("Transfer")
                           ) : (
                             "—"
                           )}

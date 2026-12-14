@@ -1,0 +1,48 @@
+name: Brand assets
+
+# Redraws the PNG icons, splash screens and link preview image from the brand/ folder
+# and commits them to the branch, so nobody needs librsvg installed locally.
+on:
+  push:
+    branches-ignore:
+      - main
+    paths:
+      - "brand/**"
+      - "scripts/brand/**"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: brand-assets-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  redraw:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Install librsvg and fonts
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends librsvg2-bin fonts-inter fonts-dejavu-core
+      - name: Write brand files and redraw images
+        run: node --experimental-strip-types scripts/brand/apply-brand.ts --images
+      - name: Commit changes
+        env:
+          ACTOR: ${{ github.actor }}
+          ACTOR_ID: ${{ github.actor_id }}
+        run: |
+          if [ -z "$(git status --porcelain)" ]; then
+            echo "Brand assets are already up to date."
+            exit 0
+          fi
+          git config user.name "$ACTOR"
+          git config user.email "${ACTOR_ID}+${ACTOR}@users.noreply.github.com"
+          git add -A
+          git commit -m "Redraw brand icons and images"
+          git push
