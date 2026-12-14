@@ -75,7 +75,7 @@ test.describe("Inbox (triage) page", () => {
 
     // The page title appears once, at any heading level.
     await expect(page.getByRole("heading", { name: "Inbox", exact: true })).toHaveCount(1);
-    await expect(page.getByText("Import Triage Inbox", { exact: true })).toBeVisible();
+    await expect(page.getByText("Review 10 imports", { exact: true })).toBeVisible();
 
     await expect(page.getByRole("button", { name: /Staged Inbox \(7\)/ })).toBeVisible();
     await expect(page.getByRole("button", { name: /Uncategorised in Ledger \(0\)/ })).toBeVisible();
