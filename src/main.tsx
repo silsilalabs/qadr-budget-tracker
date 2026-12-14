@@ -808,12 +808,13 @@ function App() {
 
   // Items valued from a metal's weight take today's price once a day, as an ordinary valuation.
   const metalHoldings = ledger.net_worth_metal_holdings ?? EMPTY_METAL_HOLDINGS;
-  const { prices: metalPrices, error: metalPriceError } = useMetalPrices(
+  const { prices: metalPrices, error: metalPriceError, fresh: metalPricesFresh } = useMetalPrices(
     metalHoldings.length > 0 || netWorthModal !== null,
   );
   const repricedMetalItems = useRef(new Set<string>());
   useEffect(() => {
-    if (!metalPrices || loading || (!demo && (!backend || !session))) return;
+    // Only a fresh price is recorded as today's: a cached one may be from an earlier day.
+    if (!metalPrices || !metalPricesFresh || loading || (!demo && (!backend || !session))) return;
     const day = today();
     const currency = reportingCurrency(ledger);
     const due = holdingsToReprice(
@@ -833,7 +834,7 @@ function App() {
         }
       }
     })();
-  }, [metalPrices, metalHoldings, ledger.net_worth_items, loading, demo, session?.user.id]);
+  }, [metalPrices, metalPricesFresh, metalHoldings, ledger.net_worth_items, loading, demo, session?.user.id, fxRevision]);
 
   async function repriceMetalItem(item: NetWorthItem, value: number, day: string) {
     const notes = "Today's metal price";
@@ -1774,6 +1775,11 @@ function App() {
     setBusy(true);
     setError("");
     try {
+      // Check the weight details before anything is saved, so a bad value can't leave
+      // a new item behind without them.
+      if (metal) validateMetalHolding({ ...metal, item_id: id ?? "new" });
+      if (!demo && metal && !backend?.saveMetalHolding)
+        throw new Error("Metal holdings aren't available on this server yet.");
       if (demo) {
         const previous = (ledgerRef.current.net_worth_items ?? []).find(
           (item) => item.id === id,
@@ -1848,7 +1854,15 @@ function App() {
           ...result.snapshots,
         ],
       }));
-      await saveMetalForItem(saved.id, metal);
+      try {
+        await saveMetalForItem(saved.id, metal);
+      } catch (e) {
+        // The item exists now, so a second Save must edit it rather than add another.
+        if (!id) setNetWorthModal({ open: true, item: saved });
+        throw new Error(
+          `The item was saved, but its weight details weren't. Save again to add them. (${errorMessage(e)})`,
+        );
+      }
       setNetWorthModal(null);
     } catch (e) {
       setError(errorMessage(e));
@@ -2855,6 +2869,10 @@ function App() {
         requests.push({ from: curr, to: repCurr, date: tx.date });
       }
     }
+    // Metal prices are in AED, so weighed items need today's AED rate too.
+    if (repCurr !== "AED" && (metalHoldings.length > 0 || netWorthModal !== null)) {
+      requests.push({ from: "AED", to: repCurr, date: todayIso });
+    }
     if (!requests.length) return;
     let active = true;
     void fxRateService.prefetchPairs(requests).then(() => {
@@ -2863,7 +2881,7 @@ function App() {
     return () => {
       active = false;
     };
-  }, [ledger.accounts, monthly, repCurr]);
+  }, [ledger.accounts, monthly, repCurr, metalHoldings.length, netWorthModal !== null]);
 
   async function handleSaveUserSettings(next: UserSettings) {
     const normalized: UserSettings = {

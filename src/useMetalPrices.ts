@@ -15,13 +15,20 @@ import {
 export function useMetalPrices(enabled: boolean): {
   prices: MetalPrices | null;
   error: string;
+  /** True once the prices are known to be current, not just the last ones saved. */
+  fresh: boolean;
 } {
   const [prices, setPrices] = useState<MetalPrices | null>(() => readCachedMetalPrices());
   const [error, setError] = useState("");
+  const [fresh, setFresh] = useState(() => areMetalPricesFresh(readCachedMetalPrices(), new Date()));
   useEffect(() => {
     if (!enabled) return;
     const cached = readCachedMetalPrices();
-    if (areMetalPricesFresh(cached, new Date())) return;
+    if (areMetalPricesFresh(cached, new Date())) {
+      setPrices(cached);
+      setFresh(true);
+      return;
+    }
     let cancelled = false;
     fetchMetalPrices()
       .then((fetched) => {
@@ -29,6 +36,7 @@ export function useMetalPrices(enabled: boolean): {
         const merged = mergeMetalPrices(readCachedMetalPrices(), fetched);
         writeCachedMetalPrices(merged);
         setPrices(merged);
+        setFresh(true);
         setError("");
       })
       .catch(() => {
@@ -38,5 +46,5 @@ export function useMetalPrices(enabled: boolean): {
       cancelled = true;
     };
   }, [enabled]);
-  return { prices, error };
+  return { prices, error, fresh };
 }
