@@ -13,9 +13,9 @@ const lightTheme = theme.slice(lightStart, theme.indexOf("}", lightStart));
 const canvas = lightTheme.match(/--sl-canvas:\s*(#[0-9a-fA-F]{6})/)?.[1] ?? "#FBF7F1";
 
 const config: CapacitorConfig = {
-  // The Android package id stays com.silsilalabs.qadr: changing it would make a separate
-  // app that can't update the installed one or keep its Play Store listing.
-  appId: "com.silsilalabs.qadr",
+  // The Android package id is neutral so it fits whatever the app is called. Once the app is
+  // on Google Play it can never change, so leave it as it is.
+  appId: "com.silsilalabs.budget",
   appName: brand.fullName,
   webDir: "dist",
   server: {

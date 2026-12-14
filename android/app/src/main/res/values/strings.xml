@@ -4,6 +4,6 @@
     <string name="app_name">Sifr Budget Tracker</string>
     <string name="title_activity_main">Sifr Budget Tracker</string>
     <string name="brand_name">Sifr</string>
-    <string name="package_name">com.silsilalabs.qadr</string>
-    <string name="custom_url_scheme">com.silsilalabs.qadr</string>
+    <string name="package_name">com.silsilalabs.budget</string>
+    <string name="custom_url_scheme">com.silsilalabs.budget</string>
 </resources>

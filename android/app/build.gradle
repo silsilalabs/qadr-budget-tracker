@@ -20,6 +20,7 @@ def keyPasswordValue = System.getenv("ANDROID_KEY_PASSWORD")
 def hasReleaseSigning = keystorePath && file(keystorePath).exists() && keystorePassword && keyAliasName && keyPasswordValue
 
 android {
+    // The Java/Kotlin code stays in com.silsilalabs.qadr. Only the package id (applicationId) is public.
     namespace = "com.silsilalabs.qadr"
     compileSdk = rootProject.ext.compileSdkVersion
 
@@ -28,7 +29,7 @@ android {
     }
 
     defaultConfig {
-        applicationId "com.silsilalabs.qadr"
+        applicationId "com.silsilalabs.budget"
         minSdkVersion rootProject.ext.minSdkVersion
         versionCode resolvedVersionCode
         versionName resolvedVersionName
