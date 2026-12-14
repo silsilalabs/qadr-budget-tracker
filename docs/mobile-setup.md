@@ -53,7 +53,7 @@ Gradle defines two product flavors under the `distribution` dimension (`android/
 
 ### Building & Sideloading the `direct` APK
 
-Requires **Android Studio** (or Android SDK Platform 36 + JDK 21):
+Requires **Android Studio** (or Android SDK Platform 37 + JDK 21; Android Studio 2026.1.4 or newer):
 
 ```sh
 cd android
