@@ -217,7 +217,7 @@ function serviceWorker(current: string, brand: Brand): string {
   return current.replace(SW_LINE, `const BRAND_NAME = ${JSON.stringify(brand.name)}; // Written by \`npm run brand\`.`);
 }
 
-export const ANDROID_PACKAGE = "com.silsilalabs.qadr";
+export const ANDROID_PACKAGE = "com.silsilalabs.budget";
 
 /** Every text file that carries the brand, keyed by path from the repo root. */
 export function textOutputs(root = ROOT): Map<string, string> {

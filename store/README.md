@@ -68,9 +68,9 @@ Done in this repo:
 Decisions before the first upload:
 
 - [ ] **Final name.** Edit `brand/`, run `npm run brand`, then run the Store assets workflow.
-- [ ] **Package id.** Still `com.silsilalabs.qadr`. Once an app is on Play its package id can
-      never change. Changing it now also means the current direct APK installs become a
-      separate app. See "What still says qadr" in `BRANDING.md`.
+- [x] **Package id.** `com.silsilalabs.budget`, neutral so it fits any name. It can never change
+      once the first bundle is on Play. Direct APK installs from before the change are a separate
+      app and need uninstalling.
 - [ ] **App signing key**, option 1 or 2 above.
 
 In Play Console (all of these are the account owner's to do):
