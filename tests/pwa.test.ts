@@ -316,3 +316,142 @@ test("Quick add hand-off keeps a transfer's destination and leaves an unparsed a
   assert.equal(draft.category_id, null);
   assert.equal("tags" in draft, false);
 });
+
+const multiCurrencyLedger: Ledger = {
+  ...sampleLedger,
+  accounts: [
+    ...sampleLedger.accounts,
+    {
+      id: "acc-usd",
+      name: "Travel Card",
+      type: "credit_card",
+      currency: "USD",
+      opening_balance: 0,
+      opening_date: "2026-01-01",
+      color: "#3b5b8c",
+    },
+  ],
+};
+
+test("Quick add hand-off keeps a foreign amount and its looked-up conversion", () => {
+  const draft = quickAddDraftForEditor(
+    {
+      type: "expense",
+      amount: "20.00",
+      currency: "EUR",
+      accountId: "acc-1",
+      categoryId: "cat-food",
+      payee: "Cafe",
+      date: "2026-11-13",
+      foreign: {
+        accountAmount: "80.00",
+        rate: 4,
+        rateDate: "2026-11-12",
+        source: "api_estimate",
+        status: "exact",
+        accountAmountEdited: false,
+      },
+    },
+    multiCurrencyLedger,
+  );
+  assert.equal(draft.id, "");
+  assert.equal(draft.amount, 8000);
+  assert.equal(draft.original_amount, 2000);
+  assert.equal(draft.original_currency, "EUR");
+  assert.equal(draft.fx_rate, 4);
+  assert.equal(draft.fx_rate_date, "2026-11-12");
+  assert.equal(draft.fx_source, "api_estimate");
+  assert.equal(draft.fx_status, "exact");
+});
+
+test("Quick add hand-off treats a hand-typed account amount as the confirmed conversion", () => {
+  const draft = quickAddDraftForEditor(
+    {
+      type: "expense",
+      amount: "10.00",
+      currency: "EUR",
+      accountId: "acc-1",
+      categoryId: "",
+      payee: "",
+      date: "2026-11-13",
+      foreign: {
+        accountAmount: "41.00",
+        rate: 4,
+        rateDate: "2026-11-13",
+        source: "api_estimate",
+        status: "estimated",
+        accountAmountEdited: true,
+      },
+    },
+    multiCurrencyLedger,
+  );
+  assert.equal(draft.amount, 4100);
+  assert.equal(draft.fx_rate, 4.1);
+  assert.equal(draft.fx_source, "user_confirmed");
+  assert.equal(draft.fx_status, "exact");
+});
+
+test("Quick add hand-off leaves the conversion to the editor when no rate has arrived", () => {
+  const draft = quickAddDraftForEditor(
+    {
+      type: "expense",
+      amount: "15",
+      currency: "EUR",
+      accountId: "acc-1",
+      categoryId: "",
+      payee: "",
+      date: "2026-11-13",
+      foreign: {
+        accountAmount: "",
+        rate: 1,
+        rateDate: "2026-11-13",
+        source: "same_currency",
+        status: "exact",
+        accountAmountEdited: false,
+      },
+    },
+    multiCurrencyLedger,
+  );
+  assert.equal(draft.amount, 0);
+  assert.equal(draft.original_amount, 1500);
+  assert.equal(draft.original_currency, "EUR");
+  assert.equal(draft.fx_status, "estimated");
+  assert.equal("fx_rate" in draft, false);
+});
+
+test("Quick add hand-off keeps what a cross-currency transfer's receiving account got", () => {
+  const draft = quickAddDraftForEditor(
+    {
+      type: "transfer",
+      amount: "367.25",
+      accountId: "acc-1",
+      toAccountId: "acc-usd",
+      toAmount: "100.00",
+      categoryId: "",
+      payee: "",
+      date: "2026-11-13",
+    },
+    multiCurrencyLedger,
+  );
+  assert.equal(draft.amount, 36725);
+  assert.equal(draft.to_amount, 10000);
+  assert.equal(draft.to_account_id, "acc-usd");
+});
+
+test("Quick add hand-off ignores a receiving amount when both accounts share a currency", () => {
+  const draft = quickAddDraftForEditor(
+    {
+      type: "transfer",
+      amount: "50",
+      accountId: "acc-1",
+      toAccountId: "acc-2",
+      toAmount: "50",
+      categoryId: "",
+      payee: "",
+      date: "2026-11-13",
+    },
+    multiCurrencyLedger,
+  );
+  assert.equal(draft.amount, 5000);
+  assert.equal("to_amount" in draft, false);
+});

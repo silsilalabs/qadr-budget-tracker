@@ -895,9 +895,21 @@ export function QuickAddModal({
                     quickAddDraftForEditor(
                       {
                         type,
-                        amount: isForeign ? "" : enteredAmount,
+                        amount: enteredAmount,
+                        currency: isTransfer ? accCurr : txCurrency,
                         accountId,
                         toAccountId: isTransfer ? toAccountId : undefined,
+                        toAmount: crossCurrencyTransfer ? toAmountText : undefined,
+                        foreign: isForeign
+                          ? {
+                              accountAmount: accountAmountText,
+                              rate: Number(fxRateText),
+                              rateDate: fxRateDate || date,
+                              source: fxSource,
+                              status: fxStatus,
+                              accountAmountEdited: userEditedAccountAmount,
+                            }
+                          : undefined,
                         categoryId,
                         payee,
                         date,
