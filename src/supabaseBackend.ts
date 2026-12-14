@@ -125,6 +125,7 @@ const NULLABLE_TEXT_FIELDS = new Set([
   "to_account_id",
   "recurring_schedule_id",
   "category_id",
+  "consent_at",
   "end_date",
   "match_source",
   "match_reason",
