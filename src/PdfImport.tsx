@@ -98,7 +98,11 @@ export function PdfImport({
             ? null
             : patch.category_id !== undefined
               ? patch.category_id
-              : r.transaction.category_id,
+              : // Switching a row to income drops the suggested spending
+                // category; income only takes a category the user picks.
+                patch.type === "income" && r.transaction.type !== "income"
+                ? null
+                : r.transaction.category_id,
       };
       return { ...r, transaction: nextTx };
     });
