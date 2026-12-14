@@ -310,8 +310,8 @@ test("validateRecurringSchedule enforces all bounds, constraints and immutabilit
 
   // Type constraint
   assert.throws(
-    () => validateRecurringSchedule({ ...validSchedule, type: "transfer" as any }, ledger),
-    /expense or income/,
+    () => validateRecurringSchedule({ ...validSchedule, type: "unknown" as any }, ledger),
+    /valid recurring schedule type/,
   );
 
   // Amount limits and safe integer check

@@ -17,7 +17,7 @@ import {
   shouldSignOutForIdle,
   verifyPin,
   type StorageLike,
-} from "../src/appLock.ts";
+} from "../src/appLockState.ts";
 
 function memoryStorage(): StorageLike {
   const map = new Map<string, string>();

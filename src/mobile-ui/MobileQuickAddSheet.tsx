@@ -1,3 +1,13 @@
+import { sortByBudget } from "../offBudget";
+import { isReadOnlyAccount } from "../accountOptionGroups";
+import type { AttributedPersonalExpenseSave } from "../EditorModal";
+import {
+  buildAttributionPreview,
+  buildCategoryPickerGroups,
+  findOwnedCategory,
+  type OwnedHouseholdData,
+} from "../householdWorkspaces";
+import type { LedgerScope, ScopeHousehold } from "../scope";
 import { useSheetFocus } from "./useSheetFocus";
 import { useEffect, useState } from "react";
 import { Delete, SlidersHorizontal, WifiOff, X } from "lucide-react";
@@ -27,9 +37,11 @@ import {
   pickDefaultAccountId,
   readRememberedAccount,
   saveRememberedAccount,
+  workspaceDefaultAccount,
   type QuickAddDraft,
-} from "../quickAdd";
+} from "../quickAddLogic";
 import { evaluateCalculatorExpression } from "./isMobileApkMode";
+import { CATEGORY_EMPTY_LABELS, sortForPicker, sortPickerGroups } from "../categoryOptions";
 
 const NUMPAD_KEYS = [
   "7",
@@ -61,6 +73,11 @@ export function MobileQuickAddSheet({
   onSave,
   onAddAccount,
   onOpenFullEditor,
+  scope = "all",
+  userId,
+  households = [],
+  ownedByHome = {},
+  onSaveAttributedExpense,
 }: {
   ledger: Ledger;
   initialDraft?: Partial<QuickAddDraft>;
@@ -76,17 +93,33 @@ export function MobileQuickAddSheet({
   ) => Promise<void>;
   onAddAccount: () => void;
   onOpenFullEditor: (tx?: Transaction) => void;
+  /** The Me / household switch, so a new entry starts on that workspace's account. */
+  scope?: LedgerScope;
+  userId?: string;
+  households?: ScopeHousehold[];
+  ownedByHome?: Record<string, OwnedHouseholdData>;
+  /** Saves an expense filed under a household-owned category (same path as web quick add). */
+  onSaveAttributedExpense?: (input: AttributedPersonalExpenseSave) => Promise<void>;
 }) {
   const sheetRef = useSheetFocus(onClose);
   const [type, setType] = useState<Kind>(
     editingTx?.type ?? initialDraft?.type ?? "expense",
   );
+  // Someone else's account shared with your household is read-only: only its
+  // owner adds to it, so it is never offered here (unless it's the one being edited).
+  const usableAccounts = ledger.accounts.filter(
+    (a) =>
+      a.id === editingTx?.account_id ||
+      a.id === initialDraft?.accountId ||
+      !isReadOnlyAccount(a, userId),
+  );
   const [accountId, setAccountId] = useState<string>(
     () =>
       editingTx?.account_id ??
       pickDefaultAccountId(
-        ledger.accounts,
-        initialDraft?.accountId ?? readRememberedAccount(),
+        usableAccounts,
+        initialDraft?.accountId ??
+          workspaceDefaultAccount(usableAccounts, scope, userId, readRememberedAccount()),
       ),
   );
   const selectedAccount = ledger.accounts.find((a) => a.id === accountId);
@@ -113,7 +146,7 @@ export function MobileQuickAddSheet({
   });
   const [toAccountId, setToAccountId] = useState<string>(() => {
     if (editingTx?.to_account_id) return editingTx.to_account_id;
-    const other = ledger.accounts.find((a) => a.id !== accountId);
+    const other = usableAccounts.find((a) => a.id !== accountId);
     return other?.id ?? "";
   });
   const [categoryId, setCategoryId] = useState<string>(
@@ -131,6 +164,35 @@ export function MobileQuickAddSheet({
   const [fxStatus, setFxStatus] = useState<FxStatus>("exact");
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
+
+  const categoryGroups = sortPickerGroups(buildCategoryPickerGroups({
+    account: selectedAccount,
+    kind: type,
+    hasSplits: Boolean(editingTx?.splits?.length),
+    userId,
+    legacyCategories: ledger.categories,
+    households,
+    ownedByHome,
+    currentCategoryId: categoryId || null,
+    translate: uiText,
+  }));
+  const selectedOwnedCategory =
+    type === "expense"
+      ? findOwnedCategory(categoryId, ownedByHome, ledger.categories)
+      : undefined;
+  const previousOwnedCategory = editingTx?.category_id
+    ? findOwnedCategory(editingTx.category_id, ownedByHome, ledger.categories)
+    : undefined;
+  const attributionPreview =
+    type === "expense"
+      ? buildAttributionPreview(selectedOwnedCategory, selectedAccount, households)
+      : null;
+  // A household share can be part of the amount and the quick sheet has no
+  // share control, so edits that touch one go to the full form.
+  const needsFullFormForShare =
+    Boolean(editingTx) && Boolean(selectedOwnedCategory || previousOwnedCategory);
+  const ownedCategoryUnavailable =
+    Boolean(selectedOwnedCategory) && !onSaveAttributedExpense;
 
   const activeCurrency = type === "transfer" ? accCurr : txCurrency;
   const decimals = getCurrencyDecimals(activeCurrency);
@@ -195,8 +257,29 @@ export function MobileQuickAddSheet({
       setTxCurrency(nextCurr);
     }
     if (toAccountId === nextId) {
-      const other = ledger.accounts.find((a) => a.id !== nextId);
+      const other = usableAccounts.find((a) => a.id !== nextId);
       setToAccountId(other?.id ?? "");
+    }
+    // A household-owned category belongs to one workspace; drop it when the
+    // new account can't use it.
+    if (categoryId) {
+      const nextGroups = buildCategoryPickerGroups({
+        account: nextAcc,
+        kind: type,
+        hasSplits: Boolean(editingTx?.splits?.length),
+        userId,
+        legacyCategories: ledger.categories,
+        households,
+        ownedByHome,
+        currentCategoryId: editingTx?.category_id ?? null,
+        translate: uiText,
+      });
+      const stillOffered = nextGroups.some((g) =>
+        g.categories.some((c) => c.id === categoryId),
+      );
+      if (!stillOffered && findOwnedCategory(categoryId, ownedByHome, ledger.categories)) {
+        setCategoryId("");
+      }
     }
   }
 
@@ -243,6 +326,14 @@ export function MobileQuickAddSheet({
     }
     if (type === "transfer" && (!toAccountId || toAccountId === accountId)) {
       setError(uiText("Choose a different destination account."));
+      return;
+    }
+    if (needsFullFormForShare) {
+      setError(uiText("Open the full form to change an expense shared with your household."));
+      return;
+    }
+    if (ownedCategoryUnavailable) {
+      setError(uiText("Household categories need you to be signed in and online."));
       return;
     }
     try {
@@ -300,6 +391,38 @@ export function MobileQuickAddSheet({
         notes: editingTx?.notes ?? "",
         ...(editingTx?.tags ? { tags: editingTx.tags } : {}),
       };
+      if (
+        !editingTx &&
+        type === "expense" &&
+        selectedOwnedCategory?.household_id &&
+        onSaveAttributedExpense
+      ) {
+        if (!(accMinor > 0)) {
+          throw new Error(`${uiText("Enter a valid amount in")} ${accCurr}.`);
+        }
+        saveRememberedAccount(accountId);
+        setSaving(true);
+        await onSaveAttributedExpense({
+          accountId,
+          amount: accMinor,
+          date,
+          payee: payee.trim().slice(0, 120),
+          notes: "",
+          tags: [],
+          categoryId: selectedOwnedCategory.id,
+          householdId: selectedOwnedCategory.household_id,
+          // Like web quick add: the whole expense is shared. Partial shares are in the full form.
+          shareAmount: selectedAccount?.household_owned ? null : accMinor,
+          originalAmount: origMinor,
+          originalCurrency: activeCurrency,
+          fxRate: finalRate,
+          fxRateDate: fxRateDate || date,
+          fxSource: finalSource,
+          fxStatus: finalStatus,
+        });
+        onClose();
+        return;
+      }
       validateTransaction(record, ledger);
       saveRememberedAccount(accountId);
       setSaving(true);
@@ -311,6 +434,38 @@ export function MobileQuickAddSheet({
       setSaving(false);
     }
   }
+
+  const renderCategoryChip = (cat: Ledger["categories"][number]) => {
+    const selected = categoryId === cat.id;
+    return (
+      <button
+        key={cat.id}
+        type="button"
+        className="m-qa-chip"
+        style={
+          selected
+            ? {
+                background: cat.color || "var(--m-accent)",
+                color: "#ffffff",
+                borderColor: "transparent",
+              }
+            : undefined
+        }
+        aria-pressed={selected}
+        onClick={() => setCategoryId(cat.id)}
+      >
+        {cat.emoji ? (
+          <span>{cat.emoji}</span>
+        ) : (
+          <span
+            className="m-qa-dot"
+            style={{ background: selected ? "#ffffff" : cat.color }}
+          />
+        )}
+        <span>{cat.name}</span>
+      </button>
+    );
+  };
 
   const kindClass =
     type === "income"
@@ -376,7 +531,7 @@ export function MobileQuickAddSheet({
         <div className="m-qa-kinds" role="tablist">
           {(["expense", "income", "transfer"] as const).map((k) => {
             const active = type === k;
-            const disabledTransfer = k === "transfer" && ledger.accounts.length < 2;
+            const disabledTransfer = k === "transfer" && usableAccounts.length < 2;
             return (
               <button
                 key={k}
@@ -389,7 +544,7 @@ export function MobileQuickAddSheet({
                   setType(k);
                   setError("");
                   if (k === "transfer" && (!toAccountId || toAccountId === accountId)) {
-                    const other = ledger.accounts.find((a) => a.id !== accountId);
+                    const other = usableAccounts.find((a) => a.id !== accountId);
                     setToAccountId(other?.id ?? "");
                   }
                 }}
@@ -496,7 +651,7 @@ export function MobileQuickAddSheet({
             {type === "transfer" ? uiText("From Account") : uiText("Account")}
           </div>
           <div className="m-hscroll">
-            {ledger.accounts.map((acc) => {
+            {sortByBudget(usableAccounts).map((acc) => {
               const selected = accountId === acc.id;
               return (
                 <button
@@ -530,7 +685,7 @@ export function MobileQuickAddSheet({
           <div>
             <div className="m-qa-pick-label">{uiText("To Account")}</div>
             <div className="m-hscroll">
-              {ledger.accounts
+              {usableAccounts
                 .filter((a) => a.id !== accountId)
                 .map((acc) => {
                   const selected = toAccountId === acc.id;
@@ -577,42 +732,49 @@ export function MobileQuickAddSheet({
                       }
                     : undefined
                 }
+                aria-pressed={!categoryId}
                 onClick={() => setCategoryId("")}
               >
-                {uiText("None")}
+                {uiText(CATEGORY_EMPTY_LABELS.none)}
               </button>
-              {ledger.categories.map((cat) => {
-                const selected = categoryId === cat.id;
-                return (
-                  <button
-                    key={cat.id}
-                    type="button"
-                    className="m-qa-chip"
-                    style={
-                      selected
-                        ? {
-                            background: cat.color || "var(--m-accent)",
-                            color: "#ffffff",
-                            borderColor: "transparent",
-                          }
-                        : undefined
-                    }
-                    aria-pressed={selected}
-                    onClick={() => setCategoryId(cat.id)}
-                  >
-                    {cat.emoji ? (
-                      <span>{cat.emoji}</span>
-                    ) : (
-                      <span
-                        className="m-qa-dot"
-                        style={{ background: selected ? "#ffffff" : cat.color }}
-                      />
-                    )}
-                    <span>{cat.name}</span>
-                  </button>
-                );
-              })}
+              {(categoryGroups.length > 1 ? [] : categoryGroups[0]?.categories ?? sortForPicker(ledger.categories)).map(renderCategoryChip)}
             </div>
+            {categoryGroups.length > 1 &&
+              categoryGroups.map((group) => (
+                <div key={group.id} className="m-qa-cat-group">
+                  <div className="m-qa-pick-label">{group.label}</div>
+                  <div className="m-hscroll">
+                    {group.categories.map(renderCategoryChip)}
+                  </div>
+                </div>
+              ))}
+            {attributionPreview && (
+              <div className="m-alert-box is-notice" role="status">
+                <strong>
+                  {uiText("Will be shared with")} {attributionPreview.householdName}
+                </strong>{" "}
+                {attributionPreview.showsCardName
+                  ? `${uiText("Members see the amount, date, payee, category, and card name")} (${attributionPreview.accountName}).`
+                  : uiText(
+                      "Members see only the amount, date, payee, and category — never your card balance, private notes, or other transactions.",
+                    )}
+              </div>
+            )}
+            {needsFullFormForShare && (
+              <div className="m-alert-box is-notice" role="status">
+                {uiText("This expense is shared with your household. Use the full form to change it.")}{" "}
+                <button
+                  type="button"
+                  className="text-button"
+                  onClick={() => {
+                    onClose();
+                    onOpenFullEditor(editingTx ?? undefined);
+                  }}
+                >
+                  {uiText("Open full form")}
+                </button>
+              </div>
+            )}
           </div>
         )}
       </div>
@@ -664,3 +826,4 @@ export function MobileQuickAddSheet({
     </div>
   );
 }
+

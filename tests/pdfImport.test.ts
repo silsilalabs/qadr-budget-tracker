@@ -9,7 +9,7 @@ import {
   parsePdfStatement,
   type PdfLine,
   type PdfTextItem,
-} from "../src/pdfImport.ts";
+} from "../src/pdfImportParser.ts";
 import { findTransferMatches } from "../src/transferMatch.ts";
 
 function makeLedger(): Ledger {

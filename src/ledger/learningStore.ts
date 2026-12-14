@@ -1,5 +1,5 @@
-/* Where the learning settings and correction log live: the signed-in account (fuloos_ml_settings /
-   fuloos_ml_examples, owner-only rules) or, in demo mode and on servers without those collections, this browser
+/* Where the learning settings and correction log live: the signed-in account (qadr_ml_settings /
+   qadr_ml_examples, owner-only rules) or, in demo mode and on servers without those collections, this browser
    session only (memory, gone on refresh). */
 import {
   CONSENT_VERSION,
@@ -76,7 +76,7 @@ export function createSessionLearningStore(): LearningStore {
   };
 }
 
-/** The subset of FuloosBackend this store needs (kept small so tests can fake it). */
+/** The subset of QadrBackend this store needs (kept small so tests can fake it). */
 export interface LearningRemote {
   listSettings(): Promise<
     {

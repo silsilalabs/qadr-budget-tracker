@@ -23,7 +23,7 @@ function create(app, collection, uid, values, fields) {
   for (const field of fields)
     if (values[field] !== undefined)
       rec.set(field, values[field] === null ? "" : values[field]);
-  if (collection === "fuloos_net_worth_snapshots") {
+  if (collection === "qadr_net_worth_snapshots") {
     const previous = app.findRecordsByFilter(
       collection,
       "item_id = {:id}",
@@ -58,7 +58,7 @@ const txFields = [
 function transaction(app, uid, values) {
   if (!values || typeof values !== "object")
     throw new BadRequestError("Invalid transaction.");
-  return create(app, "fuloos_transactions", uid, values, txFields);
+  return create(app, "qadr_transactions", uid, values, txFields);
 }
 function perform(e, kind, run, fixedKey) {
   const uid = e.auth.id;
@@ -72,7 +72,7 @@ function perform(e, kind, run, fixedKey) {
   let result;
   $app.runInTransaction((app) => {
     const previous = app.findRecordsByFilter(
-      "fuloos_operations",
+      "qadr_operations",
       "user_id = {:uid} && key = {:key}",
       "",
       1,
@@ -93,7 +93,7 @@ function perform(e, kind, run, fixedKey) {
     result = run(app, uid, body);
     create(
       app,
-      "fuloos_operations",
+      "qadr_operations",
       uid,
       { key, kind, request_hash: hash, result },
       ["key", "kind", "request_hash", "result"],
@@ -103,7 +103,7 @@ function perform(e, kind, run, fixedKey) {
 }
 function contribute(e) {
   return perform(e, "goal-contribute", (app, uid, b) => {
-    const goal = owned(app, "fuloos_goals", e.request.pathValue("id"), uid);
+    const goal = owned(app, "qadr_goals", e.request.pathValue("id"), uid);
     const amount = b.amount;
     if (!Number.isSafeInteger(amount) || !amount)
       throw new BadRequestError("Enter a nonzero integer contribution.");
@@ -117,7 +117,7 @@ function contribute(e) {
       : null;
     const c = create(
       app,
-      "fuloos_goal_contributions",
+      "qadr_goal_contributions",
       uid,
       {
         goal_id: goal.id,
@@ -149,8 +149,8 @@ function removeContribution(e) {
     e,
     "goal-remove",
     (app, uid) => {
-      const c = owned(app, "fuloos_goal_contributions", id, uid);
-      const goal = owned(app, "fuloos_goals", c.getString("goal_id"), uid);
+      const c = owned(app, "qadr_goal_contributions", id, uid);
+      const goal = owned(app, "qadr_goals", c.getString("goal_id"), uid);
       const next = goal.getInt("current_amount") - c.getInt("amount");
       if (next < 0)
         throw new BadRequestError(
@@ -175,7 +175,7 @@ function importAlert(e) {
     e,
     "alert-import",
     (app, uid, b) => {
-      const alert = owned(app, "fuloos_captured_alerts", id, uid);
+      const alert = owned(app, "qadr_captured_alerts", id, uid);
       if (alert.getString("status") !== "pending")
         throw new BadRequestError("This alert is no longer pending.");
       const tx = transaction(app, uid, b.transaction);
@@ -189,7 +189,7 @@ function importAlert(e) {
 }
 function snapshots(app, id) {
   return app.findRecordsByFilter(
-    "fuloos_net_worth_snapshots",
+    "qadr_net_worth_snapshots",
     "item_id = {:id}",
     "-date,-revision,-id",
     0,
@@ -211,7 +211,7 @@ function saveItem(e) {
     const d = b.draft || {};
     let item;
     if (b.id) {
-      item = owned(app, "fuloos_net_worth_items", b.id, uid);
+      item = owned(app, "qadr_net_worth_items", b.id, uid);
       for (const field of [
         "name",
         "kind",
@@ -227,7 +227,7 @@ function saveItem(e) {
       ) {
         create(
           app,
-          "fuloos_net_worth_snapshots",
+          "qadr_net_worth_snapshots",
           uid,
           {
             item_id: item.id,
@@ -240,7 +240,7 @@ function saveItem(e) {
       }
       app.save(item);
     } else {
-      item = create(app, "fuloos_net_worth_items", uid, d, [
+      item = create(app, "qadr_net_worth_items", uid, d, [
         "name",
         "kind",
         "category",
@@ -252,7 +252,7 @@ function saveItem(e) {
       ]);
       create(
         app,
-        "fuloos_net_worth_snapshots",
+        "qadr_net_worth_snapshots",
         uid,
         {
           item_id: item.id,
@@ -268,10 +268,10 @@ function saveItem(e) {
 }
 function valueItem(e) {
   return perform(e, "net-worth-value", (app, uid, b) => {
-    const item = owned(app, "fuloos_net_worth_items", b.item_id, uid);
+    const item = owned(app, "qadr_net_worth_items", b.item_id, uid);
     create(
       app,
-      "fuloos_net_worth_snapshots",
+      "qadr_net_worth_snapshots",
       uid,
       { item_id: item.id, value: b.value, date: b.date, notes: b.notes || "" },
       ["item_id", "value", "date", "notes"],
@@ -285,10 +285,10 @@ function removeSnapshot(e) {
     e,
     "net-worth-remove",
     (app, uid) => {
-      const snap = owned(app, "fuloos_net_worth_snapshots", id, uid);
+      const snap = owned(app, "qadr_net_worth_snapshots", id, uid);
       const item = owned(
         app,
-        "fuloos_net_worth_items",
+        "qadr_net_worth_items",
         snap.getString("item_id"),
         uid,
       );
@@ -317,9 +317,9 @@ function share(e, table) {
     const record = owned(app, table, b.id, uid);
     const hid = String(b.household_id || "");
     if (hid) {
-      const h = app.findRecordById("fuloos_households", hid);
+      const h = app.findRecordById("qadr_households", hid);
       const editors = app.findRecordsByFilter(
-        "fuloos_household_members",
+        "qadr_household_members",
         "household_id = {:hid} && user_id = {:uid} && status = 'active' && (role = 'owner' || role = 'editor')",
         "",
         1,
@@ -331,12 +331,12 @@ function share(e, table) {
           "Join this household as an editor before sharing.",
         );
       const ids = {};
-      if (table === "fuloos_budgets")
+      if (table === "qadr_budgets")
         ids[record.getString("category_id")] = true;
       else {
         for (let offset = 0; ; offset += 500) {
           const txs = app.findRecordsByFilter(
-            "fuloos_transactions",
+            "qadr_transactions",
             "account_id = {:id}",
             "id",
             500,
@@ -355,7 +355,7 @@ function share(e, table) {
       }
       for (const id of Object.keys(ids)) {
         if (!id) continue;
-        const category = app.findRecordById("fuloos_categories", id);
+        const category = app.findRecordById("qadr_categories", id);
         if (category.getString("household_id") === hid) continue;
         if (
           category.getString("user_id") !== uid ||
@@ -374,5 +374,5 @@ function share(e, table) {
   });
   return e.json(200, result);
 }
-module.exports.shareAccount = (e) => share(e, "fuloos_accounts");
-module.exports.shareBudget = (e) => share(e, "fuloos_budgets");
+module.exports.shareAccount = (e) => share(e, "qadr_accounts");
+module.exports.shareBudget = (e) => share(e, "qadr_budgets");

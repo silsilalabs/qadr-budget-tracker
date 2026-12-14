@@ -1,3 +1,4 @@
+import { AccountOptions } from "../AccountOptions";
 import { useEffect, useMemo, useState } from "react";
 import {
   ArrowLeft,
@@ -44,6 +45,7 @@ import {
   type SmsPermissionStatus,
 } from "../mobile/platformBridge";
 import type { SmsAccountLink, SmsLinkAction } from "../mobile/smsLinks";
+import { buildCategoryChoiceGroups, CATEGORY_EMPTY_LABELS, flattenPickerGroups, sortPickerGroups } from "../categoryOptions";
 
 interface AlertEditState {
   account_id?: string;
@@ -99,6 +101,14 @@ export function MobileSmsInbox({
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
 
+  // Same order as every other category picker (see categoryOptions.ts).
+  const pickerCategories = useMemo(
+    () =>
+      flattenPickerGroups(
+        sortPickerGroups(buildCategoryChoiceGroups({ categories: ledger.categories })),
+      ),
+    [ledger.categories],
+  );
   const categoryIds = useMemo(
     () => new Set(ledger.categories.map((c) => c.id)),
     [ledger.categories],
@@ -579,11 +589,7 @@ export function MobileSmsInbox({
                           patchEdit(current.id, { account_id: e.target.value })
                         }
                       >
-                        {ledger.accounts.map((a) => (
-                          <option key={a.id} value={a.id}>
-                            {a.name}
-                          </option>
-                        ))}
+                        <AccountOptions accounts={ledger.accounts} />
                       </select>
                     </label>
                     <label className="m-field">
@@ -596,11 +602,7 @@ export function MobileSmsInbox({
                           patchEdit(current.id, { to_account_id: e.target.value })
                         }
                       >
-                        {ledger.accounts.map((a) => (
-                          <option key={a.id} value={a.id}>
-                            {a.name}
-                          </option>
-                        ))}
+                        <AccountOptions accounts={ledger.accounts} />
                       </select>
                     </label>
                   </div>
@@ -667,11 +669,7 @@ export function MobileSmsInbox({
                             patchEdit(current.id, { account_id: e.target.value })
                           }
                         >
-                          {ledger.accounts.map((a) => (
-                            <option key={a.id} value={a.id}>
-                              {a.name}
-                            </option>
-                          ))}
+                          <AccountOptions accounts={ledger.accounts} />
                         </select>
                       </label>
                     )}
@@ -782,9 +780,9 @@ export function MobileSmsInbox({
                         className={`m-chip ${!currentResolved.categoryId ? "is-active" : ""}`}
                         onClick={() => patchEdit(current.id, { category_id: null })}
                       >
-                        {uiText("Uncategorised")}
+                        {uiText(CATEGORY_EMPTY_LABELS.none)}
                       </button>
-                      {ledger.categories.map((c) => {
+                      {pickerCategories.map((c) => {
                         const active = currentResolved.categoryId === c.id;
                         return (
                           <button

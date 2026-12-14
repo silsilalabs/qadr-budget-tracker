@@ -1,3 +1,4 @@
+import { AccountOptions } from "./AccountOptions";
 import { translateText as uiText } from "./i18n";
 import { ImportProgress } from "./ImportProgress";
 import { confirmDialog } from "./dialogStore";
@@ -5,10 +6,12 @@ import type { Category } from "./domain";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { validateTransaction, type Ledger } from "./domain";
 import {
+  duplicateTracker,
+  guessCsvColumns,
   parseCsv,
   previewCsv,
-  transactionKey,
   type CsvOptions,
+  type DuplicateKind,
   type ImportTransaction,
 } from "./csv";
 import { applyRules } from "./rules";
@@ -33,6 +36,7 @@ import { CsvPresetBar } from "./CsvPresetBar";
 import { CsvReviewSection } from "./CsvReviewSection";
 import { CsvMissingCategories } from "./CsvMissingCategories";
 import { findEstimatedStatementMatches } from "./multiCurrency";
+import { HelpContextButton } from "./help/ContextualHelp";
 
 export function CsvImport({
   ledger,
@@ -41,6 +45,7 @@ export function CsvImport({
   onCreateCategory,
   onCreateCategories,
   presetStore,
+  onOpenHelpArticle,
 }: {
   ledger: Ledger;
   presetStore: PresetStore;
@@ -55,7 +60,10 @@ export function CsvImport({
     progress: (n: number) => void,
     /** Existing transactions that become transfers because their other leg is in this file. */
     paired: Transaction[],
+    /** Rows left out of this import, for the import history. */
+    stats: { excluded: number; duplicates: number },
   ) => Promise<void>;
+  onOpenHelpArticle?: (articleId: string) => void;
 }) {
   const [filter, setFilter] = useState("all");
   const [manualCategories, setManualCategories] = useState(false);
@@ -75,7 +83,9 @@ export function CsvImport({
     [done, setDone] = useState(false),
     [total, setTotal] = useState(0),
     [excluded, setExcluded] = useState<Set<number>>(new Set()),
-    [includeDuplicates, setIncludeDuplicates] = useState(false),
+    [includeDuplicates, setIncludeDuplicates] = useState<
+      Record<DuplicateKind, boolean>
+    >({ file: false, account: false, transfer: false }),
     [decisions, setDecisions] = useState<Map<number, TransferDecision>>(
       new Map(),
     ),
@@ -226,7 +236,7 @@ export function CsvImport({
     const recorded = new Set(
       applied.filter((m) => m.kind === "recorded").map((m) => m.index),
     );
-    const seen = new Set(ledger.transactions.map(transactionKey));
+    const duplicateOf = duplicateTracker(ledger.transactions);
     return basePreview.map((r) => {
       const m = appliedByIndex.get(r.index);
       let next = r;
@@ -248,15 +258,20 @@ export function CsvImport({
             ...r,
             transaction: null,
             duplicate: false,
+            duplicateKind: null,
             error: e instanceof Error ? e.message : "Invalid row.",
           };
         }
       }
       if (!next.transaction) return next;
-      const key = transactionKey(next.transaction);
-      const duplicate = recorded.has(r.index) || seen.has(key);
-      seen.add(key);
-      return duplicate === next.duplicate ? next : { ...next, duplicate };
+      const found = duplicateOf(next.transaction);
+      // A transfer already recorded from the other account's statement.
+      const duplicateKind: DuplicateKind | null = recorded.has(r.index)
+        ? "transfer"
+        : found;
+      return duplicateKind === next.duplicateKind
+        ? next
+        : { ...next, duplicate: duplicateKind !== null, duplicateKind };
     });
   }, [basePreview, applied, appliedByIndex, options.account, ledger]);
   const pendingMatches = useMemo(
@@ -514,6 +529,8 @@ export function CsvImport({
       setCreatingAll(false);
     }
   }
+  const skippedDuplicate = (r: (typeof preview)[number]) =>
+    !!r.duplicateKind && !includeDuplicates[r.duplicateKind];
   const visible = preview.filter(
     (r) =>
       filter === "all" ||
@@ -521,17 +538,16 @@ export function CsvImport({
         ? !!r.error
         : filter === "transfers"
           ? matchByIndex.has(r.index)
-          : filter === "duplicates"
-            ? r.duplicate
+          : filter.startsWith("duplicates")
+            ? filter === "duplicates"
+              ? !!r.duplicateKind
+              : filter === `duplicates:${r.duplicateKind}`
             : !!r.transaction &&
               !excluded.has(r.index) &&
-              (!r.duplicate || includeDuplicates)),
+              !skippedDuplicate(r)),
   );
   const selected = preview.filter(
-    (r) =>
-      r.transaction &&
-      !excluded.has(r.index) &&
-      (!r.duplicate || includeDuplicates),
+    (r) => r.transaction && !excluded.has(r.index) && !skippedDuplicate(r),
   );
   function change<K extends keyof CsvOptions>(key: K, value: CsvOptions[K]) {
     setOptions((o) => ({
@@ -596,7 +612,30 @@ export function CsvImport({
           `Re-applied preset "${activePreset.name}" to ${file.name}. Manual changes were reset.`,
         );
       } else {
-        setOptions((o) => ({ ...o, transfers: {} }));
+        // Pick the columns whose names match; keep the old mapping if none do.
+        const headerRow = header
+          ? (parseCsv(value, delimiter, { limit: skip + 1 })[skip] ?? [])
+          : [];
+        const guess = guessCsvColumns(headerRow);
+        const guessed = Object.keys(guess).length > 0;
+        setOptions((o) => ({
+          ...o,
+          transfers: {},
+          ...(guessed
+            ? {
+                date: -1,
+                payee: -1,
+                notes: -1,
+                category: -1,
+                amount: -1,
+                debit: -1,
+                credit: -1,
+                currency: -1,
+                split: false,
+                ...guess,
+              }
+            : {}),
+        }));
         setMissingNotice(null);
         resetRowChoices();
         setDone(false);
@@ -651,6 +690,13 @@ export function CsvImport({
           );
         },
         paired,
+        {
+          duplicates: preview.filter(skippedDuplicate).length,
+          excluded:
+            preview.length -
+            selected.length -
+            preview.filter(skippedDuplicate).length,
+        },
       );
       // Saving continues in the background queue.
       onClose();
@@ -679,14 +725,23 @@ export function CsvImport({
           </span>
           <h2 id="csv-title">{uiText("Import CSV")}</h2>
         </div>
-        <button
-          className="icon-button"
-          disabled={busy}
-          onClick={onClose}
-          aria-label={uiText("Close import")}
-        >
-          ×
-        </button>
+        <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+          {onOpenHelpArticle && (
+            <HelpContextButton
+              articleId="csv-pdf-import"
+              topicLabel={uiText("Import CSV")}
+              onOpenHelpArticle={onOpenHelpArticle}
+            />
+          )}
+          <button
+            className="icon-button"
+            disabled={busy}
+            onClick={onClose}
+            aria-label={uiText("Close import")}
+          >
+            ×
+          </button>
+        </div>
       </div>
       <div className="csv-body">
         <p className="muted">
@@ -754,11 +809,9 @@ export function CsvImport({
                 onChange={(e) => change("account", e.target.value)}
               >
                 <option value="">{uiText("Choose account…")}</option>
-                {ledger.accounts.map((a) => (
-                  <option key={a.id} value={a.id}>
-                    {a.name}
-                  </option>
-                ))}
+                <AccountOptions
+                  accounts={ledger.accounts}
+                />
               </select>
             </label>
             <label>

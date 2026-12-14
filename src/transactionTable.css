@@ -146,13 +146,13 @@
   margin: 0;
 }
 .tx-deposit {
-  color: #427653;
+  color: var(--sl-income);
 }
 .tx-balance {
   font-weight: 550;
 }
 .tx-balance.is-negative {
-  color: #b5654f;
+  color: var(--sl-expense);
 }
 .tx-actions .icon-button {
   opacity: 0;
@@ -211,10 +211,10 @@
   }
 }
 [data-theme="dark"] .tx-deposit {
-  color: #9fcf9a;
+  color: var(--sl-income);
 }
 [data-theme="dark"] .tx-balance.is-negative {
-  color: #e39a83;
+  color: var(--sl-expense);
 }
 @media (max-width: 650px) {
   .filters select {
@@ -225,7 +225,7 @@
 
 /* Relaxed transactions: card rows grouped by day */
 .tx-relaxed {
-  padding: 4px 23px 18px;
+  padding: 4px var(--panel-inset) 18px;
 }
 .tx-relaxed-sort {
   display: flex;
@@ -266,7 +266,7 @@
 }
 .tx-day-head span.is-in,
 .tx-card-value b.is-in {
-  color: #427653;
+  color: var(--sl-income);
 }
 .tx-cards {
   list-style: none;
@@ -377,7 +377,7 @@
   color: var(--muted);
 }
 .tx-card-value small.is-negative {
-  color: #b5654f;
+  color: var(--sl-expense);
 }
 .tx-card-actions {
   display: flex;
@@ -405,10 +405,10 @@
 }
 [data-theme="dark"] .tx-day-head span.is-in,
 [data-theme="dark"] .tx-card-value b.is-in {
-  color: #9fcf9a;
+  color: var(--sl-income);
 }
 [data-theme="dark"] .tx-card-value small.is-negative {
-  color: #e39a83;
+  color: var(--sl-expense);
 }
 [data-theme="dark"] .tx-card-icon {
   filter: brightness(1.65) saturate(0.75);
@@ -423,7 +423,7 @@
 }
 @media (max-width: 650px) {
   .tx-relaxed {
-    padding: 4px 12px 14px;
+    padding-block: 4px 14px;
   }
   .tx-card {
     display: grid;

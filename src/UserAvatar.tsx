@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 export function UserAvatar({
   avatarUrl,
   initials,
-  accent = "#147a56",
+  accent = "#54245f",
   size = 38,
   alt = "Profile avatar",
   className = "",
@@ -26,7 +26,7 @@ export function UserAvatar({
 
   return (
     <span
-      className={`fuloos-user-avatar ${className}`.trim()}
+      className={`qadr-user-avatar ${className}`.trim()}
       style={{
         width: size,
         height: size,

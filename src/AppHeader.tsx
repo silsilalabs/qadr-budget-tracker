@@ -1,13 +1,18 @@
 import { ArrowRight, Plus, Settings as SettingsIcon } from "lucide-react";
 import type { Session } from "./client";
+import { LedgerScopeSwitch } from "./LedgerScopeSwitch";
 import { today } from "./domain";
 import { useLocale, type TranslationKey } from "./i18n";
 import { LanguageToggle } from "./LanguageToggle";
 import { PeriodPicker } from "./PeriodPicker";
 import { periodDates, type PeriodSpan } from "./period";
+import type { LedgerScope, ScopeHousehold } from "./scope";
 import { ThemeToggle } from "./ThemeToggle";
 import { UserAvatar } from "./UserAvatar";
 import { resolveProfileDisplay, type UserProfile } from "./userProfile";
+
+/** Pages whose own controls are the work, so the header offers no add button. */
+const PAGES_WITHOUT_PRIMARY_ACTION = new Set(["Profile", "Help", "Inbox", "FX review"]);
 
 export function webPageLabelKey(page: string): TranslationKey {
   if (page === "Overview") return "web.home";
@@ -92,8 +97,12 @@ export function AppPageHeader({
   rangeFrom,
   span,
   activeMonths,
+  scopes = [],
+  scope = "all",
+  onScopeChange,
   onExitDemo,
   onPrimaryAction,
+  showPrimaryAction = true,
   onRetry,
   onPeriodChange,
 }: {
@@ -106,8 +115,13 @@ export function AppPageHeader({
   rangeFrom: string;
   span: PeriodSpan;
   activeMonths: Set<string>;
+  /** Households you belong to; the scope switch shows only when there is one. */
+  scopes?: ScopeHousehold[];
+  scope?: LedgerScope;
+  onScopeChange?: (next: LedgerScope) => void;
   onExitDemo: () => void;
   onPrimaryAction: () => void;
+  showPrimaryAction?: boolean;
   onRetry: () => void;
   onPeriodChange: (next: {
     span: PeriodSpan;
@@ -152,9 +166,10 @@ export function AppPageHeader({
           <h1>{title}</h1>
           <p>{subtitle}</p>
         </div>
-        {page !== "Profile" && (
+        {showPrimaryAction && !PAGES_WITHOUT_PRIMARY_ACTION.has(page) && !page.startsWith("Household") && (
           <button
             className="primary"
+            data-tour={page === "Accounts" ? "accounts-add" : undefined}
             disabled={loading || busy}
             onClick={onPrimaryAction}
           >
@@ -170,9 +185,10 @@ export function AppPageHeader({
       )}
       {loading && (
         <div className="loading-inline" role="status">
-          {t("common.loadingWorkspace")}
+          {t("common.refreshingWorkspace")}
         </div>
       )}
+      <LedgerScopeSwitch page={page} households={scopes} scope={scope} onChange={onScopeChange} />
       {(page === "Overview" ||
         page === "Transactions" ||
         page === "Reports") && (

@@ -1,3 +1,4 @@
+import { AccountOptions, accountOptionLabel } from "./AccountOptions";
 import { useEffect, useMemo, useState } from "react";
 import {
   ArrowLeftRight,
@@ -66,6 +67,9 @@ import {
   type StagedMerchantGroup,
   type UncategorisedMerchantGroup,
 } from "./triageInbox";
+import { HelpContextButton } from "./help/ContextualHelp";
+import { CategoryOptions } from "./CategoryOptions";
+import { CATEGORY_EMPTY_LABELS } from "./categoryOptions";
 
 type TriageTab = "staged" | "uncategorised" | "unparsed";
 
@@ -88,6 +92,7 @@ export function TriageInboxPage({
   onUploadEncryptedClusters,
   onDeleteEncryptedCluster,
   onOpenSmsAutoCapture,
+  onOpenHelpArticle,
 }: {
   ledger: Ledger;
   owner: string;
@@ -125,6 +130,7 @@ export function TriageInboxPage({
   ) => Promise<void>;
   onDeleteEncryptedCluster?: (id: string) => Promise<void>;
   onOpenSmsAutoCapture?: () => void;
+  onOpenHelpArticle?: (articleId: string) => void;
 }) {
   const [tab, setTab] = useState<TriageTab>("staged");
   const [viewMode, setViewMode] = useState<"grouped" | "individual">("grouped");
@@ -379,12 +385,21 @@ export function TriageInboxPage({
     };
   }
 
+  /** The category a staged group will be filed under. Expenses fall back to
+   * the suggestion; income only takes a category the user picked, because
+   * suggestions are learned from spending. Transfers never have one. */
+  function stagedCategoryChoice(
+    group: StagedMerchantGroup,
+    effectiveType: ReturnType<typeof effectiveStagedType>,
+  ): string {
+    if (effectiveType === "transfer") return "";
+    if (effectiveType === "income") return categoryOverrides[group.key] ?? "";
+    return categoryOverrides[group.key] ?? group.suggestedCategoryId ?? "";
+  }
+
   async function handleApproveGroup(group: StagedMerchantGroup) {
     const effectiveType = effectiveStagedType(group);
-    const chosenCategory =
-      effectiveType === "expense"
-        ? (categoryOverrides[group.key] ?? group.suggestedCategoryId ?? null)
-        : null;
+    const chosenCategory = stagedCategoryChoice(group, effectiveType) || null;
     const transferPair =
       effectiveType === "transfer"
         ? resolvedTransferAccountsForStaged(group)
@@ -454,10 +469,7 @@ export function TriageInboxPage({
       const allTxs: ImportTransaction[] = [];
       for (const g of highConfGroups) {
         const effectiveType = effectiveStagedType(g);
-        const catId =
-          effectiveType === "expense"
-            ? (categoryOverrides[g.key] ?? g.suggestedCategoryId ?? null)
-            : null;
+        const catId = stagedCategoryChoice(g, effectiveType) || null;
         const transferPair =
           effectiveType === "transfer"
             ? resolvedTransferAccountsForStaged(g)
@@ -812,7 +824,7 @@ export function TriageInboxPage({
                 })
               }
             >
-              <GraduationCap size={15} /> {uiText("Teach Qadr")}
+              <GraduationCap size={15} /> {uiText("Teach {app}")}
             </button>
           )}
         </div>
@@ -852,7 +864,7 @@ export function TriageInboxPage({
             )}
           </span>
         </div>
-        <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
+        <div style={{ display: "flex", gap: "8px", flexWrap: "wrap", alignItems: "center" }}>
           {onOpenSmsAutoCapture && (
             <button
               type="button"
@@ -862,11 +874,19 @@ export function TriageInboxPage({
               {uiText("Scan / Link SMS")}
             </button>
           )}
+          {onOpenHelpArticle && (
+            <HelpContextButton
+              articleId="inbox-triage"
+              topicLabel={uiText("Inbox")}
+              onOpenHelpArticle={onOpenHelpArticle}
+            />
+          )}
         </div>
       </div>
 
       {/* Tabs */}
       <div
+        data-tour="inbox-tabs"
         style={{
           display: "flex",
           gap: "8px",
@@ -994,11 +1014,7 @@ export function TriageInboxPage({
                     style={{ width: "auto", minWidth: "150px" }}
                   >
                     <option value="">{uiText("All accounts")}</option>
-                    {ledger.accounts.map((a) => (
-                      <option key={a.id} value={a.id}>
-                        {a.name}
-                      </option>
-                    ))}
+                    <AccountOptions accounts={ledger.accounts} includeReadOnly />
                   </select>
                   <div style={{ display: "inline-flex", gap: "4px" }}>
                     <button
@@ -1076,16 +1092,19 @@ export function TriageInboxPage({
                 </span>
               </div>
 
+              {filteredStagedGroups.length === 0 && (
+                <p className="empty muted" role="status">
+                  {uiText("Nothing in the inbox matches these filters.")}
+                </p>
+              )}
+
               {viewMode === "grouped" ? (
                 <div style={{ display: "grid", gap: "10px" }}>
                   {filteredStagedGroups.map((group, idx) => {
                     const isExpanded = expandedKeys.has(group.key);
                     const isFocused = idx === focusedIndex;
                     const effectiveType = effectiveStagedType(group);
-                    const chosenCat =
-                      categoryOverrides[group.key] ??
-                      group.suggestedCategoryId ??
-                      "";
+                    const chosenCat = stagedCategoryChoice(group, effectiveType);
                     const transferPair =
                       effectiveType === "transfer"
                         ? resolvedTransferAccountsForStaged(group)
@@ -1296,11 +1315,11 @@ export function TriageInboxPage({
                                   }
                                   style={{ width: "auto", minWidth: "150px" }}
                                 >
-                                  {ledger.accounts.map((a) => (
+                                  <AccountOptions accounts={ledger.accounts} render={(a) => (
                                     <option key={a.id} value={a.id}>
-                                      {uiText("From:")} {a.name}
+                                      {uiText("From:")} {accountOptionLabel(a)}
                                     </option>
-                                  ))}
+                                  )} />
                                 </select>
                                 <span
                                   className="muted"
@@ -1324,14 +1343,14 @@ export function TriageInboxPage({
                                   }
                                   style={{ width: "auto", minWidth: "150px" }}
                                 >
-                                  {ledger.accounts.map((a) => (
+                                  <AccountOptions accounts={ledger.accounts} render={(a) => (
                                     <option key={a.id} value={a.id}>
-                                      {uiText("To:")} {a.name}
+                                      {uiText("To:")} {accountOptionLabel(a)}
                                     </option>
-                                  ))}
+                                  )} />
                                 </select>
                               </div>
-                            ) : effectiveType === "expense" ? (
+                            ) : (
                               <select
                                 value={chosenCat}
                                 disabled={isBusy}
@@ -1345,25 +1364,10 @@ export function TriageInboxPage({
                                 style={{ width: "auto", minWidth: "190px" }}
                               >
                                 <option value="">
-                                  {uiText("Uncategorised")}
+                                  {uiText(CATEGORY_EMPTY_LABELS.none)}
                                 </option>
-                                {ledger.categories.map((c) => (
-                                  <option key={c.id} value={c.id}>
-                                    {c.emoji ? `${c.emoji} ` : ""}
-                                    {c.name}
-                                  </option>
-                                ))}
+                                <CategoryOptions categories={ledger.categories} />
                               </select>
-                            ) : (
-                              <span
-                                style={{
-                                  fontSize: "0.82rem",
-                                  color: "#047857",
-                                  fontWeight: 600,
-                                }}
-                              >
-                                {uiText("Income (no category needed)")}
-                              </span>
                             )}
 
                             {effectiveType === "expense" &&
@@ -1595,11 +1599,7 @@ export function TriageInboxPage({
                   style={{ width: "auto", minWidth: "150px" }}
                 >
                   <option value="">{uiText("All accounts")}</option>
-                  {ledger.accounts.map((a) => (
-                    <option key={a.id} value={a.id}>
-                      {a.name}
-                    </option>
-                  ))}
+                  <AccountOptions accounts={ledger.accounts} includeReadOnly />
                 </select>
               </div>
 
@@ -1754,11 +1754,11 @@ export function TriageInboxPage({
                                 }
                                 style={{ width: "auto", minWidth: "150px" }}
                               >
-                                {ledger.accounts.map((a) => (
+                                <AccountOptions accounts={ledger.accounts} render={(a) => (
                                   <option key={a.id} value={a.id}>
-                                    {uiText("From:")} {a.name}
+                                    {uiText("From:")} {accountOptionLabel(a)}
                                   </option>
-                                ))}
+                                )} />
                               </select>
                               <span className="muted" style={{ fontWeight: 700 }}>
                                 →
@@ -1778,11 +1778,11 @@ export function TriageInboxPage({
                                 }
                                 style={{ width: "auto", minWidth: "150px" }}
                               >
-                                {ledger.accounts.map((a) => (
+                                <AccountOptions accounts={ledger.accounts} render={(a) => (
                                   <option key={a.id} value={a.id}>
-                                    {uiText("To:")} {a.name}
+                                    {uiText("To:")} {accountOptionLabel(a)}
                                   </option>
-                                ))}
+                                )} />
                               </select>
                             </div>
                           ) : (
@@ -1798,13 +1798,8 @@ export function TriageInboxPage({
                                 }
                                 style={{ width: "auto", minWidth: "200px" }}
                               >
-                                <option value="">{uiText("Choose category…")}</option>
-                                {ledger.categories.map((c) => (
-                                  <option key={c.id} value={c.id}>
-                                    {c.emoji ? `${c.emoji} ` : ""}
-                                    {c.name}
-                                  </option>
-                                ))}
+                                <option value="">{uiText(CATEGORY_EMPTY_LABELS.choose)}</option>
+                                <CategoryOptions categories={ledger.categories} />
                               </select>
                               {chosenCat && onSaveRule && (
                                 <label
@@ -1948,7 +1943,7 @@ export function TriageInboxPage({
                       value={unlockPassphrase}
                       onChange={(e) => setUnlockPassphrase(e.target.value)}
                       placeholder={uiText(
-                        "Enter 4-word pairing passphrase (e.g. amber-cedar-falcon-harbor)",
+                        "Enter pairing passphrase (e.g. amber-cedar-falcon-harbor)",
                       )}
                       style={{ paddingLeft: "30px", width: "100%" }}
                       onKeyDown={(e) => {
@@ -2068,7 +2063,7 @@ export function TriageInboxPage({
                                 }}
                               >
                                 <GraduationCap size={15} />{" "}
-                                {uiText("Teach Qadr")}
+                                {uiText("Teach {app}")}
                               </button>
                             )}
                           </div>

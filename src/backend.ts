@@ -1,3 +1,4 @@
+import { BRAND } from "./brand.ts";
 import PocketBase, { BaseAuthStore } from "pocketbase";
 import {
   defaultNotificationPreferences,
@@ -11,6 +12,7 @@ import {
   type GoalContribution,
   type Household,
   type HouseholdMember,
+  type HouseholdRole,
   type Ledger,
   type NotificationPreferences,
   type RecurringOccurrenceRecord,
@@ -29,7 +31,7 @@ import {
   serializeDismissedKeys,
   validateBackendOrigin,
   type CsvPresetRecord,
-  type FuloosBackend,
+  type QadrBackend,
   type PushSubscriptionRecord,
   type RecordTypes,
   type SavedNotificationPreferences,
@@ -52,7 +54,7 @@ export {
   type BackendEnv,
   type BackendKind,
   type CsvPresetRecord,
-  type FuloosBackend,
+  type QadrBackend,
   type MfaMethod,
   type MlExampleRecord,
   type MlSettingsRecord,
@@ -87,9 +89,9 @@ type AuthResponse = {
     avatar_accent?: string;
   };
 };
-const storageKey = "fuloos.auth.v1";
+const storageKey = "qadr.auth.v1";
 
-export class PocketBaseBackend implements FuloosBackend {
+export class PocketBaseBackend implements QadrBackend {
   readonly kind = "pocketbase" as const;
   readonly mfaMethod = "email_otp" as const;
   private session: Session | null = null;
@@ -180,11 +182,11 @@ export class PocketBaseBackend implements FuloosBackend {
         this.publish(null);
       if (response.status === 404)
         throw new MissingCollectionError(
-          path.startsWith("/api/collections/fuloos_recurring")
+          path.startsWith("/api/collections/qadr_recurring")
             ? "Recurring features aren't installed on the server yet. Apply the recurring PocketBase migrations to enable them."
-            : path === "/api/fuloos/sign-out-everywhere"
-              ? "Sign out everywhere requires the PocketBase security hook (pocketbase/pb_hooks/fuloos_security.pb.js) on the server."
-              : "Qadr backend is not configured yet. Install the PocketBase migration before using live accounts.",
+            : path === "/api/qadr/sign-out-everywhere"
+              ? "Sign out everywhere requires the PocketBase security hook (pocketbase/pb_hooks/qadr_security.pb.js) on the server."
+              : `${BRAND.name} backend is not configured yet. Install the PocketBase migration before using live accounts.`,
           404,
         );
       if (
@@ -272,7 +274,7 @@ export class PocketBaseBackend implements FuloosBackend {
     const before = this.session.token;
     try {
       const result = await this.request<AuthResponse>(
-        "/api/collections/fuloos_users/auth-refresh",
+        "/api/collections/qadr_users/auth-refresh",
         { method: "POST" },
       );
       if (this.session?.token !== before) return this.session;
@@ -285,7 +287,7 @@ export class PocketBaseBackend implements FuloosBackend {
   async googleEnabled(): Promise<boolean> {
     const methods = await this.request<{
       oauth2?: { enabled: boolean; providers: { name: string }[] };
-    }>("/api/collections/fuloos_users/auth-methods");
+    }>("/api/collections/qadr_users/auth-methods");
     return (
       !!methods.oauth2?.enabled &&
       methods.oauth2.providers.some((provider) => provider.name === "google")
@@ -296,7 +298,7 @@ export class PocketBaseBackend implements FuloosBackend {
     // Keep the SDK auth store in memory; the existing app owns session persistence.
     const client = new PocketBase(this.url, new BaseAuthStore());
     return client
-      .collection("fuloos_users")
+      .collection("qadr_users")
       .authWithOAuth2({ provider: "google" })
       .then((data) =>
         this.accept({
@@ -320,7 +322,7 @@ export class PocketBaseBackend implements FuloosBackend {
     let data: AuthResponse;
     try {
       data = await this.request<AuthResponse>(
-        "/api/collections/fuloos_users/auth-with-password",
+        "/api/collections/qadr_users/auth-with-password",
         {
           method: "POST",
           body: JSON.stringify({ identity: email.trim(), password }),
@@ -336,7 +338,7 @@ export class PocketBaseBackend implements FuloosBackend {
   }
   async requestOtp(email: string): Promise<{ otpId: string }> {
     const data = await this.request<{ otpId?: string }>(
-      "/api/collections/fuloos_users/request-otp",
+      "/api/collections/qadr_users/request-otp",
       {
         method: "POST",
         body: JSON.stringify({ email: email.trim() }),
@@ -358,7 +360,7 @@ export class PocketBaseBackend implements FuloosBackend {
     let data: AuthResponse;
     try {
       data = await this.request<AuthResponse>(
-        "/api/collections/fuloos_users/auth-with-otp",
+        "/api/collections/qadr_users/auth-with-otp",
         {
           method: "POST",
           body: JSON.stringify({ mfaId, otpId, password: code.trim() }),
@@ -377,7 +379,7 @@ export class PocketBaseBackend implements FuloosBackend {
     return this.accept(data);
   }
   async requestPasswordReset(email: string): Promise<void> {
-    await this.request("/api/collections/fuloos_users/request-password-reset", {
+    await this.request("/api/collections/qadr_users/request-password-reset", {
       method: "POST",
       body: JSON.stringify({ email: email.trim() }),
     });
@@ -387,19 +389,19 @@ export class PocketBaseBackend implements FuloosBackend {
     password: string,
     passwordConfirm: string,
   ): Promise<void> {
-    await this.request("/api/collections/fuloos_users/confirm-password-reset", {
+    await this.request("/api/collections/qadr_users/confirm-password-reset", {
       method: "POST",
       body: JSON.stringify({ token: token.trim(), password, passwordConfirm }),
     });
   }
   async requestVerification(email: string): Promise<void> {
-    await this.request("/api/collections/fuloos_users/request-verification", {
+    await this.request("/api/collections/qadr_users/request-verification", {
       method: "POST",
       body: JSON.stringify({ email: email.trim() }),
     });
   }
   async confirmVerification(token: string): Promise<void> {
-    await this.request("/api/collections/fuloos_users/confirm-verification", {
+    await this.request("/api/collections/qadr_users/confirm-verification", {
       method: "POST",
       body: JSON.stringify({ token: token.trim() }),
     });
@@ -414,7 +416,7 @@ export class PocketBaseBackend implements FuloosBackend {
   ): Promise<void> {
     if (!this.session) throw new Error("Please sign in.");
     await this.request(
-      `/api/collections/fuloos_users/records/${encodeURIComponent(this.session.user.id)}`,
+      `/api/collections/qadr_users/records/${encodeURIComponent(this.session.user.id)}`,
       {
         method: "PATCH",
         body: JSON.stringify({ oldPassword, password, passwordConfirm }),
@@ -423,13 +425,13 @@ export class PocketBaseBackend implements FuloosBackend {
   }
   async requestEmailChange(newEmail: string): Promise<void> {
     if (!this.session) throw new Error("Please sign in.");
-    await this.request("/api/collections/fuloos_users/request-email-change", {
+    await this.request("/api/collections/qadr_users/request-email-change", {
       method: "POST",
       body: JSON.stringify({ newEmail: newEmail.trim() }),
     });
   }
   async confirmEmailChange(token: string, password: string): Promise<void> {
-    await this.request("/api/collections/fuloos_users/confirm-email-change", {
+    await this.request("/api/collections/qadr_users/confirm-email-change", {
       method: "POST",
       body: JSON.stringify({ token: token.trim(), password }),
     });
@@ -443,7 +445,7 @@ export class PocketBaseBackend implements FuloosBackend {
       verified?: boolean;
       mfa_enabled?: boolean;
     }>(
-      `/api/collections/fuloos_users/records/${encodeURIComponent(this.session.user.id)}`,
+      `/api/collections/qadr_users/records/${encodeURIComponent(this.session.user.id)}`,
       {
         method: "PATCH",
         body: JSON.stringify({ mfa_enabled: enabled }),
@@ -476,7 +478,7 @@ export class PocketBaseBackend implements FuloosBackend {
         avatar_data?: string;
         avatar_accent?: string;
       }>(
-        `/api/collections/fuloos_users/records/${encodeURIComponent(this.session.user.id)}`,
+        `/api/collections/qadr_users/records/${encodeURIComponent(this.session.user.id)}`,
       );
       return normalizeUserProfile({
         display_name: record.display_name ?? this.session.user.displayName ?? "",
@@ -506,7 +508,7 @@ export class PocketBaseBackend implements FuloosBackend {
         avatar_data?: string;
         avatar_accent?: string;
       }>(
-        `/api/collections/fuloos_users/records/${encodeURIComponent(this.session.user.id)}`,
+        `/api/collections/qadr_users/records/${encodeURIComponent(this.session.user.id)}`,
         {
           method: "PATCH",
           body: JSON.stringify({
@@ -538,7 +540,7 @@ export class PocketBaseBackend implements FuloosBackend {
   }
   async signOutEverywhere(): Promise<void> {
     if (!this.session) throw new Error("Please sign in.");
-    await this.request("/api/fuloos/sign-out-everywhere", {
+    await this.request("/api/qadr/sign-out-everywhere", {
       method: "POST",
     });
     this.signOut();
@@ -548,7 +550,7 @@ export class PocketBaseBackend implements FuloosBackend {
     password: string,
   ): Promise<{ session: Session | null; verificationRequired: boolean }> {
     try {
-      await this.request("/api/collections/fuloos_users/records", {
+      await this.request("/api/collections/qadr_users/records", {
         method: "POST",
         body: JSON.stringify({
           email: email.trim(),
@@ -584,7 +586,7 @@ export class PocketBaseBackend implements FuloosBackend {
     const items: T[] = [];
     for (let page = 1; ; page++) {
       const result = await this.request<{ items: T[]; totalPages: number }>(
-        `/api/collections/fuloos_${table}/records?page=${page}&perPage=200&sort=id`,
+        `/api/collections/qadr_${table}/records?page=${page}&perPage=200&sort=id`,
       );
       items.push(...result.items);
       if (page >= result.totalPages) break;
@@ -600,7 +602,7 @@ export class PocketBaseBackend implements FuloosBackend {
     }
   }
   /** Every record of an owner-only collection (throws MissingCollectionError when it isn't installed). */
-  async list<K extends "ml_settings" | "ml_examples">(
+  async list<K extends "ml_settings" | "ml_examples" | "import_batches">(
     table: K,
   ): Promise<RecordTypes[K][]> {
     if (!this.session) throw new Error("Please sign in.");
@@ -611,12 +613,12 @@ export class PocketBaseBackend implements FuloosBackend {
     if (!this.session) throw new Error("Please sign in.");
     return this.rows<CsvPresetRecord>("csv_presets");
   }
-  /** Checks whether a fuloos_* collection is installed on the server. */
+  /** Checks whether a qadr_* collection is installed on the server. */
   async probeCollection(table: Table): Promise<boolean> {
     if (!this.session) throw new Error("Please sign in.");
     try {
       await this.request(
-        `/api/collections/fuloos_${table}/records?page=1&perPage=1&fields=id`,
+        `/api/collections/qadr_${table}/records?page=1&perPage=1&fields=id`,
       );
       return true;
     } catch (e) {
@@ -692,6 +694,7 @@ export class PocketBaseBackend implements FuloosBackend {
         };
     for (const key of [
       "to_account_id",
+      "recurring_schedule_id",
       "category_id",
       "end_date",
       "match_source",
@@ -749,7 +752,7 @@ export class PocketBaseBackend implements FuloosBackend {
     const session = this.session;
     const body = this.prepareBody(table, value, session.user.id, Boolean(id));
     const record = await this.request<RecordTypes[K]>(
-      `/api/collections/fuloos_${table}/records${id ? "/" + encodeURIComponent(id) : ""}`,
+      `/api/collections/qadr_${table}/records${id ? "/" + encodeURIComponent(id) : ""}`,
       { method: id ? "PATCH" : "POST", body: JSON.stringify(body) },
     );
     if (this.session?.user.id !== session.user.id)
@@ -765,13 +768,13 @@ export class PocketBaseBackend implements FuloosBackend {
     transaction: Transaction | null;
   }> {
     return this.request(
-      "/api/fuloos/goals/" + encodeURIComponent(goalId) + "/contributions",
+      "/api/qadr/goals/" + encodeURIComponent(goalId) + "/contributions",
       { method: "POST", body: JSON.stringify(body) },
     );
   }
   async removeGoalContribution(id: string): Promise<SavingsGoal> {
     return this.request(
-      "/api/fuloos/goal-contributions/" + encodeURIComponent(id),
+      "/api/qadr/goal-contributions/" + encodeURIComponent(id),
       { method: "DELETE" },
     );
   }
@@ -780,7 +783,7 @@ export class PocketBaseBackend implements FuloosBackend {
     transaction: Record<string, unknown>,
   ): Promise<Transaction> {
     return this.request(
-      "/api/fuloos/captured-alerts/" + encodeURIComponent(id) + "/import",
+      "/api/qadr/captured-alerts/" + encodeURIComponent(id) + "/import",
       { method: "POST", body: JSON.stringify({ transaction }) },
     );
   }
@@ -789,7 +792,7 @@ export class PocketBaseBackend implements FuloosBackend {
     id: string | undefined,
     operationKey: string,
   ): Promise<{ item: NetWorthItem; snapshots: NetWorthSnapshot[] }> {
-    return this.request("/api/fuloos/net-worth/items", {
+    return this.request("/api/qadr/net-worth/items", {
       method: "POST",
       body: JSON.stringify({ draft, id, operation_key: operationKey }),
     });
@@ -801,7 +804,7 @@ export class PocketBaseBackend implements FuloosBackend {
     notes: string,
     operationKey: string,
   ): Promise<{ item: NetWorthItem; snapshots: NetWorthSnapshot[] }> {
-    return this.request("/api/fuloos/net-worth/valuations", {
+    return this.request("/api/qadr/net-worth/valuations", {
       method: "POST",
       body: JSON.stringify({
         item_id: itemId,
@@ -816,7 +819,7 @@ export class PocketBaseBackend implements FuloosBackend {
     id: string,
   ): Promise<{ item: NetWorthItem; snapshots: NetWorthSnapshot[] }> {
     return this.request(
-      "/api/fuloos/net-worth/snapshots/" + encodeURIComponent(id),
+      "/api/qadr/net-worth/snapshots/" + encodeURIComponent(id),
       { method: "DELETE" },
     );
   }
@@ -851,7 +854,7 @@ export class PocketBaseBackend implements FuloosBackend {
     }
     form.append("receipt", receiptFile);
     const record = await this.request<Transaction>(
-      `/api/collections/fuloos_transactions/records${id ? "/" + encodeURIComponent(id) : ""}`,
+      `/api/collections/qadr_transactions/records${id ? "/" + encodeURIComponent(id) : ""}`,
       { method: id ? "PATCH" : "POST", body: form },
     );
     if (this.session?.user.id !== session.user.id)
@@ -864,7 +867,7 @@ export class PocketBaseBackend implements FuloosBackend {
       "/api/files/token",
       { method: "POST" },
     );
-    const fileUrl = `${this.url}/api/files/fuloos_transactions/${encodeURIComponent(txId)}/${encodeURIComponent(filename)}?token=${encodeURIComponent(token)}`;
+    const fileUrl = `${this.url}/api/files/qadr_transactions/${encodeURIComponent(txId)}/${encodeURIComponent(filename)}?token=${encodeURIComponent(token)}`;
     const response = await this.fetcher(fileUrl, {
       signal: AbortSignal.timeout(20000),
     });
@@ -903,7 +906,7 @@ export class PocketBaseBackend implements FuloosBackend {
         body: JSON.stringify({
           requests: chunk.map((t) => ({
             method: "PATCH",
-            url: `/api/collections/fuloos_transactions/records/${encodeURIComponent(t.id)}`,
+            url: `/api/collections/qadr_transactions/records/${encodeURIComponent(t.id)}`,
             body: {
               type: t.type,
               amount: t.amount,
@@ -957,7 +960,7 @@ export class PocketBaseBackend implements FuloosBackend {
         body: JSON.stringify({
           requests: chunk.map((value) => ({
             method: "POST",
-            url: `/api/collections/fuloos_${table}/records`,
+            url: `/api/collections/qadr_${table}/records`,
             body: this.prepareBody(
               table,
               value as Record<string, unknown>,
@@ -1015,7 +1018,7 @@ export class PocketBaseBackend implements FuloosBackend {
     if (!session) throw new Error("Please sign in.");
     const deleteUser = () =>
       this.request(
-        `/api/collections/fuloos_users/records/${encodeURIComponent(session.user.id)}`,
+        `/api/collections/qadr_users/records/${encodeURIComponent(session.user.id)}`,
         { method: "DELETE" },
       );
     // Try the user first: nothing is removed if the server doesn't allow self-delete yet,
@@ -1034,8 +1037,8 @@ export class PocketBaseBackend implements FuloosBackend {
       // 400: a delete guard blocked the cascade. Remove what the guards protect, then retry.
     }
     for (const [collection, label] of [
-      ["fuloos_recurring", "recurring schedules"],
-      ["fuloos_transactions", "transactions"],
+      ["qadr_recurring", "recurring schedules"],
+      ["qadr_transactions", "transactions"],
     ] as const) {
       const ids = await this.recordIds(collection);
       for (let offset = 0; offset < ids.length; offset += IMPORT_BATCH_SIZE) {
@@ -1079,7 +1082,7 @@ export class PocketBaseBackend implements FuloosBackend {
         body: JSON.stringify({
           requests: chunk.map((id) => ({
             method: "DELETE",
-            url: `/api/collections/fuloos_${table}/records/${encodeURIComponent(id)}`,
+            url: `/api/collections/qadr_${table}/records/${encodeURIComponent(id)}`,
           })),
         }),
       });
@@ -1097,7 +1100,7 @@ export class PocketBaseBackend implements FuloosBackend {
   async remove(table: Table, id: string): Promise<void> {
     if (!this.session) throw new Error("Please sign in.");
     await this.request(
-      `/api/collections/fuloos_${table}/records/${encodeURIComponent(id)}`,
+      `/api/collections/qadr_${table}/records/${encodeURIComponent(id)}`,
       { method: "DELETE" },
     );
   }
@@ -1154,7 +1157,7 @@ export class PocketBaseBackend implements FuloosBackend {
   async sendTestNotificationEmail(): Promise<{ ok: boolean; message: string }> {
     if (!this.session) throw new Error("Please sign in.");
     return this.request<{ ok: boolean; message: string }>(
-      "/api/fuloos/notify-test",
+      "/api/qadr/notify-test",
       { method: "POST" },
     );
   }
@@ -1204,7 +1207,7 @@ export class PocketBaseBackend implements FuloosBackend {
   async sendTestPushNotification(): Promise<{ ok: boolean; message: string }> {
     if (!this.session) throw new Error("Please sign in.");
     return this.request<{ ok: boolean; message: string }>(
-      "/api/fuloos/push-test",
+      "/api/qadr/push-test",
       { method: "POST" },
     );
   }
@@ -1234,7 +1237,7 @@ export class PocketBaseBackend implements FuloosBackend {
     default_account_id: string | null;
   }> {
     if (!this.session) throw new Error("Please sign in.");
-    return this.request("/api/fuloos/capture-token/rotate", { method: "POST" });
+    return this.request("/api/qadr/capture-token/rotate", { method: "POST" });
   }
   async updateCaptureTokenSettings(
     id: string,
@@ -1309,7 +1312,7 @@ export class PocketBaseBackend implements FuloosBackend {
     const trimmed = name.trim();
     if (!trimmed) throw new Error("Enter a household name.");
     const household = await this.request<Household>(
-      "/api/collections/fuloos_households/records",
+      "/api/collections/qadr_households/records",
       {
         method: "POST",
         body: JSON.stringify({
@@ -1330,7 +1333,7 @@ export class PocketBaseBackend implements FuloosBackend {
       return { household, member: existing };
     }
     const created = await this.request<HouseholdMember>(
-      "/api/collections/fuloos_household_members/records",
+      "/api/collections/qadr_household_members/records",
       {
         method: "POST",
         body: JSON.stringify({
@@ -1350,11 +1353,17 @@ export class PocketBaseBackend implements FuloosBackend {
   }
   async createHouseholdInvite(
     householdId: string,
-    role: "editor" | "viewer" = "editor",
+    role: HouseholdRole = "editor",
+    inviteEmail?: string,
   ): Promise<HouseholdMember> {
     if (!this.session) throw new Error("Please sign in.");
+    if (role === "owner" || inviteEmail) {
+      throw new Error(
+        "Owner invites and email-locked invites need the Supabase backend.",
+      );
+    }
     const member = await this.request<HouseholdMember>(
-      "/api/fuloos/households/invite",
+      "/api/qadr/households/invite",
       {
         method: "POST",
         body: JSON.stringify({ household_id: householdId, role }),
@@ -1372,7 +1381,7 @@ export class PocketBaseBackend implements FuloosBackend {
     const result = await this.request<{
       household: Household;
       member: HouseholdMember;
-    }>("/api/fuloos/households/join", {
+    }>("/api/qadr/households/join", {
       method: "POST",
       body: JSON.stringify({ invite_code: code }),
     });
@@ -1381,14 +1390,19 @@ export class PocketBaseBackend implements FuloosBackend {
       member: this.normalize("household_members", result.member),
     };
   }
-  async leaveHousehold(householdId: string): Promise<void> {
+  async leaveHousehold(
+    householdId: string,
+    _successorMemberId?: string,
+  ): Promise<void> {
     if (!this.session) throw new Error("Please sign in.");
     const { households, members, supported } = await this.loadHouseholds();
     if (!supported) return;
     const household = households.find((h) => h.id === householdId);
     if (household && household.owner_id === this.session.user.id) {
-      await this.remove("households", householdId);
-      return;
+      // Never fall back to deleting the household: the others would lose it.
+      throw new Error(
+        "Leaving as the owner needs the latest server update. Apply the household roles migration, or delete the household instead.",
+      );
     }
     const member = members.find(
       (m) =>
@@ -1407,7 +1421,7 @@ export class PocketBaseBackend implements FuloosBackend {
     householdId: string | null,
   ): Promise<Account> {
     if (!this.session) throw new Error("Please sign in.");
-    return this.request("/api/fuloos/households/share-account", {
+    return this.request("/api/qadr/households/share-account", {
       method: "POST",
       body: JSON.stringify({ id: accountId, household_id: householdId }),
     });
@@ -1417,7 +1431,7 @@ export class PocketBaseBackend implements FuloosBackend {
     householdId: string | null,
   ): Promise<Budget> {
     if (!this.session) throw new Error("Please sign in.");
-    return this.request("/api/fuloos/households/share-budget", {
+    return this.request("/api/qadr/households/share-budget", {
       method: "POST",
       body: JSON.stringify({ id: budgetId, household_id: householdId }),
     });

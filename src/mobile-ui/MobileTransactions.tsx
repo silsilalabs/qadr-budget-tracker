@@ -1,3 +1,5 @@
+import { compareTxNewestFirst } from "../ordering";
+import { useItemActions } from "../itemActions";
 import { useMemo } from "react";
 import {
   ChevronLeft,
@@ -57,6 +59,7 @@ export function MobileTransactions({
     () => new Map(ledger.accounts.map((a) => [a.id, a])),
     [ledger.accounts],
   );
+  const itemActions = useItemActions();
   const categoriesById = useMemo(
     () => new Map(ledger.categories.map((c) => [c.id, c])),
     [ledger.categories],
@@ -90,7 +93,7 @@ export function MobileTransactions({
         }
         return true;
       })
-      .sort((a, b) => b.date.localeCompare(a.date));
+      .sort(compareTxNewestFirst);
   }, [monthly, kindFilter, accountFilter, search, categoriesById, accountsById]);
 
   const groups = useMemo(() => {
@@ -151,7 +154,7 @@ export function MobileTransactions({
       </div>
 
       {/* Search Pill */}
-      <div className="m-search-wrap">
+      <div className="m-search-wrap" data-tour="apk-tx-search">
         <span className="m-search-icon" aria-hidden>
           <Search size={15} />
         </span>
@@ -264,9 +267,19 @@ export function MobileTransactions({
                   )}
                 </div>
                 <div className="m-list-card">
-                  {items.map((tx) => (
+                  {items.map((tx, i) => (
                     <MobileTxCard
                       key={tx.id}
+                      moveUp={
+                        i > 0
+                          ? () => itemActions.reorderTransaction(tx.id, items[i - 1].id, "after")
+                          : null
+                      }
+                      moveDown={
+                        i < items.length - 1
+                          ? () => itemActions.reorderTransaction(tx.id, items[i + 1].id, "before")
+                          : null
+                      }
                       tx={tx}
                       category={
                         tx.category_id

@@ -112,7 +112,7 @@ export interface IntelligentForecast {
   };
 }
 
-function monthlyMultiplier(frequency: RecurringFrequency): number {
+export function monthlyMultiplier(frequency: RecurringFrequency): number {
   switch (frequency) {
     case "daily":
       return 30.4375;
@@ -355,6 +355,7 @@ export function buildIntelligentForecast(
         continue;
       }
       unconfirmedCount++;
+      if (it.schedule.type === "transfer") continue;
       const itemCurr = it.currency ?? scheduleCurrency(it.schedule);
       const expConv = convertTo(it.expectedAmount, itemCurr, repCurr);
       const lowConv = convertTo(it.lowAmount, itemCurr, repCurr);
@@ -404,7 +405,8 @@ export function buildIntelligentForecast(
         const acctItems = items.filter(
           (it) =>
             !it.isConfirmed &&
-            it.schedule.account_id === account.id &&
+            (it.schedule.account_id === account.id ||
+              (it.schedule.type === "transfer" && it.schedule.to_account_id === account.id)) &&
             it.scheduledDate >= asOfDate &&
             it.scheduledDate <= toDate,
         );
@@ -420,7 +422,7 @@ export function buildIntelligentForecast(
           const lowConv = convertTo(it.lowAmount, itemCurr, accCurr);
           const highConv = convertTo(it.highAmount, itemCurr, accCurr);
           if (expConv.estimated) hasEstimatedFx = true;
-          if (it.schedule.type === "income") {
+          if (it.schedule.type === "income" || it.schedule.to_account_id === account.id) {
             expectedDelta += expConv.amount;
             lowDelta += lowConv.amount;
             highDelta += highConv.amount;
@@ -499,7 +501,7 @@ export function buildIntelligentForecast(
   let totalIncome = 0;
   for (const s of schedules) {
     // Ended schedules are history, not an ongoing commitment.
-    if (s.end_date && s.end_date < asOfDate) continue;
+    if (s.type === "transfer" || (s.end_date && s.end_date < asOfDate)) continue;
     const profile = profiles[s.id];
     const mult = monthlyMultiplier(s.frequency);
     const schedCurr = scheduleCurrency(s);

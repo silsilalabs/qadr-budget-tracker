@@ -33,7 +33,7 @@ test("summarizeSchemaStatus reports ok when all collections exist", () => {
   assert.deepEqual(status.missing, []);
 });
 
-test("summarizeSchemaStatus lists missing fuloos_* collections", () => {
+test("summarizeSchemaStatus lists missing qadr_* collections", () => {
   const status = summarizeSchemaStatus([
     { table: "accounts", exists: true },
     { table: "budgets", exists: false },
@@ -41,24 +41,24 @@ test("summarizeSchemaStatus lists missing fuloos_* collections", () => {
   ]);
   assert.equal(status.checked, true);
   assert.equal(status.ok, false);
-  assert.deepEqual(status.missing, ["fuloos_budgets", "fuloos_ml_settings"]);
+  assert.deepEqual(status.missing, ["qadr_budgets", "qadr_ml_settings"]);
 });
 
 test("formatMissingCollections truncates lists longer than 3", () => {
   assert.equal(formatMissingCollections([]), "");
   assert.equal(
-    formatMissingCollections(["fuloos_budgets", "fuloos_ml_settings"]),
-    "fuloos_budgets, fuloos_ml_settings",
+    formatMissingCollections(["qadr_budgets", "qadr_ml_settings"]),
+    "qadr_budgets, qadr_ml_settings",
   );
   assert.equal(
     formatMissingCollections([
-      "fuloos_a",
-      "fuloos_b",
-      "fuloos_c",
-      "fuloos_d",
-      "fuloos_e",
+      "qadr_a",
+      "qadr_b",
+      "qadr_c",
+      "qadr_d",
+      "qadr_e",
     ]),
-    "fuloos_a, fuloos_b, fuloos_c (+2 more)",
+    "qadr_a, qadr_b, qadr_c (+2 more)",
   );
 });
 
@@ -74,7 +74,7 @@ test("checkSchemaStatus catches MissingCollectionError and reports missing table
   );
   assert.equal(status.checked, true);
   assert.equal(status.ok, false);
-  assert.deepEqual(status.missing, ["fuloos_budgets", "fuloos_csv_presets"]);
+  assert.deepEqual(status.missing, ["qadr_budgets", "qadr_csv_presets"]);
 });
 
 test("checkSchemaStatus returns unchecked ok on unexpected network error", async () => {
@@ -89,6 +89,6 @@ test("checkSchemaStatus returns unchecked ok on unexpected network error", async
   assert.deepEqual(status.missing, []);
 });
 
-test("collectionName prefixes fuloos_", () => {
-  assert.equal(collectionName("transactions"), "fuloos_transactions");
+test("collectionName prefixes qadr_", () => {
+  assert.equal(collectionName("transactions"), "qadr_transactions");
 });

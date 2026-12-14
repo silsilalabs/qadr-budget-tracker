@@ -1,4 +1,4 @@
-// Converts the Ledger categoriser's plain export (ledger_web_model.json) into the hashed format Fuloos loads.
+// Converts the Ledger categoriser's plain export (ledger_web_model.json) into the hashed format Qadr loads.
 //
 //   node --experimental-strip-types scripts/ledger/hash-model.ts <plain.json> <out.json> [version]
 //

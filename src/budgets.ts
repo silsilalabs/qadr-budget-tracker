@@ -147,7 +147,7 @@ export function budgetReport(
   ledger: Ledger,
   startMonth: string,
   endMonth: string,
-  options?: { reportingCurrency?: string; rateLookup?: RateLookupFn },
+  options?: { reportingCurrency?: string; rateLookup?: RateLookupFn; includePart?: (tx: Transaction, categoryId: string | null) => boolean },
 ): BudgetReport {
   const months = monthsBetween(startMonth, endMonth);
   const budgets = ledger.budgets ?? [];
@@ -173,8 +173,11 @@ export function budgetReport(
       targetCurrency,
       rateLookup,
     );
-    if (converted.estimated) estimatedCount++;
-    for (const part of converted.parts) {
+    const included = options?.includePart
+      ? converted.parts.filter((part) => options.includePart!(t, part.category_id))
+      : converted.parts;
+    if (converted.estimated && included.length) estimatedCount++;
+    for (const part of included) {
       const key = `${part.category_id ?? ""}|${monthKey}`;
       spentByKey.set(key, (spentByKey.get(key) ?? 0) + part.amount);
       totalSpent += part.amount;
@@ -235,7 +238,7 @@ export function budgetReport(
 export function unbudgetedCategories(
   ledger: Ledger,
   month: string,
-  options?: { reportingCurrency?: string; rateLookup?: RateLookupFn },
+  options?: { reportingCurrency?: string; rateLookup?: RateLookupFn; includePart?: (tx: Transaction, categoryId: string | null) => boolean },
 ): { category: Category; actual: number }[] {
   const targetCurrency = normalizeCurrencyCode(
     options?.reportingCurrency ?? reportingCurrency(ledger),
@@ -257,6 +260,7 @@ export function unbudgetedCategories(
         rateLookup,
       );
       for (const part of converted.parts) {
+        if (options?.includePart && !options.includePart(t, part.category_id)) continue;
         if (part.category_id && !budgetedCats.has(part.category_id)) {
           spentByCat.set(
             part.category_id,
@@ -274,4 +278,27 @@ export function unbudgetedCategories(
     }))
     .filter((r) => r.actual > 0)
     .sort((a, b) => b.actual - a.actual);
+}
+
+/** Routes a spending part to one owned-home aggregate, never by display name. */
+export function ownedBudgetPartRouter(
+  accounts: Ledger["accounts"],
+  categories: readonly Category[],
+  visibleHomes: ReadonlySet<string>,
+) {
+  const scopeByAccount = new Map(accounts.flatMap((account) =>
+    account.household_owned && account.household_id && !account.off_budget && visibleHomes.has(account.household_id)
+      ? [[account.id, account.household_id] as const] : []));
+  const scopeByCategory = new Map(categories.flatMap((category) =>
+    category.household_owned && category.household_id && visibleHomes.has(category.household_id)
+      ? [[category.id, category.household_id] as const] : []));
+  return (transaction: Transaction, categoryId: string | null): string | undefined => {
+    const home = categoryId ? scopeByCategory.get(categoryId) : undefined;
+    if (!home) return undefined;
+    if (scopeByAccount.get(transaction.account_id) === home) return home;
+    if (transaction.id.startsWith("hx:") && transaction.share_household_id === home) {
+      return home;
+    }
+    return undefined;
+  };
 }

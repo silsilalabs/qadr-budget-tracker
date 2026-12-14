@@ -1,3 +1,4 @@
+import { AccountOptions } from "./AccountOptions";
 import { translateText as uiText } from "./i18n";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -23,13 +24,18 @@ import {
   type Transaction,
 } from "./domain";
 import {
+  buildGoalFundingPlans,
   computeGoalProgress,
   summarizeGoals,
   validateGoalContribution,
   validateSavingsGoal,
+  type GoalFundingPlan,
   type GoalHealthStatus,
   type GoalProgress,
 } from "./goals";
+import { buildIntelligentForecast } from "./recurringForecast";
+import { CategoryOptions } from "./CategoryOptions";
+import { CATEGORY_EMPTY_LABELS } from "./categoryOptions";
 
 export type GoalDraft = Omit<SavingsGoal, "id">;
 
@@ -59,8 +65,64 @@ function formatDateShort(iso: string): string {
   });
 }
 
+function GoalFundingSummary({
+  plan,
+  concealed,
+}: {
+  plan: GoalFundingPlan;
+  concealed: (v: number) => string;
+}) {
+  if (plan.status !== "active") {
+    return (
+      <p className="goal-notes">
+        {plan.status === "missing"
+          ? uiText("The recurring transfer funding this goal was deleted.")
+          : `${plan.schedule?.name ?? ""} · ${uiText("Paused or ended, so it no longer funds this goal.")}`}
+      </p>
+    );
+  }
+  return (
+    <>
+      <div className="goal-meta-grid">
+        <div>
+          <small>{uiText("Planned transfer")}</small>
+          <b>{`${concealed(plan.plannedMonthly)}/mo`}</b>
+          <small className={plan.scheduleCoversNeed ? "muted" : "terracotta-text"}>
+            {plan.scheduleCoversNeed
+              ? uiText("Covers what this goal needs")
+              : uiText("Less than this goal needs")}
+          </small>
+        </div>
+        <div>
+          <small>{uiText("Expected monthly surplus")}</small>
+          <b>{`${concealed(plan.availableSurplus)}/mo`}</b>
+          <small className={plan.surplusCoversNeed ? "muted" : "terracotta-text"}>
+            {plan.surplusCoversNeed
+              ? uiText("Enough to fund it")
+              : uiText("Not enough to fund it")}
+          </small>
+        </div>
+        {plan.nextDate && (
+          <div>
+            <small>{uiText("Suggested contribution")}</small>
+            <b>{concealed(plan.suggestedAmount)}</b>
+            <small className="muted">{formatDateShort(plan.nextDate)}</small>
+          </div>
+        )}
+      </div>
+      <p className="goal-notes">
+        {plan.schedule?.name} ·{" "}
+        {uiText(
+          "Planned only. Nothing moves automatically: confirm the transfer, then record it with Contribute.",
+        )}
+      </p>
+    </>
+  );
+}
+
 function GoalCard({
   item,
+  funding,
   ledger,
   concealed,
   busy,
@@ -70,6 +132,7 @@ function GoalCard({
   onDeleteContribution,
 }: {
   item: GoalProgress;
+  funding?: GoalFundingPlan;
   ledger: Ledger;
   concealed: (v: number) => string;
   busy: boolean;
@@ -95,7 +158,7 @@ function GoalCard({
           : "on_track";
 
   return (
-    <article className={`panel goal-card ${goal.status}`}>
+    <article className={`panel card goal-card ${goal.status}`}>
       <div className="goal-card-head">
         <div className="goal-title-wrap">
           <span
@@ -222,6 +285,8 @@ function GoalCard({
         </div>
       </div>
 
+      {funding && <GoalFundingSummary plan={funding} concealed={concealed} />}
+
       {goal.notes && <p className="goal-notes">{goal.notes}</p>}
 
       {item.contributions.length > 0 && (
@@ -257,7 +322,15 @@ function GoalCard({
                       className="icon-button"
                       aria-label={uiText("Remove contribution entry")}
                       disabled={busy}
-                      onClick={() => onDeleteContribution(c)}
+                      onClick={async () => {
+                        const ok = await confirmDialog({
+                          title: uiText("Remove this entry?"),
+                          message: uiText("It comes off the goal's saved amount. Any ledger transaction it recorded stays."),
+                          confirmLabel: uiText("Remove entry"),
+                          tone: "danger",
+                        });
+                        if (ok) await onDeleteContribution(c);
+                      }}
                     >
                       <X size={14} />
                     </button>
@@ -301,6 +374,18 @@ export function GoalsPage({
   const todayIso = today();
 
   const summary = useMemo(() => summarizeGoals(goals), [goals]);
+
+  const fundingPlans = useMemo(
+    () =>
+      goals.some((g) => g.recurring_schedule_id)
+        ? buildGoalFundingPlans(
+            ledger,
+            buildIntelligentForecast(ledger, todayIso),
+            todayIso,
+          )
+        : new Map<string, GoalFundingPlan>(),
+    [ledger, goals, todayIso],
+  );
 
   const progressList = useMemo(
     () =>
@@ -378,7 +463,7 @@ export function GoalsPage({
 
       <div className="goals-toolbar">
         <div
-          className="tabs"
+          className="segmented"
           role="tablist"
           aria-label={uiText("Filter goals by status")}
         >
@@ -395,7 +480,7 @@ export function GoalsPage({
               type="button"
               role="tab"
               aria-selected={statusFilter === key}
-              className={`tab-btn ${statusFilter === key ? "active" : ""}`}
+              className={`segmented-btn ${statusFilter === key ? "active" : ""}`}
               onClick={() => setStatusFilter(key)}
             >
               {label}
@@ -416,7 +501,7 @@ export function GoalsPage({
       </div>
 
       {filtered.length === 0 ? (
-        <section className="panel goals-empty">
+        <section className="panel card goals-empty">
           <Target size={28} className="muted" />
           <h3>
             {goals.length === 0
@@ -447,6 +532,7 @@ export function GoalsPage({
             <GoalCard
               key={item.goal.id}
               item={item}
+              funding={fundingPlans.get(item.goal.id)}
               ledger={ledger}
               concealed={concealed}
               busy={busy}
@@ -507,7 +593,7 @@ export function DashboardGoals({
       </div>
 
       {goals.length === 0 ? (
-        <article className="panel goal-dashboard-empty">
+        <article className="panel card goal-dashboard-empty">
           <div>
             <b>{uiText("Set a savings goal or sinking fund")}</b>
             <p className="muted">
@@ -524,7 +610,7 @@ export function DashboardGoals({
       ) : (
         <div className="goal-dashboard-grid">
           {active.map((item) => (
-            <article className="panel goal-mini-card" key={item.goal.id}>
+            <article className="panel card goal-mini-card" key={item.goal.id}>
               <div className="goal-mini-head">
                 <span
                   className="goal-symbol small"
@@ -585,7 +671,7 @@ export function DashboardGoals({
             </article>
           ))}
           {active.length === 0 && (
-            <article className="panel goal-dashboard-empty">
+            <article className="panel card goal-dashboard-empty">
               <div>
                 <b>
                   {summary.completedCount} {uiText("goals completed")}
@@ -626,6 +712,9 @@ export function GoalEditorModal({
   const [color, setColor] = useState(item?.color ?? GOAL_COLORS[0]);
   const [kind, setKind] = useState<GoalKind>(item?.kind ?? "savings");
   const [status, setStatus] = useState<GoalStatus>(item?.status ?? "active");
+  const fundingSchedules = (ledger.recurring ?? []).filter(
+    (r) => r.type === "transfer",
+  );
 
   useEffect(() => {
     dialog.current?.showModal();
@@ -644,6 +733,10 @@ export function GoalEditorModal({
         current_amount: s("current_amount") ? minor(s("current_amount")) : 0,
         target_date: s("target_date") || null,
         account_id: s("account_id") || null,
+        // Only send the link when one is set or removed, so databases without the column keep working.
+        ...(s("recurring_schedule_id") || item?.recurring_schedule_id
+          ? { recurring_schedule_id: s("recurring_schedule_id") || null }
+          : {}),
         color,
         emoji: s("emoji") || undefined,
         kind,
@@ -785,25 +878,47 @@ export function GoalEditorModal({
             <span className="muted">{uiText("Optional")}</span>
             <select name="account_id" defaultValue={item?.account_id ?? ""}>
               <option value="">{uiText("None")}</option>
-              {ledger.accounts.map((a) => (
-                <option key={a.id} value={a.id}>
-                  {a.name}
-                </option>
-              ))}
+              <AccountOptions accounts={ledger.accounts} />
             </select>
           </label>
         </div>
 
+        {fundingSchedules.length > 0 && (
+          <label>
+            {" "}
+            {uiText("Funded by recurring transfer")}{" "}
+            <span className="muted">{uiText("Optional")}</span>
+            <select
+              name="recurring_schedule_id"
+              defaultValue={item?.recurring_schedule_id ?? ""}
+            >
+              <option value="">{uiText("None")}</option>
+              {fundingSchedules.map((r) => (
+                <option key={r.id} value={r.id}>
+                  {r.name}
+                  {r.status === "paused" ? ` (${uiText("Paused")})` : ""}
+                </option>
+              ))}
+            </select>
+            <small className="muted">
+              {uiText(
+                "Planning only. {app} shows whether your expected surplus covers this goal; it never moves money.",
+              )}
+            </small>
+          </label>
+        )}
+
         <label>
           {" "}
           {uiText("Color")}{" "}
-          <div className="swatches">
+          <div className="profile-swatches">
             {GOAL_COLORS.map((c) => (
               <button
                 key={c}
                 type="button"
                 aria-label={`Select color ${c}`}
-                className={`swatch ${color === c ? "selected" : ""}`}
+                aria-pressed={color === c}
+                className={`profile-swatch ${color === c ? "is-active" : ""}`}
                 style={{ background: c }}
                 onClick={() => setColor(c)}
               />
@@ -993,12 +1108,12 @@ export function GoalContributeModal({
       </div>
 
       <form onSubmit={submit}>
-        <div className="tabs" role="tablist" style={{ marginBottom: 14 }}>
+        <div className="segmented full" role="tablist" style={{ marginBottom: 14 }}>
           <button
             type="button"
             role="tab"
             aria-selected={direction === "contribute"}
-            className={`tab-btn ${direction === "contribute" ? "active" : ""}`}
+            className={`segmented-btn ${direction === "contribute" ? "active" : ""}`}
             onClick={() => setDirection("contribute")}
           >
             <Plus size={14} /> {uiText("Contribute")}{" "}
@@ -1007,7 +1122,7 @@ export function GoalContributeModal({
             type="button"
             role="tab"
             aria-selected={direction === "withdraw"}
-            className={`tab-btn ${direction === "withdraw" ? "active" : ""}`}
+            className={`segmented-btn ${direction === "withdraw" ? "active" : ""}`}
             onClick={() => setDirection("withdraw")}
           >
             <Minus size={14} /> {uiText("Withdraw")}{" "}
@@ -1091,11 +1206,7 @@ export function GoalContributeModal({
                   value={sourceAccountId}
                   onChange={(e) => setSourceAccountId(e.target.value)}
                 >
-                  {ledger.accounts.map((a) => (
-                    <option key={a.id} value={a.id}>
-                      {a.name}
-                    </option>
-                  ))}
+                  <AccountOptions accounts={ledger.accounts} />
                 </select>
               </label>
             </div>
@@ -1107,11 +1218,7 @@ export function GoalContributeModal({
                   value={destAccountId}
                   onChange={(e) => setDestAccountId(e.target.value)}
                 >
-                  {ledger.accounts.map((a) => (
-                    <option key={a.id} value={a.id}>
-                      {a.name}
-                    </option>
-                  ))}
+                  <AccountOptions accounts={ledger.accounts} />
                 </select>
               </label>
             ) : (
@@ -1120,12 +1227,8 @@ export function GoalContributeModal({
                 {uiText("Category")}{" "}
                 <span className="muted">{uiText("Optional")}</span>
                 <select name="category_id" defaultValue="">
-                  <option value="">{uiText("Uncategorized")}</option>
-                  {ledger.categories.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.name}
-                    </option>
-                  ))}
+                  <option value="">{uiText(CATEGORY_EMPTY_LABELS.none)}</option>
+                  <CategoryOptions categories={ledger.categories} />
                 </select>
               </label>
             )}

@@ -1,20 +1,20 @@
 /// <reference path="../pb_data/types.d.ts" />
 
 // Authenticated, rate-limited Web Push test endpoint.
-routerAdd("POST", "/api/fuloos/push-test", (e) => {
+routerAdd("POST", "/api/qadr/push-test", (e) => {
   const notifLib = require(__hooks + "/notifications_lib.js");
   const pushLib = require(__hooks + "/web_push_lib.js");
 
   const auth = e.auth;
-  if (!auth || auth.collection().name !== "fuloos_users") {
+  if (!auth || auth.collection().name !== "qadr_users") {
     return e.json(401, { message: "Authentication required." });
   }
 
   let subsCol;
   let logCol;
   try {
-    subsCol = $app.findCollectionByNameOrId("fuloos_push_subscriptions");
-    logCol = $app.findCollectionByNameOrId("fuloos_notification_log");
+    subsCol = $app.findCollectionByNameOrId("qadr_push_subscriptions");
+    logCol = $app.findCollectionByNameOrId("qadr_notification_log");
   } catch (_) {
     return e.json(503, {
       message: "Web Push migration is not installed on the server yet.",
@@ -39,7 +39,7 @@ routerAdd("POST", "/api/fuloos/push-test", (e) => {
     .slice(0, 19);
 
   const recentHour = $app.findRecordsByFilter(
-    "fuloos_notification_log",
+    "qadr_notification_log",
     "user_id = {:uid} && channel = 'push' && event_type = 'test' && sent_at >= {:since}",
     "-sent_at",
     10,
@@ -60,7 +60,7 @@ routerAdd("POST", "/api/fuloos/push-test", (e) => {
   }
 
   const subs = $app.findRecordsByFilter(
-    "fuloos_push_subscriptions",
+    "qadr_push_subscriptions",
     "user_id = {:uid}",
     "",
     50,

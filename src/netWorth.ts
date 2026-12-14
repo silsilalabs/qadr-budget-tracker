@@ -40,6 +40,8 @@ export interface NetWorthItem {
   notes: string;
   color: string;
   emoji?: string;
+  /** Optional link to an existing ledger account; supersedes that account's balance in Net Worth to prevent double-counting. */
+  linked_account_id?: string | null;
 }
 
 export interface NetWorthSnapshot {
@@ -51,9 +53,70 @@ export interface NetWorthSnapshot {
   revision?: number;
 }
 
+/** Explicit opt-in for including an off-budget (tracking-only) account in Net Worth without making it spending money. */
+export interface NetWorthAccountInclusion {
+  id?: string;
+  account_id: string;
+  include_in_net_worth: boolean;
+}
+
+export interface NetWorthOptions {
+  reportingCurrency?: string;
+  rateLookup?: RateLookupFn;
+  inclusions?: readonly NetWorthAccountInclusion[];
+}
+
+export type NetWorthContributorSource =
+  | "account_balance"
+  | "loan_account_balance"
+  | "manual_valuation"
+  | "linked_manual_valuation";
+
+export interface NetWorthBreakdownEntry {
+  id: string;
+  kind: NetWorthKind;
+  bucket:
+    | "account_asset"
+    | "tracked_asset"
+    | "loan_account"
+    | "account_debt"
+    | "tracked_liability";
+  label: string;
+  emoji?: string;
+  amount: number;
+  nativeAmount?: number;
+  currency: string;
+  source: NetWorthContributorSource;
+  sourceLabel: string;
+  asOfDate: string;
+  accountId?: string;
+  itemId?: string;
+  linkedAccountName?: string;
+  offBudget?: boolean;
+  isLoan?: boolean;
+  positiveLoanNote?: boolean;
+  estimatedFx?: boolean;
+}
+
+export interface NetWorthExcludedAccount {
+  account: Account;
+  balance: number;
+  reportingAmount: number;
+  currency: string;
+  asOfDate: string;
+  reason: "off_budget_tracking" | "superseded_by_item";
+  reasonLabel: string;
+  supersededByItemId?: string;
+  supersededByItemName?: string;
+  canIncludeInNetWorth: boolean;
+  positiveLoanNote?: boolean;
+}
+
 export interface NetWorthSummary {
   cashAssets: number;
   accountLiabilities: number;
+  /** Portion of account liabilities classified as loans; do not add it to the total again. */
+  loanAccountLiabilities: number;
   trackedAssets: number;
   trackedLiabilities: number;
   totalAssets: number;
@@ -61,6 +124,19 @@ export interface NetWorthSummary {
   netWorth: number;
   currency?: string;
   estimatedCount?: number;
+  includedAccountCount?: number;
+  includedTrackingAccountCount?: number;
+  excludedAccountCount?: number;
+  supersededAccountCount?: number;
+}
+
+export interface NetWorthBreakdown {
+  summary: NetWorthSummary;
+  assets: NetWorthBreakdownEntry[];
+  liabilities: NetWorthBreakdownEntry[];
+  excludedAccounts: NetWorthExcludedAccount[];
+  includedTrackingAccountIds: string[];
+  supersededAccountIds: string[];
 }
 
 export interface NetWorthSeriesPoint {
@@ -195,6 +271,270 @@ function lastDayOfMonth(month: string): string {
 }
 
 /**
+ * Latest ledger date affecting an account up to `asOfDate` (or its opening date).
+ */
+export function accountLastActivityDate(
+  account: Account,
+  transactions: readonly Transaction[],
+  asOfDate: string,
+): string {
+  let latest = account.opening_date;
+  for (const t of transactions) {
+    if (t.date > asOfDate) continue;
+    if (t.account_id !== account.id && t.to_account_id !== account.id) continue;
+    if (t.date > latest) latest = t.date;
+  }
+  return latest;
+}
+
+export function findDuplicateLinkedAccount(
+  items: readonly NetWorthItem[],
+  linkedAccountId: string | null | undefined,
+  excludeItemId?: string,
+): NetWorthItem | null {
+  if (!linkedAccountId) return null;
+  return (
+    items.find(
+      (i) =>
+        i.linked_account_id === linkedAccountId &&
+        (!excludeItemId || i.id !== excludeItemId),
+    ) ?? null
+  );
+}
+
+function buildAccountInclusionMaps(
+  items: readonly NetWorthItem[],
+  inclusions?: readonly NetWorthAccountInclusion[],
+) {
+  const linkedItemByAccountId = new Map<string, NetWorthItem>();
+  for (const item of items) {
+    if (item.linked_account_id && !linkedItemByAccountId.has(item.linked_account_id)) {
+      linkedItemByAccountId.set(item.linked_account_id, item);
+    }
+  }
+  const includedTrackingIds = new Set<string>();
+  for (const inc of inclusions ?? []) {
+    if (inc.include_in_net_worth && inc.account_id) {
+      includedTrackingIds.add(inc.account_id);
+    }
+  }
+  return { linkedItemByAccountId, includedTrackingIds };
+}
+
+/**
+ * Computes an explainable Net Worth breakdown: every contributing asset,
+ * every contributing liability, and every excluded account with its reason.
+ *
+ * Rules:
+ * - On-budget accounts are included by default.
+ * - Off-budget (tracking-only) accounts are excluded unless explicitly opted in
+ *   via `options.inclusions` (keeping `off_budget` unchanged so they never become
+ *   spending money).
+ * - Accounts linked to a separately valued Net Worth item via `linked_account_id`
+ *   are superseded in account sums so they are never double-counted.
+ * - Positive balances on loan accounts are never inferred as liabilities.
+ */
+export function computeNetWorthBreakdown(
+  accounts: readonly Account[],
+  transactions: readonly Transaction[],
+  items: readonly NetWorthItem[],
+  asOfDate: string = today(),
+  options?: NetWorthOptions,
+): NetWorthBreakdown {
+  const targetCurrency = normalizeCurrencyCode(
+    options?.reportingCurrency ?? DEFAULT_CURRENCY,
+  );
+  const rateLookup = options?.rateLookup ?? defaultRateLookup;
+  const { linkedItemByAccountId, includedTrackingIds } =
+    buildAccountInclusionMaps(items, options?.inclusions);
+  const accountById = new Map(accounts.map((a) => [a.id, a]));
+
+  let cashAssets = 0;
+  let accountLiabilities = 0;
+  let loanAccountLiabilities = 0;
+  let estimatedCount = 0;
+  let includedAccountCount = 0;
+  let includedTrackingAccountCount = 0;
+
+  const assets: NetWorthBreakdownEntry[] = [];
+  const liabilities: NetWorthBreakdownEntry[] = [];
+  const excludedAccounts: NetWorthExcludedAccount[] = [];
+  const includedTrackingAccountIds: string[] = [];
+  const supersededAccountIds: string[] = [];
+
+  for (const acc of accounts) {
+    const accCurr = accountCurrency(acc);
+    const rawBal = accountBalanceAsOf(acc, transactions, asOfDate);
+    const conv = convertAmountToReporting(
+      rawBal,
+      accCurr,
+      targetCurrency,
+      asOfDate,
+      rateLookup,
+    );
+    const lastDate = accountLastActivityDate(acc, transactions, asOfDate);
+
+    const linkedItem = linkedItemByAccountId.get(acc.id);
+    if (linkedItem) {
+      supersededAccountIds.push(acc.id);
+      excludedAccounts.push({
+        account: acc,
+        balance: rawBal,
+        reportingAmount: conv.amount,
+        currency: accCurr,
+        asOfDate: lastDate,
+        reason: "superseded_by_item",
+        reasonLabel: `Valued separately via "${linkedItem.name}" — account balance excluded to prevent double-counting`,
+        supersededByItemId: linkedItem.id,
+        supersededByItemName: linkedItem.name,
+        canIncludeInNetWorth: false,
+      });
+      continue;
+    }
+
+    const isOff = acc.off_budget === true;
+    const optedIn = isOff && includedTrackingIds.has(acc.id);
+    if (isOff && !optedIn) {
+      excludedAccounts.push({
+        account: acc,
+        balance: rawBal,
+        reportingAmount: conv.amount,
+        currency: accCurr,
+        asOfDate: lastDate,
+        reason: "off_budget_tracking",
+        reasonLabel:
+          acc.is_loan && rawBal > 0
+            ? "Off-budget tracking account (positive balance — not debt)"
+            : "Off-budget tracking account — kept out of spending and Net Worth",
+        canIncludeInNetWorth: true,
+        positiveLoanNote: Boolean(acc.is_loan && rawBal > 0),
+      });
+      continue;
+    }
+
+    includedAccountCount++;
+    if (optedIn) {
+      includedTrackingAccountCount++;
+      includedTrackingAccountIds.push(acc.id);
+    }
+    if (conv.estimated) estimatedCount++;
+
+    if (conv.amount >= 0) {
+      cashAssets += conv.amount;
+      assets.push({
+        id: `acc:${acc.id}`,
+        kind: "asset",
+        bucket: "account_asset",
+        label: acc.name,
+        emoji: acc.emoji,
+        amount: conv.amount,
+        nativeAmount: rawBal,
+        currency: accCurr,
+        source: "account_balance",
+        sourceLabel: optedIn
+          ? "Tracking account balance (included in Net Worth)"
+          : acc.type === "savings"
+            ? "Savings account balance"
+            : "Account balance",
+        asOfDate: lastDate,
+        accountId: acc.id,
+        offBudget: isOff,
+        isLoan: acc.is_loan === true,
+        positiveLoanNote: Boolean(acc.is_loan && conv.amount > 0),
+        estimatedFx: conv.estimated,
+      });
+    } else {
+      const debtAbs = Math.abs(conv.amount);
+      accountLiabilities += debtAbs;
+      if (acc.is_loan) loanAccountLiabilities += debtAbs;
+      liabilities.push({
+        id: `acc:${acc.id}`,
+        kind: "liability",
+        bucket: acc.is_loan ? "loan_account" : "account_debt",
+        label: acc.name,
+        emoji: acc.emoji,
+        amount: debtAbs,
+        nativeAmount: rawBal,
+        currency: accCurr,
+        source: acc.is_loan ? "loan_account_balance" : "account_balance",
+        sourceLabel: acc.is_loan
+          ? optedIn
+            ? "Tracking loan balance (included in Net Worth)"
+            : "Loan account balance"
+          : optedIn
+            ? "Tracking account debt (included in Net Worth)"
+            : "Account balance",
+        asOfDate: lastDate,
+        accountId: acc.id,
+        offBudget: isOff,
+        isLoan: acc.is_loan === true,
+        estimatedFx: conv.estimated,
+      });
+    }
+  }
+
+  let trackedAssets = 0;
+  let trackedLiabilities = 0;
+  for (const item of items) {
+    const val = Math.max(0, Math.trunc(item.current_value || 0));
+    const linkedAcc = item.linked_account_id
+      ? accountById.get(item.linked_account_id)
+      : undefined;
+    const entry: NetWorthBreakdownEntry = {
+      id: `item:${item.id}`,
+      kind: item.kind,
+      bucket: item.kind === "asset" ? "tracked_asset" : "tracked_liability",
+      label: item.name,
+      emoji: item.emoji || NET_WORTH_CATEGORIES[item.category]?.emoji,
+      amount: val,
+      currency: targetCurrency,
+      source: linkedAcc ? "linked_manual_valuation" : "manual_valuation",
+      sourceLabel: linkedAcc
+        ? `Manual valuation (replaces ${linkedAcc.name} balance)`
+        : "Manual valuation",
+      asOfDate: item.as_of_date,
+      itemId: item.id,
+      linkedAccountName: linkedAcc?.name,
+    };
+    if (item.kind === "asset") {
+      trackedAssets += val;
+      assets.push(entry);
+    } else {
+      trackedLiabilities += val;
+      liabilities.push(entry);
+    }
+  }
+
+  const totalAssets = cashAssets + trackedAssets;
+  const totalLiabilities = accountLiabilities + trackedLiabilities;
+  const summary: NetWorthSummary = {
+    cashAssets,
+    accountLiabilities,
+    loanAccountLiabilities,
+    trackedAssets,
+    trackedLiabilities,
+    totalAssets,
+    totalLiabilities,
+    netWorth: totalAssets - totalLiabilities,
+    currency: targetCurrency,
+    estimatedCount,
+    includedAccountCount,
+    includedTrackingAccountCount,
+    excludedAccountCount: excludedAccounts.length,
+    supersededAccountCount: supersededAccountIds.length,
+  };
+
+  return {
+    summary,
+    assets,
+    liabilities,
+    excludedAccounts,
+    includedTrackingAccountIds,
+    supersededAccountIds,
+  };
+}
+
+/**
  * Computes the current Net Worth summary across cash/credit accounts and
  * tracked non-cash assets and liabilities as of `asOfDate`, converted into
  * `reportingCurrency`.
@@ -204,56 +544,15 @@ export function computeNetWorthSummary(
   transactions: readonly Transaction[],
   items: readonly NetWorthItem[],
   asOfDate: string = today(),
-  options?: { reportingCurrency?: string; rateLookup?: RateLookupFn },
+  options?: NetWorthOptions,
 ): NetWorthSummary {
-  const targetCurrency = normalizeCurrencyCode(
-    options?.reportingCurrency ?? DEFAULT_CURRENCY,
-  );
-  const rateLookup = options?.rateLookup ?? defaultRateLookup;
-  let cashAssets = 0;
-  let accountLiabilities = 0;
-  let estimatedCount = 0;
-  for (const acc of accounts) {
-    const rawBal = accountBalanceAsOf(acc, transactions, asOfDate);
-    const conv = convertAmountToReporting(
-      rawBal,
-      accountCurrency(acc),
-      targetCurrency,
-      asOfDate,
-      rateLookup,
-    );
-    if (conv.estimated) estimatedCount++;
-    if (conv.amount >= 0) {
-      cashAssets += conv.amount;
-    } else {
-      accountLiabilities += Math.abs(conv.amount);
-    }
-  }
-
-  let trackedAssets = 0;
-  let trackedLiabilities = 0;
-  for (const item of items) {
-    const val = Math.max(0, Math.trunc(item.current_value || 0));
-    if (item.kind === "asset") {
-      trackedAssets += val;
-    } else {
-      trackedLiabilities += val;
-    }
-  }
-
-  const totalAssets = cashAssets + trackedAssets;
-  const totalLiabilities = accountLiabilities + trackedLiabilities;
-  return {
-    cashAssets,
-    accountLiabilities,
-    trackedAssets,
-    trackedLiabilities,
-    totalAssets,
-    totalLiabilities,
-    netWorth: totalAssets - totalLiabilities,
-    currency: targetCurrency,
-    estimatedCount,
-  };
+  return computeNetWorthBreakdown(
+    accounts,
+    transactions,
+    items,
+    asOfDate,
+    options,
+  ).summary;
 }
 
 function itemValueAsOf(
@@ -288,7 +587,7 @@ export function buildNetWorthSeries(
   snapshots: readonly NetWorthSnapshot[],
   months: number = 12,
   asOfDate: string = today(),
-  options?: { reportingCurrency?: string; rateLookup?: RateLookupFn },
+  options?: NetWorthOptions,
 ): NetWorthSeriesPoint[] {
   const count = Math.max(1, Math.min(60, Math.trunc(months)));
   const endMonth = asOfDate.slice(0, 7);
@@ -296,6 +595,16 @@ export function buildNetWorthSeries(
     options?.reportingCurrency ?? DEFAULT_CURRENCY,
   );
   const rateLookup = options?.rateLookup ?? defaultRateLookup;
+  const { linkedItemByAccountId, includedTrackingIds } =
+    buildAccountInclusionMaps(items, options?.inclusions);
+
+  const includedAccounts = accounts.filter((acc) => {
+    if (linkedItemByAccountId.has(acc.id)) return false;
+    if (acc.off_budget === true && !includedTrackingIds.has(acc.id)) {
+      return false;
+    }
+    return true;
+  });
 
   const byItem = new Map<string, NetWorthSnapshot[]>();
   for (const s of snapshots) {
@@ -320,7 +629,7 @@ export function buildNetWorthSeries(
 
     let cashAssets = 0;
     let accountLiabilities = 0;
-    for (const acc of accounts) {
+    for (const acc of includedAccounts) {
       const rawBal = accountBalanceAsOf(acc, transactions, pointDate);
       const conv = convertAmountToReporting(
         rawBal,
@@ -403,6 +712,36 @@ export function validateNetWorthItem(
   }
   if (item.notes && item.notes.length > 500) {
     throw new Error("Notes must be 500 characters or fewer.");
+  }
+  if (
+    item.linked_account_id !== undefined &&
+    item.linked_account_id !== null &&
+    (typeof item.linked_account_id !== "string" ||
+      !item.linked_account_id.trim() ||
+      item.linked_account_id.length > 64)
+  ) {
+    throw new Error("Choose a valid linked account.");
+  }
+}
+
+export function validateNetWorthItemLink(
+  item: Pick<NetWorthItem, "linked_account_id"> & { id?: string },
+  existingItems: readonly NetWorthItem[],
+  accounts: readonly Account[],
+): void {
+  if (!item.linked_account_id) return;
+  if (!accounts.some((a) => a.id === item.linked_account_id)) {
+    throw new Error("Choose an existing account to link.");
+  }
+  const conflict = findDuplicateLinkedAccount(
+    existingItems,
+    item.linked_account_id,
+    item.id,
+  );
+  if (conflict) {
+    throw new Error(
+      `That account is already linked to "${conflict.name}". Edit or unlink the existing item instead of duplicating it.`,
+    );
   }
 }
 

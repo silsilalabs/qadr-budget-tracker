@@ -457,7 +457,7 @@ export function buildCaptureWebhookUrl(
   if (backendKind === "supabase") {
     return `${trimmed}/functions/v1/inbound-capture`;
   }
-  return `${trimmed}/api/fuloos/inbound-email`;
+  return `${trimmed}/api/qadr/inbound-email`;
 }
 
 export function buildShortcutSnippet(webhookUrl: string, token: string): string {

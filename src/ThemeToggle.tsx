@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { Moon, Sun } from "lucide-react";
 
 type Theme = "light" | "dark";
-const storageKey = "fuloos-theme";
+const storageKey = "qadr-theme";
 function savedTheme(): Theme | null {
   try {
     const value = localStorage.getItem(storageKey);

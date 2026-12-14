@@ -1,4 +1,6 @@
-import { useMemo, useState } from "react";
+import { compareTxNewestFirst } from "../ordering";
+import { sortByBudget } from "../offBudget";
+import { useMemo, useState, type ReactNode } from "react";
 import {
   ChevronLeft,
   ChevronRight,
@@ -6,6 +8,8 @@ import {
   EyeOff,
   Globe2,
   MessageSquareText,
+  Plus,
+  Pencil,
   WifiOff,
 } from "lucide-react";
 import { budgetReport } from "../budgets";
@@ -18,20 +22,22 @@ import {
   type Ledger,
   type Transaction,
 } from "../domain";
-import { translateText as uiText } from "../i18n";
+import { translateText as uiText, useLocale } from "../i18n";
+import { HomeNetWorthChart } from "../HomeNetWorthChart";
+import { homeNetWorthSeries } from "../homeNetWorth";
+import { HomeAccountPicker, useHomeAccountPicks } from "../HomeAccountPicker";
 import type { SpendingItem } from "../OverviewPage";
-import {
-  buildDailyCumulativeSeries,
-  buildMonthlyCashflowBars,
-} from "./mobileAnalytics";
+import { buildDailyCumulativeSeries } from "./mobileAnalytics";
 import { formatMonthShort, MobileTxCard } from "./MobileTxRow";
 
 export function MobileHome({
   ledger,
+  statsLedger,
   demo,
   online,
   month,
-  net,
+  homeScopeKey,
+  fxRevision,
   summary,
   monthly,
   spending,
@@ -40,11 +46,13 @@ export function MobileHome({
   pendingAlertPreview,
   estimatedCount = 0,
   error,
+  topBanner,
   onToggleHidden,
   onChangeMonth,
   onOpenActivity,
   onOpenInsights,
   onOpenAccounts,
+  onAddAccount,
   onOpenSmsReview,
   onOpenConfirmAmounts,
   onSelectTransaction,
@@ -52,10 +60,13 @@ export function MobileHome({
   onRetry,
 }: {
   ledger: Ledger;
+  /** Ledger without off-budget accounts, for budgets and charts. */
+  statsLedger?: Ledger;
   demo: boolean;
   online: boolean;
   month: string;
-  net: number;
+  homeScopeKey: string;
+  fxRevision: number;
   summary: { income: number; expense: number };
   monthly: Transaction[];
   spending: SpendingItem[];
@@ -64,18 +75,24 @@ export function MobileHome({
   pendingAlertPreview: string;
   estimatedCount?: number;
   error: string;
+  topBanner?: ReactNode;
   onToggleHidden: () => void;
   onChangeMonth: (nextMonth: string) => void;
   onOpenActivity: () => void;
   onOpenInsights: () => void;
   onOpenAccounts: () => void;
+  onAddAccount?: () => void;
   onOpenSmsReview: () => void;
   onOpenConfirmAmounts?: () => void;
   onSelectTransaction: (tx: Transaction) => void;
   onExitDemo: () => void;
   onRetry: () => void;
 }) {
-  const [heroTab, setHeroTab] = useState<"spend" | "balance">("spend");
+  const [heroTab, setHeroTab] = useState<"spend" | "balance">("balance");
+  const { t } = useLocale();
+  const [editingAccountsFor, setEditingAccountsFor] = useState<string | null>(null);
+  const editingAccounts = editingAccountsFor === homeScopeKey;
+  const accountPicks = useHomeAccountPicks(sortByBudget(ledger.accounts), homeScopeKey);
   const repCurr = reportingCurrency(ledger);
   const accountsById = useMemo(
     () => new Map(ledger.accounts.map((a) => [a.id, a])),
@@ -86,23 +103,25 @@ export function MobileHome({
     [ledger.categories],
   );
 
+  const stats = statsLedger ?? ledger;
   const budgets = useMemo(
-    () => budgetReport(ledger, month, month),
-    [ledger, month],
+    () => budgetReport(stats, month, month),
+    [stats, month],
   );
   const series = useMemo(
     () =>
       buildDailyCumulativeSeries(
-        ledger.transactions,
+        stats.transactions,
         month,
         budgets.totalBudget,
       ),
-    [ledger.transactions, month, budgets.totalBudget],
+    [stats.transactions, month, budgets.totalBudget],
   );
-  const cashflow6m = useMemo(
-    () => buildMonthlyCashflowBars(ledger.transactions, month, 6),
-    [ledger.transactions, month],
+  const balanceSeries = useMemo(
+    () => hidden ? [] : homeNetWorthSeries(stats, month, month, repCurr),
+    [hidden, stats, month, repCurr, fxRevision],
   );
+  const latestBalance = balanceSeries.at(-1);
 
   const netDelta = summary.income - summary.expense;
   const savingsRatePct =
@@ -111,7 +130,7 @@ export function MobileHome({
       : 0;
 
   const recentTx = useMemo(
-    () => [...monthly].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 5),
+    () => [...monthly].sort(compareTxNewestFirst).slice(0, 5),
     [monthly],
   );
 
@@ -143,40 +162,17 @@ export function MobileHome({
       ? H - (series.budgetTarget / maxSpendY) * (H - 12) - 4
       : null;
 
-  const balanceSeries = useMemo(() => {
-    const pts: number[] = [];
-    let running = net;
-    for (let i = cashflow6m.length - 1; i >= 0; i--) {
-      pts.unshift(running);
-      running -= cashflow6m[i].net;
-    }
-    return pts;
-  }, [cashflow6m, net]);
-
-  const minBal = Math.min(...balanceSeries, 0);
-  const maxBal = Math.max(...balanceSeries, 10000);
-  const balRange = Math.max(maxBal - minBal, 1000);
-  const balCoords = balanceSeries.map((val, idx) => {
-    const x =
-      balanceSeries.length > 1 ? (idx / (balanceSeries.length - 1)) * W : 0;
-    const y = H - ((val - minBal) / balRange) * (H - 16) - 8;
-    return { x, y };
-  });
-  const balLinePath = balCoords
-    .map((p, idx) => `${idx === 0 ? "M" : "L"} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`)
-    .join(" ");
-  const lastBalPt = balCoords[balCoords.length - 1] ?? { x: W, y: H / 2 };
-  const balAreaPath =
-    balCoords.length > 0
-      ? `${balLinePath} L ${lastBalPt.x.toFixed(1)} ${H} L 0 ${H} Z`
-      : "";
-
   const isOverPace = series.budgetTarget > 0 && series.deltaVsPace < 0;
 
   return (
     <div className="m-page">
       <div className="m-period-tools">
-        <div className="m-month-pill" role="group" aria-label={uiText("Month")}>
+        <div
+          className="m-month-pill"
+          data-tour="apk-period-picker"
+          role="group"
+          aria-label={uiText("Month")}
+        >
           <button
             type="button"
             aria-label={uiText("Previous month")}
@@ -209,6 +205,8 @@ export function MobileHome({
         )}
       </div>
 
+      {topBanner}
+
       {!online && !demo && (
         <div className="m-alert-box is-error" style={{ display: "flex", alignItems: "center", gap: 8 }}>
           <WifiOff size={14} />
@@ -229,12 +227,16 @@ export function MobileHome({
       )}
 
       {/* Arc-Style Hero Card with Live Spending Pace / Balance Curve */}
-      <section className="m-card m-arc-hero" aria-label={uiText("Spending and balance overview")}>
+      <section
+        className="m-card m-arc-hero"
+        data-tour="apk-home-hero"
+        aria-label={uiText("Spending and balance overview")}
+      >
         <div className="m-arc-hero-head" style={{ alignItems: "center" }}>
           <div className="m-arc-hero-eyebrow" style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
             {heroTab === "spend"
               ? `${uiText("Spent in")} ${formatMonthShort(month).split(" ")[0]} (${repCurr})`
-              : `${uiText("Net Balance")} (${repCurr})`}
+              : t("home.budgetNetWorth")}
           </div>
 
           <div className="m-seg-pill" role="tablist" style={{ flexShrink: 0 }}>
@@ -261,15 +263,13 @@ export function MobileHome({
 
         <div key={heroTab} className="m-view-stage" style={{ marginTop: 2 }}>
           <div className="m-arc-hero-amt m-num">
-            {heroTab === "spend" ? fmt(summary.expense) : fmt(net)}
+            {heroTab === "spend" ? fmt(summary.expense) : hidden
+              ? fmt(0)
+              : latestBalance ? `${latestBalance.estimated && !latestBalance.unavailable ? "≈ " : ""}${fmt(latestBalance.amount)}` : "—"}
           </div>
           <div
             className={`m-arc-hero-delta m-num ${
-              heroTab === "spend" && isOverPace
-                ? "is-over"
-                : heroTab === "balance" && netDelta < 0
-                  ? "is-over"
-                  : ""
+              heroTab === "spend" && isOverPace ? "is-over" : ""
             }`}
           >
             {heroTab === "spend" ? (
@@ -283,123 +283,89 @@ export function MobileHome({
                 `${ledger.accounts.length} ${ledger.accounts.length === 1 ? uiText("account") : uiText("accounts")}`
               )
             ) : (
-              `${netDelta >= 0 ? "+" : "−"}${fmt(Math.abs(netDelta))} ${uiText("this month")}`
+              latestBalance?.unavailable ? t("home.partialFx") : formatMonthShort(month)
             )}
           </div>
         </div>
 
-        <div key={`${heroTab}-${month}`} className="m-arc-graph-wrap m-chart-reveal">
-          <svg
-            viewBox={`0 0 ${W} ${H + 14}`}
-            style={{ width: "100%", height: 92, display: "block", overflow: "visible" }}
-            aria-hidden="true"
-          >
-            <defs>
-              <linearGradient id="mHeroGradSpend" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="var(--m-accent)" stopOpacity="0.28" />
-                <stop offset="100%" stopColor="var(--m-accent)" stopOpacity="0" />
-              </linearGradient>
-              <linearGradient id="mHeroGradBal" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#38bdf8" stopOpacity="0.28" />
-                <stop offset="100%" stopColor="#38bdf8" stopOpacity="0" />
-              </linearGradient>
-            </defs>
+        {!hidden && (heroTab === "balance" ? (
+          latestBalance ? <HomeNetWorthChart key={`${homeScopeKey}|${month}`} points={balanceSeries} formatAmount={fmt} />
+            : <p>{t("home.noWorthHistory")}</p>
+        ) : (
+          <div key={`${heroTab}-${month}`} className="m-arc-graph-wrap m-chart-reveal">
+            <svg
+              viewBox={`0 0 ${W} ${H + 14}`}
+              style={{ width: "100%", height: 92, display: "block", overflow: "visible" }}
+              aria-hidden="true"
+            >
+              <defs>
+                <linearGradient id="mHeroGradSpend" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="var(--m-accent)" stopOpacity="0.28" />
+                  <stop offset="100%" stopColor="var(--m-accent)" stopOpacity="0" />
+                </linearGradient>
+              </defs>
 
-            <line x1="0" y1="18" x2={W} y2="18" stroke="var(--m-grid-line)" strokeWidth="1" />
-            <line x1="0" y1="50" x2={W} y2="50" stroke="var(--m-grid-line)" strokeWidth="1" />
-            <line x1="0" y1={H} x2={W} y2={H} stroke="var(--m-grid-line)" strokeWidth="1" />
+              <line x1="0" y1="18" x2={W} y2="18" stroke="var(--m-grid-line)" strokeWidth="1" />
+              <line x1="0" y1="50" x2={W} y2="50" stroke="var(--m-grid-line)" strokeWidth="1" />
+              <line x1="0" y1={H} x2={W} y2={H} stroke="var(--m-grid-line)" strokeWidth="1" />
 
-            {heroTab === "spend" ? (
-              <>
-                {budgetEndY !== null && (
-                  <>
-                    <line
-                      x1="0"
-                      y1={H - 4}
-                      x2={W}
-                      y2={budgetEndY}
-                      stroke="var(--m-muted)"
-                      strokeWidth="1.2"
-                      strokeDasharray="4 4"
-                      opacity="0.55"
-                    />
-                    <text
-                      x={W}
-                      y={Math.max(10, budgetEndY - 4)}
-                      textAnchor="end"
-                      fill="var(--m-muted)"
-                      fontSize="9.5"
-                      fontWeight="600"
-                    >
-                      {uiText("Budget")} {hidden ? "••" : money(series.budgetTarget, repCurr)}
-                    </text>
-                  </>
-                )}
-                {spendAreaPath && (
-                  <path d={spendAreaPath} fill="url(#mHeroGradSpend)" />
-                )}
-                {spendLinePath && (
-                  <path
-                    d={spendLinePath}
-                    fill="none"
-                    stroke={isOverPace ? "var(--m-exp)" : "var(--m-accent)"}
-                    strokeWidth="2.4"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
+              {budgetEndY !== null && (
+                <>
+                  <line
+                    x1="0"
+                    y1={H - 4}
+                    x2={W}
+                    y2={budgetEndY}
+                    stroke="var(--m-muted)"
+                    strokeWidth="1.2"
+                    strokeDasharray="4 4"
+                    opacity="0.55"
                   />
-                )}
-                <circle
-                  cx={lastSpendPt.x}
-                  cy={lastSpendPt.y}
-                  r="4.2"
-                  fill={isOverPace ? "var(--m-exp)" : "var(--m-accent)"}
-                  stroke="var(--m-surface)"
-                  strokeWidth="2"
+                  <text
+                    x={W}
+                    y={Math.max(10, budgetEndY - 4)}
+                    textAnchor="end"
+                    fill="var(--m-muted)"
+                    fontSize="9.5"
+                    fontWeight="600"
+                  >
+                    {uiText("Budget")} {hidden ? "••" : money(series.budgetTarget, repCurr)}
+                  </text>
+                </>
+              )}
+              {spendAreaPath && (
+                <path d={spendAreaPath} fill="url(#mHeroGradSpend)" />
+              )}
+              {spendLinePath && (
+                <path
+                  d={spendLinePath}
+                  fill="none"
+                  stroke={isOverPace ? "var(--m-exp)" : "var(--m-accent)"}
+                  strokeWidth="2.4"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
                 />
-                <text x="0" y={H + 12} fill="var(--m-muted)" fontSize="9.5">
-                  1
-                </text>
-                <text x={W / 2} y={H + 12} textAnchor="middle" fill="var(--m-muted)" fontSize="9.5">
-                  15
-                </text>
-                <text x={W} y={H + 12} textAnchor="end" fill="var(--m-muted)" fontSize="9.5">
-                  {series.daysInMonth}
-                </text>
-              </>
-            ) : (
-              <>
-                {balAreaPath && <path d={balAreaPath} fill="url(#mHeroGradBal)" />}
-                {balLinePath && (
-                  <path
-                    d={balLinePath}
-                    fill="none"
-                    stroke="#38bdf8"
-                    strokeWidth="2.4"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                )}
-                <circle
-                  cx={lastBalPt.x}
-                  cy={lastBalPt.y}
-                  r="4.2"
-                  fill="#38bdf8"
-                  stroke="var(--m-surface)"
-                  strokeWidth="2"
-                />
-                <text x="0" y={H + 12} fill="var(--m-muted)" fontSize="9.5">
-                  {cashflow6m[0]?.shortLabel}
-                </text>
-                <text x={W / 2} y={H + 12} textAnchor="middle" fill="var(--m-muted)" fontSize="9.5">
-                  {cashflow6m[2]?.shortLabel}
-                </text>
-                <text x={W} y={H + 12} textAnchor="end" fill="#38bdf8" fontSize="9.5" fontWeight="700">
-                  {cashflow6m[cashflow6m.length - 1]?.shortLabel}
-                </text>
-              </>
-            )}
-          </svg>
-        </div>
+              )}
+              <circle
+                cx={lastSpendPt.x}
+                cy={lastSpendPt.y}
+                r="4.2"
+                fill={isOverPace ? "var(--m-exp)" : "var(--m-accent)"}
+                stroke="var(--m-surface)"
+                strokeWidth="2"
+              />
+              <text x="0" y={H + 12} fill="var(--m-muted)" fontSize="9.5">
+                1
+              </text>
+              <text x={W / 2} y={H + 12} textAnchor="middle" fill="var(--m-muted)" fontSize="9.5">
+                15
+              </text>
+              <text x={W} y={H + 12} textAnchor="end" fill="var(--m-muted)" fontSize="9.5">
+                {series.daysInMonth}
+              </text>
+            </svg>
+          </div>
+        ))}
 
         <div className="m-cashflow-strip">
           <div>
@@ -421,6 +387,68 @@ export function MobileHome({
             </div>
           </div>
         </div>
+      </section>
+
+      <section className="home-accounts" aria-label={uiText("Accounts")}>
+          <div className="m-section-head">
+            <span className="m-section-title">{uiText("Accounts")}</span>
+            <div className="home-account-actions">
+              <button type="button" className="m-link-btn" onClick={onOpenAccounts}>{uiText("Manage")}</button>
+              {onAddAccount && <button type="button" className="m-pill-btn is-soft" aria-label={t("home.addAccount")} onClick={onAddAccount}>
+                <Plus size={14} aria-hidden /> {t("home.add")}
+              </button>}
+              <button type="button" className="m-pill-btn is-soft" aria-label={t("home.editAccounts")}
+                aria-expanded={editingAccounts} disabled={!ledger.accounts.length}
+                onClick={() => setEditingAccountsFor(editingAccounts ? null : homeScopeKey)}>
+                <Pencil size={14} aria-hidden /> {t("home.edit")}
+              </button>
+            </div>
+          </div>
+          {editingAccounts && <HomeAccountPicker key={homeScopeKey} accounts={sortByBudget(ledger.accounts)}
+            initial={accountPicks.ids} onCancel={() => setEditingAccountsFor(null)}
+            onSave={(ids) => { accountPicks.save(ids); setEditingAccountsFor(null); }} />}
+          {!accountPicks.picked.length && <p>{t("home.noPinnedAccounts")}</p>}
+          <div className="m-hscroll">
+            {accountPicks.picked.map((acc) => {
+              const bal = balance(acc, ledger.transactions);
+              const accCurr = accountCurrency(acc);
+              return (
+                <button
+                  key={acc.id}
+                  type="button"
+                  className="m-card m-mini-acc-card"
+                  onClick={onOpenAccounts}
+                >
+                  <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                    <span
+                      style={{
+                        width: 7,
+                        height: 7,
+                        borderRadius: 999,
+                        background: acc.color || "var(--m-accent)",
+                        flexShrink: 0,
+                      }}
+                    />
+                    <span
+                      style={{
+                        fontSize: 11,
+                        fontWeight: 700,
+                        color: "var(--m-text-2)",
+                        overflow: "hidden",
+                        textOverflow: "ellipsis",
+                        whiteSpace: "nowrap",
+                      }}
+                    >
+                      {acc.name}
+                    </span>
+                  </div>
+                  <div className="m-num" style={{ fontSize: 14, fontWeight: 800 }}>
+                    {fmt(bal, accCurr)}
+                  </div>
+                </button>
+              );
+            })}
+          </div>
       </section>
 
       {/* Confirm Estimated FX Amounts Strip */}
@@ -569,58 +597,6 @@ export function MobileHome({
         </button>
       )}
 
-      {/* Swipeable Compact Accounts Row */}
-      {ledger.accounts.length > 0 && (
-        <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-          <div className="m-section-head">
-            <span className="m-section-title">{uiText("Accounts")}</span>
-            <button type="button" className="m-link-btn" onClick={onOpenAccounts}>
-              {uiText("Manage")}
-            </button>
-          </div>
-          <div className="m-hscroll">
-            {ledger.accounts.map((acc) => {
-              const bal = balance(acc, ledger.transactions);
-              const accCurr = accountCurrency(acc);
-              return (
-                <button
-                  key={acc.id}
-                  type="button"
-                  className="m-card m-mini-acc-card"
-                  onClick={onOpenAccounts}
-                >
-                  <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                    <span
-                      style={{
-                        width: 7,
-                        height: 7,
-                        borderRadius: 999,
-                        background: acc.color || "var(--m-accent)",
-                        flexShrink: 0,
-                      }}
-                    />
-                    <span
-                      style={{
-                        fontSize: 11,
-                        fontWeight: 700,
-                        color: "var(--m-text-2)",
-                        overflow: "hidden",
-                        textOverflow: "ellipsis",
-                        whiteSpace: "nowrap",
-                      }}
-                    >
-                      {acc.name}
-                    </span>
-                  </div>
-                  <div className="m-num" style={{ fontSize: 14, fontWeight: 800 }}>
-                    {fmt(bal, accCurr)}
-                  </div>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      )}
 
 
     </div>

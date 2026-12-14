@@ -13,6 +13,7 @@ import {
   type Transaction,
 } from "./domain";
 import {
+  LOAN_EXPENSE_HISTORY_REASON,
   validateOccurrenceConfirmation,
   validateRecurringSchedule,
 } from "./recurring";
@@ -21,6 +22,7 @@ import {
   reconcileTransactions,
   type DetectedPattern,
 } from "./recurringAutomation";
+import { recurringTransferHistoryLinks } from "./recurringTransferHistory";
 import type { RecurringTab } from "./RecurringView";
 
 export function useRecurringActions({
@@ -407,6 +409,8 @@ export function useRecurringActions({
     tx: Omit<Transaction, "id">,
   ) {
     if (busy) throw new Error("Another operation is running.");
+    if (schedule.type === "transfer")
+      throw new Error("Record the transfer in Activity, then link it here.");
     validateTransaction(tx, ledger);
     validateOccurrenceConfirmation(
       {
@@ -491,24 +495,15 @@ export function useRecurringActions({
     matchReason: string = "Manual link",
   ) {
     if (busy) throw new Error("Another operation is running.");
+    const previous = (ledger.recurring_occurrences ?? []).find((o) => o.id === existingConfirmationId);
     const draft: Omit<RecurringOccurrenceRecord, "id"> = {
       recurring_id: schedule.id,
       occurrence_date: occurrenceDate,
       transaction_id: transactionId,
       match_source: matchSource,
-      match_reason: matchReason,
+      match_reason: previous?.match_reason === LOAN_EXPENSE_HISTORY_REASON ? LOAN_EXPENSE_HISTORY_REASON : matchReason,
     };
-    validateOccurrenceConfirmation(
-      draft,
-      existingConfirmationId
-        ? {
-            ...ledger,
-            recurring_occurrences: (ledger.recurring_occurrences ?? []).filter(
-              (o) => o.id !== existingConfirmationId,
-            ),
-          }
-        : ledger,
-    );
+    validateOccurrenceConfirmation({ ...draft, id: existingConfirmationId }, ledger);
     setBusy(true);
     const current = generation.current;
     try {
@@ -555,6 +550,54 @@ export function useRecurringActions({
       setBusy(false);
     }
   }
+  async function confirmTransferHistory(
+    schedule: RecurringSchedule,
+    transactionIds: readonly string[],
+  ) {
+    if (busy) throw new Error("Another operation is running.");
+    const drafts = recurringTransferHistoryLinks(schedule.id, transactionIds, ledger);
+    const current = generation.current;
+    setBusy(true);
+    setError("");
+    let saved = 0;
+    const append = (records: RecurringOccurrenceRecord[]) => {
+      if (current !== generation.current) return;
+      saved += records.length;
+      setLedger((l) => {
+        const prior = l.recurring_occurrences ?? [];
+        const known = new Set(prior.map((o) => o.id));
+        return {
+          ...l,
+          recurring_occurrences: [...prior, ...records.filter((o) => !known.has(o.id))],
+        };
+      });
+    };
+    try {
+      if (demo) {
+        append(drafts.map((draft) => ({ ...draft, id: demoId() })));
+      } else {
+        if (!backend || !session) throw new Error("Please sign in.");
+        if (schedule.type === "expense" && !(await backend.supportsLoanExpenseHistory?.())) {
+          throw new Error("Linking past loan expenses requires the latest database update.");
+        }
+        if (current !== generation.current) return;
+        await backend.createMany(
+          "recurring_occurrences",
+          drafts,
+          (_total, records) => append(records),
+          () => current === generation.current,
+        );
+      }
+      if (current === generation.current) setConfirmOcc(null);
+    } catch (cause) {
+      if (saved)
+        throw new Error(`Linked ${saved} of ${drafts.length} payments. Review the remaining payments before retrying. ${errorMessage(cause)}`);
+      throw cause;
+    } finally {
+      if (current === generation.current) setBusy(false);
+    }
+  }
+
   async function unlinkOccurrence(occurrenceId: string) {
     if (busy) return;
     const occ = (ledger.recurring_occurrences ?? []).find(
@@ -639,6 +682,7 @@ export function useRecurringActions({
     togglePauseRecurring,
     confirmCreateOccurrence,
     confirmLinkOccurrence,
+    confirmTransferHistory,
     unlinkOccurrence,
   };
 }

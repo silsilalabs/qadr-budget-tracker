@@ -78,7 +78,7 @@ export function Auth({
       .catch((e) => handleGoogleError(e))
       .finally(() => setBusy(false));
   }
-  // In the Android app Google sign-in finishes later, through the fuloos:// app link.
+  // In the Android app Google sign-in finishes later, through the qadr:// app link.
   useEffect(() => {
     const onRedirectError = (ev: Event) => {
       setBusy(false);

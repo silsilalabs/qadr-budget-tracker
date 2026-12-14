@@ -126,6 +126,6 @@ test("signOutEverywhere reports clear error when pb_hooks route is not installed
     (e: unknown) =>
       e instanceof BackendError &&
       e.status === 404 &&
-      /fuloos_security\.pb\.js/.test(e.message),
+      /qadr_security\.pb\.js/.test(e.message),
   );
 });

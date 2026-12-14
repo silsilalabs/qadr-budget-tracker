@@ -7,9 +7,9 @@ test("PocketBase migration defines neutral categories and tenant rules; SQLite g
   const db = new DatabaseSync(":memory:");
   const collections: Record<string, unknown>[] = [];
   try {
-    db.exec(`CREATE TABLE fuloos_accounts(id TEXT PRIMARY KEY,user_id TEXT,name TEXT,type TEXT,color TEXT,opening_balance INTEGER,opening_date TEXT);
- CREATE TABLE fuloos_categories(id TEXT PRIMARY KEY,user_id TEXT,name TEXT,color TEXT,description TEXT);
- CREATE TABLE fuloos_transactions(id TEXT PRIMARY KEY,user_id TEXT,type TEXT,amount INTEGER,account_id TEXT,to_account_id TEXT DEFAULT '',category_id TEXT DEFAULT '',date TEXT,payee TEXT,notes TEXT);`);
+    db.exec(`CREATE TABLE qadr_accounts(id TEXT PRIMARY KEY,user_id TEXT,name TEXT,type TEXT,color TEXT,opening_balance INTEGER,opening_date TEXT);
+ CREATE TABLE qadr_categories(id TEXT PRIMARY KEY,user_id TEXT,name TEXT,color TEXT,description TEXT);
+ CREATE TABLE qadr_transactions(id TEXT PRIMARY KEY,user_id TEXT,type TEXT,amount INTEGER,account_id TEXT,to_account_id TEXT DEFAULT '',category_id TEXT DEFAULT '',date TEXT,payee TEXT,notes TEXT);`);
     const app = {
       save: (c: Record<string, unknown>) => collections.push(c),
       db: () => ({
@@ -19,7 +19,7 @@ test("PocketBase migration defines neutral categories and tenant rules; SQLite g
     runInNewContext(
       await readFile(
         new URL(
-          "../pocketbase/pb_migrations/1793709000_fuloos.js",
+          "../pocketbase/pb_migrations/1793709000_qadr.js",
           import.meta.url,
         ),
         "utf8",
@@ -32,7 +32,7 @@ test("PocketBase migration defines neutral categories and tenant rules; SQLite g
       },
     );
     assert.equal(collections.length, 4);
-    const category = collections.find((c) => c.name === "fuloos_categories")!;
+    const category = collections.find((c) => c.name === "qadr_categories")!;
     assert.ok(
       !(category.fields as { name: string }[]).some((f) => f.name === "type"),
     );
@@ -45,15 +45,15 @@ test("PocketBase migration defines neutral categories and tenant rules; SQLite g
       assert.match(String(c.updateRule), /@request.body.user_id:isset = false/);
     }
     db.exec(
-      `INSERT INTO fuloos_accounts VALUES('a','user-a','Bank','current','#000000',10000,'2026-01-01'),('b','user-a','Card','credit_card','#000000',-1000,'2026-01-01'),('foreign','user-b','Other','cash','#000000',0,'2026-01-01');INSERT INTO fuloos_categories VALUES('salary','user-a','Salary','#000000','Income or expense'),('foreign-cat','user-b','Private','#000000','');`,
+      `INSERT INTO qadr_accounts VALUES('a','user-a','Bank','current','#000000',10000,'2026-01-01'),('b','user-a','Card','credit_card','#000000',-1000,'2026-01-01'),('foreign','user-b','Other','cash','#000000',0,'2026-01-01');INSERT INTO qadr_categories VALUES('salary','user-a','Salary','#000000','Income or expense'),('foreign-cat','user-b','Private','#000000','');`,
     );
     const insert = (fields: string) =>
       db.exec(
-        `INSERT INTO fuloos_transactions(id,user_id,type,amount,account_id,to_account_id,category_id,date) VALUES(${fields})`,
+        `INSERT INTO qadr_transactions(id,user_id,type,amount,account_id,to_account_id,category_id,date) VALUES(${fields})`,
       );
     insert("'t1','user-a','transfer',100,'a','b','','2026-01-02'");
     assert.equal(
-      db.prepare("SELECT count(*) AS n FROM fuloos_transactions").get()?.n,
+      db.prepare("SELECT count(*) AS n FROM qadr_transactions").get()?.n,
       1,
     );
     assert.throws(
@@ -82,20 +82,20 @@ test("PocketBase migration defines neutral categories and tenant rules; SQLite g
     assert.throws(
       () =>
         db.exec(
-          "UPDATE fuloos_accounts SET opening_date='2026-01-03' WHERE id='b'",
+          "UPDATE qadr_accounts SET opening_date='2026-01-03' WHERE id='b'",
         ),
       /existing transactions/,
     );
     assert.throws(
-      () => db.exec("DELETE FROM fuloos_accounts WHERE id='a'"),
+      () => db.exec("DELETE FROM qadr_accounts WHERE id='a'"),
       /transactions first/,
     );
     assert.throws(
-      () => db.exec("DELETE FROM fuloos_categories WHERE id='salary'"),
+      () => db.exec("DELETE FROM qadr_categories WHERE id='salary'"),
       /Reassign/,
     );
     assert.throws(
-      () => db.exec("UPDATE fuloos_accounts SET user_id='user-b' WHERE id='a'"),
+      () => db.exec("UPDATE qadr_accounts SET user_id='user-b' WHERE id='a'"),
       /ownership cannot be changed/,
     );
     // Run the upgrade over an existing ledger, then exercise the replacement triggers.
@@ -128,7 +128,7 @@ test("PocketBase migration defines neutral categories and tenant rules; SQLite g
       },
     );
     insert("'zero','user-a','expense',0,'a','','','2026-01-02'");
-    db.exec("UPDATE fuloos_transactions SET amount=0 WHERE id='t1'");
+    db.exec("UPDATE qadr_transactions SET amount=0 WHERE id='t1'");
     assert.throws(
       () => insert("'negative','user-a','expense',-1,'a','','','2026-01-02'"),
       /nonnegative/,
@@ -142,7 +142,7 @@ test("PocketBase migration defines neutral categories and tenant rules; SQLite g
       /two different/,
     );
     assert.ok(
-      (upgraded.get("fuloos_accounts")!.fields as { name: string }[]).some(
+      (upgraded.get("qadr_accounts")!.fields as { name: string }[]).some(
         (f) => f.name === "emoji",
       ),
     );
@@ -150,7 +150,7 @@ test("PocketBase migration defines neutral categories and tenant rules; SQLite g
     // ========================================================================
     // Upgrade 3: 1793881800_recurring.js
     // ========================================================================
-    db.exec(`CREATE TABLE fuloos_recurring(
+    db.exec(`CREATE TABLE qadr_recurring(
       id TEXT PRIMARY KEY,
       user_id TEXT,
       name TEXT,
@@ -165,7 +165,7 @@ test("PocketBase migration defines neutral categories and tenant rules; SQLite g
       status TEXT,
       notes TEXT DEFAULT ''
     );
-    CREATE TABLE fuloos_recurring_occurrences(
+    CREATE TABLE qadr_recurring_occurrences(
       id TEXT PRIMARY KEY,
       user_id TEXT,
       recurring_id TEXT,
@@ -198,8 +198,8 @@ test("PocketBase migration defines neutral categories and tenant rules; SQLite g
               }
             },
             findCollectionByNameOrId: (name: string) => {
-              if (name === "fuloos_users")
-                return { id: "users_id", name: "fuloos_users" };
+              if (name === "qadr_users")
+                return { id: "users_id", name: "qadr_users" };
               return upgraded.get(name);
             },
           });
@@ -211,8 +211,8 @@ test("PocketBase migration defines neutral categories and tenant rules; SQLite g
     );
 
     // 1. Inspect per-user API ownership rules on recurring collections
-    const recurringCol = upgraded.get("fuloos_recurring")!;
-    const occurrencesCol = upgraded.get("fuloos_recurring_occurrences")!;
+    const recurringCol = upgraded.get("qadr_recurring")!;
+    const occurrencesCol = upgraded.get("qadr_recurring_occurrences")!;
     assert.ok(recurringCol);
     assert.ok(occurrencesCol);
 
@@ -230,10 +230,10 @@ test("PocketBase migration defines neutral categories and tenant rules; SQLite g
       assert.match(String(c.deleteRule), /user_id = @request.auth.id/);
     }
 
-    // 2. Validate fuloos_recurring SQLite triggers
+    // 2. Validate qadr_recurring SQLite triggers
     const insertRecurring = (fields: string) =>
       db.exec(
-        `INSERT INTO fuloos_recurring(id,user_id,name,type,amount,amount_type,account_id,category_id,frequency,start_date,end_date,status,notes) VALUES(${fields})`,
+        `INSERT INTO qadr_recurring(id,user_id,name,type,amount,amount_type,account_id,category_id,frequency,start_date,end_date,status,notes) VALUES(${fields})`,
       );
 
     // Valid schedule
@@ -241,7 +241,7 @@ test("PocketBase migration defines neutral categories and tenant rules; SQLite g
       "'r1','user-a','Internet','expense',37900,'fixed','a','salary','monthly','2026-01-01','2026-12-31','active','Home broadband'",
     );
     assert.equal(
-      db.prepare("SELECT count(*) AS n FROM fuloos_recurring").get()?.n,
+      db.prepare("SELECT count(*) AS n FROM qadr_recurring").get()?.n,
       1,
     );
 
@@ -358,31 +358,31 @@ test("PocketBase migration defines neutral categories and tenant rules; SQLite g
     // Recurring ownership immutability
     assert.throws(
       () =>
-        db.exec("UPDATE fuloos_recurring SET user_id='user-b' WHERE id='r1'"),
+        db.exec("UPDATE qadr_recurring SET user_id='user-b' WHERE id='r1'"),
       /Recurring ownership cannot be changed/,
     );
 
     // Referenced accounts and categories cannot be deleted while referenced by recurring
     assert.throws(
-      () => db.exec("DELETE FROM fuloos_accounts WHERE id='a'"),
+      () => db.exec("DELETE FROM qadr_accounts WHERE id='a'"),
       /Delete or reassign recurring schedules for this account first/,
     );
     assert.throws(
-      () => db.exec("DELETE FROM fuloos_categories WHERE id='salary'"),
+      () => db.exec("DELETE FROM qadr_categories WHERE id='salary'"),
       /Reassign recurring schedules for this category first/,
     );
 
-    // 3. Validate fuloos_recurring_occurrences SQLite triggers & Unique indexes
+    // 3. Validate qadr_recurring_occurrences SQLite triggers & Unique indexes
     const insertOccurrence = (fields: string) =>
       db.exec(
-        `INSERT INTO fuloos_recurring_occurrences(id,user_id,recurring_id,occurrence_date,transaction_id) VALUES(${fields})`,
+        `INSERT INTO qadr_recurring_occurrences(id,user_id,recurring_id,occurrence_date,transaction_id) VALUES(${fields})`,
       );
 
     // Valid occurrence: schedule r1 (expense, user-a) linked to t8 (expense, user-a)
     insertOccurrence("'ro1','user-a','r1','2026-01-01','t8'");
     assert.equal(
       db
-        .prepare("SELECT count(*) AS n FROM fuloos_recurring_occurrences")
+        .prepare("SELECT count(*) AS n FROM qadr_recurring_occurrences")
         .get()?.n,
       1,
     );
@@ -404,7 +404,7 @@ test("PocketBase migration defines neutral categories and tenant rules; SQLite g
 
     // Foreign user transaction isolation
     db.exec(
-      "INSERT INTO fuloos_transactions(id,user_id,type,amount,account_id,to_account_id,category_id,date) VALUES('t-foreign','user-b','expense',100,'foreign','','','2026-01-02')",
+      "INSERT INTO qadr_transactions(id,user_id,type,amount,account_id,to_account_id,category_id,date) VALUES('t-foreign','user-b','expense',100,'foreign','','','2026-01-02')",
     );
     assert.throws(
       () => insertOccurrence("'ro2','user-a','r1','2026-02-01','t-foreign'"),
@@ -440,25 +440,25 @@ test("PocketBase migration defines neutral categories and tenant rules; SQLite g
     assert.throws(
       () =>
         db.exec(
-          "UPDATE fuloos_recurring_occurrences SET user_id='user-b' WHERE id='ro1'",
+          "UPDATE qadr_recurring_occurrences SET user_id='user-b' WHERE id='ro1'",
         ),
       /Recurring occurrence ownership cannot be changed/,
     );
 
     // 4. Guard against changing type on linked recurring schedules or transactions
     assert.throws(
-      () => db.exec("UPDATE fuloos_recurring SET type='income' WHERE id='r1'"),
+      () => db.exec("UPDATE qadr_recurring SET type='income' WHERE id='r1'"),
       /Cannot change recurring type after occurrences are confirmed/,
     );
     assert.throws(
       () =>
-        db.exec("UPDATE fuloos_transactions SET type='income' WHERE id='t8'"),
+        db.exec("UPDATE qadr_transactions SET type='income' WHERE id='t8'"),
       /Unlink recurring occurrence before changing transaction type/,
     );
 
     // Non-type updates on linked records succeed
-    db.exec("UPDATE fuloos_recurring SET amount=40000 WHERE id='r1'");
-    db.exec("UPDATE fuloos_transactions SET notes='Updated note' WHERE id='t8'");
+    db.exec("UPDATE qadr_recurring SET amount=40000 WHERE id='r1'");
+    db.exec("UPDATE qadr_transactions SET notes='Updated note' WHERE id='t8'");
 
     // 4b. Year bounds (1970..2100) and occurrence/schedule date-range alignment triggers
     assert.throws(
@@ -476,7 +476,7 @@ test("PocketBase migration defines neutral categories and tenant rules; SQLite g
       /End date must be valid and on or after start date/,
     );
     // Occurrence before schedule start_date or after end_date is rejected by SQLite trigger
-    db.exec("UPDATE fuloos_recurring SET end_date='2026-06-01' WHERE id='r1'");
+    db.exec("UPDATE qadr_recurring SET end_date='2026-06-01' WHERE id='r1'");
     assert.throws(
       () => insertOccurrence("'ro-before','user-a','r1','2025-12-01','t-extra'"),
       /Occurrence date is outside schedule date range/,
@@ -487,31 +487,31 @@ test("PocketBase migration defines neutral categories and tenant rules; SQLite g
     );
     // Updating schedule start_date/end_date to strand existing confirmed occurrence ro1 ('2026-01-01') is rejected
     assert.throws(
-      () => db.exec("UPDATE fuloos_recurring SET start_date='2026-02-01' WHERE id='r1'"),
+      () => db.exec("UPDATE qadr_recurring SET start_date='2026-02-01' WHERE id='r1'"),
       /Confirmed occurrences fall outside updated schedule dates/,
     );
     insertOccurrence("'ro-mar','user-a','r1','2026-03-01','t-extra'");
     assert.throws(
-      () => db.exec("UPDATE fuloos_recurring SET end_date='2026-02-01' WHERE id='r1'"),
+      () => db.exec("UPDATE qadr_recurring SET end_date='2026-02-01' WHERE id='r1'"),
       /Confirmed occurrences fall outside updated schedule dates/,
     );
-    db.exec("DELETE FROM fuloos_recurring_occurrences WHERE id='ro-mar'");
-    db.exec("UPDATE fuloos_recurring SET end_date='' WHERE id='r1'");
+    db.exec("DELETE FROM qadr_recurring_occurrences WHERE id='ro-mar'");
+    db.exec("UPDATE qadr_recurring SET end_date='' WHERE id='r1'");
 
     // 5. Safe deletion triggers:
     // Deleting a linked transaction deletes its occurrence record and leaves recurring schedule intact
-    db.exec("DELETE FROM fuloos_transactions WHERE id='t8'");
+    db.exec("DELETE FROM qadr_transactions WHERE id='t8'");
     assert.equal(
       db
         .prepare(
-          "SELECT count(*) AS n FROM fuloos_recurring_occurrences WHERE id='ro1'",
+          "SELECT count(*) AS n FROM qadr_recurring_occurrences WHERE id='ro1'",
         )
         .get()?.n,
       0,
     );
     assert.equal(
       db
-        .prepare("SELECT count(*) AS n FROM fuloos_recurring WHERE id='r1'")
+        .prepare("SELECT count(*) AS n FROM qadr_recurring WHERE id='r1'")
         .get()?.n,
       1,
     );
@@ -521,18 +521,18 @@ test("PocketBase migration defines neutral categories and tenant rules; SQLite g
     assert.equal(
       db
         .prepare(
-          "SELECT count(*) AS n FROM fuloos_recurring_occurrences WHERE id='ro1_new'",
+          "SELECT count(*) AS n FROM qadr_recurring_occurrences WHERE id='ro1_new'",
         )
         .get()?.n,
       1,
     );
 
     // Deleting recurring schedule removes its occurrences but keeps historical transactions intact
-    db.exec("DELETE FROM fuloos_recurring WHERE id='r1'");
+    db.exec("DELETE FROM qadr_recurring WHERE id='r1'");
     assert.equal(
       db
         .prepare(
-          "SELECT count(*) AS n FROM fuloos_recurring_occurrences WHERE id='ro1_new'",
+          "SELECT count(*) AS n FROM qadr_recurring_occurrences WHERE id='ro1_new'",
         )
         .get()?.n,
       0,
@@ -540,7 +540,7 @@ test("PocketBase migration defines neutral categories and tenant rules; SQLite g
     assert.equal(
       db
         .prepare(
-          "SELECT count(*) AS n FROM fuloos_transactions WHERE id='t-extra'",
+          "SELECT count(*) AS n FROM qadr_transactions WHERE id='t-extra'",
         )
         .get()?.n,
       1,
@@ -555,37 +555,37 @@ test("PocketBase migration defines neutral categories and tenant rules; SQLite g
       findCollectionByNameOrId: (name: string) => ({ name }),
     });
     assert.deepEqual(deletedCollections, [
-      "fuloos_recurring_occurrences",
-      "fuloos_recurring",
+      "qadr_recurring_occurrences",
+      "qadr_recurring",
     ]);
   } finally {
     db.close();
   }
 });
 
-test("hardening migration clears orphaned ml_examples, blocks NULL bypasses, isolates fuloos_users, and enforces csv_presets name_key", async () => {
+test("hardening migration clears orphaned ml_examples, blocks NULL bypasses, isolates qadr_users, and enforces csv_presets name_key", async () => {
   const db = new DatabaseSync(":memory:");
   try {
     db.exec(`
-      CREATE TABLE fuloos_accounts(id TEXT PRIMARY KEY,user_id TEXT,name TEXT,type TEXT,color TEXT,opening_balance INTEGER,opening_date TEXT);
-      CREATE TABLE fuloos_categories(id TEXT PRIMARY KEY,user_id TEXT,name TEXT,color TEXT,description TEXT);
-      CREATE TABLE fuloos_transactions(id TEXT PRIMARY KEY,user_id TEXT,type TEXT,amount INTEGER,account_id TEXT,to_account_id TEXT DEFAULT '',category_id TEXT DEFAULT '',date TEXT,payee TEXT,notes TEXT);
-      CREATE TABLE fuloos_ml_examples(id TEXT PRIMARY KEY,user_id TEXT,merchant_text TEXT,payee TEXT,amount INTEGER,category_id TEXT DEFAULT '',source TEXT);
-      CREATE TABLE fuloos_csv_presets(id TEXT PRIMARY KEY,user_id TEXT,name TEXT,name_key TEXT,config TEXT);
-      INSERT INTO fuloos_accounts VALUES('a','user-a','Bank','current','#000000',0,'2026-01-01'),('b','user-a','Card','credit_card','#000000',0,'2026-01-01');
-      INSERT INTO fuloos_categories VALUES('cat1','user-a','Food','#000000','');
-      INSERT INTO fuloos_ml_examples VALUES('ex1','user-a','CARREFOUR','Carrefour',500,'cat1','sms');
+      CREATE TABLE qadr_accounts(id TEXT PRIMARY KEY,user_id TEXT,name TEXT,type TEXT,color TEXT,opening_balance INTEGER,opening_date TEXT);
+      CREATE TABLE qadr_categories(id TEXT PRIMARY KEY,user_id TEXT,name TEXT,color TEXT,description TEXT);
+      CREATE TABLE qadr_transactions(id TEXT PRIMARY KEY,user_id TEXT,type TEXT,amount INTEGER,account_id TEXT,to_account_id TEXT DEFAULT '',category_id TEXT DEFAULT '',date TEXT,payee TEXT,notes TEXT);
+      CREATE TABLE qadr_ml_examples(id TEXT PRIMARY KEY,user_id TEXT,merchant_text TEXT,payee TEXT,amount INTEGER,category_id TEXT DEFAULT '',source TEXT);
+      CREATE TABLE qadr_csv_presets(id TEXT PRIMARY KEY,user_id TEXT,name TEXT,name_key TEXT,config TEXT);
+      INSERT INTO qadr_accounts VALUES('a','user-a','Bank','current','#000000',0,'2026-01-01'),('b','user-a','Card','credit_card','#000000',0,'2026-01-01');
+      INSERT INTO qadr_categories VALUES('cat1','user-a','Food','#000000','');
+      INSERT INTO qadr_ml_examples VALUES('ex1','user-a','CARREFOUR','Carrefour',500,'cat1','sms');
     `);
 
     const users: Record<string, unknown> = {
-      name: "fuloos_users",
+      name: "qadr_users",
       listRule: "id = @request.auth.id",
       viewRule: "id = @request.auth.id",
       updateRule: "id = @request.auth.id",
     };
     const app = {
       findCollectionByNameOrId: (name: string) => {
-        if (name === "fuloos_users") return users;
+        if (name === "qadr_users") return users;
         throw new Error(`unexpected collection ${name}`);
       },
       save: () => {},
@@ -611,69 +611,69 @@ test("hardening migration clears orphaned ml_examples, blocks NULL bypasses, iso
       },
     );
 
-    // 1. Category delete clears fuloos_ml_examples.category_id
-    db.exec("DELETE FROM fuloos_categories WHERE id='cat1'");
+    // 1. Category delete clears qadr_ml_examples.category_id
+    db.exec("DELETE FROM qadr_categories WHERE id='cat1'");
     assert.equal(
-      db.prepare("SELECT category_id FROM fuloos_ml_examples WHERE id='ex1'").get()
+      db.prepare("SELECT category_id FROM qadr_ml_examples WHERE id='ex1'").get()
         ?.category_id,
       "",
     );
 
-    // 2. NULL / non-numeric bypasses on fuloos_transactions are rejected
+    // 2. NULL / non-numeric bypasses on qadr_transactions are rejected
     assert.throws(
       () =>
         db.exec(
-          "INSERT INTO fuloos_transactions(id,user_id,type,amount,account_id,to_account_id,category_id,date) VALUES('t-null','user-a','expense',NULL,'a','','','2026-01-02')",
+          "INSERT INTO qadr_transactions(id,user_id,type,amount,account_id,to_account_id,category_id,date) VALUES('t-null','user-a','expense',NULL,'a','','','2026-01-02')",
         ),
       /nonnegative integer fils/,
     );
     assert.throws(
       () =>
         db.exec(
-          "INSERT INTO fuloos_transactions(id,user_id,type,amount,account_id,to_account_id,category_id,date) VALUES('t-str','user-a','expense','abc','a','','','2026-01-02')",
+          "INSERT INTO qadr_transactions(id,user_id,type,amount,account_id,to_account_id,category_id,date) VALUES('t-str','user-a','expense','abc','a','','','2026-01-02')",
         ),
       /nonnegative integer fils/,
     );
     assert.throws(
       () =>
         db.exec(
-          "INSERT INTO fuloos_transactions(id,user_id,type,amount,account_id,to_account_id,category_id,date) VALUES('t-xfer-null','user-a','transfer',100,'a',NULL,'','2026-01-02')",
+          "INSERT INTO qadr_transactions(id,user_id,type,amount,account_id,to_account_id,category_id,date) VALUES('t-xfer-null','user-a','transfer',100,'a',NULL,'','2026-01-02')",
         ),
       /two different accounts/,
     );
     db.exec(
-      "INSERT INTO fuloos_transactions(id,user_id,type,amount,account_id,to_account_id,category_id,date) VALUES('t-ok','user-a','expense',100,'a',NULL,NULL,'2026-01-02')",
+      "INSERT INTO qadr_transactions(id,user_id,type,amount,account_id,to_account_id,category_id,date) VALUES('t-ok','user-a','expense',100,'a',NULL,NULL,'2026-01-02')",
     );
     assert.throws(
       () =>
         db.exec(
-          "UPDATE fuloos_transactions SET amount=NULL WHERE id='t-ok'",
+          "UPDATE qadr_transactions SET amount=NULL WHERE id='t-ok'",
         ),
       /nonnegative integer fils/,
     );
 
-    // 3. fuloos_users auth collection isolation
+    // 3. qadr_users auth collection isolation
     const expectedRule =
-      "@request.auth.collectionName = 'fuloos_users' && id = @request.auth.id";
+      "@request.auth.collectionName = 'qadr_users' && id = @request.auth.id";
     assert.equal(users.listRule, expectedRule);
     assert.equal(users.viewRule, expectedRule);
     assert.equal(users.updateRule, expectedRule);
 
-    // 4. fuloos_csv_presets name_key consistency
+    // 4. qadr_csv_presets name_key consistency
     db.exec(
-      `INSERT INTO fuloos_csv_presets(id,user_id,name,name_key,config) VALUES('p1','user-a','  ENBD Bank ','enbd bank','{}')`,
+      `INSERT INTO qadr_csv_presets(id,user_id,name,name_key,config) VALUES('p1','user-a','  ENBD Bank ','enbd bank','{}')`,
     );
     assert.throws(
       () =>
         db.exec(
-          `INSERT INTO fuloos_csv_presets(id,user_id,name,name_key,config) VALUES('p2','user-a','ADCB','wrong_key','{}')`,
+          `INSERT INTO qadr_csv_presets(id,user_id,name,name_key,config) VALUES('p2','user-a','ADCB','wrong_key','{}')`,
         ),
       /Invalid preset name key/,
     );
     assert.throws(
       () =>
         db.exec(
-          `UPDATE fuloos_csv_presets SET name='FAB' WHERE id='p1'`,
+          `UPDATE qadr_csv_presets SET name='FAB' WHERE id='p1'`,
         ),
       /Invalid preset name key/,
     );

@@ -1,21 +1,14 @@
 /* Qadr web companion. Every selector is scoped to the web entry or workspace. */
 .web-auth, .web-workspace {
-  --web-muted: #5d5261;
-  --web-line: #ded6df;
-  --web-control: #88788a;
-  --web-selected: #eadbed;
-  --web-selected-text: #302439;
-  --web-radius: 14px;
-  --muted: var(--web-muted);
-  --line: var(--web-line);
-  --border: var(--web-line);
-}
-[data-theme="dark"] :is(.web-auth, .web-workspace) {
-  --web-muted: #bfb3c2;
-  --web-line: #3b303d;
-  --web-control: #897c8d;
-  --web-selected: #3c2743;
-  --web-selected-text: #f5e0f8;
+  --web-muted: var(--sl-muted);
+  --web-line: var(--sl-line);
+  --web-control: var(--sl-control-border);
+  --web-selected: var(--sl-secondary);
+  --web-selected-text: var(--sl-on-secondary);
+  --web-radius: var(--sl-radius-card);
+  --muted: var(--sl-muted);
+  --line: var(--sl-line);
+  --border: var(--sl-line);
 }
 :is(.web-auth, .web-workspace) :is(button, a, input, select, textarea):focus-visible {
   outline: 2px solid var(--accent);
@@ -99,11 +92,11 @@
 }
 .web-workspace .sidebar .brand { font-size: 24px; letter-spacing: -.045em; }
 .web-workspace .sidebar nav { gap: 18px; margin-block-start: 23px; }
-.web-workspace .sidebar .workspace-label { margin: 0 8px 6px; color: var(--web-muted); letter-spacing: .08em; font-size: .69rem; }
-.web-workspace .sidebar .nav-item { width: 100%; min-block-size: 41px; gap: 9px; padding: 8px; color: var(--web-muted); font-size: .88rem; font-weight: 650; border-radius: 8px; }
+.web-workspace .sidebar .workspace-label { margin: 0 8px 6px; color: var(--web-muted); letter-spacing: .08em; font-size: var(--sl-text-xs); }
+.web-workspace .sidebar .nav-item { width: 100%; min-block-size: 41px; gap: 9px; padding: 8px; color: var(--web-muted); font-size: var(--sl-text-md); font-weight: 650; border-radius: 8px; }
 .web-workspace .sidebar .nav-item.active { background: var(--web-selected); color: var(--web-selected-text); }
 .web-workspace .sidebar .nav-item svg { flex: none; }
-.web-workspace .web-nav-badge { margin-inline-start: auto; padding: 1px 6px; border-radius: 6px; color: var(--accent-on); background: var(--accent); font-size: .72rem; }
+.web-workspace .web-nav-badge { margin-inline-start: auto; padding: 1px 6px; border-radius: 6px; color: var(--accent-on); background: var(--accent); font-size: var(--sl-text-sm); }
 .web-workspace .sidebar .profile { margin-block-start: auto; margin-block-end: 0; gap: 6px; }
 .web-workspace .sidebar .profile-trigger { min-inline-size: 0; }
 .web-workspace .sidebar .profile-meta { min-width: 0; }
@@ -124,21 +117,16 @@
   margin-block-end: 15px;
   align-items: start;
 }
-.web-workspace :is(.web-spending-card, .web-review-card) {
+.web-workspace :is(.web-net-worth-card, .web-review-card) {
   padding: 18px 20px;
   border: 1px solid var(--web-line);
   border-radius: var(--web-radius);
   background: var(--surface);
   min-inline-size: 0;
 }
-.web-workspace :is(.web-spending-card, .web-review-card) h2 { font-size: 1.05rem; color: var(--text); font-weight: 750; }
-.web-workspace :is(.web-spending-card, .web-review-card) p { color: var(--web-muted); font-size: .83rem; line-height: 1.5; }
-.web-workspace .web-spent-amount { display: block; margin-block: 4px; font: 800 clamp(25px, 3.7vw, 51px)/1.08 Manrope, sans-serif; letter-spacing: -.055em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-.web-workspace .web-trend { margin: 11px 0 0; }
-.web-workspace .web-trend svg { display: block; inline-size: 100%; block-size: 96px; }
-.web-workspace .web-trend svg path { fill: none; stroke: var(--web-line); stroke-dasharray: 4 4; vector-effect: non-scaling-stroke; }
-.web-workspace .web-trend svg polyline { fill: none; stroke: var(--accent); stroke-width: 2.5; vector-effect: non-scaling-stroke; }
-.web-workspace .web-trend figcaption { display: flex; gap: 5px; justify-content: space-between; font-size: .72rem; color: var(--web-muted); }
+.web-workspace :is(.web-net-worth-card, .web-review-card) h2 { font-size: var(--sl-text-xl); color: var(--text); font-weight: 750; }
+.web-workspace :is(.web-net-worth-card, .web-review-card) p { color: var(--web-muted); font-size: var(--sl-text-base); line-height: 1.5; }
+.web-workspace .web-net-worth-amount { display: block; margin-block: 4px; font: 800 clamp(25px, 3.7vw, 51px)/1.08 var(--sl-font-ui); letter-spacing: -.055em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .web-workspace .web-review-heading { display: flex; align-items: center; gap: 8px; }
 .web-workspace .web-review-heading svg { flex: none; color: var(--accent); }
 .web-workspace .web-review-card p { margin-block: 7px 12px; }
@@ -155,7 +143,6 @@
 .web-workspace .recent .transaction-row { border-radius: 0; border-color: var(--web-line); }
 .web-workspace .mobile-bottom-nav { height: auto; box-shadow: none; }
 [dir="rtl"] :is(.web-auth .auth-story h1, .web-workspace .page-heading h1, .web-workspace .topbar, .web-workspace .sidebar .workspace-label) { letter-spacing: 0; }
-[dir="rtl"] .web-workspace .web-trend svg { transform: scaleX(-1); }
 @media (max-width: 1000px) {
   .web-workspace { --web-rail-width: 185px; }
   .web-workspace .overview-bottom { grid-template-columns: 1fr; }
@@ -179,7 +166,6 @@
 @media (max-width: 400px) {
   .web-workspace .topbar > span .slash, .web-workspace .topbar .currency-pill { display: none; }
   .web-workspace .page-heading { flex-wrap: wrap; }
-  .web-workspace .web-trend figcaption { font-size: .66rem; }
 }
 @media (prefers-reduced-motion: reduce) {
   .web-auth *, .web-workspace * { scroll-behavior: auto!important; animation-duration: .001ms!important; transition-duration: .001ms!important; }
@@ -208,11 +194,11 @@
 .public-qadr-hero .eyebrow { color: var(--accent); margin-block-end: 11px; }
 .public-qadr-hero > div > p { color: var(--web-muted); margin-block: 16px 21px; max-inline-size: 46ch; line-height: 1.55; }
 .public-qadr-hero .text-button { margin-block-start: 13px; }
-.public-qadr-preview { background: var(--surface); border: 1px solid var(--web-line); border-radius: 18px; padding: 22px; min-width: 0; }
+.public-qadr-preview { background: var(--surface); border: 1px solid var(--web-line); border-radius: var(--sl-radius-card); padding: 22px; min-width: 0; }
 .public-qadr-preview h2 { font-size: 25px; }
 .public-qadr-example { margin-block-start: 15px; padding-block: 13px; border-block: 1px solid var(--web-line); }
-.public-qadr-example span { display: block; color: var(--web-muted); font-size: .82rem; }
-.public-qadr-example strong { font: 800 clamp(25px,3.5vw,38px)/1.2 Manrope,sans-serif; font-variant-numeric: tabular-nums; }
+.public-qadr-example span { display: block; color: var(--web-muted); font-size: var(--sl-text-base); }
+.public-qadr-example strong { font: 800 clamp(25px,3.5vw,38px)/1.2 var(--sl-font-ui); font-variant-numeric: tabular-nums; }
 .public-qadr-example svg { display: block; inline-size: 100%; block-size: 63px; margin-block-start: 6px; }
 .public-qadr-example svg path, .public-qadr-example svg polyline { fill: none; vector-effect: non-scaling-stroke; }
 .public-qadr-example svg path { stroke: var(--web-line); stroke-dasharray: 3 3; }
@@ -220,9 +206,9 @@
 .public-qadr-preview ul { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 10px; }
 .public-qadr-preview li { display: flex; gap: 9px; align-items: center; font-weight: 630; }
 .public-qadr-preview li svg { color: var(--accent); flex: none; }
-.public-qadr-details { border-block-start: 1px solid var(--web-line); display: grid; grid-template-columns: 1fr 1fr; gap: 16px 45px; padding-block-start: 22px; }
-.public-qadr-details h2 { font-size: 17px; }
-.public-qadr-details p { font-size: .88rem; color: var(--web-muted); margin-block-start: 5px; max-inline-size: 52ch; }
+.public-qadr-details { border-block-start: 1px solid var(--web-line); display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px 45px; padding-block-start: 22px; }
+.public-qadr-details h2 { font-size: var(--sl-text-2xl); }
+.public-qadr-details p { font-size: var(--sl-text-md); color: var(--web-muted); margin-block-start: 5px; max-inline-size: 52ch; }
 [dir="rtl"] .public-qadr-hero h1 { letter-spacing: 0; max-inline-size: 18ch; }
 [dir="rtl"] .public-qadr-example svg { transform: scaleX(-1); }
 @media (max-width: 730px) {

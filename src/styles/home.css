@@ -1,0 +1,136 @@
+.home-worth-trend {
+  margin: var(--sl-space-3) 0 0;
+}
+
+.home-worth-plot {
+  position: relative;
+  border-radius: var(--sl-space-2);
+}
+
+.home-worth-plot:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.home-worth-plot svg {
+  display: block;
+  inline-size: 100%;
+  block-size: 96px;
+}
+
+.home-worth-grid,
+.home-worth-guide,
+.home-worth-line {
+  fill: none;
+  vector-effect: non-scaling-stroke;
+}
+
+.home-worth-grid {
+  stroke: var(--line);
+  stroke-dasharray: 4 4;
+}
+
+.home-worth-guide {
+  stroke: var(--sl-control-border);
+}
+.home-worth-line {
+  stroke: var(--accent);
+  stroke-width: 2.5px;
+}
+.home-worth-dot {
+  fill: var(--accent);
+}
+
+.home-worth-scrubber {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: crosshair;
+  touch-action: pan-y;
+}
+
+.home-worth-trend figcaption {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--sl-space-1) var(--sl-space-2);
+  color: var(--muted);
+  font-size: var(--sl-text-sm);
+}
+
+.home-worth-trend output {
+  margin-inline: auto;
+  font-weight: 650;
+  color: var(--text);
+}
+.home-accounts {
+  margin-block-end: var(--sl-space-4);
+}
+.home-accounts .section-title {
+  flex-wrap: wrap;
+  gap: var(--sl-space-2);
+}
+
+.home-account-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--sl-space-2);
+}
+
+.home-account-actions > button {
+  min-block-size: 44px;
+}
+.home-account-picker {
+  min-inline-size: 0;
+  margin: 0 0 var(--sl-space-3);
+  padding: var(--sl-space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--sl-space-3);
+  color: var(--text);
+  background: var(--surface);
+}
+
+.home-account-picker legend {
+  padding-inline: var(--sl-space-1);
+  font-weight: 650;
+}
+.home-account-picker p {
+  margin: 0 0 var(--sl-space-2);
+  color: var(--muted);
+}
+.home-account-picker-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+  gap: var(--sl-space-1) var(--sl-space-3);
+  margin-block-end: var(--sl-space-2);
+}
+.home-account-picker-list label {
+  display: flex;
+  align-items: center;
+  min-block-size: 44px;
+  gap: var(--sl-space-2);
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.home-account-picker-list label:has(input:disabled) {
+  cursor: default;
+}
+
+.home-accounts .account-card {
+  text-align: start;
+}
+.home-accounts .account-card h3 {
+  overflow-wrap: anywhere;
+}
+.home-accounts .m-section-head {
+  flex-wrap: wrap;
+  gap: var(--sl-space-2);
+}
+.home-accounts .m-hscroll {
+  margin-block-start: var(--sl-space-2);
+}

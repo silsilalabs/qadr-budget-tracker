@@ -1,7 +1,7 @@
 /* Ledger expense categoriser (MAAI902): TF-IDF (character 2-5 and word 1-2 grams, sublinear tf, l2) + log amount
    -> logistic regression -> per-class sigmoid calibration. Ported from ledger-uae-banks/site/try/sms.js.
 
-   Fuloos only loads the *hashed* export of the model. Every n-gram is replaced by a 24-bit FNV-1a bucket number, so
+   Qadr only loads the *hashed* export of the model. Every n-gram is replaced by a 24-bit FNV-1a bucket number, so
    the file contains no readable merchant text from the private training SMS. The model file is never committed to
    this repository: it is fetched at runtime from VITE_LEDGER_MODEL_URL (see README, "SMS import"). */
 
