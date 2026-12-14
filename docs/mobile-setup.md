@@ -1,6 +1,6 @@
 # Qadr Mobile App Setup (Android & iOS)
 
-Qadr Mobile wraps the shared React 19 + TypeScript app in **Capacitor 8**, preserving all workspace views, dark mode, English/Arabic RTL, integer-fils arithmetic, and the Qadr plum + lilac palette (`#54245F` / `#FBF7F1`), while adding native Android SMS automation, on-device historical backfill, interactive Android notifications, Keystore auth sync, and biometric unlock.
+Qadr Mobile wraps the shared React 19 + TypeScript app in **Capacitor 9**, preserving all workspace views, dark mode, English/Arabic RTL, integer-fils arithmetic, and the Qadr plum + lilac palette (`#54245F` / `#FBF7F1`), while adding native Android SMS automation, on-device historical backfill, interactive Android notifications, Keystore auth sync, and biometric unlock.
 
 ---
 
@@ -53,7 +53,7 @@ Gradle defines two product flavors under the `distribution` dimension (`android/
 
 ### Building & Sideloading the `direct` APK
 
-Requires **Android Studio** (or Android SDK Platform 36 + JDK 21):
+Requires **Android Studio** (or Android SDK Platform 37 + JDK 21; Android Studio 2026.1.4 or newer):
 
 ```sh
 cd android
