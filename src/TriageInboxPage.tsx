@@ -385,12 +385,21 @@ export function TriageInboxPage({
     };
   }
 
+  /** The category a staged group will be filed under. Expenses fall back to
+   * the suggestion; income only takes a category the user picked, because
+   * suggestions are learned from spending. Transfers never have one. */
+  function stagedCategoryChoice(
+    group: StagedMerchantGroup,
+    effectiveType: ReturnType<typeof effectiveStagedType>,
+  ): string {
+    if (effectiveType === "transfer") return "";
+    if (effectiveType === "income") return categoryOverrides[group.key] ?? "";
+    return categoryOverrides[group.key] ?? group.suggestedCategoryId ?? "";
+  }
+
   async function handleApproveGroup(group: StagedMerchantGroup) {
     const effectiveType = effectiveStagedType(group);
-    const chosenCategory =
-      effectiveType === "expense"
-        ? (categoryOverrides[group.key] ?? group.suggestedCategoryId ?? null)
-        : null;
+    const chosenCategory = stagedCategoryChoice(group, effectiveType) || null;
     const transferPair =
       effectiveType === "transfer"
         ? resolvedTransferAccountsForStaged(group)
@@ -460,10 +469,7 @@ export function TriageInboxPage({
       const allTxs: ImportTransaction[] = [];
       for (const g of highConfGroups) {
         const effectiveType = effectiveStagedType(g);
-        const catId =
-          effectiveType === "expense"
-            ? (categoryOverrides[g.key] ?? g.suggestedCategoryId ?? null)
-            : null;
+        const catId = stagedCategoryChoice(g, effectiveType) || null;
         const transferPair =
           effectiveType === "transfer"
             ? resolvedTransferAccountsForStaged(g)
@@ -1098,10 +1104,7 @@ export function TriageInboxPage({
                     const isExpanded = expandedKeys.has(group.key);
                     const isFocused = idx === focusedIndex;
                     const effectiveType = effectiveStagedType(group);
-                    const chosenCat =
-                      categoryOverrides[group.key] ??
-                      group.suggestedCategoryId ??
-                      "";
+                    const chosenCat = stagedCategoryChoice(group, effectiveType);
                     const transferPair =
                       effectiveType === "transfer"
                         ? resolvedTransferAccountsForStaged(group)
@@ -1347,7 +1350,7 @@ export function TriageInboxPage({
                                   )} />
                                 </select>
                               </div>
-                            ) : effectiveType === "expense" ? (
+                            ) : (
                               <select
                                 value={chosenCat}
                                 disabled={isBusy}
@@ -1365,16 +1368,6 @@ export function TriageInboxPage({
                                 </option>
                                 <CategoryOptions categories={ledger.categories} />
                               </select>
-                            ) : (
-                              <span
-                                style={{
-                                  fontSize: "0.82rem",
-                                  color: "#047857",
-                                  fontWeight: 600,
-                                }}
-                              >
-                                {uiText("Income (no category needed)")}
-                              </span>
                             )}
 
                             {effectiveType === "expense" &&

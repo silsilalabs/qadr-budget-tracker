@@ -453,6 +453,32 @@ test.describe("Activity page", () => {
     ).toBeDisabled();
   });
 
+  test("changing a filter clears the selection so hidden rows can't be bulk edited", async ({
+    page,
+  }) => {
+    await openActivity(page);
+    await rowCheckbox(page, "Spinneys").check();
+    await rowCheckbox(page, "ENOC").check();
+    await expect(page.getByText(/^2 selected · 2 on this page/)).toBeVisible();
+
+    const categoryFilter = page.getByRole("combobox", {
+      name: "Filter category",
+      exact: true,
+    });
+    await categoryFilter.selectOption({ label: "Groceries" });
+    await expect(page.getByText(/^0 selected · 0 on this page/)).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Delete selected", exact: true }),
+    ).toBeDisabled();
+
+    // The search box is a filter too.
+    await categoryFilter.selectOption({ label: "All categories" });
+    await rowCheckbox(page, "Spinneys").check();
+    await expect(page.getByText(/^1 selected · 1 on this page/)).toBeVisible();
+    await page.getByRole("textbox", { name: "Search transactions", exact: true }).fill("ENOC");
+    await expect(page.getByText(/^0 selected · 0 on this page/)).toBeVisible();
+  });
+
   test("Delete selected asks first, Cancel keeps the rows, confirm removes them", async ({
     page,
   }) => {

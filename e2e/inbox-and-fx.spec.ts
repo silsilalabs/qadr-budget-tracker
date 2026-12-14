@@ -174,9 +174,13 @@ test.describe("Inbox (triage) page", () => {
     await expect(type).toHaveValue("expense");
     await expect(page.getByLabel(`Category for ${COFFEE}`)).toBeVisible();
 
+    // Income can take a category too, but doesn't inherit the spending suggestion.
     await type.selectOption("income");
-    await expect(stagedCard(page, COFFEE).getByText("Income (no category needed)")).toBeVisible();
-    await expect(page.getByLabel(`Category for ${COFFEE}`)).toHaveCount(0);
+    const incomeCategory = page.getByLabel(`Category for ${COFFEE}`);
+    await expect(incomeCategory).toBeVisible();
+    await expect(incomeCategory).toHaveValue("");
+    await incomeCategory.selectOption({ label: "Salary" });
+    await expect(incomeCategory).toHaveValue(/.+/);
 
     await type.selectOption("transfer");
     const from = page.getByLabel(`From account for ${COFFEE}`);

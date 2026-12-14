@@ -400,7 +400,7 @@ export function buildImportTransactionsForStagedGroup(
       {
         type: effectiveType,
         account_id: resolvedAccountId,
-        category_id: effectiveType === "income" ? null : options.categoryId,
+        category_id: options.categoryId,
         payee: options.payeeOverride ?? (alert.parsed_payee || group.label),
       },
       suggest,

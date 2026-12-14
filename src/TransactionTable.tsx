@@ -210,6 +210,28 @@ export function TransactionsPanel({
   const { t: tr } = useLocale();
   const repCurr = reportingCurrency(ledger);
 
+  // Changing what the list shows clears the selection, so bulk edit and
+  // delete never reach rows the filters have hidden.
+  const filterKey = [
+    from,
+    to,
+    search,
+    accountFilter,
+    kindFilter,
+    attributionFilter,
+    categoryFilter,
+    tagFilter,
+  ].join("\u0000");
+  const lastFilterKey = useRef(filterKey);
+  const selectionRef = useRef(selected);
+  selectionRef.current = selected;
+  useEffect(() => {
+    if (lastFilterKey.current === filterKey) return;
+    lastFilterKey.current = filterKey;
+    if (selectionRef.current.size) onSelectionChange(new Set());
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [filterKey]);
+
   useEffect(() => {
     setPage(1);
   }, [
