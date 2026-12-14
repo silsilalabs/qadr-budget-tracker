@@ -321,6 +321,15 @@
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
+.nw-metal-line {
+  margin: 0;
+}
+.nw-gain {
+  color: var(--sl-income);
+}
+.nw-loss {
+  color: var(--sl-expense);
+}
 .nw-linked-note {
   display: inline-flex;
   align-items: center;

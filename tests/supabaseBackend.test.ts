@@ -1068,7 +1068,7 @@ test("Home core issues six reads; optional domains fetch only their tables", asy
       .map((c) => c.path.split("/qadr_")[1]).sort();
   f.calls.length = 0;
   await f.backend.load();
-  assert.equal(readTables().length, 13);
+  assert.equal(readTables().length, 14);
   f.calls.length = 0;
   const core = await f.backend.loadWorkspaceCore();
   assert.deepEqual(readTables(), [
@@ -1086,7 +1086,8 @@ test("Home core issues six reads; optional domains fetch only their tables", asy
   f.calls.length = 0;
   await f.backend.loadWorkspaceSection("netWorth");
   assert.deepEqual(readTables(), [
-    "net_worth_account_inclusions", "net_worth_items", "net_worth_snapshots",
+    "net_worth_account_inclusions", "net_worth_items", "net_worth_metal_holdings",
+    "net_worth_snapshots",
   ]);
   f.calls.length = 0;
   await f.backend.loadWorkspaceSection("loanPlans");
@@ -1371,4 +1372,54 @@ test("createMany sends Prefer missing=default so heterogeneous batch rows keep D
     { source: "email", subject: "", raw_text: "", parsed_type: "expense", parsed_amount: 200, parsed_date: "2026-11-02", parsed_payee: "", parsed_notes: "", account_hint: "", status: "pending", created_at_iso: "2026-11-02T00:00:00Z" },
   ], () => {});
   assert.match(prefer, /missing=default/);
+});
+
+test("Net Worth loads metal holdings, and still loads when their table isn't installed", async () => {
+  let installed = true;
+  const f = createFixture((url) => {
+    if (url.pathname === "/auth/v1/token") return json(makeAuthPayload());
+    if (url.pathname === "/rest/v1/qadr_net_worth_metal_holdings") {
+      if (!installed) return json({ code: "PGRST205", message: "Missing table" }, 404);
+      return json([
+        { id: "h1", item_id: "item1", metal: "gold", fineness: 916, weight_mg: 20000, cost: 500000 },
+        { id: "h2", item_id: "item2", metal: "gold", fineness: 123, weight_mg: 20000, cost: null },
+      ]);
+    }
+    if (url.pathname.startsWith("/rest/v1/qadr_")) return json([]);
+    throw new Error(`Unexpected test path: ${url.pathname}`);
+  });
+  await f.backend.signIn("danish@example.test", "secret123");
+  const loaded = await f.backend.loadWorkspaceSection("netWorth");
+  assert.deepEqual(loaded.net_worth_metal_holdings, [
+    { id: "h1", item_id: "item1", metal: "gold", fineness: 916, weight_mg: 20000, cost: 500000 },
+  ]);
+  installed = false;
+  const missing = await f.backend.loadWorkspaceSection("netWorth");
+  assert.deepEqual(missing.net_worth_metal_holdings, []);
+});
+
+test("saving a metal holding upserts by item and deleting removes it by item", async () => {
+  const f = createFixture((url, init, body) => {
+    if (url.pathname === "/auth/v1/token") return json(makeAuthPayload());
+    if (url.pathname === "/rest/v1/qadr_net_worth_metal_holdings") {
+      if (init.method === "DELETE") return json([]);
+      return json({ id: "h1", ...(body as Record<string, unknown>) });
+    }
+    throw new Error(`Unexpected test path: ${url.pathname}`);
+  });
+  await f.backend.signIn("danish@example.test", "secret123");
+  const saved = await f.backend.saveMetalHolding({
+    item_id: "item1", metal: "silver", fineness: 925, weight_mg: 31103, cost: null,
+  });
+  assert.equal(saved.metal, "silver");
+  const upsert = f.calls.find((c) => c.path === "/rest/v1/qadr_net_worth_metal_holdings" && c.method === "POST");
+  assert.ok(upsert, "an upsert was sent");
+  assert.match(upsert.search, /on_conflict=item_id/);
+  await f.backend.deleteMetalHolding("item1");
+  const del = f.calls.find((c) => c.path === "/rest/v1/qadr_net_worth_metal_holdings" && c.method === "DELETE");
+  assert.match(del?.search ?? "", /item_id=eq\.item1/);
+  await assert.rejects(
+    f.backend.saveMetalHolding({ item_id: "item1", metal: "gold", fineness: 925, weight_mg: 1000, cost: null }),
+    /purity/,
+  );
 });
