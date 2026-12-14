@@ -1968,11 +1968,6 @@ function App() {
           ...result.snapshots,
         ],
       }));
-      // A server without the Net Worth switch ignores it, so say so rather than show it as saved.
-      if (draft.include_in_net_worth === false && saved.include_in_net_worth !== false)
-        throw new Error(
-          "This server needs a database update before items can be left out of Net Worth. The rest of the item was saved.",
-        );
       try {
         await saveMetalForItem(saved.id, metal);
       } catch (e) {
@@ -1980,6 +1975,14 @@ function App() {
         if (!id) setNetWorthModal({ open: true, item: saved });
         throw new Error(
           `The item was saved, but its weight details weren't. Save again to add them. (${errorMessage(e)})`,
+        );
+      }
+      // A server without the Net Worth switch ignores it, so say so rather than show it as saved.
+      // The item exists now, so the form edits it from here on.
+      if (draft.include_in_net_worth === false && saved.include_in_net_worth !== false) {
+        if (!id) setNetWorthModal({ open: true, item: saved });
+        throw new Error(
+          "This server needs a database update before items can be left out of Net Worth. The rest of the item was saved.",
         );
       }
       setNetWorthModal(null);
