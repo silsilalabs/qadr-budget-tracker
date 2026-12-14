@@ -1,12 +1,12 @@
 /* On-device persistence for learned SMS templates on web (IndexedDB with localStorage/memory fallback).
-   Android uses SQLite (`learned_templates` in FuloosLocalDb.kt) via platformBridge.
+   Android uses SQLite (`learned_templates` in QadrLocalDb.kt) via platformBridge.
    Learned templates NEVER sync to Supabase. */
 import type { LearnedTemplate } from "./types.ts";
 
-const DB_NAME = "fuloos-sms-learned-v1";
+const DB_NAME = "qadr-sms-learned-v1";
 const DB_VERSION = 1;
 const STORE_NAME = "templates";
-const LS_PREFIX = "fuloos.sms.learnedTemplates.v1:";
+const LS_PREFIX = "qadr.sms.learnedTemplates.v1:";
 
 interface StoredRecord {
   key: string;

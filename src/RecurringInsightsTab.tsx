@@ -1,12 +1,15 @@
 import { translateText as uiText } from "./i18n";
 import type { IntelligentForecast } from "./recurringAutomation.ts";
-import { formatShortDate } from "./RecurringView";
+import type { CashFlowCommitmentsSummary } from "./cashFlowCommitments.ts";
+import { formatShortDate, frequencyLabels } from "./RecurringView";
 
 export function RecurringInsightsTab({
   forecast,
+  commitments,
   concealed,
 }: {
   forecast: IntelligentForecast;
+  commitments?: CashFlowCommitmentsSummary;
   concealed: (v: number) => string;
 }) {
   return (
@@ -24,7 +27,7 @@ export function RecurringInsightsTab({
           </div>
         </div>
 
-        <div className="horizon-cards-row">
+        <div className="panel-body horizon-cards-row">
           {([30, 60, 90] as const).map((h) => {
             const hz = forecast.horizons[h];
             return (
@@ -85,6 +88,130 @@ export function RecurringInsightsTab({
         </div>
       </section>
 
+      {commitments && (
+        <section
+          className="panel section"
+          aria-label={uiText("Housing commitments vs debt payments")}
+        >
+          <div className="panel-heading">
+            <div>
+              <h2>{uiText("Housing commitments vs debt payments")}</h2>
+              <p>
+                {uiText(
+                  "Reuses your existing recurring schedules. Paid rent is an expense; future scheduled rent stays a housing cash-flow commitment and never becomes a loan or lowers today's Net Worth.",
+                )}
+              </p>
+            </div>
+          </div>
+
+          <div className="panel-body commitments-breakdown-row">
+            <div className="commitment-stat-box">
+              <span className="muted">{uiText("Housing / Rent (monthly)")}</span>
+              <strong>{concealed(commitments.housingRent.monthlyFils)}</strong>
+              <small>
+                {uiText("Next 30d:")}{" "}
+                {concealed(commitments.housingRent.horizons[30])} ·{" "}
+                {uiText("Next 90d:")}{" "}
+                {concealed(commitments.housingRent.horizons[90])}
+              </small>
+            </div>
+            <div className="commitment-stat-box">
+              <span className="muted">{uiText("Debt payments (monthly)")}</span>
+              <strong>{concealed(commitments.debtPayments.monthlyFils)}</strong>
+              <small>
+                {uiText("Next 30d:")}{" "}
+                {concealed(commitments.debtPayments.horizons[30])} ·{" "}
+                {uiText("Next 90d:")}{" "}
+                {concealed(commitments.debtPayments.horizons[90])}
+              </small>
+            </div>
+            <div className="commitment-stat-box">
+              <span className="muted">
+                {uiText("Other recurring expenses / mo")}
+              </span>
+              <strong>{concealed(commitments.otherExpenses.monthlyFils)}</strong>
+              <small>
+                {uiText("Next 30d:")}{" "}
+                {concealed(commitments.otherExpenses.horizons[30])} ·{" "}
+                {uiText("Utilities, subscriptions & bills")}
+              </small>
+            </div>
+          </div>
+
+          {(commitments.housingRent.schedules.length > 0 ||
+            commitments.debtPayments.schedules.length > 0) && (
+            <div className="panel-body commitment-columns">
+              <div className="commitment-column">
+                <h3>{uiText("Housing (Rent) schedules")}</h3>
+                {commitments.housingRent.schedules.length === 0 ? (
+                  <small className="muted">
+                    {uiText(
+                      "No active recurring rent schedule yet. Add a recurring expense named Rent to track housing commitments here.",
+                    )}
+                  </small>
+                ) : (
+                  <div className="commitment-schedule-list">
+                    {commitments.housingRent.schedules.map((entry) => (
+                      <div
+                        key={entry.schedule.id}
+                        className="commitment-schedule-row"
+                      >
+                        <div>
+                          <strong>{entry.schedule.name}</strong>
+                          <small className="muted">
+                            {uiText(frequencyLabels[entry.schedule.frequency])}{" "}
+                            · {entry.accountName}
+                            {entry.nextScheduledDate
+                              ? ` · ${uiText("Next")} ${formatShortDate(entry.nextScheduledDate)}`
+                              : ""}
+                          </small>
+                        </div>
+                        <strong>{concealed(entry.expectedAmount)}</strong>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <div className="commitment-column">
+                <h3>{uiText("Debt payment schedules")}</h3>
+                {commitments.debtPayments.schedules.length === 0 ? (
+                  <small className="muted">
+                    {uiText(
+                      "No active recurring debt payment schedules yet. Connect one from Net Worth or Recurring.",
+                    )}
+                  </small>
+                ) : (
+                  <div className="commitment-schedule-list">
+                    {commitments.debtPayments.schedules.map((entry) => (
+                      <div
+                        key={entry.schedule.id}
+                        className="commitment-schedule-row"
+                      >
+                        <div>
+                          <strong>{entry.schedule.name}</strong>
+                          <small className="muted">
+                            {uiText(frequencyLabels[entry.schedule.frequency])}{" "}
+                            · {entry.accountName}
+                            {entry.targetAccountName
+                              ? ` → ${entry.targetAccountName}`
+                              : ""}
+                            {entry.nextScheduledDate
+                              ? ` · ${uiText("Next")} ${formatShortDate(entry.nextScheduledDate)}`
+                              : ""}
+                          </small>
+                        </div>
+                        <strong>{concealed(entry.expectedAmount)}</strong>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+        </section>
+      )}
+
       <section className="panel section">
         <div className="panel-heading">
           <div>
@@ -98,7 +225,7 @@ export function RecurringInsightsTab({
           </div>
         </div>
 
-        <div className="projected-table-wrap">
+        <div className="panel-bleed projected-table-wrap">
           <table className="projected-table">
             <thead>
               <tr>
@@ -130,7 +257,7 @@ export function RecurringInsightsTab({
                   <td>
                     <b
                       className={
-                        ap.horizons[30].projectedBalance < 0 ? "red-text" : ""
+                        ap.horizons[30].projectedBalance < 0 ? "terracotta-text" : ""
                       }
                     >
                       {concealed(ap.horizons[30].projectedBalance)}
@@ -145,7 +272,7 @@ export function RecurringInsightsTab({
                   <td>
                     <b
                       className={
-                        ap.horizons[60].projectedBalance < 0 ? "red-text" : ""
+                        ap.horizons[60].projectedBalance < 0 ? "terracotta-text" : ""
                       }
                     >
                       {concealed(ap.horizons[60].projectedBalance)}
@@ -154,7 +281,7 @@ export function RecurringInsightsTab({
                   <td>
                     <b
                       className={
-                        ap.horizons[90].projectedBalance < 0 ? "red-text" : ""
+                        ap.horizons[90].projectedBalance < 0 ? "terracotta-text" : ""
                       }
                     >
                       {concealed(ap.horizons[90].projectedBalance)}
@@ -179,7 +306,7 @@ export function RecurringInsightsTab({
           </div>
         </div>
 
-        <div className="commitments-breakdown-row">
+        <div className="panel-body commitments-breakdown-row">
           <div className="commitment-stat-box">
             <span className="muted">{uiText("Fixed expenses / mo")}</span>
             <strong>

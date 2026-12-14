@@ -1,4 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
+import { openHouseholdTab } from "./householdTabs";
+import { BRAND } from "./brand";
 
 async function enterDemo(page: Page) {
   await page.goto("/");
@@ -18,15 +20,30 @@ async function navTo(page: Page, name: string) {
     .click();
 }
 
-test.describe("Qadr demo E2E critical flows", () => {
-  test("Qadr keeps the installed web app identity and existing login origin", async ({page}) => {
+test.describe("Demo E2E critical flows", () => {
+  test("The app keeps the installed web app identity and existing login origin", async ({
+    page,
+  }) => {
     await page.goto("/");
-    await expect(page).toHaveTitle("Qadr Budget Tracker");
-    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", "https://fuloos.danishali.dev/");
-    const manifest = await (await page.request.get("/manifest.webmanifest")).json();
-    expect(manifest).toMatchObject({name:"Qadr Budget Tracker", short_name:"Qadr", id:"/", start_url:"/", scope:"/"});
+    await expect(page).toHaveTitle(BRAND.fullName);
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+      "href",
+      "https://qadr.silsilalabs.com/",
+    );
+    const manifest = await (
+      await page.request.get("/manifest.webmanifest")
+    ).json();
+    expect(manifest).toMatchObject({
+      name: BRAND.fullName,
+      short_name: BRAND.name,
+      id: "/",
+      start_url: "/",
+      scope: "/",
+    });
     await enterDemo(page);
-    await expect(page.locator("aside").getByRole("link", {name:"Qadr", exact:true})).toBeVisible();
+    await expect(
+      page.locator("aside").getByRole("link", { name: BRAND.name, exact: true }),
+    ).toBeVisible();
   });
 
   test("add account", async ({ page }) => {
@@ -144,6 +161,28 @@ test.describe("Qadr demo E2E critical flows", () => {
       .click();
     await expect(dialog).toBeHidden();
     await expect(page.getByText("E2E CSV Bakery")).toBeVisible();
+  });
+
+  test("CSV import picks columns whose names match", async ({ page }) => {
+    await enterDemo(page);
+    await navTo(page, "Activity");
+    await page.getByRole("button", { name: "Import CSV" }).click();
+    const dialog = page.getByRole("dialog");
+    await dialog.locator('input[type="file"]').setInputFiles({
+      name: "export.csv",
+      mimeType: "text/csv",
+      buffer: Buffer.from(
+        [
+          "Posting Date,Payee,Notes,Amount",
+          "01/12/2026,E2E Auto Mapped,,-12.00",
+        ].join("\n"),
+        "utf-8",
+      ),
+    });
+    await expect(dialog.getByLabel("Date *")).toHaveValue("0");
+    await expect(dialog.getByLabel("Payee / description")).toHaveValue("1");
+    await expect(dialog.getByLabel("Amount *")).toHaveValue("3");
+    await expect(dialog.getByText("E2E Auto Mapped")).toBeVisible();
   });
 
   test("SMS import happy path", async ({ page }) => {
@@ -265,9 +304,7 @@ test.describe("Qadr demo E2E critical flows", () => {
   test("mobile viewport smoke", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await enterDemo(page);
-    await expect(
-      page.getByRole("heading", { name: "Home" }),
-    ).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Home" })).toBeVisible();
     await expect(
       page.getByRole("button", { name: "Add transaction", exact: true }),
     ).toBeVisible();
@@ -339,7 +376,7 @@ test.describe("Review regression browser flows", () => {
     const downloadEvent = page.waitForEvent("download");
     await dialog.getByRole("button", { name: "Full backup (JSON)" }).click();
     const download = await downloadEvent;
-    expect(download.suggestedFilename()).toMatch(/fuloos-backup/);
+    expect(download.suggestedFilename()).toMatch(new RegExp(`^${BRAND.name.toLowerCase()}-backup-`));
     const stream = await download.createReadStream();
     const chunks: Buffer[] = [];
     for await (const chunk of stream!) chunks.push(Buffer.from(chunk));
@@ -365,27 +402,41 @@ test.describe("Review regression browser flows", () => {
       "backup.json",
     );
   });
-  test("household setup and notification preferences work in demo", async ({
+  test("household has its own sidebar pages, and notifications stay in settings", async ({
     page,
   }) => {
     await enterDemo(page);
-    await page
-      .locator("main")
-      .getByRole("button", { name: "Settings", exact: true })
-      .click();
-    const dialog = page.getByRole("dialog");
-    await dialog
+    const sidebar = page.locator("aside.sidebar");
+    const main = page.locator("main");
+    await openHouseholdTab(page, "Members");
+    await main
       .getByLabel("New household name", { exact: true })
       .fill("Regression home");
-    await dialog
+    await main
       .getByRole("button", { name: "Create household", exact: true })
       .click();
     await expect(
-      dialog.getByText("Regression home", { exact: true }),
+      main.getByText("Regression home", { exact: true }),
     ).toBeVisible();
+    await openHouseholdTab(page, "Joint accounts");
+    await page.getByRole("button", { name: "Create household account" }).click();
+    const accountDialog = page.getByRole("dialog");
+    await accountDialog.getByLabel(/Account name/i).fill("Joint groceries");
+    await accountDialog.getByRole("button", { name: "Add account", exact: true }).click();
+    const joint = page.locator(".household-share-item").filter({ hasText: "Joint groceries" });
+    await expect(joint).toContainText("Household account");
+    await expect(joint.getByRole("checkbox")).toHaveCount(0);
+    await openHouseholdTab(page, "Shared categories");
     await expect(
-      dialog.getByText("Shared categories", { exact: true }),
+      main.getByRole("heading", { name: "Shared categories" }),
     ).toBeVisible();
+    await expect(main.locator(".household-share-item").first()).toBeVisible();
+    await expect(
+      main.getByRole("button", { name: "Leave household", exact: true }),
+    ).toHaveCount(0);
+    await main.getByRole("button", { name: "Settings", exact: true }).click();
+    const dialog = page.getByRole("dialog");
+    await expect(dialog.getByText("Household sharing")).toHaveCount(0);
     await dialog.getByLabel("Email notifications", { exact: true }).check();
     await dialog
       .getByRole("button", { name: "Save preferences", exact: true })
@@ -393,6 +444,66 @@ test.describe("Review regression browser flows", () => {
     await expect(
       dialog.getByText("Saved notification preferences in demo memory."),
     ).toBeVisible();
+  });
+  test("phone-sized web shows every household part on one page", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 800 });
+    await enterDemo(page);
+    await page.getByRole("button", { name: "More", exact: true }).click();
+    await page.getByRole("button", { name: "Household", exact: true }).click();
+    const main = page.locator("main");
+    await main
+      .getByLabel("New household name", { exact: true })
+      .fill("Phone web home");
+    await main
+      .getByRole("button", { name: "Create household", exact: true })
+      .click();
+    await page.getByRole("button", { name: "Create household account" }).click();
+    const accountDialog = page.getByRole("dialog");
+    await accountDialog.getByLabel(/Account name/i).fill("Joint groceries");
+    await accountDialog.getByRole("button", { name: "Add account", exact: true }).click();
+    const joint = page.locator(".household-share-item").filter({ hasText: "Joint groceries" });
+    await expect(joint).toContainText("Household account");
+    await expect(joint.getByRole("checkbox")).toHaveCount(0);
+    await expect(
+      main.getByRole("button", { name: "Generate invite code", exact: true }),
+    ).toBeVisible();
+    await expect(
+      main.getByText("Shared categories", { exact: true }),
+    ).toBeVisible();
+  });
+  test("household invites expire and the last member can leave", async ({
+    page,
+  }) => {
+    await enterDemo(page);
+    await openHouseholdTab(page, "Members");
+    const main = page.locator("main");
+    await main
+      .getByLabel("New household name", { exact: true })
+      .fill("Roles home");
+    await main
+      .getByRole("button", { name: "Create household", exact: true })
+      .click();
+    await main.getByLabel("Invite role", { exact: true }).selectOption("owner");
+    await main
+      .getByLabel("Only this email can use the invite", { exact: true })
+      .fill("partner@example.test");
+    await main
+      .getByRole("button", { name: "Generate invite code", exact: true })
+      .click();
+    await expect(
+      main.getByText("For partner@example.test · Expires in 7 days"),
+    ).toBeVisible();
+    await main
+      .getByRole("button", { name: "Leave household", exact: true })
+      .click();
+    const confirm = page.getByRole("alertdialog", { name: "Leave household?" });
+    await expect(confirm).toContainText("household will be deleted");
+    await confirm
+      .getByRole("button", { name: "Leave household", exact: true })
+      .click();
+    await expect(main.getByText("Roles home", { exact: true })).toHaveCount(0);
   });
   test("Arabic translates goals and transaction editors without changing saved data", async ({
     page,
@@ -508,4 +619,14 @@ test("captured alerts require confirmation and leave the pending queue after imp
   await confirmations.first().click();
   await expect(confirmations).toHaveCount(initialCount);
   await expect(dialog.getByRole("status")).toContainText("Imported");
+});
+
+test("shift-click selects a range of transactions", async ({ page }) => {
+  await enterDemo(page);
+  await navTo(page, "Activity");
+  const boxes = page.getByRole("checkbox", { name: /^Select .+ on \d{4}-\d{2}-\d{2}$/ });
+  await expect(boxes.nth(3)).toBeVisible();
+  await boxes.nth(0).check();
+  await boxes.nth(3).click({ modifiers: ["Shift"] });
+  for (const i of [0, 1, 2, 3]) await expect(boxes.nth(i)).toBeChecked();
 });

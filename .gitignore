@@ -18,3 +18,6 @@ test-results/
 
 # Generated mobile headless SMS engine staging output
 dist-mobile-engine/
+
+# Homelab Supabase dumps (personal data)
+qadr-homelab-dump-*/

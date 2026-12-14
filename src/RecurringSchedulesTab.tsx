@@ -1,7 +1,9 @@
+import { AccountOptions } from "./AccountOptions";
 import { translateText as uiText } from "./i18n";
 import { useMemo, useState } from "react";
 import {
   ArrowDownLeft,
+  ArrowLeftRight,
   Pause,
   Pencil,
   Play,
@@ -92,7 +94,7 @@ export function RecurringSchedulesTab({
         if (statusFilter === "overdue" && item.paymentStatus !== "overdue")
           return false;
         if (kindFilter && item.schedule.type !== kindFilter) return false;
-        if (accountFilter && item.schedule.account_id !== accountFilter)
+        if (accountFilter && item.schedule.account_id !== accountFilter && item.schedule.to_account_id !== accountFilter)
           return false;
         if (q) {
           const cat =
@@ -165,7 +167,7 @@ export function RecurringSchedulesTab({
         </div>
       </div>
 
-      <div className="filters">
+      <div className="panel-bleed filters">
         <label className="search">
           <Search size={17} />
           <input
@@ -181,11 +183,7 @@ export function RecurringSchedulesTab({
           onChange={(e) => setAccountFilter(e.target.value)}
         >
           <option value="">{uiText("All accounts")}</option>
-          {ledger.accounts.map((a) => (
-            <option key={a.id} value={a.id}>
-              {a.name}
-            </option>
-          ))}
+          <AccountOptions accounts={ledger.accounts} includeReadOnly />
         </select>
         <select
           aria-label={uiText("Filter recurring type")}
@@ -195,6 +193,7 @@ export function RecurringSchedulesTab({
           <option value="">{uiText("All types")}</option>
           <option value="expense">{uiText("Expenses")}</option>
           <option value="income">{uiText("Income")}</option>
+          <option value="transfer">{uiText("Transfer")}</option>
         </select>
       </div>
 
@@ -204,6 +203,7 @@ export function RecurringSchedulesTab({
             const { schedule, paymentStatus, nextDueDate, overdueDates } = item;
             const category = categoryById.get(schedule.category_id ?? "");
             const account = accountById.get(schedule.account_id);
+            const destination = accountById.get(schedule.to_account_id ?? "");
             const profile = forecast.profiles[schedule.id];
             return (
               <div className="transaction-row recurring-row" key={schedule.id}>
@@ -227,6 +227,8 @@ export function RecurringSchedulesTab({
                     {category?.emoji ||
                       (schedule.type === "income" ? (
                         <ArrowDownLeft size={19} />
+                      ) : schedule.type === "transfer" ? (
+                        <ArrowLeftRight size={19} />
                       ) : (
                         <Tags size={19} />
                       ))}
@@ -250,8 +252,9 @@ export function RecurringSchedulesTab({
                       )}
                     </b>
                     <small>
-                      {category?.name ?? "Uncategorized"} ·{" "}
-                      {account?.name ?? "Unknown account"} ·{" "}
+                      {schedule.type === "transfer"
+                        ? `${account?.name ?? uiText("Account")} → ${destination?.name ?? uiText("Account")}`
+                        : `${category?.name ?? uiText("Uncategorized")} · ${account?.name ?? uiText("Account")}`} ·{" "}
                       {nextDueDate
                         ? `${paymentStatus === "overdue" ? "Due" : uiText("Next due")} ${formatFullDate(nextDueDate)}`
                         : uiText("No remaining occurrences")}
@@ -265,7 +268,7 @@ export function RecurringSchedulesTab({
                       className={schedule.type === "income" ? "green-text" : ""}
                     >
                       {schedule.amount_type === "variable" ? "~" : ""}
-                      {schedule.type === "income" ? "+" : "−"}
+                      {schedule.type === "income" ? "+" : schedule.type === "expense" ? "−" : ""}
                       {concealed(schedule.amount)}
                     </b>
                     <small>

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 
 export type ThemeMode = "light" | "dark";
-const STORAGE_KEY = "fuloos-theme";
+const STORAGE_KEY = "qadr-theme";
 
 function readTheme(): ThemeMode {
   const attr = document.documentElement.dataset.theme;

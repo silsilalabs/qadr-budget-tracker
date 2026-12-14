@@ -152,3 +152,56 @@ test("transfers preserve direction, ignore categories and distinguish destinatio
     )[0].error,
   );
 });
+test("duplicates are split by kind: repeated in the file, already in this account, transfer already recorded", () => {
+  const accounts = [ledger.accounts[0], { ...ledger.accounts[0], id: "b", name: "Card" }];
+  const fresh = previewCsv(
+    [
+      ["03/02/2026", "Coffee Stand", "-12"],
+      ["03/02/2026", "Coffee Stand", "-12"],
+    ],
+    options,
+    { ...ledger, accounts },
+  );
+  assert.equal(fresh[0].duplicateKind, null);
+  assert.equal(fresh[1].duplicateKind, "file");
+  assert.equal(fresh[1].duplicate, true);
+
+  // Both identical purchases were imported before: each matches one copy.
+  const existing = {
+    ...ledger,
+    accounts,
+    transactions: [
+      { ...fresh[0].transaction!, id: "t1" },
+      { ...fresh[1].transaction!, id: "t2" },
+    ],
+  };
+  const again = previewCsv(
+    [
+      ["03/02/2026", "Coffee Stand", "-12"],
+      ["03/02/2026", "Coffee Stand", "-12"],
+      ["03/02/2026", "Coffee Stand", "-12"],
+    ],
+    options,
+    existing,
+  );
+  assert.deepEqual(
+    again.map((r) => r.duplicateKind),
+    ["account", "account", "file"],
+  );
+
+  const transfer = previewCsv(
+    [["04/02/2026", "Card", "-500"]],
+    { ...options, transfers: { 0: "b" } },
+    { ...ledger, accounts },
+  );
+  const recorded = previewCsv(
+    [["04/02/2026", "Card", "-500"]],
+    { ...options, transfers: { 0: "b" } },
+    {
+      ...ledger,
+      accounts,
+      transactions: [{ ...transfer[0].transaction!, id: "x" }],
+    },
+  );
+  assert.equal(recorded[0].duplicateKind, "transfer");
+});

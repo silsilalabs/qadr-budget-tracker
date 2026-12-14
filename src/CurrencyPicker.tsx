@@ -10,7 +10,7 @@ import {
 } from "./currency";
 import { translateText as uiText } from "./i18n";
 
-const RECENT_STORAGE_KEY = "fuloos.recent_currencies";
+const RECENT_STORAGE_KEY = "qadr.recent_currencies";
 const MAX_RECENT = 8;
 
 export function loadRecentCurrencies(): string[] {

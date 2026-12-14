@@ -1,36 +1,32 @@
-@import url("https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;450;500;550;600;650;700&family=Manrope:wght@400;500;600;650;700;750;800&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Arabic:wght@400;500;600;700&display=swap");
 :root {
-  font-family: "DM Sans", sans-serif;
+  /* Colours, fonts, radii and spacing live in brand/theme.css. */
+  font-family: var(--sl-font-ui);
   color: var(--text);
   background: var(--canvas);
   font-synthesis: none;
   font-weight: 400;
   font-size: 16px;
-  --canvas: #FBF7F1;
-  --bg: #FBF7F1;
-  --surface: #ffffff;
-  --surface-2: #EADBED;
-  --topbar: rgba(251, 247, 241, 0.88);
-  --soft-surface: #EADBED;
-  --active-surface: rgba(84, 36, 95, 0.11);
-  --hover-surface: rgba(15, 30, 22, 0.045);
-  --story-surface: #EADBED;
-  --text: #251C28;
-  --ink: #251C28;
-  --text-soft: #55455A;
-  --brand: #54245F;
-  --accent: #54245F;
-  --accent-2: #381442;
-  --accent-soft: rgba(84, 36, 95, 0.11);
-  --accent-on: #FDF8F0;
-  --link: #54245F;
-  --placeholder: #76887e;
+  --canvas: var(--sl-canvas);
+  --bg: var(--sl-canvas);
+  --surface: var(--sl-surface);
+  --surface-2: var(--sl-secondary);
+  --soft-surface: var(--sl-secondary);
+  --story-surface: var(--sl-secondary);
+  --text: var(--sl-text);
+  --ink: var(--sl-text);
+  --text-soft: var(--sl-on-secondary);
+  --brand: var(--sl-primary);
+  --accent: var(--sl-primary);
+  --accent-on: var(--sl-on-primary);
+  --link: var(--sl-primary);
+  --placeholder: var(--sl-muted);
   color-scheme: light;
-  --green: #54245F;
-  --muted: #76887e;
-  --line: rgba(15, 30, 22, 0.09);
-  --border: rgba(15, 30, 22, 0.09);
-  --border-strong: rgba(15, 30, 22, 0.16);
+  --green: var(--sl-primary);
+  --muted: var(--sl-muted);
+  --line: var(--sl-line);
+  --border: var(--sl-line);
+  --border-strong: var(--sl-control-border);
 }
 * {
   box-sizing: border-box;
@@ -63,7 +59,7 @@ button {
 }
 button:focus-visible,
 a:focus-visible {
-  outline: 3px solid #94bda5;
+  outline: 2px solid var(--accent);
   outline-offset: 3px;
 }
 button {
@@ -85,7 +81,7 @@ h1,
 h2,
 h3,
 .brand {
-  font-family: Manrope, "DM Sans", sans-serif;
+  font-family: var(--sl-font-ui);
 }
 .shell {
   display: flex;
@@ -116,18 +112,18 @@ h3,
   width: 38px;
   display: grid;
   place-items: center;
-  border-radius: 13px;
-  background: #e9f0e7;
+  border-radius: var(--sl-radius-control);
+  background: var(--accent-soft);
   letter-spacing: 0;
 }
 .brand-dot {
   margin-left: -8px;
-  color: #a3b373;
+  color: var(--sl-highlight);
 }
 .workspace-label {
-  font-size: 12px;
+  font-size: var(--sl-text-sm);
   letter-spacing: 1.9px;
-  color: #a1a9a1;
+  color: var(--muted);
   font-weight: 700;
   margin: 57px 12px 16px;
 }
@@ -144,7 +140,7 @@ nav {
   border: 0;
   padding: 13px 14px;
   border-radius: 8px;
-  font-size: 15px;
+  font-size: var(--sl-text-lg);
   font-weight: 550;
   color: var(--muted);
   text-align: left;
@@ -161,7 +157,7 @@ nav {
   height: 5px;
   width: 5px;
   border-radius: 50%;
-  background: #38664d;
+  background: var(--accent);
   margin-left: auto;
 }
 .sidebar-note {
@@ -174,16 +170,16 @@ nav {
 }
 .tiny-leaf {
   display: block;
-  color: #819870;
+  color: var(--accent);
   margin-bottom: 12px;
 }
 .sidebar-note b {
   display: block;
-  font-size: 14px;
+  font-size: var(--sl-text-md);
   line-height: 1.7;
 }
 .sidebar-note p {
-  font-size: 14px;
+  font-size: var(--sl-text-md);
   color: var(--muted);
   line-height: 1.8;
   margin-top: 8px;
@@ -200,8 +196,8 @@ nav {
 .small-avatar {
   display: grid;
   place-items: center;
-  background: #e8eddf;
-  color: #5e7053;
+  background: var(--sl-secondary);
+  color: var(--sl-on-secondary);
   border-radius: 50%;
   font-weight: 600;
   flex-shrink: 0;
@@ -213,17 +209,17 @@ nav {
 .small-avatar {
   width: 31px;
   height: 31px;
-  font-size: 14px;
+  font-size: var(--sl-text-md);
 }
 .profile b {
-  font-size: 14px;
+  font-size: var(--sl-text-md);
   display: block;
   max-width: 120px;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 .profile small {
-  font-size: 12px;
+  font-size: var(--sl-text-sm);
   color: var(--muted);
   display: block;
   margin-top: 5px;
@@ -235,10 +231,11 @@ nav {
   margin-left: 0;
 }
 .primary.danger {
-  background: #9e493e;
+  background: var(--sl-danger-solid);
+  color: var(--sl-on-danger);
 }
 .primary.danger:hover {
-  background: #843b32;
+  background: var(--sl-danger-solid-hover);
 }
 .primary.danger:disabled {
   opacity: 0.5;
@@ -256,7 +253,7 @@ main {
   justify-content: space-between;
   padding: 0 45px;
   color: var(--muted);
-  font-size: 14px;
+  font-size: var(--sl-text-md);
   background: var(--topbar);
 }
 .topbar b {
@@ -265,7 +262,7 @@ main {
 }
 .slash {
   margin: 0 11px;
-  color: #bdc6ba;
+  color: var(--line);
 }
 .topbar-right {
   display: flex;
@@ -273,7 +270,7 @@ main {
   align-items: center;
 }
 .currency-pill {
-  font-size: 12px;
+  font-size: var(--sl-text-sm);
   letter-spacing: 0.7px;
   font-weight: 700;
   display: flex;
@@ -300,10 +297,10 @@ main {
   gap: 16px;
 }
 .eyebrow {
-  font-size: 12px;
+  font-size: var(--sl-text-sm);
   letter-spacing: 2px;
   font-weight: 700;
-  color: #93a28c;
+  color: var(--muted);
   margin-bottom: 11px;
 }
 h1 {
@@ -315,7 +312,7 @@ h1 {
 .page-heading p {
   margin-top: 9px;
   color: var(--muted);
-  font-size: 14px;
+  font-size: var(--sl-text-md);
 }
 .primary,
 .secondary {
@@ -324,22 +321,24 @@ h1 {
   justify-content: center;
   gap: 9px;
   border: 0;
-  border-radius: 7px;
-  padding: 13px 18px;
-  font-size: 14px;
+  border-radius: var(--sl-radius-control);
+  min-height: var(--sl-control-height);
+  padding: 11px 18px;
+  font-size: var(--sl-text-md);
   font-weight: 650;
   white-space: nowrap;
 }
 .primary {
-  color: #ffffff;
-  background: #205b45;
-  box-shadow: 0 3px 4px #20402d0a;
+  color: var(--sl-on-primary);
+  background: var(--sl-primary);
+  box-shadow: 0 3px 4px rgba(56, 20, 66, 0.08);
 }
 .primary:hover {
-  background: #174735;
+  background: var(--accent-2);
 }
 .secondary {
   background: var(--soft-surface);
+  color: var(--sl-on-secondary);
 }
 .period-row {
   display: flex;
@@ -355,11 +354,11 @@ h1 {
   background: var(--surface);
   border-radius: 6px;
   padding: 3px 5px;
-  font-size: 14px;
+  font-size: var(--sl-text-md);
   font-weight: 600;
 }
 .period-row > .muted {
-  font-size: 12px;
+  font-size: var(--sl-text-sm);
 }
 .icon-button {
   background: none;
@@ -367,13 +366,13 @@ h1 {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: 5px;
+  border-radius: 8px;
   padding: 6px;
-  color: #8a9689;
+  color: var(--muted);
 }
 .icon-button:hover {
-  color: #284d38;
-  background: #edf1e9;
+  color: var(--accent);
+  background: var(--hover-surface);
 }
 .stats {
   display: grid;
@@ -384,18 +383,18 @@ h1 {
 .stat {
   padding: 23px 24px;
   border: 1px solid var(--line);
-  border-radius: 11px;
+  border-radius: var(--sl-radius-card);
   background: var(--surface);
   position: relative;
   overflow: hidden;
 }
 .stat.net {
-  background: #20553f;
-  color: #ffffff;
-  border-color: #20553f;
+  background: var(--sl-primary);
+  color: var(--sl-on-primary);
+  border-color: var(--sl-primary);
 }
 .stat-label {
-  font-size: 14px;
+  font-size: var(--sl-text-md);
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -405,10 +404,10 @@ h1 {
   color: var(--muted);
 }
 .net .stat-label {
-  color: #d2dfd2;
+  color: rgba(253, 248, 240, 0.85);
 }
 .net .icon-button {
-  color: #afc4b0;
+  color: rgba(253, 248, 240, 0.78);
 }
 .stat h2 {
   font-size: 30px;
@@ -420,7 +419,7 @@ h1 {
   white-space: nowrap;
 }
 .stat small {
-  font-size: 12px;
+  font-size: var(--sl-text-sm);
   display: flex;
   justify-content: space-between;
   color: var(--muted);
@@ -428,13 +427,13 @@ h1 {
   z-index: 1;
 }
 .stat small span {
-  font-size: 11px;
+  font-size: var(--sl-text-xs);
 }
 .net small {
-  color: #c1d3c0;
+  color: rgba(253, 248, 240, 0.8);
 }
 .net small span {
-  color: #a6bea4;
+  color: rgba(253, 248, 240, 0.7);
 }
 .round-icon {
   width: 29px;
@@ -444,15 +443,15 @@ h1 {
   place-items: center;
 }
 .green {
-  color: #5d8d65;
-  background: #f0f5ed;
+  color: var(--sl-success-fg);
+  background: var(--sl-success-bg);
 }
 .terracotta {
-  color: #bf8d70;
-  background: #faf2ed;
+  color: var(--sl-danger-fg);
+  background: var(--sl-danger-bg);
 }
 .green-text {
-  color: #427653 !important;
+  color: var(--sl-success-fg) !important;
 }
 .stat-decoration {
   position: absolute;
@@ -477,7 +476,7 @@ h1 {
   margin-bottom: 18px;
 }
 h2 {
-  font-size: 17px;
+  font-size: var(--sl-text-2xl);
   font-weight: 700;
   letter-spacing: -0.3px;
 }
@@ -488,13 +487,12 @@ h2 {
 }
 .count {
   font:
-    12px "DM Sans",
-    sans-serif;
+    12px var(--sl-font-ui);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   background: var(--active-surface);
-  color: #7f9270;
+  color: var(--accent);
   min-width: 20px;
   height: 20px;
   border-radius: 5px;
@@ -504,7 +502,7 @@ h2 {
   align-items: center;
   justify-content: center;
   gap: 8px;
-  font-size: 12px;
+  font-size: var(--sl-text-sm);
   font-weight: 550;
   color: var(--link);
   border: 0;
@@ -512,7 +510,7 @@ h2 {
   padding: 4px 0;
 }
 .text-button:hover {
-  color: #244c33;
+  color: var(--accent-2);
 }
 .account-grid {
   display: grid;
@@ -524,11 +522,11 @@ h2 {
   padding: 18px;
   background: var(--surface);
   border: 1px solid var(--line);
-  border-radius: 9px;
+  border-radius: var(--sl-radius-card);
   min-width: 0;
 }
 .account-card:hover {
-  border-color: #c9d6c3;
+  border-color: var(--sl-control-border);
 }
 .account-top {
   display: flex;
@@ -545,14 +543,14 @@ h2 {
   place-items: center;
 }
 .account-kind {
-  font-size: 11px;
+  font-size: var(--sl-text-xs);
   color: var(--muted);
   border: 1px solid var(--line);
   padding: 4px 7px;
   border-radius: 4px;
 }
 .account-card h3 {
-  font-size: 14px;
+  font-size: var(--sl-text-md);
   font-weight: 600;
   margin: 0 0 10px;
 }
@@ -563,18 +561,18 @@ h2 {
   gap: 6px;
 }
 .account-bottom strong {
-  font-size: 18px;
+  font-size: var(--sl-text-2xl);
   font-weight: 600;
   letter-spacing: -0.4px;
 }
 .account-bottom > span {
-  font-size: 11px;
+  font-size: var(--sl-text-xs);
   color: var(--muted);
   letter-spacing: 1px;
 }
 .add-account-card {
-  border: 1px dashed #d4ddcb;
-  border-radius: 9px;
+  border: 1px dashed var(--sl-control-border);
+  border-radius: var(--sl-radius-card);
   background: var(--soft-surface);
   display: flex;
   flex-direction: column;
@@ -582,7 +580,7 @@ h2 {
   justify-content: center;
   gap: 10px;
   min-height: 153px;
-  color: #6f8566;
+  color: var(--sl-on-secondary);
 }
 .add-account-card:hover {
   background: var(--hover-surface);
@@ -591,17 +589,18 @@ h2 {
   width: 31px;
   height: 31px;
   border-radius: 50%;
-  background: #e8eee0;
+  background: var(--active-surface);
+  color: var(--accent);
   display: grid;
   place-items: center;
   margin-bottom: 1px;
 }
 .add-account-card b {
-  font-size: 12px;
+  font-size: var(--sl-text-sm);
   font-weight: 600;
 }
 .add-account-card small {
-  font-size: 12px;
+  font-size: var(--sl-text-sm);
   color: var(--muted);
 }
 .overview-bottom {
@@ -612,23 +611,144 @@ h2 {
 .panel {
   border: 1px solid var(--line);
   background: var(--surface);
-  border-radius: 11px;
+  border-radius: var(--sl-radius-card);
   min-width: 0;
 }
 .panel-heading {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 24px 23px 0;
+  padding: 24px var(--panel-inset) 0;
   margin-bottom: 17px;
 }
 .panel-heading p {
-  font-size: 12px;
+  font-size: var(--sl-text-sm);
   color: var(--muted);
   margin-top: 7px;
 }
 .panel-heading h2 {
-  font-size: 15px;
+  font-size: var(--sl-text-lg);
+}
+
+/*
+ * Card layout primitives.
+ * A .panel is a frame (border, background, radius) with NO padding. Each direct
+ * child brings its own inset:
+ *   .panel-heading  title row
+ *   .panel-body     standard content inset
+ *   .panel-footer   actions row with a divider
+ *   .panel-inset    side inset only (when the child sets its own vertical rhythm)
+ *   .panel-bleed    spans the card on purpose (tables, divided lists)
+ * For a small self-contained card use .card (a padded panel).
+ * e2e/layout-spacing.spec.ts fails if content touches a card edge.
+ */
+:root {
+  --panel-inset: var(--sl-space-5);
+}
+.panel-body {
+  padding-inline: var(--panel-inset);
+  padding-block-end: var(--panel-inset);
+  min-width: 0;
+}
+.panel-heading + .panel-body {
+  padding-block-start: 0;
+}
+.panel-inset {
+  padding-inline: var(--panel-inset);
+}
+.panel-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sl-space-3);
+  padding: var(--sl-space-3) var(--panel-inset);
+  border-top: 1px solid var(--line);
+}
+.panel-bleed {
+  min-width: 0;
+}
+.card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sl-space-3);
+  align-content: start;
+  padding: var(--sl-space-4) var(--panel-inset);
+  min-width: 0;
+}
+.card > .panel-footer {
+  margin-inline: calc(var(--panel-inset) * -1);
+  margin-block-end: calc(var(--sl-space-4) * -1);
+}
+
+/* Segmented control (filters and two- or three-way switches). */
+.segmented {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sl-space-1);
+  background: var(--soft-surface);
+  padding: var(--sl-space-1);
+  border-radius: 9px;
+  border: 1px solid var(--line);
+  flex-wrap: wrap;
+}
+.segmented-btn {
+  border: 0;
+  background: none;
+  min-height: 36px;
+  padding: var(--sl-space-2) 14px;
+  border-radius: 7px;
+  font-size: var(--sl-text-base);
+  font-weight: 550;
+  color: var(--muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sl-space-2);
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+.segmented-btn:hover:not(.active) {
+  color: var(--text);
+  background: var(--hover-surface);
+}
+.segmented-btn.active,
+.segmented-btn[aria-selected="true"],
+.segmented-btn[aria-pressed="true"] {
+  background: var(--surface);
+  color: var(--brand);
+  font-weight: 650;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+}
+.segmented.full {
+  display: flex;
+}
+.segmented.full .segmented-btn {
+  flex: 1 1 0;
+}
+
+/* Progress bars: same look as the goal and budget bars. */
+progress {
+  appearance: none;
+  -webkit-appearance: none;
+  display: block;
+  width: 100%;
+  height: 6px;
+  border: 0;
+  border-radius: 99px;
+  overflow: hidden;
+  background: var(--soft-surface);
+  color: var(--sl-primary);
+}
+progress::-webkit-progress-bar {
+  background: var(--soft-surface);
+  border-radius: 99px;
+}
+progress::-webkit-progress-value {
+  background: var(--sl-primary);
+  border-radius: 99px;
+}
+progress::-moz-progress-bar {
+  background: var(--sl-primary);
+  border-radius: 99px;
 }
 .donut {
   width: 153px;
@@ -651,12 +771,12 @@ h2 {
   gap: 9px;
 }
 .donut small {
-  font-size: 11px;
+  font-size: var(--sl-text-xs);
   letter-spacing: 1.2px;
   color: var(--muted);
 }
 .donut b {
-  font-size: 18px;
+  font-size: var(--sl-text-2xl);
   font-weight: 600;
   white-space: nowrap;
   letter-spacing: -0.5px;
@@ -671,7 +791,7 @@ h2 {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 12px;
+  font-size: var(--sl-text-sm);
   color: var(--muted);
 }
 .color-dot {
@@ -684,10 +804,10 @@ h2 {
   margin-left: auto;
   font-weight: 500;
   color: var(--text-soft);
-  font-size: 12px;
+  font-size: var(--sl-text-sm);
 }
 .category-legend small {
-  font-size: 12px;
+  font-size: var(--sl-text-sm);
   color: var(--muted);
   width: 27px;
   text-align: right;
@@ -715,7 +835,7 @@ h2 {
   text-align: left;
 }
 .transaction-main:hover .transaction-description b {
-  color: #327453;
+  color: var(--accent);
 }
 .transaction-icon {
   display: grid;
@@ -724,16 +844,16 @@ h2 {
   height: 37px;
   flex-shrink: 0;
   border-radius: 10px;
-  background: #f3f4ef;
-  color: #7a8975;
+  background: var(--sl-secondary);
+  color: var(--sl-on-secondary);
 }
 .transaction-icon.income {
-  background: #edf3e9;
-  color: #659160;
+  background: var(--sl-success-bg);
+  color: var(--sl-success-fg);
 }
 .transaction-icon.transfer {
-  background: #f0f2f7;
-  color: #8693a9;
+  background: var(--sl-info-bg);
+  color: var(--sl-info-fg);
 }
 .transaction-description {
   display: flex;
@@ -742,14 +862,14 @@ h2 {
   min-width: 0;
 }
 .transaction-description b {
-  font-size: 14px;
+  font-size: var(--sl-text-md);
   font-weight: 550;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .transaction-description small {
-  font-size: 12px;
+  font-size: var(--sl-text-sm);
   color: var(--muted);
   line-height: 1.4;
 }
@@ -762,11 +882,11 @@ h2 {
   flex-shrink: 0;
 }
 .transaction-value b {
-  font-size: 14px;
+  font-size: var(--sl-text-md);
   font-weight: 550;
 }
 .transaction-value small {
-  font-size: 12px;
+  font-size: var(--sl-text-sm);
   color: var(--muted);
 }
 .transaction-row > .delete {
@@ -776,7 +896,7 @@ h2 {
   color: var(--muted);
 }
 .small {
-  font-size: 14px;
+  font-size: var(--sl-text-md);
 }
 .accounts-summary {
   padding: 25px 0 34px;
@@ -786,14 +906,14 @@ h2 {
 }
 .accounts-summary > span {
   color: var(--muted);
-  font-size: 14px;
+  font-size: var(--sl-text-md);
 }
 .accounts-summary strong {
   font-size: 36px;
   letter-spacing: -1px;
 }
 .accounts-summary small {
-  font-size: 14px;
+  font-size: var(--sl-text-md);
   color: var(--muted);
 }
 .full {
@@ -803,7 +923,7 @@ h2 {
   padding: 25px;
 }
 .full .account-card h3 {
-  font-size: 17px;
+  font-size: var(--sl-text-xl);
   margin-bottom: 15px;
 }
 .large-amount {

@@ -137,7 +137,7 @@ test("removeMany deletes in batches of 100 and reports confirmed ids", async () 
   const first = JSON.parse(String(calls[0].init.body)).requests;
   assert.equal(first.length, 100);
   assert.equal(first[0].method, "DELETE");
-  assert.equal(first[0].url, "/api/collections/fuloos_transactions/records/t0");
+  assert.equal(first[0].url, "/api/collections/qadr_transactions/records/t0");
 
   // A failed batch stops and reports nothing for it.
   queue.push(json([{ status: 204 }, { status: 400 }]));

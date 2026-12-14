@@ -1,15 +1,15 @@
-# Fuloos app review — 17 November 2026
+# Qadr app review — 17 November 2026
 
 Reviewed application source, PocketBase migrations/hooks, existing tests, open PRs, CI results, production deployment history, and production HTML/JavaScript. Code references below use the reviewed merge commit, `500e7f0303a373e07a5e4eff5b1ca6b0016a4405`.
 
 ## Completed
 
-- Resolved conflicts in PR [#47](https://github.com/danishali-codes/fuloos/pull/47), preserving the changes already merged into main.
+- Resolved conflicts in PR [#47](https://github.com/silsilalabs/qadr-budget-tracker/pull/47), preserving the changes already merged into main.
 - Aligned React/React DOM at 19.3.1 and their type packages at 19.3.0.
 - Updated @vitejs/plugin-react from 4.3.4 to 6.3.0: the previous plugin declared compatibility only through Vite 6 while main had Vite 8.3.8.
 - Merged PR #47 after all checks passed. No open PRs remained after the merge.
 - Confirmed the merged commit passes typechecking, 305 unit tests, the build, 11 Playwright demo browser tests, and the PocketBase integration job.
-- Confirmed Vercel production deployment `dpl_4HDhuXu7LppfccyTKa9tmkUQxNTr` is READY and https://fuloos.danishali.dev returns HTTP 200 with the new application bundle.
+- Confirmed Vercel production deployment `dpl_4HDhuXu7LppfccyTKa9tmkUQxNTr` is READY and https://qadr.silsilalabs.com returns HTTP 200 with the new application bundle.
 - The production bundle points to https://pb.danishali.dev.
 
 Recent production builds had been failing at dependency installation with ERESOLVE. The working production deployment now includes the dependency repair.
@@ -26,7 +26,7 @@ Foreign-currency support continues to use an AED ledger with explicit foreign-pu
 
 ### 1. High — “Full backup” does not cover the current product
 
-Source: [backup.ts](https://github.com/danishali-codes/fuloos/blob/500e7f0303a373e07a5e4eff5b1ca6b0016a4405/src/backup.ts#L76), [DataBackup.tsx](https://github.com/danishali-codes/fuloos/blob/500e7f0303a373e07a5e4eff5b1ca6b0016a4405/src/DataBackup.tsx#L73).
+Source: [backup.ts](https://github.com/silsilalabs/qadr-budget-tracker/blob/500e7f0303a373e07a5e4eff5b1ca6b0016a4405/src/backup.ts#L76), [DataBackup.tsx](https://github.com/silsilalabs/qadr-budget-tracker/blob/500e7f0303a373e07a5e4eff5b1ca6b0016a4405/src/DataBackup.tsx#L73).
 
 The backup data structure exports accounts, categories, transactions, recurring schedules/occurrences/preferences, budgets and CSV presets. It omits goals/contributions, net-worth items/history, transaction rules, captured alerts, notification settings and household configuration. Receipt file bytes are not exported. Account validation during restore also drops newer credit-card fields such as credit limit, statement day, payment due day, APR and minimum payment.
 
@@ -36,7 +36,7 @@ Fix: version the backup schema, explicitly list exclusions, support the newer da
 
 ### 2. High — Savings contributions can partially save or lose concurrent updates
 
-Source: [main.tsx](https://github.com/danishali-codes/fuloos/blob/500e7f0303a373e07a5e4eff5b1ca6b0016a4405/src/main.tsx#L714).
+Source: [main.tsx](https://github.com/silsilalabs/qadr-budget-tracker/blob/500e7f0303a373e07a5e4eff5b1ca6b0016a4405/src/main.tsx#L714).
 
 A contribution can create a transaction, create a contribution record, and then update the goal total in separate requests. Deleting a contribution and updating the total also use separate requests. Totals are calculated from the currently loaded goal.
 
@@ -46,7 +46,7 @@ Fix: use a server transaction that computes the total from current data, or deri
 
 ### 3. High — Captured bank-alert import is not atomic
 
-Source: [main.tsx](https://github.com/danishali-codes/fuloos/blob/500e7f0303a373e07a5e4eff5b1ca6b0016a4405/src/main.tsx#L584).
+Source: [main.tsx](https://github.com/silsilalabs/qadr-budget-tracker/blob/500e7f0303a373e07a5e4eff5b1ca6b0016a4405/src/main.tsx#L584).
 
 Import creates the ledger transaction first, then marks the alert imported in another request.
 
@@ -56,7 +56,7 @@ Fix: an atomic import operation with a unique link/idempotency key tied to the c
 
 ### 4. High — Household editing is inconsistent
 
-Sources: [backend.ts](https://github.com/danishali-codes/fuloos/blob/500e7f0303a373e07a5e4eff5b1ca6b0016a4405/src/backend.ts#L1139), [household migration](https://github.com/danishali-codes/fuloos/blob/500e7f0303a373e07a5e4eff5b1ca6b0016a4405/pocketbase/pb_migrations/1794680000_households.js).
+Sources: [backend.ts](https://github.com/silsilalabs/qadr-budget-tracker/blob/500e7f0303a373e07a5e4eff5b1ca6b0016a4405/src/backend.ts#L1139), [household migration](https://github.com/silsilalabs/qadr-budget-tracker/blob/500e7f0303a373e07a5e4eff5b1ca6b0016a4405/pocketbase/pb_migrations/1794680000_households.js).
 
 Ordinary updates preserve ownership, but bulk transaction PATCH requests explicitly submit the signed-in user's user_id. Editing a transaction belonging to another household member therefore attempts an ownership change, which the server rules reject.
 
@@ -68,7 +68,7 @@ Fix: preserve ownership in bulk updates, define category sharing, and test viewe
 
 ### 5. High — Budget notifications disagree with split-aware reports
 
-Sources: [notifications.pb.js](https://github.com/danishali-codes/fuloos/blob/500e7f0303a373e07a5e4eff5b1ca6b0016a4405/pocketbase/pb_hooks/notifications.pb.js#L164), [notifications_lib.js](https://github.com/danishali-codes/fuloos/blob/500e7f0303a373e07a5e4eff5b1ca6b0016a4405/pocketbase/pb_hooks/notifications_lib.js#L303).
+Sources: [notifications.pb.js](https://github.com/silsilalabs/qadr-budget-tracker/blob/500e7f0303a373e07a5e4eff5b1ca6b0016a4405/pocketbase/pb_hooks/notifications.pb.js#L164), [notifications_lib.js](https://github.com/silsilalabs/qadr-budget-tracker/blob/500e7f0303a373e07a5e4eff5b1ca6b0016a4405/pocketbase/pb_hooks/notifications_lib.js#L303).
 
 The server's transaction mapper drops splits, and its budget alert calculation allocates each entire expense to the parent category. The UI allocates amounts using transaction splits.
 
@@ -80,7 +80,7 @@ Fix: use the same split allocation semantics on the server, paginate/filter the 
 
 ### 6. Medium — Net-worth history and current values can diverge
 
-Source: [main.tsx](https://github.com/danishali-codes/fuloos/blob/500e7f0303a373e07a5e4eff5b1ca6b0016a4405/src/main.tsx#L833).
+Source: [main.tsx](https://github.com/silsilalabs/qadr-budget-tracker/blob/500e7f0303a373e07a5e4eff5b1ca6b0016a4405/src/main.tsx#L833).
 
 Creating an item and its initial snapshot, or adding a valuation and updating current value, use separate requests. Deleting a snapshot removes history without recalculating the item's stored current_value/as_of_date.
 
@@ -90,7 +90,7 @@ Fix: define current value as the latest valid snapshot or update both atomically
 
 ### 7. Medium — Notification settings links do not open settings
 
-Sources: [main.tsx](https://github.com/danishali-codes/fuloos/blob/500e7f0303a373e07a5e4eff5b1ca6b0016a4405/src/main.tsx#L146), [service worker](https://github.com/danishali-codes/fuloos/blob/500e7f0303a373e07a5e4eff5b1ca6b0016a4405/public/sw.js).
+Sources: [main.tsx](https://github.com/silsilalabs/qadr-budget-tracker/blob/500e7f0303a373e07a5e4eff5b1ca6b0016a4405/src/main.tsx#L146), [service worker](https://github.com/silsilalabs/qadr-budget-tracker/blob/500e7f0303a373e07a5e4eff5b1ca6b0016a4405/public/sw.js).
 
 Notifications point to /?settings=notifications, but the app initializes settings closed and does not consume this query parameter. Its URL parsing covers quick-add instead.
 
@@ -98,7 +98,7 @@ Fix: preserve the requested destination through authentication, open Settings �
 
 ### 8. Medium — Foreign-currency support is partial
 
-Sources: [currency.ts](https://github.com/danishali-codes/fuloos/blob/500e7f0303a373e07a5e4eff5b1ca6b0016a4405/src/currency.ts), [domain.ts](https://github.com/danishali-codes/fuloos/blob/500e7f0303a373e07a5e4eff5b1ca6b0016a4405/src/domain.ts#L310), [EditorModal.tsx](https://github.com/danishali-codes/fuloos/blob/500e7f0303a373e07a5e4eff5b1ca6b0016a4405/src/EditorModal.tsx).
+Sources: [currency.ts](https://github.com/silsilalabs/qadr-budget-tracker/blob/500e7f0303a373e07a5e4eff5b1ca6b0016a4405/src/currency.ts), [domain.ts](https://github.com/silsilalabs/qadr-budget-tracker/blob/500e7f0303a373e07a5e4eff5b1ca6b0016a4405/src/domain.ts#L310), [EditorModal.tsx](https://github.com/silsilalabs/qadr-budget-tracker/blob/500e7f0303a373e07a5e4eff5b1ca6b0016a4405/src/EditorModal.tsx).
 
 Foreign transaction metadata and manual conversion to AED exist. However, account balances, opening balances, transaction arithmetic and transfer values remain AED-based even when an account has a different currency label. This is foreign-purchase annotation, not a complete native-currency account ledger.
 
@@ -140,8 +140,8 @@ Current production migration state could not be verified from this session. Do n
 4. Confirm pending migrations through 1794700000_web_push.js are installed. This includes hardening, account security, notifications, enrichment/receipts/rules, goals, captured alerts, FX metadata, net worth, credit-card tools and households.
 5. Enable Batch requests with at least 100 operations per batch and bounded body/time limits.
 6. Configure SMTP and test delivery before opting into email MFA or notifications.
-7. Set APP_URL=https://fuloos.danishali.dev on PocketBase.
-8. Keep Google OAuth configured on fuloos_users with redirect https://pb.danishali.dev/api/oauth2-redirect.
+7. Set APP_URL=https://qadr.silsilalabs.com on PocketBase.
+8. Keep Google OAuth configured on qadr_users with redirect https://pb.danishali.dev/api/oauth2-redirect.
 9. If enabling automatic capture, configure the email worker/phone automation and protect each user's capture token.
 10. If enabling push, configure PUSH_RELAY_URL and any relay authentication, VAPID keys/subject, plus VITE_VAPID_PUBLIC_KEY on Vercel, then rebuild.
 11. If enabling the base ML model, host the hashed model, set VITE_LEDGER_MODEL_URL on Vercel, and ensure its origin is allowed by the frontend CSP and its server permits CORS.

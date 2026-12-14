@@ -1,5 +1,10 @@
+import { shiftHeld, toggleWithRange } from "./rangeSelect";
+import { OwnedExpenseCategoryDialog, ownedExpenseHome } from "./OwnedExpenseCategory";
+import type { QadrBackend } from "./backendTypes";
+import { accountPeriodBreakdown } from "./householdWorkspaces";
+import { AccountOptions } from "./AccountOptions";
 import { translateText as uiText } from "./i18n";
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowDown,
   ArrowDownLeft,
@@ -8,6 +13,7 @@ import {
   ChevronLeft,
   ChevronRight,
   ChevronsUpDown,
+  GripVertical,
   Paperclip,
   Pencil,
   ReceiptText,
@@ -23,6 +29,7 @@ import {
   accountCurrency,
   reportingCurrency,
   today,
+  type Category,
   type Ledger,
   type Transaction,
 } from "./domain";
@@ -43,6 +50,13 @@ import {
 import { useDensity } from "./density";
 import { useLocale } from "./i18n";
 import "./transactionTable.css";
+import { standardItemMenu, useItemActions } from "./itemActions";
+import type { DropPosition } from "./ordering";
+import { itemMenuProps } from "./ui/ItemMenu";
+import { reorderHandleProps, reorderRowProps } from "./ui/reorder";
+import { brandFilePrefix } from "./brand";
+import { CategoryOptions } from "./CategoryOptions";
+import { CATEGORY_EMPTY_LABELS } from "./categoryOptions";
 
 const DEFAULT_PAGE_SIZE = 100;
 const PAGE_SIZE_OPTIONS = [50, 100, 250] as const;
@@ -69,6 +83,7 @@ function dayLabel(date: string) {
 
 export function TransactionsPanel({
   ledger,
+  visibleTransactions,
   from,
   to,
   hidden,
@@ -78,8 +93,14 @@ export function TransactionsPanel({
   onSearch,
   accountFilter,
   onAccountFilter,
+  categoryFilter: controlledCategoryFilter,
+  onCategoryFilter,
   kindFilter,
   onKindFilter,
+  attributionFilter = "all",
+  onAttributionFilter,
+  displayCategories,
+  households = [],
   selected,
   onSelectionChange,
   onImport,
@@ -94,8 +115,13 @@ export function TransactionsPanel({
   onEdit,
   onDelete,
   onCategorize,
+  ownedCategoryReader,
+  ownedCategoryHomes,
+  onAssignOwnedCategory,
 }: {
   ledger: Ledger;
+  /** Only list these (balances still come from the whole ledger). */
+  visibleTransactions?: ReadonlySet<Transaction>;
   from?: string;
   to?: string;
   hidden: boolean;
@@ -105,8 +131,16 @@ export function TransactionsPanel({
   onSearch: (v: string) => void;
   accountFilter: string;
   onAccountFilter: (v: string) => void;
+  /** When given, the category filter is kept by the caller, so another page can open the list already filtered. */
+  categoryFilter?: string;
+  onCategoryFilter?: (v: string) => void;
   kindFilter: string;
   onKindFilter: (v: string) => void;
+  attributionFilter?: "all" | "personal" | "household";
+  onAttributionFilter?: (v: "all" | "personal" | "household") => void;
+  /** Merged legacy + owned categories for displaying category labels cleanly. */
+  displayCategories?: Category[];
+  households?: { id: string; name: string }[];
   selected: Set<string>;
   onSelectionChange: (next: Set<string>) => void;
   onImport: () => void;
@@ -121,8 +155,49 @@ export function TransactionsPanel({
   onEdit: (t: Transaction) => void;
   onDelete: (t: Transaction) => void;
   onCategorize: (t: Transaction, categoryId: string) => void;
+  ownedCategoryReader?: QadrBackend["loadOwnedCategories"];
+  ownedCategoryHomes?: { id: string }[];
+  onAssignOwnedCategory?: (home: string, tx: Transaction, category: Category | null) => Promise<void>;
 }) {
-  const [categoryFilter, setCategoryFilter] = useState("");
+  const [categoryTargetId, setCategoryTargetId] = useState<string | null>(null);
+  const categoryTarget = ledger.transactions.find((tx) => tx.id === categoryTargetId);
+  const homeKey = JSON.stringify((ownedCategoryHomes ?? []).map((home) => home.id)
+    .filter((id) => ledger.accounts.some((account) => account.household_owned && account.household_id === id)));
+  const [ownedChoices, setOwnedChoices] = useState<{ key: string; choices: Map<string, Category[]> }>();
+  useEffect(() => {
+    if (!ownedCategoryReader) return;
+    let active = true;
+    void Promise.all((JSON.parse(homeKey) as string[]).map(async (home) => {
+      try {
+        const data = await ownedCategoryReader(home);
+        return [home, data?.enabled === true && data.can_assign_expenses === true
+          ? data.categories.filter((c) => c.household_owned === true && c.household_id === home) : []] as const;
+      } catch {
+        return [home, []] as const;
+      }
+    })).then((choices) => {
+      if (active) setOwnedChoices({ key: homeKey, choices: new Map(choices.map(([home, cats]) => [home, [...cats]])) });
+    });
+    return () => { active = false; };
+  }, [homeKey, ownedCategoryReader]);
+  const allDisplayCategories = displayCategories ?? ledger.categories;
+  const householdNameById = useMemo(
+    () => new Map(households.map((h) => [h.id, h.name])),
+    [households],
+  );
+  const assignmentChoices = (tx: Transaction) => {
+    const home = ownedExpenseHome(tx, ledger.accounts.find((a) => a.id === tx.account_id));
+    const current = allDisplayCategories.find((c) => c.id === tx.category_id);
+    if (!home || !ownedCategoryReader || !onAssignOwnedCategory || ownedChoices?.key !== homeKey ||
+      (current?.household_owned && current.household_id !== home)) return null;
+    const choices = ownedChoices.choices.get(home);
+    return choices?.length ? { home, choices } : null;
+  };
+  const assignment = categoryTarget ? assignmentChoices(categoryTarget) : null;
+  const legacyCategories = ledger.categories.filter((category) => !category.household_owned);
+  const [localCategoryFilter, setLocalCategoryFilter] = useState("");
+  const categoryFilter = controlledCategoryFilter ?? localCategoryFilter;
+  const setCategoryFilter = onCategoryFilter ?? setLocalCategoryFilter;
   const [tagFilter, setTagFilter] = useState("");
   const [sort, setSort] = useState<{ key: SortKey; dir: SortDir }>({
     key: "date",
@@ -135,6 +210,28 @@ export function TransactionsPanel({
   const { t: tr } = useLocale();
   const repCurr = reportingCurrency(ledger);
 
+  // Changing what the list shows clears the selection, so bulk edit and
+  // delete never reach rows the filters have hidden.
+  const filterKey = [
+    from,
+    to,
+    search,
+    accountFilter,
+    kindFilter,
+    attributionFilter,
+    categoryFilter,
+    tagFilter,
+  ].join("\u0000");
+  const lastFilterKey = useRef(filterKey);
+  const selectionRef = useRef(selected);
+  selectionRef.current = selected;
+  useEffect(() => {
+    if (lastFilterKey.current === filterKey) return;
+    lastFilterKey.current = filterKey;
+    if (selectionRef.current.size) onSelectionChange(new Set());
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [filterKey]);
+
   useEffect(() => {
     setPage(1);
   }, [
@@ -143,6 +240,7 @@ export function TransactionsPanel({
     search,
     accountFilter,
     kindFilter,
+    attributionFilter,
     categoryFilter,
     tagFilter,
     sort.key,
@@ -152,37 +250,54 @@ export function TransactionsPanel({
 
   const ledgerTags = useMemo(() => collectLedgerTags(ledger), [ledger]);
   const account = ledger.accounts.find((a) => a.id === accountFilter);
-  const register = useMemo(
-    () => buildRegister(ledger, account?.id ?? "", { reportingCurrency: repCurr }),
-    [ledger, account?.id, repCurr],
-  );
-  const rows = useMemo(
+  const accountBreakdown = useMemo(
     () =>
-      sortRegister(
-        filterRegister(register, ledger, {
-          from,
-          to,
-          search,
-          kind: kindFilter as "",
-          category: categoryFilter,
-          tag: tagFilter,
-        }),
-        ledger,
-        sort.key,
-        sort.dir,
-      ),
-    [
-      register,
-      ledger,
+      account && !account.household_owned
+        ? accountPeriodBreakdown(account, ledger.transactions, { from, to })
+        : null,
+    [account, ledger.transactions, from, to],
+  );
+  const register = useMemo(() => {
+    const all = buildRegister(ledger, account?.id ?? "", {
+      reportingCurrency: repCurr,
+    });
+    return visibleTransactions
+      ? all.filter((e) => visibleTransactions.has(e.tx))
+      : all;
+  }, [ledger, account?.id, repCurr, visibleTransactions]);
+  const rows = useMemo(() => {
+    const base = filterRegister(register, ledger, {
       from,
       to,
       search,
-      kindFilter,
-      categoryFilter,
-      tagFilter,
-      sort,
-    ],
-  );
+      kind: kindFilter as "",
+      category: categoryFilter,
+      tag: tagFilter,
+    });
+    const scopedByAttribution =
+      attributionFilter === "household"
+        ? base.filter((e) => e.tx.type === "expense" && Boolean(e.tx.share_household_id))
+        : attributionFilter === "personal"
+          ? base.filter(
+              (e) =>
+                e.tx.type !== "expense" ||
+                !e.tx.share_household_id ||
+                (e.tx.share_amount != null && e.tx.share_amount < e.tx.amount),
+            )
+          : base;
+    return sortRegister(scopedByAttribution, ledger, sort.key, sort.dir);
+  }, [
+    register,
+    ledger,
+    from,
+    to,
+    search,
+    kindFilter,
+    attributionFilter,
+    categoryFilter,
+    tagFilter,
+    sort,
+  ]);
   const totalPages = Math.max(1, Math.ceil(rows.length / pageSize));
   const currentPage = Math.min(page, totalPages);
   const startIdx = (currentPage - 1) * pageSize;
@@ -199,6 +314,73 @@ export function TransactionsPanel({
     [shown],
   );
   const selectedOnPage = pageIds.filter((id) => selected.has(id)).length;
+  const actions = useItemActions();
+  // Manual order only makes sense in date order, inside one day.
+  const canDrag = actions.canReorder && sort.key === "date";
+  const flip = (p: DropPosition): DropPosition =>
+    p === "before" ? "after" : "before";
+  /** Display position to chronological position (newest-first lists flip). */
+  const chrono = (p: DropPosition) => (sort.dir === "desc" ? flip(p) : p);
+  /** The neighbouring row on the same day, skipping the other side of a transfer. */
+  const neighbour = (index: number, step: -1 | 1) => {
+    const e = rows[index];
+    for (let i = index + step; i >= 0 && i < rows.length; i += step) {
+      const other = rows[i];
+      if (other.tx.date !== e.tx.date) return null;
+      if (other.tx.id !== e.tx.id) return other.tx;
+    }
+    return null;
+  };
+  const moveStep = (index: number, step: -1 | 1) => {
+    const target = neighbour(index, step);
+    if (!target) return null;
+    const id = rows[index].tx.id;
+    return () =>
+      actions.reorderTransaction(
+        id,
+        target.id,
+        chrono(step < 0 ? "before" : "after"),
+      );
+  };
+  const rowIndex = new Map(rows.map((r, i) => [r.key, i]));
+  const txRowProps = (e: RegisterEntry, label: string) => {
+    const index = rowIndex.get(e.key) ?? -1;
+    return {
+      ...reorderRowProps(e.tx.id, `day-${e.tx.date}`),
+      ...itemMenuProps(() =>
+        standardItemMenu(
+          actions,
+          "transaction",
+          e.tx,
+          label,
+          canDrag && index >= 0
+            ? { moveUp: moveStep(index, -1), moveDown: moveStep(index, 1) }
+            : {},
+        ),
+      ),
+    };
+  };
+  const dragHandle = (e: RegisterEntry, label: string) => {
+    if (!canDrag) return null;
+    const index = rowIndex.get(e.key) ?? -1;
+    if (index < 0 || (!neighbour(index, -1) && !neighbour(index, 1)))
+      return <span className="reorder-spacer" aria-hidden />;
+    return (
+      <button
+        {...reorderHandleProps({
+          id: e.tx.id,
+          group: `day-${e.tx.date}`,
+          label: `${uiText("Drag to reorder")} ${label}`,
+          disabled: busy,
+          onDrop: (targetId, position) =>
+            actions.reorderTransaction(e.tx.id, targetId, chrono(position)),
+          onStep: (delta) => moveStep(index, delta)?.(),
+        })}
+      >
+        <GripVertical size={14} aria-hidden />
+      </button>
+    );
+  };
   const showAccount = !account;
   const fmt = (v: number, curr = repCurr) =>
     hidden ? `${curr} ••••` : formatCurrency(v, curr);
@@ -219,11 +401,13 @@ export function TransactionsPanel({
           },
     );
   }
-  function toggleOne(id: string) {
-    const next = new Set(selected);
-    if (next.has(id)) next.delete(id);
-    else next.add(id);
-    onSelectionChange(next);
+  // The last row ticked or unticked by hand, where a Shift-click range starts.
+  const selectAnchor = useRef<string | null>(null);
+  function toggleOne(id: string, shift = false) {
+    onSelectionChange(
+      toggleWithRange(selected, visibleIds, selectAnchor.current, id, shift),
+    );
+    selectAnchor.current = id;
   }
   const header = (key: SortKey, label: string, className = "") => {
     const active = sort.key === key;
@@ -265,7 +449,14 @@ export function TransactionsPanel({
         </span>
       );
     }
-    const category = ledger.categories.find((c) => c.id === e.tx.category_id);
+    const category = allDisplayCategories.find((c) => c.id === e.tx.category_id);
+    if (assignmentChoices(e.tx)) return (
+      <button type="button" className="tx-categorize" disabled={busy}
+        aria-label={`${uiText("Change household category")}: ${e.tx.payee || e.tx.notes || uiText("Expense")}`}
+        onClick={(ev) => { ev.stopPropagation(); setCategoryTargetId(e.tx.id); }}>
+        {category?.name ?? uiText("Choose household category")}
+      </button>
+    );
     if (category)
       return (
         <span className="tx-category">
@@ -273,7 +464,7 @@ export function TransactionsPanel({
           {category.name}
         </span>
       );
-    if (categorizing === e.key && ledger.categories.length)
+    if (categorizing === e.key && legacyCategories.length)
       return (
         <select
           className="tx-categorize-select"
@@ -294,13 +485,9 @@ export function TransactionsPanel({
         >
           <option value="" disabled>
             {" "}
-            {uiText("Choose a category…")}{" "}
+            {uiText(CATEGORY_EMPTY_LABELS.choose)}{" "}
           </option>
-          {ledger.categories.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.name}
-            </option>
-          ))}
+          <CategoryOptions categories={legacyCategories} />
         </select>
       );
     return (
@@ -310,7 +497,7 @@ export function TransactionsPanel({
         disabled={busy}
         onClick={(ev) => {
           ev.stopPropagation();
-          if (ledger.categories.length) setCategorizing(e.key);
+          if (legacyCategories.length) setCategorizing(e.key);
           else onEdit(e.tx);
         }}
       >
@@ -379,7 +566,10 @@ export function TransactionsPanel({
     const isSelected = selected.has(t.id);
     const category = e.direction
       ? undefined
-      : ledger.categories.find((c) => c.id === t.category_id);
+      : allDisplayCategories.find((c) => c.id === t.category_id);
+    const sharedHouseholdName = t.share_household_id
+      ? householdNameById.get(t.share_household_id)
+      : undefined;
     const entryAcc = ledger.accounts.find((a) => a.id === e.accountId);
     const accountName = entryAcc?.name;
     const entryCurr = e.currency ?? accountCurrency(entryAcc);
@@ -401,14 +591,16 @@ export function TransactionsPanel({
         key={e.key}
         className={`tx-card ${isSelected ? "is-selected" : ""} ${e.direction ? "is-transfer" : ""}`}
         onClick={() => !busy && onEdit(t)}
+        {...txRowProps(e, label)}
       >
         <span className="tx-card-check" onClick={(ev) => ev.stopPropagation()}>
+          {dragHandle(e, label)}
           <input
             type="checkbox"
             aria-label={`Select ${label} on ${t.date}`}
             disabled={busy}
             checked={isSelected}
-            onChange={() => toggleOne(t.id)}
+            onChange={(ev) => toggleOne(t.id, shiftHeld(ev))}
           />
         </span>
         <span
@@ -428,6 +620,14 @@ export function TransactionsPanel({
             {categoryCell(e)}
             {showAccount && accountName && (
               <span className="tx-card-account">{accountName}</span>
+            )}
+            {t.share_household_id && (
+              <span className="shared-badge">
+                {t.share_amount && t.share_amount !== t.amount
+                  ? uiText("Partly shared")
+                  : uiText("Shared")}
+                {sharedHouseholdName ? ` · ${sharedHouseholdName}` : ""}
+              </span>
             )}
             {sort.key !== "date" && (
               <span className="tx-card-date">
@@ -518,7 +718,7 @@ export function TransactionsPanel({
     );
   };
   const relaxedView = (
-    <div className="tx-relaxed">
+    <div className="panel-inset tx-relaxed">
       <div className="tx-relaxed-sort">
         <label>
           <span className="muted small">{uiText("Sort by")}</span>
@@ -575,7 +775,7 @@ export function TransactionsPanel({
 
   return (
     <section className="panel">
-      <div className="filters">
+      <div className="panel-bleed filters" data-tour="tx-search-filters">
         {estimatedCount > 0 && onOpenConfirmAmounts && (
           <button
             type="button"
@@ -586,39 +786,44 @@ export function TransactionsPanel({
             ≈ {tr("fx.confirmAmounts")} ({estimatedCount})
           </button>
         )}
-        <button
-          className="secondary"
-          disabled={busy || loading || !ledger.accounts.length}
-          onClick={onImport}
+        <div
+          data-tour="tx-import-actions"
+          style={{ display: "inline-flex", gap: "8px", flexWrap: "wrap" }}
         >
-          {" "}
-          {uiText("Import CSV")}{" "}
-        </button>
-        <button
-          className="secondary"
-          disabled={busy || loading || !ledger.accounts.length}
-          onClick={onImportSms}
-        >
-          {tr("tx.importSms")}
-        </button>
-        {onOpenCaptureAlerts && (
           <button
-            type="button"
             className="secondary"
-            disabled={busy || loading}
-            onClick={onOpenCaptureAlerts}
+            disabled={busy || loading || !ledger.accounts.length}
+            onClick={onImport}
           >
-            {tr("settings.capturedAlerts")}
-            {pendingAlertCount > 0 ? ` (${pendingAlertCount})` : ""}
+            {" "}
+            {uiText("Import CSV")}{" "}
           </button>
-        )}
-        <button
-          className="secondary"
-          disabled={busy || loading || !ledger.accounts.length}
-          onClick={onImportPdf}
-        >
-          {tr("tx.importPdf")}
-        </button>
+          <button
+            className="secondary"
+            disabled={busy || loading || !ledger.accounts.length}
+            onClick={onImportSms}
+          >
+            {tr("tx.importSms")}
+          </button>
+          {onOpenCaptureAlerts && (
+            <button
+              type="button"
+              className="secondary"
+              disabled={busy || loading}
+              onClick={onOpenCaptureAlerts}
+            >
+              {tr("settings.capturedAlerts")}
+              {pendingAlertCount > 0 ? ` (${pendingAlertCount})` : ""}
+            </button>
+          )}
+          <button
+            className="secondary"
+            disabled={busy || loading || !ledger.accounts.length}
+            onClick={onImportPdf}
+          >
+            {tr("tx.importPdf")}
+          </button>
+        </div>
         <button
           type="button"
           className="secondary"
@@ -632,7 +837,7 @@ export function TransactionsPanel({
             });
             downloadBlob(
               transactionsToCsv(filtered, ledger),
-              `fuloos-transactions-${today()}.csv`,
+              `${brandFilePrefix()}-transactions-${today()}.csv`,
               "text/csv;charset=utf-8",
             );
           }}
@@ -654,11 +859,7 @@ export function TransactionsPanel({
           onChange={(e) => onAccountFilter(e.target.value)}
         >
           <option value="">{tr("tx.allAccounts")}</option>
-          {ledger.accounts.map((a) => (
-            <option key={a.id} value={a.id}>
-              {a.name}
-            </option>
-          ))}
+          <AccountOptions accounts={ledger.accounts} includeReadOnly />
         </select>
         <select
           aria-label={uiText("Filter type")}
@@ -676,12 +877,12 @@ export function TransactionsPanel({
           onChange={(e) => setCategoryFilter(e.target.value)}
         >
           <option value="">{tr("tx.allCategories")}</option>
-          <option value="uncategorized">{uiText("Uncategorized")}</option>
-          {ledger.categories.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.name}
-            </option>
-          ))}
+          <option value="uncategorized">{uiText(CATEGORY_EMPTY_LABELS.none)}</option>
+          <CategoryOptions
+            categories={allDisplayCategories}
+            households={households}
+            includeOwned
+          />
         </select>
         {ledgerTags.length > 0 && (
           <select
@@ -702,7 +903,70 @@ export function TransactionsPanel({
           {visibleIds.length === 1 ? "" : "s"}
         </span>
       </div>
-      <div className="bulk-toolbar">
+      {account &&
+        !account.household_owned &&
+        accountBreakdown &&
+        (attributionFilter !== "all" || accountBreakdown.household > 0) && (
+          <div
+            className="panel-inset account-attribution-bar"
+            role="region"
+            aria-label={uiText("Spending breakdown")}
+          >
+            <div className="account-breakdown-grid">
+              <div className="account-breakdown-cell">
+                <span className="muted small">{uiText("Personal")}</span>
+                <strong>
+                  {fmt(accountBreakdown.personal, accountCurrency(account))}
+                </strong>
+              </div>
+              <div className="account-breakdown-cell">
+                <span className="muted small">{uiText("Household")}</span>
+                <strong>
+                  {fmt(accountBreakdown.household, accountCurrency(account))}
+                </strong>
+              </div>
+              <div className="account-breakdown-cell">
+                <span className="muted small">{uiText("Total")}</span>
+                <strong>
+                  {fmt(accountBreakdown.total, accountCurrency(account))}
+                </strong>
+              </div>
+            </div>
+            {onAttributionFilter && (
+              <div
+                className="segmented"
+                role="group"
+                aria-label={uiText("Filter by attribution")}
+              >
+                <button
+                  type="button"
+                  className={`segmented-btn${attributionFilter === "all" ? " is-active" : ""}`}
+                  aria-pressed={attributionFilter === "all"}
+                  onClick={() => onAttributionFilter("all")}
+                >
+                  {uiText("All")}
+                </button>
+                <button
+                  type="button"
+                  className={`segmented-btn${attributionFilter === "personal" ? " is-active" : ""}`}
+                  aria-pressed={attributionFilter === "personal"}
+                  onClick={() => onAttributionFilter("personal")}
+                >
+                  {uiText("Personal")}
+                </button>
+                <button
+                  type="button"
+                  className={`segmented-btn${attributionFilter === "household" ? " is-active" : ""}`}
+                  aria-pressed={attributionFilter === "household"}
+                  onClick={() => onAttributionFilter("household")}
+                >
+                  {uiText("Household")}
+                </button>
+              </div>
+            )}
+          </div>
+        )}
+      <div className="panel-bleed bulk-toolbar">
         <label className="selection-label">
           <input
             type="checkbox"
@@ -760,8 +1024,10 @@ export function TransactionsPanel({
       {rows.length && density === "relaxed" ? (
         relaxedView
       ) : rows.length ? (
-        <div className="tx-table-wrap">
-          <table className={`tx-table ${showAccount ? "with-account" : ""}`}>
+        <div className="panel-bleed tx-table-wrap">
+          <table
+            className={`tx-table ${showAccount ? "with-account" : ""}${canDrag ? " has-reorder" : ""}`}
+          >
             <thead>
               <tr>
                 <th className="tx-check">
@@ -804,17 +1070,19 @@ export function TransactionsPanel({
                     key={e.key}
                     className={`${isSelected ? "is-selected" : ""} ${e.direction ? "is-transfer" : ""}`}
                     onClick={() => !busy && onEdit(t)}
+                    {...txRowProps(e, label)}
                   >
                     <td
                       className="tx-check"
                       onClick={(ev) => ev.stopPropagation()}
                     >
+                      {dragHandle(e, label)}
                       <input
                         type="checkbox"
                         aria-label={`Select ${label} on ${t.date}`}
                         disabled={busy}
                         checked={isSelected}
-                        onChange={() => toggleOne(t.id)}
+                        onChange={(ev) => toggleOne(t.id, shiftHeld(ev))}
                       />
                     </td>
                     <td className="tx-date">
@@ -831,6 +1099,16 @@ export function TransactionsPanel({
                       title={entryPayee(e, ledger)}
                     >
                       <span>{entryPayee(e, ledger)}</span>
+                      {t.share_household_id && (
+                        <span className="shared-badge">
+                          {t.share_amount && t.share_amount !== t.amount
+                            ? uiText("Partly shared")
+                            : uiText("Shared")}
+                          {householdNameById.get(t.share_household_id)
+                            ? ` · ${householdNameById.get(t.share_household_id)}`
+                            : ""}
+                        </span>
+                      )}
                       {t.tags && t.tags.length > 0 && (
                         <span className="tx-tags-inline">
                           {t.tags.map((tag) => (
@@ -844,7 +1122,13 @@ export function TransactionsPanel({
                     <td className="tx-text tx-notes" title={notes}>
                       {notes}
                     </td>
-                    <td className="tx-text" title={entryCategory(e, ledger)}>
+                    <td
+                      className="tx-text"
+                      title={
+                        allDisplayCategories.find((c) => c.id === t.category_id)
+                          ?.name ?? entryCategory(e, ledger)
+                      }
+                    >
                       {categoryCell(e)}
                     </td>
                     <td className="num">
@@ -969,6 +1253,10 @@ export function TransactionsPanel({
           </p>
         </div>
       )}
+      {assignment && categoryTarget && <OwnedExpenseCategoryDialog
+        key={categoryTarget.id} transaction={categoryTarget} categories={assignment.choices}
+        save={(category) => onAssignOwnedCategory!(assignment.home, categoryTarget, category)}
+        close={() => setCategoryTargetId(null)} />}
     </section>
   );
 }

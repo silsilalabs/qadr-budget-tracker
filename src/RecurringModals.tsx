@@ -1,7 +1,10 @@
+import { AccountOptions } from "./AccountOptions";
+import { backend } from "./client";
 import { translateText as uiText } from "./i18n";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowDownLeft,
+  ArrowLeftRight,
   ArrowUpRight,
   Check,
   Link2,
@@ -35,14 +38,27 @@ import {
   MAX_RECURRING_DATE,
   MIN_RECURRING_DATE,
   buildConfirmTransaction,
+  LOAN_EXPENSE_HISTORY_REASON,
+  matchesLoanExpenseHistory,
+  matchesRecurringTransfer,
+  recurringPaymentHistoryDate,
   validateOccurrenceConfirmation,
   validateRecurringSchedule,
 } from "./recurring.ts";
+import {
+  isLoanExpenseHistorySchedule,
+  recurringTransferHistoryCandidates,
+  unambiguousTransferHistoryIds,
+  type RecurringTransferHistoryCandidate,
+} from "./recurringTransferHistory";
 import { formatFullDate } from "./RecurringView";
+import { CategoryOptions } from "./CategoryOptions";
+import { CATEGORY_EMPTY_LABELS } from "./categoryOptions";
 
 export function RecurringEditorModal({
   item,
   initialDraft,
+  allowTransfer = false,
   ledger,
   concealed,
   busy,
@@ -52,6 +68,7 @@ export function RecurringEditorModal({
 }: {
   item?: RecurringSchedule;
   initialDraft?: Partial<Omit<RecurringSchedule, "id">>;
+  allowTransfer?: boolean;
   ledger: Ledger;
   concealed: (v: number, currency?: string) => string;
   busy: boolean;
@@ -67,6 +84,8 @@ export function RecurringEditorModal({
   );
   const defaultAccountId =
     item?.account_id ?? initialDraft?.account_id ?? ledger.accounts[0]?.id ?? "";
+  const [accountId, setAccountId] = useState(defaultAccountId);
+  const sourceCurrency = accountCurrency(ledger.accounts.find((a) => a.id === accountId));
   const [scheduleCurrency, setScheduleCurrency] = useState<string>(() =>
     normalizeCurrencyCode(
       item?.currency ??
@@ -74,6 +93,7 @@ export function RecurringEditorModal({
         accountCurrency(ledger.accounts.find((a) => a.id === defaultAccountId)),
     ),
   );
+  const entryCurrency = kind === "transfer" ? sourceCurrency : scheduleCurrency;
   const [error, setError] = useState("");
   const dialog = useRef<HTMLDialogElement>(null);
 
@@ -102,11 +122,14 @@ export function RecurringEditorModal({
       const value: Omit<RecurringSchedule, "id"> = {
         name: s("name"),
         type: kind,
-        amount: parseCurrencyMinor(s("amount"), scheduleCurrency),
-        currency: scheduleCurrency,
-        amount_type: amountType,
+        amount: parseCurrencyMinor(s("amount"), entryCurrency),
+        currency: entryCurrency,
+        amount_type: kind === "transfer" ? "fixed" : amountType,
         account_id: s("account_id"),
-        category_id: s("category_id") || null,
+        ...(kind === "transfer" || item?.type === "transfer"
+          ? { to_account_id: kind === "transfer" ? s("to_account_id") || null : null }
+          : {}),
+        category_id: kind === "transfer" ? null : s("category_id") || null,
         frequency: s("frequency") as RecurringFrequency,
         start_date: s("start_date"),
         end_date: s("end_date") || null,
@@ -163,7 +186,7 @@ export function RecurringEditorModal({
           </div>
         )}
         <div className="type-switch">
-          {(["expense", "income"] as const).map((k) => (
+          {(["expense", "income", ...(allowTransfer || item?.type === "transfer" ? ["transfer"] : [])] as RecurringKind[]).map((k) => (
             <button
               type="button"
               key={k}
@@ -173,10 +196,12 @@ export function RecurringEditorModal({
             >
               {k === "expense" ? (
                 <ArrowUpRight size={16} />
-              ) : (
+              ) : k === "income" ? (
                 <ArrowDownLeft size={16} />
+              ) : (
+                <ArrowLeftRight size={16} />
               )}{" "}
-              {k}
+              {k === "transfer" ? uiText("Transfer") : k}
             </button>
           ))}
         </div>
@@ -200,25 +225,25 @@ export function RecurringEditorModal({
 
         <div className="form-row">
           <label>
-            {amountType === "variable"
+            {kind !== "transfer" && amountType === "variable"
               ? uiText("Expected amount")
               : uiText("Amount")}{" "}
-            <span className="muted">{scheduleCurrency}</span>
+            <span className="muted">{entryCurrency}</span>
             <input
               name="amount"
               required
               inputMode="decimal"
-              placeholder={formatCurrencyInput(0, scheduleCurrency)}
+              placeholder={formatCurrencyInput(0, entryCurrency)}
               defaultValue={
                 item
-                  ? formatCurrencyInput(item.amount, scheduleCurrency)
+                  ? formatCurrencyInput(item.amount, entryCurrency)
                   : initialDraft?.amount !== undefined
-                    ? formatCurrencyInput(initialDraft.amount, scheduleCurrency)
+                    ? formatCurrencyInput(initialDraft.amount, entryCurrency)
                     : ""
               }
             />
           </label>
-          <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
+          {kind !== "transfer" && <><div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
             <span className="field-label">{uiText("Currency")}</span>
             <CurrencyPicker
               value={scheduleCurrency}
@@ -242,30 +267,33 @@ export function RecurringEditorModal({
                 {uiText("Variable (prompt when paid)")}
               </option>
             </select>
-          </label>
+          </label></>}
         </div>
 
         <div className="form-row">
           <label>
             {" "}
-            {uiText("Account")}{" "}
+            {uiText(kind === "transfer" ? "From account" : "Account")}{" "}
             <select
               name="account_id"
               required
-              defaultValue={
-                item?.account_id ??
-                initialDraft?.account_id ??
-                ledger.accounts[0]?.id
-              }
+              value={accountId}
+              onChange={(e) => setAccountId(e.target.value)}
             >
-              {ledger.accounts.map((a) => (
-                <option value={a.id} key={a.id}>
-                  {a.name}
-                </option>
-              ))}
+              <AccountOptions accounts={ledger.accounts} />
             </select>
           </label>
-          <label>
+          {kind === "transfer" ? (
+            <label>
+              {uiText("To account")}
+              <select name="to_account_id" required key={accountId}
+                defaultValue={item?.to_account_id ?? initialDraft?.to_account_id ?? ""}>
+                <option value="">{uiText("Choose account")}</option>
+                <AccountOptions accounts={ledger.accounts.filter((a) =>
+                  a.id !== accountId && accountCurrency(a) === sourceCurrency)} />
+              </select>
+            </label>
+          ) : <label>
             {" "}
             {uiText("Category")}{" "}
             <select
@@ -274,14 +302,10 @@ export function RecurringEditorModal({
                 item?.category_id ?? initialDraft?.category_id ?? ""
               }
             >
-              <option value="">{uiText("Uncategorized")}</option>
-              {ledger.categories.map((c) => (
-                <option value={c.id} key={c.id}>
-                  {c.name}
-                </option>
-              ))}
+              <option value="">{uiText(CATEGORY_EMPTY_LABELS.none)}</option>
+              <CategoryOptions categories={ledger.categories} />
             </select>
-          </label>
+          </label>}
         </div>
 
         <div className="form-row">
@@ -437,15 +461,18 @@ export function ConfirmOccurrenceModal({
   ledger,
   busy,
   existingConfirmation,
+  demo,
   onClose,
   onConfirmCreate,
   onConfirmLink,
+  onConfirmTransferHistory,
 }: {
   schedule: RecurringSchedule;
   occurrenceDate: string;
   ledger: Ledger;
   busy: boolean;
   existingConfirmation?: RecurringOccurrenceRecord;
+  demo: boolean;
   onClose: () => void;
   onConfirmCreate: (
     schedule: RecurringSchedule,
@@ -458,13 +485,29 @@ export function ConfirmOccurrenceModal({
     transactionId: string,
     existingConfirmationId?: string,
   ) => Promise<void>;
+  onConfirmTransferHistory: (
+    schedule: RecurringSchedule,
+    transactionIds: readonly string[],
+  ) => Promise<void>;
 }) {
-  const [mode, setMode] = useState<"create" | "link">(
-    existingConfirmation ? "link" : "create",
+  const loanHistorySchedule = isLoanExpenseHistorySchedule(schedule, ledger);
+  const editingLoanHistory = existingConfirmation?.match_reason === LOAN_EXPENSE_HISTORY_REASON;
+  const [expenseSupport, setExpenseSupport] = useState<boolean | null>(demo ? true : null);
+  useEffect(() => {
+    if (demo || !loanHistorySchedule) return;
+    let live = true;
+    void (backend?.supportsLoanExpenseHistory?.() ?? Promise.resolve(false))
+      .then((supported) => { if (live) setExpenseSupport(supported); })
+      .catch(() => { if (live) setExpenseSupport(false); });
+    return () => { live = false; };
+  }, [demo, loanHistorySchedule, schedule.id]);
+  const [mode, setMode] = useState<"create" | "link" | "history">(
+    existingConfirmation || schedule.type === "transfer" || loanHistorySchedule ? "link" : "create",
   );
   const [selectedTxId, setSelectedTxId] = useState(
     existingConfirmation?.transaction_id ?? "",
   );
+  const [selectedHistoryIds, setSelectedHistoryIds] = useState<string[]>([]);
   const [linkSearch, setLinkSearch] = useState("");
   const [error, setError] = useState("");
   const dialog = useRef<HTMLDialogElement>(null);
@@ -494,6 +537,9 @@ export function ConfirmOccurrenceModal({
     return ledger.transactions
       .filter((t) => {
         if (t.type !== schedule.type) return false;
+        if (schedule.type === "transfer" && !matchesRecurringTransfer(schedule, t)) return false;
+        if ((loanHistorySchedule || editingLoanHistory) && !matchesLoanExpenseHistory(schedule, t)) return false;
+        if (editingLoanHistory && recurringPaymentHistoryDate(schedule, t.date) !== occurrenceDate) return false;
         if (linkedIds.has(t.id)) return false;
         if (q) {
           const acc = accountById.get(t.account_id)?.name ?? "";
@@ -512,11 +558,56 @@ export function ConfirmOccurrenceModal({
   }, [
     ledger.transactions,
     accountById,
-    schedule.type,
+    schedule,
     linkedIds,
     linkSearch,
     occurrenceDate,
+    editingLoanHistory,
+    loanHistorySchedule,
   ]);
+
+  const canLinkHistory = !existingConfirmation &&
+    (schedule.type === "transfer" || (loanHistorySchedule && expenseSupport === true));
+  const historyCandidates = useMemo(
+    () => canLinkHistory ? recurringTransferHistoryCandidates(schedule, ledger) : [],
+    [canLinkHistory, schedule, ledger],
+  );
+  const historyCandidateById = useMemo(
+    () => new Map(historyCandidates.map((c) => [c.transaction.id, c])),
+    [historyCandidates],
+  );
+  const safeHistoryIds = useMemo(
+    () => new Set(unambiguousTransferHistoryIds(historyCandidates)),
+    [historyCandidates],
+  );
+  const visibleHistory = useMemo(() => {
+    const q = linkSearch.trim().toLowerCase();
+    return q
+      ? historyCandidates.filter(({ transaction, occurrenceDate }) =>
+          [transaction.payee, transaction.notes, transaction.date, occurrenceDate]
+            .join(" ").toLowerCase().includes(q),
+        )
+      : historyCandidates;
+  }, [historyCandidates, linkSearch]);
+  const selectedHistory = selectedHistoryIds.filter((id) => historyCandidateById.has(id));
+  const selectedHistorySet = new Set(selectedHistory);
+  const visibleSafeIds = visibleHistory
+    .map((c) => c.transaction.id)
+    .filter((id) => safeHistoryIds.has(id));
+
+  function toggleHistoryCandidate(candidate: RecurringTransferHistoryCandidate) {
+    const id = candidate.transaction.id;
+    setSelectedHistoryIds((ids) => ids.includes(id)
+      ? ids.filter((existing) => existing !== id)
+      : [
+          ...ids.filter((existing) => historyCandidateById.get(existing)?.occurrenceDate !== candidate.occurrenceDate),
+          id,
+        ]);
+  }
+
+  function selectUnambiguousPayments() {
+    setSelectedHistoryIds((ids) => [...new Set([...ids, ...visibleSafeIds])]);
+  }
 
   const defaultTxDate = occurrenceDate;
 
@@ -524,7 +615,9 @@ export function ConfirmOccurrenceModal({
     e.preventDefault();
     setError("");
     try {
-      if (mode === "link") {
+      if (mode === "history") {
+        await onConfirmTransferHistory(schedule, selectedHistory);
+      } else if (mode === "link") {
         validateOccurrenceConfirmation(
           {
             id: existingConfirmation?.id,
@@ -604,7 +697,7 @@ export function ConfirmOccurrenceModal({
 
       <form onSubmit={submit}>
         <div className="type-switch">
-          {!existingConfirmation && (
+          {!existingConfirmation && schedule.type !== "transfer" && (
             <button
               type="button"
               className={mode === "create" ? "selected" : ""}
@@ -621,13 +714,32 @@ export function ConfirmOccurrenceModal({
             className={mode === "link" ? "selected" : ""}
             onClick={() => {
               setMode("link");
+              setLinkSearch("");
               setError("");
             }}
           >
             <Link2 size={16} /> {uiText("Link existing (")}
             {candidates.length})
           </button>
+          {canLinkHistory && (
+            <button
+              type="button"
+              className={mode === "history" ? "selected" : ""}
+              aria-pressed={mode === "history"}
+              onClick={() => {
+                setMode("history");
+                setLinkSearch("");
+                setError("");
+              }}
+            >
+              <Link2 size={16} /> {uiText("Link payment history")} ({historyCandidates.length})
+            </button>
+          )}
         </div>
+
+        {loanHistorySchedule && !existingConfirmation && expenseSupport === false && (
+          <p className="form-hint">{uiText("Linking past loan expenses requires the latest database update.")}</p>
+        )}
 
         {mode === "create" ? (
           <>
@@ -669,11 +781,7 @@ export function ConfirmOccurrenceModal({
                   required
                   defaultValue={schedule.account_id}
                 >
-                  {ledger.accounts.map((a) => (
-                    <option value={a.id} key={a.id}>
-                      {a.name}
-                    </option>
-                  ))}
+                  <AccountOptions accounts={ledger.accounts} />
                 </select>
               </label>
               <label>
@@ -683,12 +791,8 @@ export function ConfirmOccurrenceModal({
                   name="category_id"
                   defaultValue={schedule.category_id ?? ""}
                 >
-                  <option value="">{uiText("Uncategorized")}</option>
-                  {ledger.categories.map((c) => (
-                    <option value={c.id} key={c.id}>
-                      {c.name}
-                    </option>
-                  ))}
+                  <option value="">{uiText(CATEGORY_EMPTY_LABELS.none)}</option>
+                  <CategoryOptions categories={ledger.categories} />
                 </select>
               </label>
             </div>
@@ -724,6 +828,67 @@ export function ConfirmOccurrenceModal({
               />
             </label>
           </>
+        ) : mode === "history" ? (
+          <div className="link-existing-box">
+            <p className="form-hint">
+              {uiText("Review matching dates on this schedule. Earlier payments can be linked without changing the start date or account balances.")}
+            </p>
+            <label className="search">
+              <Search size={16} />
+              <input
+                aria-label={uiText("Search payment history")}
+                placeholder={uiText("Filter unlinked transactions…")}
+                value={linkSearch}
+                onChange={(e) => setLinkSearch(e.target.value)}
+              />
+            </label>
+            <div className="modal-actions">
+              <button
+                type="button"
+                className="secondary compact-btn"
+                disabled={busy || !visibleSafeIds.length || visibleSafeIds.every((id) => selectedHistorySet.has(id))}
+                onClick={selectUnambiguousPayments}
+              >
+                {uiText("Select all unambiguous payments")} ({visibleSafeIds.length})
+              </button>
+              <button
+                type="button"
+                className="text-button"
+                disabled={busy || !selectedHistory.length}
+                onClick={() => setSelectedHistoryIds([])}
+              >
+                {uiText("Clear selection")}
+              </button>
+            </div>
+            {visibleHistory.length ? (
+              <div className="candidate-list" aria-label={uiText("Payments to link")}>
+                {visibleHistory.map((candidate) => {
+                  const { transaction, occurrenceDate: historicalDate } = candidate;
+                  return (
+                    <label className="candidate-item" key={transaction.id}>
+                      <input
+                        type="checkbox"
+                        checked={selectedHistorySet.has(transaction.id)}
+                        onChange={() => toggleHistoryCandidate(candidate)}
+                        disabled={busy}
+                      />
+                      <span className="candidate-meta">
+                        <b>{transaction.payee || uiText("Transaction")}</b>
+                        <small>{uiText("Paid")} {formatFullDate(transaction.date)}</small>
+                        <small>{uiText("Scheduled for")} {formatFullDate(historicalDate)}</small>
+                        {!safeHistoryIds.has(transaction.id) && (
+                          <small>{uiText("More than one payment matches this date. Choose one.")}</small>
+                        )}
+                      </span>
+                      <strong>{money(transaction.amount, accountCurrency(accountById.get(transaction.account_id)))}</strong>
+                    </label>
+                  );
+                })}
+              </div>
+            ) : (
+              <p className="form-hint">{uiText("No eligible unlinked payments found.")}</p>
+            )}
+          </div>
         ) : (
           <div className="link-existing-box">
             <label className="search">
@@ -737,7 +902,7 @@ export function ConfirmOccurrenceModal({
             </label>
             {candidates.length ? (
               <div className="candidate-list">
-                {candidates.slice(0, 30).map((t) => {
+                {(schedule.type === "transfer" || loanHistorySchedule ? candidates : candidates.slice(0, 30)).map((t) => {
                   const account = accountById.get(t.account_id);
                   return (
                     <label className="candidate-item" key={t.id}>
@@ -758,7 +923,7 @@ export function ConfirmOccurrenceModal({
                       <strong
                         className={t.type === "income" ? "green-text" : ""}
                       >
-                        {t.type === "income" ? "+" : "−"}
+                        {t.type === "income" ? "+" : t.type === "expense" ? "−" : ""}
                         {money(t.amount)}
                       </strong>
                     </label>
@@ -768,8 +933,9 @@ export function ConfirmOccurrenceModal({
             ) : (
               <p className="form-hint">
                 {" "}
-                {uiText("No unlinked")} {schedule.type}{" "}
-                {uiText("transactions found.")}{" "}
+                {schedule.type === "transfer"
+                  ? uiText("Record the transfer in Activity, then link it here.")
+                  : <>{uiText("No unlinked")} {schedule.type}{" "}{uiText("transactions found.")}</>}{" "}
               </p>
             )}
             <p className="form-hint">
@@ -799,11 +965,17 @@ export function ConfirmOccurrenceModal({
           </button>
           <button
             className="primary"
-            disabled={busy || (mode === "link" && !selectedTxId)}
+            disabled={
+              busy ||
+              (mode === "link" && !selectedTxId) ||
+              (mode === "history" && !selectedHistory.length)
+            }
           >
             {busy
               ? uiText("Saving…")
-              : mode === "link"
+              : mode === "history"
+                ? `${uiText("Link selected payments")} (${selectedHistory.length})`
+                : mode === "link"
                 ? existingConfirmation
                   ? uiText("Update link")
                   : uiText("Link transaction")

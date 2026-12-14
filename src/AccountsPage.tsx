@@ -4,6 +4,8 @@ import {
   ArrowRight,
   Calculator,
   Ellipsis,
+  GripVertical,
+  List,
   MessageSquareText,
   Pencil,
   Plus,
@@ -24,6 +26,13 @@ import {
 import { ACCOUNT_TYPES, type EditorModalState } from "./EditorModal";
 import type { SmsAccountLink } from "./mobile/smsLinks";
 import { Empty } from "./TransactionList";
+import { isOffBudget, sortByBudget } from "./offBudget";
+import { totalNetBalanceInReporting } from "./multiCurrency";
+import { standardItemMenu, stepMoves, useItemActions } from "./itemActions";
+import { itemMenuProps } from "./ui/ItemMenu";
+import { reorderHandleProps, reorderRowProps } from "./ui/reorder";
+import { isHouseholdScope, type LedgerScope, type ScopeHousehold } from "./scope";
+import { splitHouseholdAccounts } from "./householdWorkspaces";
 
 function formatShortWindow(start: string, end: string): string {
   return `${start.slice(5)} – ${end.slice(5)}`;
@@ -52,6 +61,10 @@ function utilFillClass(pct: number): string {
 
 export function AccountsPage({
   ledger,
+  visibleAccounts = ledger.accounts,
+  canAdd = true,
+  scope = "all",
+  households = [],
   net,
   density,
   busy,
@@ -64,6 +77,10 @@ export function AccountsPage({
   onOpenSmsAutoCapture,
 }: {
   ledger: Ledger;
+  visibleAccounts?: Account[];
+  canAdd?: boolean;
+  scope?: LedgerScope;
+  households?: ScopeHousehold[];
   net: number;
   density: "compact" | "relaxed";
   busy: boolean;
@@ -77,6 +94,49 @@ export function AccountsPage({
 }) {
   const [debtToolsOpen, setDebtToolsOpen] = useState(false);
   const [actionAccount, setActionAccount] = useState<Account | null>(null);
+  const actions = useItemActions();
+  const rowProps = (a: Account, list: Account[], index: number, group: string) => ({
+    ...reorderRowProps(a.id, group),
+    ...itemMenuProps(() =>
+      standardItemMenu(actions, "account", a, a.name, {
+        ...stepMoves(actions, "account", list, index),
+        before: [
+          {
+            label: "View transactions",
+            icon: List,
+            onSelect: () => onSelectAccount(a.id),
+          },
+        ],
+      }),
+    ),
+  });
+  const handle = (
+    a: Account,
+    list: Account[],
+    index: number,
+    group: string,
+    size: number,
+    axis: "y" | "grid",
+  ) =>
+    actions.canReorder && list.length > 1 ? (
+      <button
+        {...reorderHandleProps({
+          id: a.id,
+          group,
+          axis,
+          label: `${uiText("Drag to reorder")} ${a.name}`,
+          disabled: busy,
+          onDrop: (targetId, position) =>
+            actions.reorder("account", list, a.id, targetId, position),
+          onStep: (delta) => {
+            const m = stepMoves(actions, "account", list, index);
+            (delta < 0 ? m.moveUp : m.moveDown)?.();
+          },
+        })}
+      >
+        <GripVertical size={size} aria-hidden />
+      </button>
+    ) : null;
   function phoneActions(account: Account) {
     return (
       <button className="icon-button phone-account-trigger" type="button"
@@ -88,53 +148,59 @@ export function AccountsPage({
   }
   const todayIso = today();
   const repCurr = reportingCurrency(ledger);
+  const accounts = sortByBudget(visibleAccounts);
+  const offBudgetAccounts = accounts.filter((a) => isOffBudget(a));
+  const offBudgetTotal = offBudgetAccounts.length
+    ? totalNetBalanceInReporting(offBudgetAccounts, ledger.transactions, repCurr)
+        .total
+    : 0;
+  const offBudgetBadge = (a: Account) =>
+    isOffBudget(a) && (
+      <span
+        className="off-budget-badge"
+        title={uiText("Left out of net worth, totals and reports")}
+      >
+        {uiText("Off budget")}
+      </span>
+    );
 
-  return (
-    <>
-      <div className="accounts-summary accounts-summary-bar">
-        <div style={{ display: "grid", gap: "4px" }}>
-          <span className="muted" style={{ fontSize: "0.85rem" }}>
-            {uiText("Total net balance")} ({repCurr})
-          </span>
-          <strong style={{ fontSize: "1.65rem", lineHeight: 1.15 }}>
-            {concealed(net, repCurr)}
-          </strong>
-          <small className="muted">
-            {uiText(
-              "Credit card debt is shown as a negative balance. Enter a negative balance for amounts you owe.",
-            )}
-          </small>
-        </div>
-        <div className="accounts-summary-actions">
-          {onOpenSmsAutoCapture && (
-            <button
-              type="button"
-              className="secondary"
-              onClick={() => onOpenSmsAutoCapture()}
-            >
-              <MessageSquareText size={16} /> {uiText("SMS Auto-Capture")}
-              {smsLinks.length > 0 ? ` (${smsLinks.length})` : ""}
-            </button>
-          )}
-          <button
-            type="button"
-            className="secondary"
-            onClick={() => setDebtToolsOpen(true)}
-          >
-            <Calculator size={16} /> {uiText("Debt payoff planner")}{" "}
-          </button>
-        </div>
-      </div>
-      {density === "compact" ? (
+  const onBudgetAccounts = accounts.filter((a) => !isOffBudget(a) && !a.is_loan);
+  const inHouseholdWorkspace = isHouseholdScope(scope);
+  const homeSplit = inHouseholdWorkspace
+    ? splitHouseholdAccounts(onBudgetAccounts, scope)
+    : null;
+  const householdNameById = new Map(households.map((h) => [h.id, h.name]));
+  const ownershipBadge = (a: Account) => {
+    if (!a.household_id) return null;
+    const homeName = householdNameById.get(a.household_id);
+    const label = a.household_owned
+      ? inHouseholdWorkspace || !homeName
+        ? uiText("Owned by this household")
+        : `${uiText("Owned by")} ${homeName}`
+      : uiText("Shared from a personal workspace");
+    return <span className="shared-badge">{label}</span>;
+  };
+  const trackingAccounts = offBudgetAccounts.filter((a) => !a.is_loan);
+  const loanAccounts = accounts.filter((a) => a.is_loan);
+  const trackingTotal = trackingAccounts.length
+    ? totalNetBalanceInReporting(trackingAccounts, ledger.transactions, repCurr).total
+    : 0;
+  // Only the main list carries the empty state and the add-account control.
+  const renderList = (
+    list: Account[],
+    main: boolean,
+    group = main ? "accounts-on" : "accounts-off",
+  ) => {
+    return density === "compact" ? (
         <section className="panel compact-list">
-          <div className="compact-head accounts" aria-hidden>
+          <div className="panel-bleed compact-head accounts" aria-hidden>
             <span>{uiText("Account")}</span>
             <span>{uiText("Type")}</span>
             <span>{uiText("Balance set")}</span>
             <span className="num">{uiText("Balance")}</span>
             <span />
           </div>
-          {ledger.accounts.map((a) => {
+          {list.map((a, index) => {
             const value = balance(a, ledger.transactions);
             const accCurr = accountCurrency(a);
             const cardSummary =
@@ -143,7 +209,13 @@ export function AccountsPage({
                 : null;
             const dueLabel = cardSummary ? dueBadgeText(cardSummary) : null;
             return (
-              <div className="compact-row accounts" key={a.id}>
+              <div
+                className={`panel-bleed compact-row accounts${isOffBudget(a) ? " is-off-budget" : ""}`}
+                key={a.id}
+                {...rowProps(a, list, index, group)}
+              >
+                <span className="compact-lead">
+                {handle(a, list, index, group, 14, "y")}
                 <button
                   className="compact-name"
                   onClick={() => onSelectAccount(a.id)}
@@ -161,9 +233,8 @@ export function AccountsPage({
                   <span>
                     <b>
                       {a.name}{" "}
-                      {a.household_id && (
-                        <span className="shared-badge">{uiText("Shared")}</span>
-                      )}
+                      {ownershipBadge(a)}{" "}
+                      {offBudgetBadge(a)}
                     </b>
                     {cardSummary &&
                       (cardSummary.creditLimitFils > 0 || dueLabel) && (
@@ -185,6 +256,7 @@ export function AccountsPage({
                       )}
                   </span>
                 </button>
+                </span>
                 <span className="muted">
                   {ACCOUNT_TYPES[a.type]} · {accCurr}
                 </span>
@@ -227,16 +299,24 @@ export function AccountsPage({
               </div>
             );
           })}
-          {!ledger.accounts.length && (
+          {main && !list.length && (
             <Empty
-              title={uiText("No accounts yet")}
-              text="Add a current, savings, credit card or cash account."
+              title={
+                inHouseholdWorkspace
+                  ? uiText("No accounts owned by this household yet")
+                  : uiText("No accounts yet")
+              }
+              text={
+                inHouseholdWorkspace
+                  ? uiText("Add a household account, or check shared accounts from a personal workspace below.")
+                  : uiText("Add a current, savings, credit card or cash account.")
+              }
             />
           )}
         </section>
       ) : (
         <div className="account-grid full">
-          {ledger.accounts.map((a) => {
+          {list.map((a, index) => {
             const value = balance(a, ledger.transactions);
             const accCurr = accountCurrency(a);
             const linked = smsLinks.filter((l) => l.account_id === a.id);
@@ -246,8 +326,13 @@ export function AccountsPage({
                 : null;
             const dueLabel = cardSummary ? dueBadgeText(cardSummary) : null;
             return (
-              <article className="account-card" key={a.id}>
+              <article
+                className={`account-card${isOffBudget(a) ? " is-off-budget" : ""}`}
+                key={a.id}
+                {...rowProps(a, list, index, group)}
+              >
                 <div className="account-top">
+                  {handle(a, list, index, group, 16, "grid")}
                   <span
                     className="account-symbol"
                     style={{ background: a.color + "18", color: a.color }}
@@ -292,9 +377,8 @@ export function AccountsPage({
                 </div>
                 <h3>
                   {a.name}{" "}
-                  {a.household_id && (
-                    <span className="shared-badge">{uiText("Shared")}</span>
-                  )}{" "}
+                  {ownershipBadge(a)}{" "}
+                  {offBudgetBadge(a)}{" "}
                   {linked.length > 0 && onOpenSmsAutoCapture && (
                     <button
                       type="button"
@@ -376,6 +460,7 @@ export function AccountsPage({
               </article>
             );
           })}
+          {main && canAdd && (
           <button
             className="add-account-card"
             onClick={() => onOpenModal({ kind: "account" })}
@@ -386,7 +471,99 @@ export function AccountsPage({
             <b>{uiText("Add an account")}</b>
             <small>{uiText("Current, savings, credit card or cash")}</small>
           </button>
+          )}
         </div>
+      );
+  };
+
+  return (
+    <>
+      <div className="accounts-summary accounts-summary-bar">
+        <div style={{ display: "grid", gap: "4px" }}>
+          <span className="muted" style={{ fontSize: "0.85rem" }}>
+            {uiText("Total net balance")} ({repCurr})
+          </span>
+          <strong style={{ fontSize: "1.65rem", lineHeight: 1.15 }}>
+            {concealed(net, repCurr)}
+          </strong>
+          <small className="muted">
+            {uiText(
+              "Credit card debt is shown as a negative balance. Enter a negative balance for amounts you owe.",
+            )}
+          </small>
+          {offBudgetAccounts.length > 0 && (
+            <small className="muted">
+              {uiText("Off-budget accounts, not in this total:")}{" "}
+              <b>{concealed(offBudgetTotal, repCurr)}</b> (
+              {offBudgetAccounts.length})
+            </small>
+          )}
+        </div>
+        <div className="accounts-summary-actions">
+          {onOpenSmsAutoCapture && (
+            <button
+              type="button"
+              className="secondary"
+              onClick={() => onOpenSmsAutoCapture()}
+            >
+              <MessageSquareText size={16} /> {uiText("SMS Auto-Capture")}
+              {smsLinks.length > 0 ? ` (${smsLinks.length})` : ""}
+            </button>
+          )}
+          <button
+            type="button"
+            className="secondary"
+            onClick={() => setDebtToolsOpen(true)}
+          >
+            <Calculator size={16} /> {uiText("Debt payoff planner")}{" "}
+          </button>
+        </div>
+      </div>
+      {homeSplit ? (
+        <>
+          <section aria-label={uiText("Owned by this household")}>
+            <div className="accounts-section-head">
+              <h2>{uiText("Owned by this household")}</h2>
+              <span className="muted">
+                {uiText("Accounts belonging to this household workspace")}
+              </span>
+            </div>
+            {renderList(homeSplit.owned, true, "accounts-home-owned")}
+          </section>
+          {homeSplit.sharedIn.length > 0 && (
+            <section aria-label={uiText("Shared from a personal workspace")}>
+              <div className="accounts-section-head">
+                <h2>{uiText("Shared from a personal workspace")}</h2>
+                <span className="muted">
+                  {uiText("Existing personal accounts shared into this household")}
+                </span>
+              </div>
+              {renderList(homeSplit.sharedIn, false, "accounts-home-shared")}
+            </section>
+          )}
+        </>
+      ) : (
+        renderList(onBudgetAccounts, true)
+      )}
+      {trackingAccounts.length > 0 && (
+        <>
+          <div className="accounts-section-head">
+            <h2>{uiText("Off budget")}</h2>
+            <span className="muted">
+              {uiText("Not in net worth, totals or reports")} ·{" "}
+              {concealed(trackingTotal, repCurr)}
+            </span>
+          </div>
+          {renderList(trackingAccounts, false)}
+        </>
+      )}
+      {loanAccounts.length > 0 && (
+        <section aria-label={uiText("Loans")}>
+          <div className="accounts-section-head">
+            <h2>{uiText("Loans")}</h2>
+          </div>
+          {renderList(loanAccounts, false, "accounts-loan")}
+        </section>
       )}
       {actionAccount && (
         <AccountActionSheet name={actionAccount.name} description={ACCOUNT_TYPES[actionAccount.type]}

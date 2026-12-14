@@ -1,5 +1,38 @@
-import { shiftMonth, today, type Ledger } from "./domain.ts";
+import {
+  defaultUserSettings,
+  emptyLedger,
+  shiftMonth,
+  today,
+  type Ledger,
+} from "./domain.ts";
+import {
+  ALL_CHAPTER_IDS,
+  createInitialOnboardingState,
+  ONBOARDING_VERSION,
+} from "./onboarding/onboardingState.ts";
 import { addDays } from "./recurring.ts";
+
+export function emptyDemoLedger(): Ledger {
+  return {
+    ...emptyLedger,
+    accounts: [],
+    categories: [],
+    transactions: [],
+    budgets: [],
+    recurring: [],
+    recurring_occurrences: [],
+    goals: [],
+    goal_contributions: [],
+    rules: [],
+    captured_alerts: [],
+    net_worth_items: [],
+    net_worth_snapshots: [],
+    user_settings: {
+      ...defaultUserSettings,
+      onboarding: createInitialOnboardingState(),
+    },
+  };
+}
 
 export function demoLedger(): Ledger {
   const date = today();
@@ -341,6 +374,33 @@ export function demoLedger(): Ledger {
         status: "paused",
         notes: "Paused while travelling",
       },
+      {        id: "r-rent",
+        name: "Apartment Rent",
+        type: "expense",
+        amount: 650000,
+        amount_type: "fixed",
+        account_id: "current",
+        category_id: "bills",
+        frequency: "monthly",
+        start_date: addDays(date, 10),
+        end_date: null,
+        status: "active",
+        notes: "Monthly apartment lease payment",
+      },
+      {        id: "r-save",
+        name: "Monthly savings transfer",
+        type: "transfer",
+        amount: 150000,
+        amount_type: "fixed",
+        account_id: "current",
+        to_account_id: "savings",
+        category_id: null,
+        frequency: "monthly",
+        start_date: addDays(date, 3),
+        end_date: null,
+        status: "active",
+        notes: "Earmarked for the emergency reserve",
+      },
     ],
     recurring_occurrences: [
       {        id: "ro1",
@@ -408,6 +468,7 @@ export function demoLedger(): Ledger {
         current_amount: 3200000,
         target_date: addDays(date, 210),
         account_id: "savings",
+        recurring_schedule_id: "r-save",
         color: "#1d5b48",
         emoji: "🛟",
         kind: "savings",
@@ -748,5 +809,16 @@ export function demoLedger(): Ledger {
         notes: "Current balance",
       },
     ],
+    user_settings: {
+      ...defaultUserSettings,
+      onboarding: {
+        version: ONBOARDING_VERSION,
+        status: "completed",
+        current_step: null,
+        completed_chapters: [...ALL_CHAPTER_IDS],
+        dismissed_tips: [],
+        updated_at: new Date().toISOString(),
+      },
+    },
   };
 }

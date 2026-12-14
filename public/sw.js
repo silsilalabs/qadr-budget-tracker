@@ -1,8 +1,9 @@
-/* Fuloos static app-shell service worker.
- * Never caches authenticated API / PocketBase responses or any financial data.
+/* Static app-shell service worker.
+ * Never caches authenticated API / Supabase / PocketBase responses or any financial data.
  */
-const CACHE_PREFIX = "fuloos-shell-";
-const CACHE_VERSION = "fuloos-shell-v2";
+const CACHE_PREFIX = "qadr-shell-";
+const CACHE_VERSION = "qadr-shell-v4";
+const BRAND_NAME = "Sifr"; // Written by `npm run brand`.
 const SHELL_ASSETS = [
   "/",
   "/index.html",
@@ -43,7 +44,11 @@ self.addEventListener("activate", (event) => {
       .then((keys) =>
         Promise.all(
           keys
-            .filter((k) => k.startsWith(CACHE_PREFIX) && k !== CACHE_VERSION)
+            .filter(
+              (k) =>
+                k.startsWith(CACHE_PREFIX) &&
+                k !== CACHE_VERSION,
+            )
             .map((k) => caches.delete(k)),
         ),
       )
@@ -108,10 +113,10 @@ self.addEventListener("fetch", (event) => {
 
 function parsePushPayload(event) {
   const fallback = {
-    title: "Qadr",
+    title: BRAND_NAME,
     body: "You have a new financial alert.",
     url: "/?settings=notifications",
-    tag: "fuloos-alert",
+    tag: "qadr-alert",
   };
   if (!event || !event.data) return fallback;
   try {

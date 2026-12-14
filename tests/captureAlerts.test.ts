@@ -250,7 +250,7 @@ test("captureAlerts: pendingCapturedAlerts and webhook helpers", () => {
   );
 
   const url = buildCaptureWebhookUrl("https://pb.example.com/");
-  assert.equal(url, "https://pb.example.com/api/fuloos/inbound-email");
+  assert.equal(url, "https://pb.example.com/api/qadr/inbound-email");
   assert.equal(
     buildCaptureWebhookUrl("https://proj.supabase.co/", "supabase"),
     "https://proj.supabase.co/functions/v1/inbound-capture",
@@ -259,9 +259,25 @@ test("captureAlerts: pendingCapturedAlerts and webhook helpers", () => {
     buildCaptureWebhookUrl(
       "https://proj.supabase.co/",
       "supabase",
-      "https://fuloos.danishali.dev/api/inbound-email",
+      "https://qadr.silsilalabs.com/api/inbound-email",
     ),
-    "https://fuloos.danishali.dev/api/inbound-email",
+    "https://qadr.silsilalabs.com/api/inbound-email",
   );
   assert.match(buildShortcutSnippet(url, "flc_123"), /flc_123/);
+});
+
+test("Supabase capture_lib keeps the same parsing code as the PocketBase hook", () => {
+  const supabaseCode = fs.readFileSync(
+    path.resolve(__dirname, "../supabase/functions/inbound-capture/capture_lib.js"),
+    "utf8",
+  );
+  // Only the header comment and the CommonJS vs ESM export block may differ.
+  const core = (code: string) =>
+    code
+      .replace(/\r\n/g, "\n")
+      .replace(/^(?:\/\/[^\n]*\n|\/\*[\s\S]*?\*\/\n)+/, "")
+      .replace(/\n(?:module\.exports = |export )\{[\s\S]*$/, "")
+      .trim();
+  assert.ok(core(libCode).length > 1000);
+  assert.equal(core(supabaseCode), core(libCode));
 });

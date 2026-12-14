@@ -10,8 +10,9 @@ import {
   readRememberedAccount,
   saveRememberedAccount,
   type StorageLike,
-} from "../src/quickAdd.ts";
+} from "../src/quickAddLogic.ts";
 import { emptyLedger, type Ledger } from "../src/domain.ts";
+import { BRAND } from "../src/brand.ts";
 
 function makeMemoryStorage(): StorageLike {
   const map = new Map<string, string>();
@@ -204,7 +205,7 @@ test("manifest.webmanifest and sw.js uphold PWA and security invariants", async 
     share_target?: { action: string; method: string };
   };
 
-  assert.equal(manifest.short_name, "Qadr");
+  assert.equal(manifest.short_name, BRAND.name);
   assert.equal(manifest.display, "standalone");
   assert.ok(manifest.icons.some((i) => i.sizes === "192x192"));
   assert.ok(manifest.icons.some((i) => i.sizes === "512x512"));
@@ -220,4 +221,51 @@ test("manifest.webmanifest and sw.js uphold PWA and security invariants", async 
   assert.match(sw, /\/api\//);
   assert.match(sw, /authorization/);
   assert.match(sw, /url\.origin !== self\.location\.origin/);
+});
+
+test("buildQuickAddTransaction records a transfer between two accounts", () => {
+  const tx = buildQuickAddTransaction(
+    {
+      type: "transfer",
+      amount: "300",
+      accountId: "acc-1",
+      toAccountId: "acc-2",
+      categoryId: "cat-food",
+      payee: "Cash top up",
+      date: "2026-11-14",
+    },
+    sampleLedger,
+  );
+  assert.equal(tx.type, "transfer");
+  assert.equal(tx.amount, 30_000);
+  assert.equal(tx.account_id, "acc-1");
+  assert.equal(tx.to_account_id, "acc-2");
+  assert.equal(tx.category_id, null);
+  assert.equal(tx.to_amount, undefined);
+
+  assert.throws(
+    () =>
+      buildQuickAddTransaction(
+        { type: "transfer", amount: "5", accountId: "acc-1", toAccountId: "acc-1", categoryId: "", payee: "", date: "2026-11-14" },
+        sampleLedger,
+      ),
+    /two different accounts/,
+  );
+});
+
+test("a transfer between currencies needs and keeps the received amount", () => {
+  const ledger: Ledger = {
+    ...sampleLedger,
+    accounts: [
+      ...sampleLedger.accounts,
+      { id: "acc-usd", name: "Travel", type: "savings", opening_balance: 0, opening_date: "2026-01-01", color: "#000", currency: "USD" },
+    ],
+  };
+  const draft = { type: "transfer" as const, amount: "367.30", accountId: "acc-1", toAccountId: "acc-usd", categoryId: "", payee: "", date: "2026-11-14" };
+  assert.throws(() => buildQuickAddTransaction(draft, ledger), /amount received in USD/);
+  const tx = buildQuickAddTransaction({ ...draft, toAmount: "100" }, ledger);
+  assert.equal(tx.amount, 36_730);
+  assert.equal(tx.to_amount, 10_000);
+  assert.equal(tx.fx_source, "user_confirmed");
+  assert.ok(Math.abs(tx.fx_rate! - 100 / 367.3) < 1e-6);
 });

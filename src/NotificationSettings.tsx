@@ -18,6 +18,11 @@ import {
   unsubscribeFromWebPush,
   type PushSubscriptionPayload,
 } from "./webPush";
+import {
+  getPlatform,
+  isNativePlatform,
+  platformBridge,
+} from "./mobile/platformBridge";
 import "./styles/notifications.css";
 
 const DIGEST_DAYS: { value: DigestDay; label: string }[] = [
@@ -103,6 +108,37 @@ export function NotificationSettings({
   >(() => getNotificationPermission());
   const [status, setStatus] = useState("");
   const [error, setError] = useState("");
+  // In the Android app, household activity arrives as phone notifications from a
+  // background check, since the WebView can't receive Web Push.
+  const isAndroidApp = isNativePlatform() && getPlatform() === "android";
+  const [phoneAllowed, setPhoneAllowed] = useState<boolean | null>(null);
+
+  useEffect(() => {
+    if (!isAndroidApp) return;
+    let active = true;
+    void platformBridge.getPermissionStatus().then((s) => {
+      if (active) setPhoneAllowed(s.postNotifications);
+    });
+    return () => {
+      active = false;
+    };
+  }, [isAndroidApp]);
+
+  async function askPhonePermission() {
+    if (!isAndroidApp || demo) return;
+    const s = await platformBridge.requestNotificationPermission();
+    setPhoneAllowed(s.postNotifications);
+  }
+
+  /** Android only asks twice; after that the switch lives in the phone's settings. */
+  async function allowPhoneNotifications() {
+    if (!isAndroidApp || demo) return;
+    const s = await platformBridge.requestNotificationPermission();
+    setPhoneAllowed(s.postNotifications);
+    if (!s.postNotifications) {
+      await platformBridge.openNotificationSettings("qadr_household");
+    }
+  }
 
   useEffect(() => {
     if (demo || !onLoadPrefs) {
@@ -330,17 +366,81 @@ export function NotificationSettings({
           type="checkbox"
           checked={pushChannelEnabled}
           disabled={disabled}
-          onChange={(e) =>
+          onChange={(e) => {
             update({
               channels: {
                 ...(prefs.channels ?? {}),
                 push: e.target.checked,
               },
-            })
-          }
+            });
+            if (e.target.checked) void askPhonePermission();
+          }}
         />
       </label>
 
+      <label className="notifications-master">
+        <span>
+          <Smartphone size={14} className="notifications-icon" />
+          {uiText("Household activity")}{" "}
+          <span className="muted small">
+            {uiText(
+              "New shared expenses, settle-ups and changes to who's in your household.",
+            )}
+          </span>
+        </span>
+        <input
+          type="checkbox"
+          checked={pushChannelEnabled && prefs.channels?.household !== false}
+          disabled={disabled || !pushChannelEnabled}
+          onChange={(e) => {
+            update({
+              channels: {
+                ...(prefs.channels ?? {}),
+                household: e.target.checked,
+              },
+            });
+            if (e.target.checked) void askPhonePermission();
+          }}
+        />
+      </label>
+
+      {isAndroidApp && !demo && (
+        <div className="notifications-master">
+          <span>
+            <Smartphone size={14} className="notifications-icon" />
+            {uiText("Phone notifications")}{" "}
+            <span className="muted small">
+              {uiText(
+                "On this phone, household activity arrives as a notification, checked about every 30 minutes while Push notifications and Household activity are on.",
+              )}
+            </span>
+          </span>
+          <span className="notifications-master-meta">
+            <span
+              className={`notifications-badge${
+                phoneAllowed === true
+                  ? " is-ok"
+                  : phoneAllowed === false
+                    ? " is-warn"
+                    : ""
+              }`}
+            >
+              {phoneAllowed === false ? uiText("Not allowed") : uiText("Allowed")}
+            </span>
+            {phoneAllowed === false && (
+              <button
+                type="button"
+                className="text-button"
+                onClick={() => void allowPhoneNotifications()}
+              >
+                {uiText("Allow")}
+              </button>
+            )}
+          </span>
+        </div>
+      )}
+
+      {!isAndroidApp && (
       <label className="notifications-master">
         <span>
           <Smartphone
@@ -383,8 +483,9 @@ export function NotificationSettings({
           />
         </span>
       </label>
+      )}
 
-      {!demo && pushStatus === "not_configured" && (
+      {!demo && !isAndroidApp && pushStatus === "not_configured" && (
         <p className="muted small">
           {!browserSupported
             ? uiText("This browser does not support Web Push notifications.")

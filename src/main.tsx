@@ -1,4 +1,21 @@
 import { translateText as uiText } from "./i18n";
+import {
+  WorkspacePlaceholder,
+  WorkspaceDependencyDialog,
+  type WorkspacePending,
+} from "./WorkspacePlaceholder";
+import {
+  readCompleteWorkspace,
+  workspacePageSections,
+  workspaceSectionPage,
+  type WorkspaceSection,
+} from "./workspaceData";
+import {
+  LoadProgressBar,
+  LoadProgressContext,
+  combineLoadProgress,
+  type LoadProgress,
+} from "./LoadProgress";
 import React, {
   Suspense,
   lazy,
@@ -18,6 +35,21 @@ import {
   type Session,
 } from "./client";
 import { ConfirmHost } from "./ConfirmHost";
+import { MissingCollectionError } from "./backendTypes";
+import { ItemMenuHost } from "./ui/ItemMenu";
+import { ItemActionsContext, type ItemActionsApi } from "./itemActions";
+import { AccountViewerContext } from "./accountViewer";
+import {
+  applyOrder,
+  orderLedger,
+  planMove,
+  transactionsOnDay,
+  type Orderable,
+  type OrderUpdate,
+} from "./ordering";
+import { BulkAddModal } from "./BulkAddModal";
+import type { BulkAddKind, BulkAddPlan } from "./bulkAdd";
+import { normalizeCategoryName } from "./recommendedCategories";
 import { confirmDialog } from "./dialogStore";
 import { QueueDock, useLeaveWarning, useQueue } from "./QueueDock";
 import { TaskQueue } from "./taskQueue";
@@ -29,10 +61,34 @@ import { useDensity } from "./density";
 import { MfaRequiredError } from "./backend";
 import { Auth, type PendingMfaChallenge } from "./Auth";
 import { isPublicWebEntry, WebLanding } from "./WebLanding";
-import { type EditorModalState } from "./EditorModal";
+import {
+  type AttributedPersonalExpenseSave,
+  type EditorModalState,
+} from "./EditorModal";
+import { budgetLedger } from "./offBudget";
+import {
+  SCOPE_STORAGE_KEY,
+  categoriesInScope,
+  isHouseholdScope,
+  resolveScope,
+  scopeLedger,
+  transactionsInScope,
+  type LedgerScope,
+  type ScopeHousehold,
+} from "./scope";
+import {
+  applyPersonalSpendingExclusion,
+  findOwnedCategory,
+  householdExpenseToVirtualTransaction,
+  mergeDisplayCategories,
+  openHouseholdExpensesInRange,
+  virtualHouseholdExpenseAccount,
+  type OwnedHouseholdData,
+} from "./householdWorkspaces";
 import { OverviewPage, type SpendingItem } from "./OverviewPage";
 import { AccountsPage } from "./AccountsPage";
 import { CategoriesPage } from "./CategoriesPage";
+import type { WorkspaceItemOperations } from "./WorkspaceItemEditor";
 import { SchemaBanner } from "./SchemaBanner";
 import { checkSchemaStatus, type SchemaStatus } from "./schemaStatus";
 import { AppLockScreen } from "./AppLock";
@@ -45,7 +101,7 @@ import {
   shouldSignOutForIdle,
   type AppLockConfig,
   type StorageLike,
-} from "./appLock";
+} from "./appLockState";
 const BudgetsPage = lazy(() =>
   import("./BudgetsView").then((m) => ({ default: m.BudgetsPage })),
 );
@@ -71,19 +127,32 @@ import {
   NetWorthValuationModal,
   type NetWorthItemDraft,
 } from "./NetWorthView";
-import type { NetWorthItem, NetWorthSnapshot } from "./netWorth";
+import { LoanPayoffPlanModal } from "./LoanPayoffSection";
+import {
+  accountBalanceAsOf,
+  type NetWorthAccountInclusion,
+  type NetWorthItem,
+  type NetWorthSnapshot,
+} from "./netWorth";
+import type { LoanPayoffPlan, LoanPayoffPlanDraft } from "./loanPayoff";
 import { applyContributionAmount } from "./goals";
 import { useRecurringActions } from "./useRecurringActions";
 import { useDeletionActions } from "./useDeletionActions";
 import { useImportAndBulk } from "./useImportAndBulk";
-import { executeRestore, type FuloosBackup, type RestoreMode } from "./backup";
+import { executeRestore, type QadrBackup, type RestoreMode } from "./backup";
 import { Sidebar } from "./Sidebar";
 import { MobileNav } from "./MobileNav";
 import { AppModals } from "./AppModals";
 import { AppPageHeader, AppTopbar } from "./AppHeader";
+import { HouseholdPage, householdSectionFor } from "./HouseholdPage";
 import { pendingCapturedAlerts } from "./captureAlerts";
+import { saveAttributedExpense } from "./attributedExpenseSave";
 import type { ImportTransaction } from "./csv";
-import type { CapturedAlert, EncryptedSmsClusterRecord } from "./domain";
+import type {
+  CapturedAlert,
+  EncryptedSmsClusterRecord,
+  RecurringSchedule,
+} from "./domain";
 import {
   platformBridge,
   type UnparsedSmsItem,
@@ -94,6 +163,7 @@ import { useNativeMobile } from "./mobile/useNativeMobile";
 import { LearnedTemplatesSection } from "./LearnedTemplatesSection";
 import type { TeachSmsTarget } from "./TeachSmsModal";
 import { TriageInboxPage } from "./TriageInboxPage";
+import { FxReviewPage } from "./FxReviewPage";
 import { parseSmsV1 } from "./sms/parse";
 import type { LearnedTemplate } from "./sms/types";
 import { isMobileApkMode } from "./mobile-ui/isMobileApkMode";
@@ -121,10 +191,14 @@ import {
   validateTransaction,
   type Account,
   type Budget,
+  type Category,
   type GoalContribution,
+  type HouseholdExpense,
+  type HouseholdRole,
   type Ledger,
   type SavingsGoal,
   type Transaction,
+  type ImportBatch,
   type TransactionRule,
   type UserSettings,
 } from "./domain";
@@ -144,7 +218,29 @@ import {
   transactionCategoryAmountsInReporting,
 } from "./multiCurrency";
 import { validateRule } from "./rules";
-import { demoLedger } from "./demo";
+import { demoLedger, emptyDemoLedger } from "./demo";
+import { HelpPage } from "./HelpPage";
+import { ContextualHelpSheet } from "./help/ContextualHelp";
+import { parseHelpDeepLink } from "./help/articles";
+import { RecommendedCategoriesModal } from "./RecommendedCategoriesChooser";
+import { canEditHouseholdRole, userRoleInHousehold } from "./household";
+import { TourConsumer, TourProvider } from "./onboarding/TourEngine";
+import {
+  EXISTING_USER_BANNER_TIP,
+  ExistingUserTourBanner,
+  OnboardingPauseChip,
+  PAUSE_CHIP_DISMISSED_TIP,
+  SkippedEmptyAccountsCard,
+} from "./onboarding/OnboardingPrompts";
+import {
+  createInitialOnboardingState,
+  hasDemoNewOnboardingParam,
+  initializeOnboardingForUser,
+  isTipDismissed,
+  loadLocalOnboarding,
+  saveLocalOnboarding,
+  type OnboardingState,
+} from "./onboarding/onboardingState";
 import "./style.css";
 import {
   isPeriodSpan,
@@ -158,7 +254,7 @@ import {
   useOnlineStatus,
 } from "./pwa";
 import { PwaBanners, QuickAddFab, QuickAddModal } from "./QuickAdd";
-import { parseQuickAddUrl, type QuickAddDraft } from "./quickAdd";
+import { parseQuickAddUrl, type QuickAddDraft } from "./quickAddLogic";
 import { LocaleProvider, useLocale } from "./i18n";
 function demoId() {
   const bytes = crypto.getRandomValues(new Uint8Array(16));
@@ -171,6 +267,8 @@ function demoId() {
   ).join("");
 }
 type Modal = EditorModalState;
+const readOwnedExpenseCategories = backend?.loadOwnedCategories?.bind(backend);
+
 function App() {
   const [webPortalRequested, setWebPortalRequested] = useState(() => {
     const installed = window.matchMedia("(display-mode: standalone), (display-mode: fullscreen), (display-mode: minimal-ui)").matches
@@ -178,24 +276,82 @@ function App() {
     return !isPublicWebEntry(window.location, installed);
   });
   const { t } = useLocale();
+  const initialHelpArticle = useMemo(() => {
+    const id = parseHelpDeepLink(window.location.search);
+    if (id) {
+      const url = new URL(window.location.href);
+      url.searchParams.delete("help");
+      window.history.replaceState({}, "", url.pathname + url.search + url.hash);
+    }
+    return id;
+  }, []);
+  const demoNewOnboarding = useMemo(
+    () => hasDemoNewOnboardingParam(window.location.search),
+    [],
+  );
   const [session, setSession] = useState<Session | null>(null),
     [checking, setChecking] = useState(!!backend),
     [demo, setDemo] = useState(false),
-    [ledger, setLedger] = useState<Ledger>(emptyLedger),
-    [page, setPage] = useState("Overview"),
+    [ledger, setLedgerRaw] = useState<Ledger>(emptyLedger),
+    [page, setPage] = useState(() => (initialHelpArticle ? "Help" : "Overview")),
     [modal, setModal] = useState<Modal>(null),
     [importOpen, setImportOpen] = useState(false),
     [deleteOpen, setDeleteOpen] = useState(false),
     [error, setError] = useState(""),
     [loading, setLoading] = useState(false),
+    [loadedWorkspaceOwner, setLoadedWorkspaceOwner] = useState<string | null>(null),
+    [workspaceLoadFailure, setWorkspaceLoadFailure] = useState<{ owner: string; message: string } | null>(null),
     [busy, setBusy] = useState(false),
     [search, setSearch] = useState(""),
     [accountFilter, setAccountFilter] = useState(""),
+    [categoryFilter, setCategoryFilter] = useState(""),
     [kindFilter, setKindFilter] = useState(""),
     [month, setMonth] = useState(today().slice(0, 7)),
     [view, setView] = useState("month"),
     [rangeFrom, setRangeFrom] = useState(today().slice(0, 7)),
     [hidden, setHidden] = useState(false);
+  const [workspaceParts, setWorkspaceParts] = useState<
+    Partial<Record<WorkspaceSection, WorkspacePending | "ready">>
+  >({});
+  const readyWorkspaceParts = useRef(new Set<WorkspaceSection>());
+  const workspacePartRequests = useRef(new Map<WorkspaceSection, Promise<void>>());
+  const lazyWorkspace = Boolean(backend?.loadWorkspaceCore && backend?.loadWorkspaceSection);
+  const [loadProgress, setLoadProgress] = useState<LoadProgress | null>(null);
+  const [helpDeepLinkArticle, setHelpDeepLinkArticle] = useState<string | null>(
+    initialHelpArticle,
+  );
+  const [contextHelpArticleId, setContextHelpArticleId] = useState<
+    string | null
+  >(null);
+  const [recommendedCatOpen, setRecommendedCatOpen] = useState(false);
+  // Households this person can create accounts in (owner or editor).
+  const [accountHomes, setAccountHomes] = useState<
+    { id: string; name: string }[]
+  >([]);
+  const [householdRole, setHouseholdRole] = useState<HouseholdRole | null>(
+    null,
+  );
+  // Households you belong to, for the Me / Home / Everything switch.
+  const [scopeHouseholds, setScopeHouseholds] = useState<ScopeHousehold[]>([]);
+  const [scopeChoice, setScopeChoice] = useState<string | null>(null);
+  const [ownedByHome, setOwnedByHome] = useState<
+    Record<string, OwnedHouseholdData>
+  >({});
+  const ownedByHomeRef = useRef(ownedByHome);
+  ownedByHomeRef.current = ownedByHome;
+  const [sharedExpenses, setSharedExpenses] = useState<HouseholdExpense[]>([]);
+  const [attributionFilter, setAttributionFilter] = useState<
+    "all" | "personal" | "household"
+  >("all");
+  const [ownedCategoryCreateSignal, setOwnedCategoryCreateSignal] = useState(0);
+  const [ownedBudgetCreateSignal, setOwnedBudgetCreateSignal] = useState(0);
+  const [onboardingState, setOnboardingState] = useState<OnboardingState>(() =>
+    createInitialOnboardingState(),
+  );
+  const [onboardingReady, setOnboardingReady] = useState(false);
+  const [existingUserBannerPending, setExistingUserBannerPending] =
+    useState(false);
+  const tourBackRef = useRef<(() => boolean) | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(
     () =>
       new URLSearchParams(window.location.search).get("settings") ===
@@ -247,10 +403,20 @@ function App() {
   >([]);
   const [isDebugAndroid, setIsDebugAndroid] = useState(false);
   const [selected, setSelected] = useState<Set<string>>(new Set());
+  // Every ledger update keeps accounts, categories and budgets in their
+  // manual order, so each list and dropdown shows the same order.
+  const setLedger = useCallback(
+    (next: Ledger | ((prev: Ledger) => Ledger)) =>
+      setLedgerRaw((prev) =>
+        orderLedger(typeof next === "function" ? next(prev) : next),
+      ),
+    [],
+  );
   const [selectedCategories, setSelectedCategories] = useState<Set<string>>(
     new Set(),
   );
   const [bulkItems, setBulkItems] = useState<Transaction[] | null>(null);
+  const [bulkAddKind, setBulkAddKind] = useState<BulkAddKind | null>(null);
   const [budgetModal, setBudgetModal] = useState<{
     item?: Budget;
     draft?: Partial<BudgetDraft>;
@@ -267,6 +433,10 @@ function App() {
   } | null>(null);
   const [netWorthValuationTarget, setNetWorthValuationTarget] =
     useState<NetWorthItem | null>(null);
+  const [loanPlanModal, setLoanPlanModal] = useState<{
+    account: Account;
+    plan?: LoanPayoffPlan | null;
+  } | null>(null);
   const online = useOnlineStatus();
   const { canInstall, promptInstall } = useInstallPrompt();
   const [swUpdate, setSwUpdate] = useState<(() => void) | null>(null);
@@ -525,7 +695,17 @@ function App() {
         setPendingMfa(null);
       } else {
         generation.current++;
+        readyWorkspaceParts.current.clear();
+        workspacePartRequests.current.clear();
+        setWorkspaceParts({});
+        setLoadedWorkspaceOwner(null);
+        setWorkspaceLoadFailure(null);
+        setLoading(false);
+        setLoadProgress(null);
         setLedger(emptyLedger);
+        setOwnedByHome({});
+        setSharedExpenses([]);
+        setAttributionFilter("all");
         setLocked(false);
         setLockConfig(null);
       }
@@ -580,24 +760,154 @@ function App() {
       window.clearInterval(timer);
     };
   }, [session?.user.id, demo, locked, lockConfig, idleSignOutMinutes]);
+  const requestWorkspacePart = useCallback((part: WorkspaceSection) => {
+    const api = backend;
+    const userId = session?.user.id;
+    if (
+      demo || !userId || loadedWorkspaceOwner !== userId || loading ||
+      !api?.loadWorkspaceSection || readyWorkspaceParts.current.has(part) ||
+      workspacePartRequests.current.has(part)
+    ) return;
+    const token = generation.current;
+    const belongsToOwner = () =>
+      token === generation.current && owner.current === userId;
+
+    setWorkspaceParts((prev) => ({ ...prev, [part]: { kind: "loading" } }));
+    const request = api.loadWorkspaceSection(part).then((data) => {
+      if (!belongsToOwner()) return;
+      readyWorkspaceParts.current.add(part);
+      setLedger((prev) => ({ ...prev, ...data }));
+      setWorkspaceParts((prev) => ({ ...prev, [part]: "ready" }));
+    }).catch((e) => {
+      if (!belongsToOwner()) return;
+      setWorkspaceParts((prev) => ({
+        ...prev,
+        [part]: { kind: "error", message: errorMessage(e) },
+      }));
+    }).finally(() => {
+      if (workspacePartRequests.current.get(part) === request) {
+        workspacePartRequests.current.delete(part);
+      }
+    });
+    workspacePartRequests.current.set(part, request);
+  }, [demo, session?.user.id, loadedWorkspaceOwner, loading, setLedger]);
+
   async function load() {
     if (!backend || !session) return;
+    const api = backend;
     const current = ++generation.current;
+    const userId = session.user.id;
+    const belongsToOwner = () =>
+      current === generation.current && owner.current === userId;
+    const sameOwner = loadedWorkspaceOwner === userId;
+    const previouslyLoaded = sameOwner ? [...readyWorkspaceParts.current] : [];
+    if (!sameOwner) readyWorkspaceParts.current.clear();
+    workspacePartRequests.current.clear();
+    setWorkspaceParts(Object.fromEntries(previouslyLoaded.map((part) => [part, "ready"])));
     setLoading(true);
+    setWorkspaceLoadFailure(null);
+    if (!sameOwner) setOnboardingReady(false);
     setError("");
+    // Real loading stages drive the progress line and the loading caption.
+    const progressParts = {
+      transactions: 0,
+      transactionCount: 0,
+      sideDone: 0,
+      sideTotal: 3,
+      coreDone: false,
+    };
+    // Reads still in flight after a failure must not bring the line back.
+    let finished = false;
+    const showProgress = () => {
+      if (!finished && belongsToOwner()) {
+        setLoadProgress(combineLoadProgress(progressParts));
+      }
+    };
+    const sidePart = <T,>(promise: Promise<T>): Promise<T> => {
+      void promise.then(
+        () => { progressParts.sideDone++; showProgress(); },
+        () => {},
+      );
+      return promise;
+    };
+    showProgress();
     try {
-      const [data, alertsRes] = await Promise.all([
-        backend.load(),
-        backend
-          .loadCapturedAlerts()
-          .catch(() => ({ alerts: [], supported: false })),
+      const readCore = (lazyWorkspace
+        ? api.loadWorkspaceCore!((p) => {
+            progressParts.transactions = p.transactions.fraction;
+            progressParts.transactionCount = p.transactions.loaded;
+            showProgress();
+          })
+        : api.load()
+      ).then((core) => {
+        progressParts.coreDone = true;
+        showProgress();
+        return core;
+      });
+      const readHouseholds = api.loadHouseholds?.() ?? Promise.resolve(null);
+      const household = sidePart(
+        lazyWorkspace ? readHouseholds : readHouseholds.catch(() => null),
+      );
+      // Membership must resolve before household endpoints, but the shared
+      // ledger need not wait for the larger transaction query to finish.
+      const emptyShared = { expenses: [], settlements: [], supported: false };
+      const shared = household.then((result) => {
+        if (
+          !belongsToOwner() || !api.loadSharedExpenses || !result?.supported ||
+          !result.households.some((h) =>
+            userRoleInHousehold(result.members, h.id, userId, h.owner_id) !== null
+          )
+        ) return emptyShared;
+        const read = api.loadSharedExpenses();
+        return lazyWorkspace ? read : read.catch(() => emptyShared);
+      });
+      void sidePart(shared);
+      // Household categories for homes the user can edit only need the
+      // membership read, so start them now instead of after every other read.
+      const editableHomes = household.then((result) =>
+        result?.supported
+          ? result.households
+              .filter((h) =>
+                canEditHouseholdRole(
+                  userRoleInHousehold(result.members, h.id, userId, h.owner_id),
+                ),
+              )
+              .map((h) => h.id)
+          : [],
+      ).catch(() => [] as string[]);
+      const readOwned = (homeId: string) =>
+        api.loadOwnedCategories!(homeId).then(
+          (owned) => [homeId, owned] as const,
+          () => [homeId, null] as const,
+        );
+      const earlyOwned = editableHomes.then((homes) =>
+        typeof api.loadOwnedCategories === "function"
+          ? Promise.all(homes.map(readOwned))
+          : ([] as Array<readonly [string, OwnedHouseholdData | null]>),
+      );
+      const [core, alertsRes, hhRes, nwPlanRes, refreshParts, sharedRes] = await Promise.all([
+        readCore,
+        sidePart(api.loadCapturedAlerts().catch(() => ({ alerts: [], supported: false }))),
+        household,
+        !lazyWorkspace && api.loadNetWorthPlanning
+          ? api.loadNetWorthPlanning().catch(() => null)
+          : Promise.resolve(null),
+        Promise.all(previouslyLoaded.map(async (part) => {
+          try {
+            return [part, await api.loadWorkspaceSection?.(part), null] as const;
+          } catch (e) {
+            return [part, undefined, errorMessage(e)] as const;
+          }
+        })),
+        shared,
       ]);
-      if (current === generation.current) {
+      const data: Ledger = Object.assign({}, core, ...refreshParts.map(([, patch]) => patch ?? {}));
+      if (belongsToOwner()) {
         savedTx.current.clear();
         let fallbackSettings = data.user_settings;
         if (!fallbackSettings) {
           try {
-            const raw = appStorage?.getItem("fuloos.user_settings");
+            const raw = appStorage?.getItem("qadr.user_settings");
             if (raw) {
               const parsed = JSON.parse(raw) as Partial<UserSettings>;
               fallbackSettings = { ...defaultUserSettings, ...parsed };
@@ -606,21 +916,240 @@ function App() {
             // Ignore corrupt local preference.
           }
         }
-        setLedger({
-          ...data,
-          ...(fallbackSettings ? { user_settings: fallbackSettings } : {}),
-          captured_alerts: alertsRes.alerts,
+        // Determine if this user is restricted to a household viewer role.
+        let resolvedRole: HouseholdRole | null = null;
+        if (hhRes && hhRes.supported && hhRes.households.length > 0) {
+          const roles = hhRes.households
+            .map((h) =>
+              userRoleInHousehold(hhRes.members, h.id, session.user.id, h.owner_id),
+            )
+            .filter((r): r is HouseholdRole => r !== null);
+          if (roles.includes("owner")) resolvedRole = "owner";
+          else if (roles.includes("editor")) resolvedRole = "editor";
+          else if (roles.includes("viewer")) resolvedRole = "viewer";
+        }
+        const nextScopeHouseholds: ScopeHousehold[] =
+          hhRes && hhRes.supported
+            ? hhRes.households
+                .filter(
+                  (h) =>
+                    userRoleInHousehold(
+                      hhRes.members,
+                      h.id,
+                      session.user.id,
+                      h.owner_id,
+                    ) !== null,
+                )
+                .map((h) => ({ id: h.id, name: h.name }))
+            : [];
+        const nextAccountHomes =
+          hhRes && hhRes.supported
+            ? hhRes.households
+                .filter((h) =>
+                  canEditHouseholdRole(
+                    userRoleInHousehold(
+                      hhRes.members,
+                      h.id,
+                      session.user.id,
+                      h.owner_id,
+                    ),
+                  ),
+                )
+                .map((h) => ({ id: h.id, name: h.name }))
+            : [];
+        const legacyCatIds = new Set(data.categories.map((c) => c.id));
+        const homesToLoadOwned = new Set(nextAccountHomes.map((h) => h.id));
+        if (sharedRes.supported) {
+          for (const exp of sharedRes.expenses) {
+            if (exp.category_id && !legacyCatIds.has(exp.category_id)) {
+              homesToLoadOwned.add(exp.household_id);
+            }
+          }
+        }
+        const early = await earlyOwned;
+        const earlyHomes = new Set(early.map(([homeId]) => homeId));
+        const lateHomes = [...homesToLoadOwned].filter((homeId) => !earlyHomes.has(homeId));
+        const ownedEntries = [
+          ...early.filter(([homeId]) => homesToLoadOwned.has(homeId)),
+          ...(typeof backend.loadOwnedCategories === "function" && lateHomes.length > 0
+            ? await Promise.all(lateHomes.map(readOwned))
+            : []),
+        ];
+        if (!belongsToOwner()) return;
+        const nextOwnedByHome: Record<string, OwnedHouseholdData> = {};
+        for (const [hid, owned] of ownedEntries) {
+          if (owned) nextOwnedByHome[hid] = owned;
+        }
+        setHouseholdRole(resolvedRole);
+        setScopeChoice(null);
+        setScopeHouseholds(nextScopeHouseholds);
+        setAccountHomes(nextAccountHomes);
+        setOwnedByHome(nextOwnedByHome);
+        setSharedExpenses(sharedRes.supported ? sharedRes.expenses : []);
+
+        const localOnboarding = loadLocalOnboarding(appStorage, session.user.id);
+        const init = initializeOnboardingForUser({
+          stored: fallbackSettings?.onboarding ?? localOnboarding,
+          accountsCount: data.accounts.length,
+          transactionsCount: data.transactions.length,
         });
+        setOnboardingState(init.state);
+        saveLocalOnboarding(appStorage, session.user.id, init.state);
+        setExistingUserBannerPending(
+          init.autoCompletedExistingUser &&
+            !isTipDismissed(init.state, EXISTING_USER_BANNER_TIP),
+        );
+
+        const mergedSettings: UserSettings = {
+          ...defaultUserSettings,
+          ...(fallbackSettings ?? {}),
+          onboarding: init.state,
+        };
+        setLedger((prev) => ({
+          // If a warm section refresh fails, keep its last successful reading.
+          ...(sameOwner ? prev : emptyLedger),
+          ...data,
+          user_settings: mergedSettings,
+          captured_alerts: alertsRes.supported ? alertsRes.alerts : (sameOwner ? prev.captured_alerts : []),
+          ...(!lazyWorkspace && nwPlanRes?.supported
+            ? {
+                net_worth_account_inclusions: nwPlanRes.inclusions,
+                loan_payoff_plans: nwPlanRes.loanPlans,
+              }
+            : {}),
+        }));
+        const partErrors = refreshParts.filter(([, , message]) => message);
+        if (partErrors.length) {
+          setError(partErrors.map(([part, , message]) => `${workspaceSectionPage[part]}: ${message}`).join(" · "));
+        }
+        setLoadedWorkspaceOwner(session.user.id);
+        setOnboardingReady(true);
+
+        if (init.autoCompletedExistingUser && backend?.saveUserSettings) {
+          void backend.saveUserSettings(mergedSettings).catch(() => {});
+        }
       }
     } catch (e) {
-      if (current === generation.current) setError(errorMessage(e));
+      if (belongsToOwner()) {
+        const message = errorMessage(e);
+        setError(message);
+        setWorkspaceLoadFailure({ owner: session.user.id, message });
+      }
     } finally {
-      if (current === generation.current) setLoading(false);
+      finished = true;
+      if (belongsToOwner()) {
+        setLoading(false);
+        setLoadProgress(null);
+      }
+    }
+  }
+  async function refreshSharedExpenses() {
+    if (demo || !backend?.loadSharedExpenses || !session) return;
+    const current = generation.current;
+    try {
+      const res = await backend.loadSharedExpenses();
+      if (current === generation.current) {
+        setSharedExpenses(res.supported ? res.expenses : []);
+      }
+    } catch {
+      // Keep existing shared expenses snapshot if refresh fails transiently.
+    }
+  }
+  async function handleSaveOwnedCategory(
+    householdId: string,
+    name: string,
+    id?: string,
+  ): Promise<void> {
+    if (demo || !online || !session || !backend?.saveOwnedCategory) {
+      throw new Error("Sign in and reconnect to save household categories.");
+    }
+    const saved = await backend.saveOwnedCategory(householdId, name, id);
+    setOwnedByHome((prev) => {
+      const cur = prev[householdId] ?? {
+        enabled: true,
+        can_write: true,
+        can_assign_expenses: true,
+        can_attribute_personal_expenses: true,
+        categories: [],
+      };
+      const categories = id
+        ? cur.categories.map((c) => (c.id === saved.id ? saved : c))
+        : [...cur.categories, saved];
+      return { ...prev, [householdId]: { ...cur, categories } };
+    });
+  }
+  async function handleSaveAttributedExpense(
+    input: AttributedPersonalExpenseSave,
+  ) {
+    if (!demo && !online) {
+      throw new Error("You're offline. Reconnect to save changes.");
+    }
+    if (busy) throw new Error("Another operation is running.");
+    if (demo || !backend || !session) {
+      throw new Error("Please sign in.");
+    }
+    const targetAccount = ledgerRef.current.accounts.find(
+      (a) => a.id === input.accountId,
+    );
+    if (!targetAccount) throw new Error("Choose an account.");
+    setBusy(true);
+    const current = generation.current;
+    try {
+      const savedTx = await saveAttributedExpense(
+        backend,
+        input,
+        targetAccount,
+        (id) =>
+          Boolean(findOwnedCategory(id, ownedByHome, ledgerRef.current.categories)),
+      );
+
+      if (current !== generation.current) return;
+      mergeRecords("transactions", [savedTx]);
+      await refreshSharedExpenses();
+      setModal(null);
+    } finally {
+      setBusy(false);
     }
   }
   useEffect(() => {
     if (session && !demo) void load();
   }, [session?.user.id, demo]);
+  useEffect(() => {
+    if (
+      demo ||
+      !session ||
+      !backend?.loadOwnedCategories ||
+      page !== "Categories" ||
+      scopeHouseholds.length === 0
+    ) {
+      return;
+    }
+    const missing = scopeHouseholds.filter((h) => !(h.id in ownedByHome));
+    if (!missing.length) return;
+    let active = true;
+    void Promise.all(
+      missing.map(async (home) => {
+        try {
+          const owned = await backend!.loadOwnedCategories!(home.id);
+          return [home.id, owned] as const;
+        } catch {
+          return [home.id, null] as const;
+        }
+      }),
+    ).then((entries) => {
+      if (!active) return;
+      setOwnedByHome((prev) => {
+        const next = { ...prev };
+        for (const [hid, owned] of entries) {
+          if (owned) next[hid] = owned;
+        }
+        return next;
+      });
+    });
+    return () => {
+      active = false;
+    };
+  }, [demo, session?.user.id, page, scopeHouseholds, ownedByHome]);
   const [schemaStatus, setSchemaStatus] = useState<SchemaStatus | null>(null);
   const [schemaDismissed, setSchemaDismissed] = useState(false);
   useEffect(() => {
@@ -629,6 +1158,7 @@ function App() {
       setSchemaDismissed(false);
       return;
     }
+    if (lazyWorkspace && (!settingsOpen || schemaStatus?.checked)) return;
     let active = true;
     const api = backend;
     checkSchemaStatus((table) => api.probeCollection(table)).then((status) => {
@@ -637,14 +1167,55 @@ function App() {
     return () => {
       active = false;
     };
-  }, [session?.user.id, demo]);
+  }, [session?.user.id, demo, lazyWorkspace, settingsOpen]);
   function startDemo() {
     setDemo(true);
-    setLedger(demoLedger());
+    setHouseholdRole(null);
+    setOwnedByHome({});
+    setSharedExpenses([]);
+    setAttributionFilter("all");
+    setExistingUserBannerPending(false);
+    if (demoNewOnboarding) {
+      const saved =
+        loadLocalOnboarding(appStorage, "demo-new") ??
+        createInitialOnboardingState();
+      const empty = emptyDemoLedger();
+      setOnboardingState(saved);
+      setLedger({
+        ...empty,
+        user_settings: {
+          ...defaultUserSettings,
+          ...(empty.user_settings ?? {}),
+          onboarding: saved,
+        },
+      });
+      try {
+        window.sessionStorage?.setItem("qadr.demo_onboarding_active", "1");
+      } catch {
+        // Ignore storage errors.
+      }
+    } else {
+      const sample = demoLedger();
+      setOnboardingState(
+        sample.user_settings?.onboarding ?? createInitialOnboardingState(),
+      );
+      setLedger(sample);
+    }
+    setOnboardingReady(true);
     mobileHistory.current = [];
-    setPage("Overview");
+    setPage(helpDeepLinkArticle ? "Help" : "Overview");
     setError("");
   }
+  useEffect(() => {
+    if (!demoNewOnboarding || checking || session || demo) return;
+    try {
+      if (window.sessionStorage?.getItem("qadr.demo_onboarding_active") === "1") {
+        startDemo();
+      }
+    } catch {
+      // Ignore storage errors.
+    }
+  }, [demoNewOnboarding, checking, session, demo]);
   async function save(
     table: "accounts" | "categories" | "transactions",
     value: Record<string, unknown>,
@@ -658,6 +1229,17 @@ function App() {
     setBusy(true);
     const current = generation.current;
     try {
+      if (table === "transactions" && id) {
+        // A manual position only means something within its own day.
+        const before = ledgerRef.current.transactions.find((t) => t.id === id);
+        if (
+          before &&
+          typeof before.sort_order === "number" &&
+          typeof value.date === "string" &&
+          value.date !== before.date
+        )
+          value = { ...value, sort_order: null };
+      }
       if (demo) {
         const existing = id
           ? (ledger[table] as unknown as Array<Record<string, unknown>>).find(
@@ -670,6 +1252,8 @@ function App() {
           id: id ?? demoId(),
         };
         if (table === "transactions") {
+          // Match backend read normalization after clearing optional FX data.
+          if (next.to_amount === null) delete next.to_amount;
           if (options?.receiptFile) {
             next.receipt = URL.createObjectURL(options.receiptFile);
           } else if (options?.removeReceipt) {
@@ -715,7 +1299,12 @@ function App() {
               receiptFile,
               removeReceipt,
             );
-            if (stillOwner()) mergeRecords("transactions", [record]);
+            if (stillOwner()) {
+              mergeRecords("transactions", [record]);
+              if (record.share_household_id || original?.share_household_id) {
+                void refreshSharedExpenses();
+              }
+            }
           },
         });
       } else {
@@ -1035,7 +1624,6 @@ function App() {
           ),
         }));
         return;
-        if (current !== generation.current) return;
       }
       setLedger((l) => ({
         ...l,
@@ -1287,7 +1875,162 @@ function App() {
       setBusy(false);
     }
   }
-  async function restoreBackup(backup: FuloosBackup, mode: RestoreMode) {
+  async function toggleAccountNetWorthInclusion(
+    account: Account,
+    include: boolean,
+  ) {
+    setBusy(true);
+    setError("");
+    try {
+      let saved: NetWorthAccountInclusion = {
+        account_id: account.id,
+        include_in_net_worth: include,
+      };
+      if (!demo) {
+        if (!backend || !session) throw new Error("Please sign in.");
+        if (!backend.saveNetWorthAccountInclusion) {
+          throw new Error(
+            "Including tracking accounts in Net Worth requires the latest database migration.",
+          );
+        }
+        const current = generation.current;
+        saved = await backend.saveNetWorthAccountInclusion(account.id, include);
+        if (current !== generation.current) return;
+      }
+      setLedger((l) => {
+        const rest = (l.net_worth_account_inclusions ?? []).filter(
+          (x) => x.account_id !== account.id,
+        );
+        return {
+          ...l,
+          net_worth_account_inclusions: include ? [...rest, saved] : rest,
+        };
+      });
+    } catch (e) {
+      setError(errorMessage(e));
+      throw e;
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function saveLoanPayoffPlan(draft: LoanPayoffPlanDraft) {
+    setBusy(true);
+    setError("");
+    try {
+      let saved: LoanPayoffPlan;
+      if (demo) {
+        const existing = (ledgerRef.current.loan_payoff_plans ?? []).find(
+          (p) => p.account_id === draft.account_id,
+        );
+        saved = { ...draft, id: existing?.id ?? demoId() };
+      } else {
+        if (!backend || !session) throw new Error("Please sign in.");
+        if (!backend.saveLoanPayoffPlan) {
+          throw new Error(
+            "Loan payoff plans require the latest database migration.",
+          );
+        }
+        const current = generation.current;
+        saved = await backend.saveLoanPayoffPlan(draft);
+        if (current !== generation.current) return;
+      }
+      setLedger((l) => ({
+        ...l,
+        loan_payoff_plans: [
+          ...(l.loan_payoff_plans ?? []).filter(
+            (p) => p.account_id !== saved.account_id,
+          ),
+          saved,
+        ],
+      }));
+      setLoanPlanModal(null);
+    } catch (e) {
+      setError(errorMessage(e));
+      throw e;
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function deleteLoanPayoffPlan(account: Account) {
+    setBusy(true);
+    setError("");
+    try {
+      if (!demo) {
+        if (!backend || !session) throw new Error("Please sign in.");
+        if (!backend.deleteLoanPayoffPlan) {
+          throw new Error(
+            "Loan payoff plans require the latest database migration.",
+          );
+        }
+        const current = generation.current;
+        await backend.deleteLoanPayoffPlan(account.id);
+        if (current !== generation.current) return;
+      }
+      setLedger((l) => ({
+        ...l,
+        loan_payoff_plans: (l.loan_payoff_plans ?? []).filter(
+          (p) => p.account_id !== account.id,
+        ),
+      }));
+    } catch (e) {
+      setError(errorMessage(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function createTransferAndSaveLoanPlan(input: {
+    transfer: Omit<RecurringSchedule, "id">;
+    plan: Omit<LoanPayoffPlanDraft, "recurring_schedule_id">;
+  }) {
+    setBusy(true);
+    setError("");
+    try {
+      let createdSchedule: RecurringSchedule;
+      let savedPlan: LoanPayoffPlan;
+      if (demo) {
+        createdSchedule = { ...input.transfer, id: demoId() };
+        const existing = (ledgerRef.current.loan_payoff_plans ?? []).find(
+          (p) => p.account_id === input.plan.account_id,
+        );
+        savedPlan = {
+          ...input.plan,
+          recurring_schedule_id: createdSchedule.id,
+          id: existing?.id ?? demoId(),
+        };
+      } else {
+        if (!backend || !session) throw new Error("Please sign in.");
+        if (!backend.saveLoanPayoffPlan) {
+          throw new Error(
+            "Loan payoff plans require the latest database migration.",
+          );
+        }
+        const current = generation.current;
+        createdSchedule = await backend.save("recurring", input.transfer);
+        savedPlan = await backend.saveLoanPayoffPlan({
+          ...input.plan,
+          recurring_schedule_id: createdSchedule.id,
+        });
+        if (current !== generation.current) return;
+      }
+      setLedger((l) => ({
+        ...l,
+        recurring: [...(l.recurring ?? []), createdSchedule],
+        loan_payoff_plans: [
+          ...(l.loan_payoff_plans ?? []).filter(
+            (p) => p.account_id !== savedPlan.account_id,
+          ),
+          savedPlan,
+        ],
+      }));
+      setLoanPlanModal(null);
+    } catch (e) {
+      setError(errorMessage(e));
+      throw e;
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function restoreBackup(backup: QadrBackup, mode: RestoreMode) {
     const { presets: existingPresets } = await presetStore.load();
     if (demo) {
       const { ledger: nextLedger } = await executeRestore({
@@ -1320,19 +2063,30 @@ function App() {
       run: async (ctx) => {
         checkOwner(stillOwner);
         try {
+          const complete = await readCompleteWorkspace(api, stillOwner, "restore");
+          if (mode === "empty" && (complete.loan_payoff_plans?.length || complete.net_worth_account_inclusions?.length)) {
+            throw new Error("An empty-workspace restore cannot replace an existing payoff plan or Net Worth override.");
+          }
           const { ledger: nextLedger } = await executeRestore({
             backup,
             mode,
-            existingLedger: ledgerRef.current,
+            existingLedger: complete,
             existingPresets,
             presetStore,
             backend: api,
             demo: false,
             demoId,
+            viewerId: session.user.id,
             shouldContinue: stillOwner,
             onProgress: (done) => ctx.progress(done),
           });
-          if (stillOwner()) setLedger(nextLedger);
+          if (stillOwner()) {
+            setLedger({
+              ...nextLedger,
+              loan_payoff_plans: complete.loan_payoff_plans,
+              net_worth_account_inclusions: complete.net_worth_account_inclusions,
+            });
+          }
         } catch (e) {
           if (stillOwner()) await load();
           throw e;
@@ -1360,6 +2114,7 @@ function App() {
     togglePauseRecurring,
     confirmCreateOccurrence,
     confirmLinkOccurrence,
+    confirmTransferHistory,
     unlinkOccurrence,
   } = useRecurringActions({
     demo,
@@ -1372,8 +2127,13 @@ function App() {
     generation,
     demoId,
   });
-  const { bulkUpdate, importTransactions, createCategories } = useImportAndBulk(
-    {
+  const {
+    bulkUpdate,
+    moveToHome,
+    importTransactions,
+    createCategories,
+    createCategoriesQueued,
+  } = useImportAndBulk({
       demo,
       session,
       queue,
@@ -1390,6 +2150,7 @@ function App() {
       latestTransaction,
       mergeRecords,
       updateTransactions,
+      ownedByHomeRef,
     },
   );
   async function saveBudget(value: BudgetDraft, id?: string) {
@@ -1399,8 +2160,11 @@ function App() {
     const current = generation.current;
     try {
       let record: Budget;
-      if (demo) record = { ...value, id: id ?? demoId() };
-      else {
+      if (demo) {
+        // Like the server, an edit keeps fields the form doesn't send (such as household sharing).
+        const existing = id ? (ledger.budgets ?? []).find((b) => b.id === id) : undefined;
+        record = { ...existing, ...value, id: id ?? demoId() };
+      } else {
         if (!backend || !session) throw new Error("Please sign in.");
         record = await backend.save("budgets", { ...value }, id);
         if (current !== generation.current) return;
@@ -1449,6 +2213,42 @@ function App() {
     setAccountFilter,
     updateTransactions,
   });
+  /** Import history: the batches, plus the sections the undo check reads links from. */
+  async function loadImportBatches() {
+    if (demo || !backend || !session) return;
+    requestWorkspacePart("recurring");
+    requestWorkspacePart("goals");
+    const stillOwner = ownerGuard();
+    let batches: ImportBatch[] = [];
+    try {
+      batches = await backend.list("import_batches");
+    } catch (e) {
+      if (!(e instanceof MissingCollectionError)) throw e;
+    }
+    if (stillOwner()) setLedger((l) => ({ ...l, import_batches: batches }));
+  }
+  const routeSections = workspacePageSections(page);
+  const hasPendingDeletion = Boolean(accountToDelete || categoriesToDelete || transactionsToDelete);
+  useEffect(() => {
+    if (demo || !lazyWorkspace) return;
+    const needed = new Set(workspacePageSections(page));
+    if (hasPendingDeletion) needed.add("recurring");
+    for (const part of needed) requestWorkspacePart(part);
+  }, [page, demo, lazyWorkspace, hasPendingDeletion, requestWorkspacePart]);
+
+  function workspacePartPending(part: WorkspaceSection): WorkspacePending | null {
+    if (demo || !lazyWorkspace || !session) return null;
+    const state = loadedWorkspaceOwner === session.user.id ? workspaceParts[part] : undefined;
+    return state === "ready" ? null : (state ?? { kind: "loading" });
+  }
+  const pendingRoutePart = routeSections.find((part) => workspacePartPending(part));
+  const pendingDeletionPart = hasPendingDeletion ? workspacePartPending("recurring") : null;
+  const retryWorkspace = () => {
+    if (pendingRoutePart && loadedWorkspaceOwner === session?.user.id)
+      requestWorkspacePart(pendingRoutePart);
+    else void load();
+  };
+
   async function remove(
     table: "categories" | "transactions" | "recurring" | "budgets",
     id: string,
@@ -1533,9 +2333,197 @@ function App() {
         if (current !== generation.current) return;
         setLedger(applyRemoval);
         setSelected((old) => new Set([...old].filter((value) => value !== id)));
+        if (table === "transactions" && scopeHouseholds.length > 0) {
+          void refreshSharedExpenses();
+        }
       }
     } catch (e) {
       setError(errorMessage(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+  /** Friendly text when a save fails because the sort_order column is missing. */
+  function orderError(e: unknown) {
+    const text = errorMessage(e);
+    return /sort_order/i.test(text)
+      ? "Reordering needs a small database update first (the sort_order column). Run the 20261211000000_sort_order.sql migration, then try again."
+      : text;
+  }
+  /**
+   * Saves new sort_order numbers. The rows move on screen at once; the
+   * writes run in the background queue. On failure the ledger reloads.
+   */
+  function persistOrder(
+    table: "accounts" | "categories" | "budgets" | "transactions",
+    updates: OrderUpdate[],
+  ) {
+    if (!updates.length) return;
+    setLedger((l) =>
+      table === "budgets"
+        ? { ...l, budgets: applyOrder(l.budgets ?? [], updates) }
+        : ({ ...l, [table]: applyOrder(l[table] as Orderable[], updates) } as Ledger),
+    );
+    if (table === "transactions")
+      for (const u of updates) {
+        const saved = savedTx.current.get(u.id);
+        if (saved) savedTx.current.set(u.id, { ...saved, sort_order: u.sort_order });
+      }
+    if (demo) return;
+    if (!backend || !session) return;
+    const api = backend;
+    const stillOwner = ownerGuard();
+    queue.enqueue({
+      label: `Reorder ${updates.length === 1 ? "1 item" : `${updates.length} items`}`,
+      run: async () => {
+        try {
+          for (let i = 0; i < updates.length; i += 8) {
+            checkOwner(stillOwner);
+            await Promise.all(
+              updates
+                .slice(i, i + 8)
+                .map((u) => api.save(table, { sort_order: u.sort_order }, u.id)),
+            );
+          }
+        } catch (e) {
+          if (stillOwner()) {
+            setError(orderError(e));
+            void load();
+          }
+          throw e;
+        }
+      },
+    });
+  }
+  const itemActions: ItemActionsApi = {
+    busy,
+    // PocketBase has no sort_order field, so manual order is Supabase only.
+    canReorder: demo || (online && backend?.kind === "supabase"),
+    edit(kind, item) {
+      if (kind === "budget") setBudgetModal({ item: item as Budget });
+      else
+        setModal({ kind, item } as EditorModalState);
+    },
+    duplicate(kind, item) {
+      if (kind === "budget") {
+        const b = item as Budget;
+        setBudgetModal({
+          draft: {
+            amount: b.amount,
+            start_month: b.start_month > month ? b.start_month : month,
+            end_month: b.end_month && b.end_month >= month ? b.end_month : null,
+          },
+        });
+        return;
+      }
+      if (kind === "transaction") {
+        const t = item as Transaction;
+        const copy: Transaction = { ...t, id: "" };
+        delete copy.receipt;
+        delete copy.sort_order;
+        setModal({ kind: "transaction", item: copy });
+      } else if (kind === "category") {
+        const c = item as Category;
+        const copy: Category = { ...c, id: "", name: `${c.name} copy` };
+        delete copy.sort_order;
+        delete copy.household_id;
+        setModal({ kind: "category", item: copy });
+      } else {
+        const a = item as Account;
+        const copy: Account = { ...a, id: "", name: `${a.name} copy` };
+        delete copy.sort_order;
+        delete copy.household_id;
+        delete copy.household_owned;
+        delete copy.user_id;
+        setModal({ kind: "account", item: copy });
+      }
+    },
+    remove(kind, item) {
+      if (kind === "transaction") void remove("transactions", item.id);
+      else if (kind === "budget") void remove("budgets", item.id);
+      else if (kind === "category") setCategoriesToDelete([item.id]);
+      else setAccountToDelete(item as Account);
+    },
+    reorder(kind, list, id, targetId, position) {
+      const table =
+        kind === "account"
+          ? "accounts"
+          : kind === "category"
+            ? "categories"
+            : "budgets";
+      persistOrder(table, planMove(list, id, targetId, position));
+    },
+    reorderTransaction(id, targetId, position) {
+      const all = ledgerRef.current.transactions;
+      const moved = all.find((t) => t.id === id);
+      const target = all.find((t) => t.id === targetId);
+      if (!moved || !target || moved.date !== target.date) return;
+      persistOrder(
+        "transactions",
+        planMove(transactionsOnDay(all, moved.date), id, targetId, position),
+      );
+    },
+  };
+  /** Adds many categories (and budgets) at once from the bulk-add dialog. */
+  async function bulkAdd(plan: BulkAddPlan) {
+    if (!demo && !online) throw new Error("You're offline. Reconnect to add these.");
+    if (busy) throw new Error("Another operation is running.");
+    setBusy(true);
+    setError("");
+    const current = generation.current;
+    try {
+      let created: Category[] = [];
+      if (plan.categories.length) {
+        // Each saved batch joins the ledger at once, so if a later batch
+        // fails, the dialog already shows the earlier ones as existing.
+        const addCategories = (records: Category[]) => {
+          created.push(...records);
+          if (current === generation.current)
+            setLedger((l) => ({ ...l, categories: [...l.categories, ...records] }));
+        };
+        if (demo) addCategories(plan.categories.map((c) => ({ ...c, id: demoId() })));
+        else {
+          if (!backend || !session) throw new Error("Please sign in.");
+          await backend.createMany("categories", plan.categories, (_n, records) =>
+            addCategories(records),
+          );
+        }
+        if (current !== generation.current) return;
+      }
+      if (plan.budgets.length) {
+        const byName = new Map(
+          [...ledgerRef.current.categories, ...created].map((c) => [
+            normalizeCategoryName(c.name),
+            c.id,
+          ]),
+        );
+        const budgets = plan.budgets.flatMap((b) => {
+          const category_id = b.category_id || byName.get(b.categoryKey);
+          return category_id
+            ? [
+                {
+                  category_id,
+                  amount: b.amount,
+                  start_month: b.start_month,
+                  end_month: b.end_month,
+                },
+              ]
+            : [];
+        });
+        const addBudgets = (records: Budget[]) => {
+          if (current === generation.current)
+            setLedger((l) => ({ ...l, budgets: [...(l.budgets ?? []), ...records] }));
+        };
+        if (demo) addBudgets(budgets.map((b) => ({ ...b, id: demoId() })));
+        else {
+          if (!backend || !session) throw new Error("Please sign in.");
+          await backend.createMany("budgets", budgets, (_n, records) =>
+            addBudgets(records),
+          );
+        }
+        if (current !== generation.current) return;
+      }
+      setBulkAddKind(null);
     } finally {
       setBusy(false);
     }
@@ -1562,6 +2550,133 @@ function App() {
           ),
     [ledger.transactions, view, startIso, endIso],
   );
+  // The Me / Home / Everything switch narrows every stat to its accounts.
+  const scopeUserId = demo ? null : (session?.user.id ?? null);
+  const scope: LedgerScope = resolveScope(
+    scopeChoice ??
+      (scopeUserId
+        ? appStorage?.getItem(`${SCOPE_STORAGE_KEY}.${scopeUserId}`)
+        : null),
+    demo ? [] : scopeHouseholds,
+  );
+  const changeScope = (next: LedgerScope) => {
+    if (next !== scope) {
+      setSelectedCategories(new Set());
+      if (apkMobile) {
+        setAccountFilter("");
+        setMobileSelectedTx(null);
+      }
+    }
+    setScopeChoice(next);
+    if (scopeUserId) {
+      try {
+        appStorage?.setItem(`${SCOPE_STORAGE_KEY}.${scopeUserId}`, next);
+      } catch {
+        // Storage full or blocked: the choice still applies for this visit.
+      }
+    }
+  };
+  const householdScope = isHouseholdScope(scope);
+  const scopedAccountHome = householdScope
+    ? accountHomes.find((home) => home.id === scope)
+    : undefined;
+  const canAddScopedAccount = !householdScope || !!scopedAccountHome;
+  const openScopedAccount = () => {
+    if (canAddScopedAccount)
+      setModal({ kind: "account", home: scopedAccountHome });
+  };
+  const scopedLedger = useMemo(
+    () => scopeLedger(ledger, scope, scopeUserId),
+    [ledger, scope, scopeUserId],
+  );
+  const displayCategories = useMemo(
+    () => mergeDisplayCategories(ledger.categories, ownedByHome),
+    [ledger.categories, ownedByHome],
+  );
+  const ownedCategoryIds = useMemo(
+    () =>
+      new Set(
+        Object.values(ownedByHome).flatMap((d) =>
+          d.categories.map((c) => c.id),
+        ),
+      ),
+    [ownedByHome],
+  );
+  // Transactions touching an in-scope account (null: no filter). Lists use it
+  // as a row filter so running balances still come from the full ledger.
+  const scopedRows = useMemo(() => {
+    if (scope === "all") return null;
+    const rows = new Set(transactionsInScope(ledger, scope, scopeUserId));
+    if (isHouseholdScope(scope)) {
+      for (const tx of ledger.transactions) {
+        if (tx.share_household_id === scope) rows.add(tx);
+      }
+    }
+    return rows;
+  }, [ledger, scope, scopeUserId]);
+  const scopedMonthly = useMemo(
+    () => (scopedRows ? monthly.filter((t) => scopedRows.has(t)) : monthly),
+    [scopedRows, monthly],
+  );
+  // Overview's account list: only the accounts in scope, with full histories.
+  const overviewLedger = useMemo(
+    () =>
+      scope === "all" ? ledger : { ...ledger, accounts: scopedLedger.accounts },
+    [ledger, scopedLedger, scope],
+  );
+  // Off-budget accounts keep their history but stay out of every stat.
+  const statsLedger = useMemo(() => budgetLedger(scopedLedger), [scopedLedger]);
+  const statsMonthly = useMemo(() => {
+    if (statsLedger === ledger) return monthly;
+    const kept = new Set(statsLedger.transactions);
+    return monthly.filter((t) => kept.has(t));
+  }, [statsLedger, ledger, monthly]);
+  const workspaceStats = useMemo(() => {
+    if (scope === "me") {
+      return {
+        transactions: applyPersonalSpendingExclusion(
+          statsMonthly,
+          ownedCategoryIds,
+        ),
+        accounts: ledger.accounts,
+      };
+    }
+    if (isHouseholdScope(scope)) {
+      const projected = openHouseholdExpensesInRange(
+        sharedExpenses,
+        scope,
+        view === "all" ? undefined : { from: startIso, to: endIso },
+      );
+      if (projected.length > 0) {
+        const currencies = [
+          ...new Set(projected.map((e) => e.currency || "AED")),
+        ];
+        return {
+          transactions: [
+            ...statsMonthly,
+            ...projected.map(householdExpenseToVirtualTransaction),
+          ],
+          accounts: [
+            ...ledger.accounts,
+            ...currencies.map(virtualHouseholdExpenseAccount),
+          ],
+        };
+      }
+    }
+    return {
+      transactions: statsMonthly,
+      accounts: ledger.accounts,
+    };
+  }, [
+    scope,
+    statsMonthly,
+    ownedCategoryIds,
+    sharedExpenses,
+    view,
+    startIso,
+    endIso,
+    ledger.accounts,
+  ]);
   const repCurr = reportingCurrency(ledger);
   const estimatedList = useMemo(
     () => estimatedTransactions(ledger.transactions),
@@ -1624,7 +2739,7 @@ function App() {
     };
     setLedger((l) => ({ ...l, user_settings: normalized }));
     try {
-      appStorage?.setItem("fuloos.user_settings", JSON.stringify(normalized));
+      appStorage?.setItem("qadr.user_settings", JSON.stringify(normalized));
     } catch {
       // Ignore storage quota errors.
     }
@@ -1635,6 +2750,29 @@ function App() {
       } catch {
         // Non-fatal if migration not yet applied; local preference remains active.
       }
+    }
+  }
+
+  const onboardingOwnerKey = demo
+    ? demoNewOnboarding
+      ? "demo-new"
+      : "demo"
+    : (session?.user.id ?? "");
+
+  function persistOnboardingState(next: OnboardingState) {
+    setOnboardingState(next);
+    if (onboardingOwnerKey) {
+      saveLocalOnboarding(appStorage, onboardingOwnerKey, next);
+    }
+    if (isTipDismissed(next, EXISTING_USER_BANNER_TIP)) {
+      setExistingUserBannerPending(false);
+    }
+    const base = ledgerRef.current.user_settings ?? defaultUserSettings;
+    const merged: UserSettings = { ...base, onboarding: next };
+    if (demo) {
+      setLedger((l) => ({ ...l, user_settings: merged }));
+    } else if (session) {
+      void handleSaveUserSettings(merged);
     }
   }
 
@@ -1675,17 +2813,22 @@ function App() {
   }
 
   const summary = useMemo(
-    () => reportingTotals(monthly, ledger.accounts, repCurr),
-    [monthly, ledger.accounts, repCurr, fxRevision],
+    () =>
+      reportingTotals(
+        workspaceStats.transactions,
+        workspaceStats.accounts,
+        repCurr,
+      ),
+    [workspaceStats, repCurr, fxRevision],
   );
   const net = useMemo(
     () =>
       totalNetBalanceInReporting(
-        ledger.accounts,
-        ledger.transactions,
+        statsLedger.accounts,
+        statsLedger.transactions,
         repCurr,
       ).total,
-    [ledger.accounts, ledger.transactions, repCurr, fxRevision],
+    [statsLedger, repCurr, fxRevision],
   );
   const concealed = (v: number, currency?: string) =>
     hidden ? "••••••" : money(v, currency ?? repCurr);
@@ -1701,7 +2844,9 @@ function App() {
       : "Sum of transactions";
   const categoryCounts = useMemo(() => {
     const counts = new Map<string, number>();
-    for (const t of ledger.transactions) {
+    const countedTxIds = new Set<string>();
+    for (const t of scopedRows ?? ledger.transactions) {
+      countedTxIds.add(t.id);
       const seen = new Set<string>();
       for (const part of transactionCategoryAmounts(t)) {
         if (part.category_id && !seen.has(part.category_id)) {
@@ -1710,13 +2855,31 @@ function App() {
         }
       }
     }
+    if (isHouseholdScope(scope)) {
+      for (const expense of openHouseholdExpensesInRange(sharedExpenses, scope)) {
+        if (
+          expense.category_id &&
+          (!expense.transaction_id ||
+            !countedTxIds.has(expense.transaction_id))
+        ) {
+          counts.set(
+            expense.category_id,
+            (counts.get(expense.category_id) ?? 0) + 1,
+          );
+        }
+      }
+    }
     return counts;
-  }, [ledger.transactions]);
+  }, [ledger.transactions, scopedRows, scope, sharedExpenses]);
+  const visibleCategories = useMemo(
+    () => categoriesInScope(ledger.categories, scope, scopeUserId),
+    [ledger.categories, scope, scopeUserId],
+  );
   const spending = useMemo<SpendingItem[]>(() => {
     const byCategory = new Map<string, number>();
-    const accCurrMap = accountCurrencyMap(ledger.accounts);
+    const accCurrMap = accountCurrencyMap(workspaceStats.accounts);
     let uncategorized = 0;
-    for (const t of monthly) {
+    for (const t of workspaceStats.transactions) {
       if (t.type !== "expense") continue;
       const fromCurr = accCurrMap.get(t.account_id) ?? repCurr;
       for (const part of transactionCategoryAmountsInReporting(
@@ -1735,7 +2898,7 @@ function App() {
       }
     }
     const items: SpendingItem[] = [];
-    for (const c of ledger.categories) {
+    for (const c of displayCategories) {
       const total = byCategory.get(c.id) ?? 0;
       if (total > 0) items.push({ ...c, total });
     }
@@ -1750,7 +2913,7 @@ function App() {
       });
     }
     return items;
-  }, [monthly, ledger.categories, ledger.accounts, repCurr, fxRevision]);
+  }, [workspaceStats, displayCategories, repCurr, fxRevision]);
   const budgetRangeStart =
     view === "all"
       ? (ledger.budgets ?? []).reduce(
@@ -1765,6 +2928,7 @@ function App() {
       ? `${backend.url.trim().replace(/\/+$/, "")}|${session.user.id}`
       : "";
 
+  const homeScopeKey = smsOwnerKey ? JSON.stringify([smsOwnerKey, scope]) : "";
   const currentSmsOwner = useRef(smsOwnerKey);
   currentSmsOwner.current = smsOwnerKey;
 
@@ -1777,29 +2941,40 @@ function App() {
     setUnparsedSmsItems(items);
   }, [smsOwnerKey, demo]);
 
+  const smsToolsOpen = apkMobile || page === "Inbox" || importOpen || smsOpen ||
+    captureAlertsOpen || smsAutoCaptureOpen || unparsedSmsOpen || settingsOpen;
+  const remoteTemplatesOwner = useRef("");
+  const remoteClustersOwner = useRef("");
   useEffect(() => {
     let live = true;
+    const isLive = () => live && smsOwnerKey === currentSmsOwner.current;
     if (!smsOwnerKey) {
       setSmsLinks([]);
       setUnparsedSmsItems([]);
       setLearnedTemplates([]);
+      setEncryptedClusters([]);
+      remoteTemplatesOwner.current = "";
+      remoteClustersOwner.current = "";
       return () => {
         live = false;
       };
     }
     void platformBridge.getLinks(smsOwnerKey).then((loaded) => {
-      if (live) setSmsLinks(loaded);
+      if (isLive()) setSmsLinks(loaded);
     });
     void platformBridge.getUnparsedSms(smsOwnerKey, demo).then((items) => {
-      if (live) setUnparsedSmsItems(items);
+      if (isLive()) setUnparsedSmsItems(items);
     });
     void (async () => {
       const localTemplates = await platformBridge.getLearnedTemplates(smsOwnerKey);
-      if (!live) return;
-      if (!demo && backend?.loadLearnedTemplates) {
+      if (!isLive()) return;
+      if (
+        !demo && smsToolsOpen && loadedWorkspaceOwner === session?.user.id &&
+        remoteTemplatesOwner.current !== smsOwnerKey && backend?.loadLearnedTemplates
+      ) {
         try {
           const remote = await backend.loadLearnedTemplates();
-          if (live && remote.supported) {
+          if (isLive() && remote.supported) {
             const byId = new Map<string, LearnedTemplate>();
             for (const t of localTemplates) byId.set(t.id, t);
             // A newly downloaded legacy template can evaluate this owner's backlog.
@@ -1807,50 +2982,61 @@ function App() {
             const arrivals = remote.templates.filter(t => !byId.has(t.id));
             const backlog = arrivals.length ? await platformBridge.getUnparsedSms(smsOwnerKey, false) : [];
             const links = backlog.length ? await platformBridge.getLinks(smsOwnerKey) : [];
-            const accounts = links.length ? (await backend.load()).accounts : [];
+            // This local rule evaluation needs just the accounts already loaded
+            // for this owner, never another unfiltered workspace fetch.
+            const accounts = links.length ? ledgerRef.current.accounts : [];
             for (const rt of remote.templates) {
-              if (!live) return;
+              if (!isLive()) return;
               const existing = byId.get(rt.id);
               if (existing) continue;
               let newHits = 0;
               for (const item of backlog) {
-                if (!live) return;
+                if (!isLive()) return;
                 const link = matchSmsToLink(item.sender, extractCardLast4(item.body, null), links);
                 const account = accounts.find(a => a.id === link?.account_id);
                 if (!account || !item.sms_hash) continue;
                 const result = await stageLearnedSamples(rt, {
                   ...item, accountId: account.id, currency: accountCurrency(account),
-                }, () => live);
+                }, isLive);
                 newHits += result.newHits;
               }
-              if (!live) return;
+              if (!isLive()) return;
               const downloaded = newHits ? {...rt, hits: rt.hits + newHits, last_hit_at: new Date().toISOString()} : rt;
               if (await platformBridge.saveLearnedTemplate(downloaded, smsOwnerKey)) byId.set(rt.id, downloaded);
             }
-            if (live) setLearnedTemplates([...byId.values()]);
+            if (isLive()) {
+              remoteTemplatesOwner.current = smsOwnerKey;
+              setLearnedTemplates([...byId.values()]);
+            }
             return;
           }
         } catch {
           /* fall back to local templates */
         }
       }
-      if (live) setLearnedTemplates(localTemplates);
+      if (isLive()) setLearnedTemplates(localTemplates);
     })();
-    if (!demo && backend?.loadEncryptedSmsClusters) {
+    if (
+      !demo && smsToolsOpen && loadedWorkspaceOwner === session?.user.id &&
+      remoteClustersOwner.current !== smsOwnerKey && backend?.loadEncryptedSmsClusters
+    ) {
       void backend
         .loadEncryptedSmsClusters()
         .then((res) => {
-          if (live && res.supported) setEncryptedClusters(res.clusters);
+          if (isLive() && res.supported) {
+            remoteClustersOwner.current = smsOwnerKey;
+            setEncryptedClusters(res.clusters);
+          }
         })
         .catch(() => {});
     }
     void platformBridge.getPermissionStatus().then((status) => {
-      if (live) setIsDebugAndroid(Boolean(status.isDebugBuild));
+      if (isLive()) setIsDebugAndroid(Boolean(status.isDebugBuild));
     });
     return () => {
       live = false;
     };
-  }, [smsOwnerKey, demo]);
+  }, [smsOwnerKey, demo, smsToolsOpen, loadedWorkspaceOwner]);
 
   async function handleDismissUnparsedSms(item: UnparsedSmsItem) {
     const ok = await platformBridge.dismissUnparsedSms(
@@ -1935,7 +3121,7 @@ function App() {
     transactions: ImportTransaction[],
   ) {
     if (!alerts.length || !transactions.length) return;
-    await importTransactions(transactions, () => {}, "Triage inbox:");
+    await importTransactions(transactions, () => {}, "Triage inbox:", undefined, [], false, { source: "capture" });
     const alertIds = alerts.map((a) => a.id);
     if (!demo && backend) {
       if (backend.updateCapturedAlertsStatusMany) {
@@ -2178,6 +3364,7 @@ function App() {
   }
 
   function backOnMobile() {
+    if (tourBackRef.current?.()) return true;
     const previous = mobileHistory.current.pop();
     if (previous) {
       setPage(previous);
@@ -2197,7 +3384,9 @@ function App() {
     setPage(name);
     setSearch("");
     setAccountFilter("");
+    setCategoryFilter("");
     setKindFilter("");
+    setAttributionFilter("all");
     if (name === "Recurring") {
       setRecurringFilter("all");
       setRecurringTab("schedules");
@@ -2226,8 +3415,11 @@ function App() {
       goalContributeTarget ||
       netWorthModal ||
       netWorthValuationTarget ||
+      loanPlanModal ||
       recurringModal ||
-      confirmOcc,
+      confirmOcc ||
+      recommendedCatOpen ||
+      contextHelpArticleId,
   );
 
   useNativeMobile({
@@ -2241,7 +3433,9 @@ function App() {
     page,
     hasOpenModal,
     onCloseTopModal: () => {
-      if (confirmAmountsOpen) setConfirmAmountsOpen(false);
+      if (contextHelpArticleId) setContextHelpArticleId(null);
+      else if (recommendedCatOpen) setRecommendedCatOpen(false);
+      else if (confirmAmountsOpen) setConfirmAmountsOpen(false);
       else if (teachSmsTarget) { setTeachSmsTarget(null); setActiveEncryptedClusterId(null); }
       else if (unparsedSmsOpen) setUnparsedSmsOpen(false);
       else if (quickAdd) setQuickAdd(null);
@@ -2261,6 +3455,7 @@ function App() {
       else if (goalContributeTarget) setGoalContributeTarget(null);
       else if (netWorthModal) setNetWorthModal(null);
       else if (netWorthValuationTarget) setNetWorthValuationTarget(null);
+      else if (loanPlanModal) setLoanPlanModal(null);
       else if (recurringModal) setRecurringModal(null);
       else if (confirmOcc) setConfirmOcc(null);
       else if (deleteOpen) setDeleteOpen(false);
@@ -2279,7 +3474,7 @@ function App() {
   });
 
   if (checking)
-    return <div className="loading">{uiText("Opening Qadr…")}</div>;
+    return <div className="loading">{uiText("Opening {app}…")}</div>;
   if (!session && !demo && !apkMobile && !webPortalRequested && !error && !pendingMfa)
     return <WebLanding onDemo={startDemo} />;
   if (!session && !demo)
@@ -2320,8 +3515,60 @@ function App() {
         }}
       />
     );
+  const canAddOwnedCategoryInScope = Boolean(
+    householdScope &&
+      ownedByHome[scope]?.enabled &&
+      ownedByHome[scope]?.can_write &&
+      !demo &&
+      online &&
+      session &&
+      backend?.saveOwnedCategory,
+  );
+  const canAddOwnedBudgetInScope = Boolean(
+    householdScope &&
+      ownedByHome[scope]?.enabled &&
+      ownedByHome[scope]?.can_write &&
+      !demo &&
+      online &&
+      session,
+  );
+  const workspaceItemOperations: WorkspaceItemOperations | undefined =
+    !demo && online && session && backend?.applyCategoryBatch &&
+    backend.moveWorkspaceBudget && backend.loadOwnedCategories ? {
+      userId: session.user.id,
+      categoryBatch: async (items, move) => {
+        await backend!.applyCategoryBatch!(items, move);
+        await load();
+      },
+      previewCategoryMove: backend.previewCategoryMove
+        ? (ids, destination) => backend!.previewCategoryMove!(ids, destination)
+        : undefined,
+      formatAmount: (amount, currency) => concealed(amount, currency),
+      moveBudget: async (id, destination, categoryId) => {
+        await backend!.moveWorkspaceBudget!(id, destination, categoryId);
+        await load();
+      },
+      destinationCategories: async (householdId) => {
+        if (!householdId) {
+          return ledger.categories.filter((c) => !c.household_owned && !c.household_id && c.user_id === session.user.id);
+        }
+        const data = await backend!.loadOwnedCategories!(householdId);
+        if (!data?.enabled || !data.can_write) throw new Error(uiText("You cannot edit this workspace."));
+        return data.categories;
+      },
+    } : undefined;
+
   const secondaryPages = (
     <>
+      {page === "FX review" && (
+        <FxReviewPage
+          ledger={ledger}
+          reportingCurrency={repCurr}
+          busy={busy}
+          hidden={hidden}
+          onConfirm={handleConfirmForeignAmount}
+        />
+      )}
       {page === "Recurring" && (
         <Suspense
           fallback={<div className="loading-inline">{uiText("Loading…")}</div>}
@@ -2392,15 +3639,29 @@ function App() {
           fallback={<div className="loading-inline">{uiText("Loading…")}</div>}
         >
           <NetWorthPage
-            ledger={ledger}
+            accountLedger={overviewLedger}
+            ledger={apkMobile && householdScope
+              ? { ...statsLedger, net_worth_items: [], net_worth_snapshots: [] }
+              : statsLedger}
             concealed={concealed}
             busy={busy}
-            onAddItem={() => setNetWorthModal({ open: true })}
+            onAddItem={apkMobile && householdScope ? undefined : () => setNetWorthModal({ open: true })}
             onEditItem={(item) => setNetWorthModal({ open: true, item })}
             onDeleteItem={(item) => void deleteNetWorthItem(item)}
             onUpdateValuation={setNetWorthValuationTarget}
             onDeleteSnapshot={(snap) => void deleteNetWorthSnapshot(snap)}
             onNavigateAccounts={() => setPage("Accounts")}
+            onToggleAccountInclusion={(acc, include) =>
+              void toggleAccountNetWorthInclusion(acc, include)
+            }
+            onEditLoanPlan={(acc, plan) =>
+              setLoanPlanModal({ account: acc, plan })
+            }
+            onDeleteLoanPlan={(acc) => void deleteLoanPayoffPlan(acc)}
+            onNavigateCashFlow={() => {
+              setRecurringTab("insights");
+              setPage("Recurring");
+            }}
           />
         </Suspense>
       )}
@@ -2409,7 +3670,7 @@ function App() {
           fallback={<div className="loading-inline">{uiText("Loading…")}</div>}
         >
           <ReportsPage
-            ledger={ledger}
+            ledger={statsLedger}
             budgetRangeStart={budgetRangeStart}
             month={month}
             view={view}
@@ -2421,9 +3682,44 @@ function App() {
           />
         </Suspense>
       )}
+      {(page === "Household" || householdSectionFor(page)) && (
+        <HouseholdPage
+          onCreateAccount={(home) => setModal({ kind: "account", home })}
+          section={apkMobile ? undefined : householdSectionFor(page)}
+          onNavigate={navigatePage}
+          demo={demo}
+          session={session}
+          ledger={ledger}
+          displayCategories={displayCategories}
+          setLedger={setLedger}
+          busy={busy}
+          load={load}
+          onOpenBudgets={
+            demo || apkMobile
+              ? undefined
+              : (householdId) => {
+                  changeScope(householdId);
+                  navigatePage("Budgets");
+                }
+          }
+        />
+      )}
       {page === "Categories" && (
         <CategoriesPage
+          workspaceItemOperations={workspaceItemOperations}
           ledger={ledger}
+          visibleCategories={visibleCategories}
+          scope={scope}
+          households={scopeHouseholds}
+          ownedByHome={ownedByHome}
+          onSaveOwnedCategory={
+            !demo && online && session && backend?.saveOwnedCategory
+              ? handleSaveOwnedCategory
+              : undefined
+          }
+          ownedCreateSignal={ownedCategoryCreateSignal}
+          showScopeGroups={scopeHouseholds.length > 0}
+          canAdd={!householdScope}
           density={density}
           busy={busy}
           categoryCounts={categoryCounts}
@@ -2432,21 +3728,127 @@ function App() {
           toggleCategory={toggleCategory}
           onDeleteCategories={setCategoriesToDelete}
           onOpenModal={setModal}
+          onSelectCategory={(categoryId) => {
+            setPage("Transactions");
+            setCategoryFilter(categoryId);
+            setAccountFilter("");
+            setKindFilter("");
+            setAttributionFilter("all");
+          }}
           onOpenRules={() => setRulesOpen(true)}
+          onOpenRecommendedCategories={householdScope ? undefined : () => setRecommendedCatOpen(true)}
+          onBulkAdd={householdScope ? undefined : () => setBulkAddKind("categories")}
         />
       )}
     </>
   );
 
-  const sharedModals = (
+  const ledgerOwner = demo ? "demo" : (session?.user.id ?? "anonymous");
+
+  const renderHelpPage = (tour: {
+    resumeWalkthrough: () => void;
+    restartWalkthrough: () => void;
+    startChapter: (ch: import("./onboarding/onboardingState").ChapterId) => void;
+    startShortTour: (id: import("./onboarding/tourTypes").ShortTourId) => void;
+  }) =>
+    page === "Help" ? (
+      <HelpPage
+        onboardingState={onboardingState}
+        initialArticleId={helpDeepLinkArticle}
+        onClearInitialArticle={() => setHelpDeepLinkArticle(null)}
+        onContinueWalkthrough={tour.resumeWalkthrough}
+        onRestartWalkthrough={tour.restartWalkthrough}
+        onStartChapter={tour.startChapter}
+        onStartShortTour={tour.startShortTour}
+        onOpenRecommendedCategories={() => setRecommendedCatOpen(true)}
+      />
+    ) : null;
+
+  const renderHomePrompts = (tour: {
+    resumeWalkthrough: () => void;
+    startWalkthrough: () => void;
+    dismissTip: (id: string) => void;
+  }) => (
+    <>
+      <ExistingUserTourBanner
+        visible={
+          existingUserBannerPending &&
+          !isTipDismissed(onboardingState, EXISTING_USER_BANNER_TIP)
+        }
+        onOpenHelp={() => {
+          tour.dismissTip(EXISTING_USER_BANNER_TIP);
+          navigatePage("Help");
+        }}
+        onDismiss={() => tour.dismissTip(EXISTING_USER_BANNER_TIP)}
+      />
+      <OnboardingPauseChip
+        state={onboardingState}
+        onResume={tour.resumeWalkthrough}
+        onDismiss={() => tour.dismissTip(PAUSE_CHIP_DISMISSED_TIP)}
+      />
+      <SkippedEmptyAccountsCard
+        state={onboardingState}
+        accountsCount={ledger.accounts.length}
+        onAddAccount={() => setModal({ kind: "account" })}
+        onStartWalkthrough={tour.startWalkthrough}
+      />
+    </>
+  );
+
+  const renderSharedModals = (tour: {
+    restartWalkthrough: () => void;
+    startChapter: (ch: import("./onboarding/onboardingState").ChapterId) => void;
+    startShortTour: (id: import("./onboarding/tourTypes").ShortTourId) => void;
+  }) => (
     <>
       <QueueDock queue={queue} />
+      <ItemMenuHost />
+      {bulkAddKind && (
+        <BulkAddModal
+          kind={bulkAddKind}
+          ledger={ledger}
+          month={month}
+          busy={busy}
+          onClose={() => setBulkAddKind(null)}
+          onAdd={bulkAdd}
+        />
+      )}
+      {pendingDeletionPart && (
+        <WorkspaceDependencyDialog
+          page="Recurring"
+          state={pendingDeletionPart}
+          onRetry={() => requestWorkspacePart("recurring")}
+          onClose={() => {
+            setAccountToDelete(null);
+            setCategoriesToDelete(null);
+            setTransactionsToDelete(null);
+          }}
+        />
+      )}
       <AppModals
+        accountHomes={accountHomes}
+        scope={scope}
+        ownedByHome={ownedByHome}
+        periodRange={
+          view === "all"
+            ? { label: rangeLabel }
+            : { from: startIso, to: endIso, label: rangeLabel }
+        }
+        onDrillDownAccount={(accId, filter) => {
+          setModal(null);
+          setAccountFilter(accId);
+          setAttributionFilter(filter);
+          setPage("Transactions");
+        }}
+        onSaveAttributedExpense={
+          !demo && session ? handleSaveAttributedExpense : undefined
+        }
         demo={demo}
         session={session}
         ledger={ledger}
         setLedger={setLedger}
         busy={busy}
+        backupBusy={queuePending > 0}
         hidden={hidden}
         concealed={concealed}
         load={load}
@@ -2454,6 +3856,10 @@ function App() {
         settingsOpen={settingsOpen}
         setSettingsOpen={setSettingsOpen}
         onSaveUserSettings={handleSaveUserSettings}
+        onOpenHelp={() => navigatePage("Help")}
+        onOpenHelpArticle={(id) => setContextHelpArticleId(id)}
+        onRestartWalkthrough={tour.restartWalkthrough}
+        onStartChapter={tour.startChapter}
         confirmAmountsOpen={confirmAmountsOpen}
         confirmAmountsTxId={confirmAmountsTxId}
         setConfirmAmountsOpen={setConfirmAmountsOpen}
@@ -2489,18 +3895,21 @@ function App() {
         }
         deleteOpen={deleteOpen}
         setDeleteOpen={setDeleteOpen}
-        accountToDelete={accountToDelete}
+        accountToDelete={pendingDeletionPart ? null : accountToDelete}
         setAccountToDelete={setAccountToDelete}
         deleteMoneyAccount={deleteMoneyAccount}
-        categoriesToDelete={categoriesToDelete}
+        categoriesToDelete={pendingDeletionPart ? null : categoriesToDelete}
         setCategoriesToDelete={setCategoriesToDelete}
         deleteCategories={deleteCategories}
-        transactionsToDelete={transactionsToDelete}
+        transactionsToDelete={pendingDeletionPart ? null : transactionsToDelete}
         setTransactionsToDelete={setTransactionsToDelete}
         deleteTransactions={deleteTransactions}
+        onLoadImportBatches={demo ? undefined : loadImportBatches}
+        importLinksReady={!workspacePartPending("recurring") && !workspacePartPending("goals")}
         bulkItems={bulkItems}
         setBulkItems={setBulkItems}
         bulkUpdate={bulkUpdate}
+        moveToHome={moveToHome}
         importOpen={importOpen}
         setImportOpen={setImportOpen}
         smsOpen={smsOpen}
@@ -2537,6 +3946,7 @@ function App() {
         setConfirmOcc={setConfirmOcc}
         confirmCreateOccurrence={confirmCreateOccurrence}
         confirmLinkOccurrence={confirmLinkOccurrence}
+        confirmTransferHistory={confirmTransferHistory}
         modal={modal}
         setModal={setModal}
         rulesOpen={rulesOpen}
@@ -2582,11 +3992,19 @@ function App() {
       {netWorthModal && (
         <NetWorthItemEditorModal
           item={netWorthModal.item}
+          accounts={overviewLedger.accounts}
+          existingItems={ledger.net_worth_items ?? []}
+          inclusions={ledger.net_worth_account_inclusions ?? []}
+          transactions={overviewLedger.transactions}
+          concealed={concealed}
           busy={busy}
           onClose={() => {
             if (!busy) setNetWorthModal(null);
           }}
           onSave={saveNetWorthItem}
+          onIncludeAccountInNetWorth={async (acc) => {
+            await toggleAccountNetWorthInclusion(acc, true);
+          }}
         />
       )}
       {netWorthValuationTarget && (
@@ -2599,146 +4017,262 @@ function App() {
           onSave={updateNetWorthValuation}
         />
       )}
+      {loanPlanModal && (
+        <LoanPayoffPlanModal
+          loanAccount={loanPlanModal.account}
+          currentBalanceFils={accountBalanceAsOf(
+            loanPlanModal.account,
+            overviewLedger.transactions,
+            today(),
+          )}
+          existingPlan={loanPlanModal.plan}
+          accounts={overviewLedger.accounts}
+          schedules={ledger.recurring ?? []}
+          concealed={concealed}
+          busy={busy}
+          onClose={() => {
+            if (!busy) setLoanPlanModal(null);
+          }}
+          onSavePlan={saveLoanPayoffPlan}
+          onCreateTransferAndSavePlan={createTransferAndSaveLoanPlan}
+        />
+      )}
+      {recommendedCatOpen && (
+        <RecommendedCategoriesModal
+          existingCategories={ledger.categories}
+          owner={ledgerOwner}
+          busy={busy}
+          onCreateCategories={createCategoriesQueued}
+          onClose={() => setRecommendedCatOpen(false)}
+        />
+      )}
+      <ContextualHelpSheet
+        articleId={contextHelpArticleId}
+        onClose={() => setContextHelpArticleId(null)}
+        onOpenFullHelp={(id) => {
+          setHelpDeepLinkArticle(id);
+          navigatePage("Help");
+        }}
+        onSelectArticle={(id) => setContextHelpArticleId(id)}
+        onStartShortTour={tour.startShortTour}
+        onOpenRecommendedCategories={() => setRecommendedCatOpen(true)}
+      />
     </>
   );
 
-  if (apkMobile) {
-    return (
-      <>
-        <MobileAppShell
-          page={page}
-          ledger={ledger}
-          session={session}
-          userProfile={userProfile}
-          demo={demo}
-          online={online}
-          month={month}
-          net={net}
-          summary={summary}
-          monthly={monthly}
-          spending={spending}
-          hidden={hidden}
-          busy={busy}
-          error={error}
-          search={search}
-          kindFilter={kindFilter}
-          accountFilter={accountFilter}
-          lockConfig={lockConfig}
-          smsLinks={smsLinks}
-          learningStore={learningStore}
-          quickAdd={quickAdd}
-          editingQuickTx={mobileEditQuickTx}
-          selectedTx={mobileSelectedTx}
-          onSelectTx={setMobileSelectedTx}
-          onNavigate={navigatePage}
-          onBack={backOnMobile}
-          onToggleHidden={() => setHidden((v) => !v)}
-          onChangeMonth={(next) => {
-            setView("month");
-            setMonth(next);
-          }}
-          onSearch={setSearch}
-          onKindFilter={setKindFilter}
-          onAccountFilter={setAccountFilter}
-          onOpenQuickAdd={(draft) => {
-            setMobileEditQuickTx(null);
-            setQuickAdd(draft ?? {});
-          }}
-          onCloseQuickAdd={() => {
-            setQuickAdd(null);
-            setMobileEditQuickTx(null);
-          }}
-          onQuickEditTx={(tx) => {
-            setQuickAdd(null);
-            setMobileEditQuickTx(tx);
-          }}
-          onOpenFullTxEditor={(tx) =>
-            setModal({ kind: "transaction", item: tx })
-          }
-          onDeleteTx={(tx) => void remove("transactions", tx.id)}
-          onSaveTransaction={save}
-          onSaveProfile={saveUserProfile}
-          onAddAccount={() => setModal({ kind: "account" })}
-          onEditAccount={(acc) => setModal({ kind: "account", item: acc })}
-          onDeleteAccount={setAccountToDelete}
-          onAddBudget={(categoryId) =>
-            setBudgetModal({
-              draft: {
-                start_month: month,
-                ...(categoryId ? { category_id: categoryId } : {}),
-              },
-            })
-          }
-          onEditBudget={(item) => setBudgetModal({ item })}
-          onOpenSmsAutoCapture={(accountId) => openSmsAutoCapture(accountId)}
-          onSmsLinkAction={(action) => openSmsAutoCapture(undefined, action)}
-          onSmsLinksChange={handleSmsLinksChange}
-          unparsedSmsCount={unparsedSmsItems.length}
-          onOpenUnparsedSms={() => {
-            void refreshUnparsedSms();
-            setUnparsedSmsOpen(true);
-          }}
-          estimatedCount={estimatedList.length}
-          onOpenConfirmAmounts={openConfirmAmounts}
-          onImportCapturedAlert={importCapturedAlert}
-          onDismissCapturedAlert={dismissCapturedAlert}
-          onAddCapturedAlert={addCapturedAlert}
-          onOpenRules={() => setRulesOpen(true)}
-          onOpenImport={() => setImportOpen(true)}
-          onOpenSettings={() => setSettingsOpen(true)}
-          onSignOut={() => {
-            if (demo) {
-              setDemo(false);
-              setLedger(emptyLedger);
-            } else {
-              backend?.signOut();
-            }
-          }}
-          onRetry={() => void load()}
-          onPrimarySubpageAction={() => {
-            if (page === "Recurring") setRecurringModal({ open: true });
-            else if (page === "Goals") setGoalModal({ open: true });
-            else if (page === "Net Worth") setNetWorthModal({ open: true });
-            else if (page === "Categories") setModal({ kind: "category" });
-          }}
-          secondaryContent={secondaryPages}
-        />
-        {sharedModals}
-      </>
-    );
-  }
+  const clearDemoSessionFlag = () => {
+    try {
+      window.sessionStorage?.removeItem("qadr.demo_onboarding_active");
+    } catch {
+      // Ignore storage errors.
+    }
+  };
+
+  const openingWorkspace = !demo && !!session && loadedWorkspaceOwner !== session.user.id;
+  const workspacePending: WorkspacePending | null = openingWorkspace
+    ? workspaceLoadFailure?.owner === session.user.id
+      ? { kind: "error", message: workspaceLoadFailure.message }
+      : { kind: "loading" }
+    : pendingRoutePart ? workspacePartPending(pendingRoutePart) : null;
+  const refreshingWorkspace = !demo && !workspacePending && loading;
 
   return (
-    <div className="shell web-workspace">
-      <Sidebar
-        page={page}
-        demo={demo}
-        session={session}
-        userProfile={userProfile}
-        inboxCount={pendingCapturedAlerts(ledger.captured_alerts).length}
-        onNavigate={navigatePage}
-        onOpenSettings={() => setSettingsOpen(true)}
-        onSignOutDemo={(empty) => {
-          setDemo(false);
-          setLedger(empty);
-        }}
-      />
-      <MobileNav
-        page={page}
-        demo={demo}
-        session={session}
-        pendingAlertCount={pendingCapturedAlerts(ledger.captured_alerts).length}
-        linkedSmsCount={smsLinks.length}
-        onNavigate={navigatePage}
-        onOpenSettings={() => setSettingsOpen(true)}
-        onOpenRules={() => setRulesOpen(true)}
-        onOpenCaptureAlerts={() => setCaptureAlertsOpen(true)}
-        onOpenSmsAutoCapture={() => openSmsAutoCapture()}
-        onSignOutDemo={(empty) => {
-          setDemo(false);
-          setLedger(empty);
-        }}
-      />
+    <ItemActionsContext.Provider value={itemActions}>
+    <LoadProgressContext.Provider value={demo ? null : loadProgress}>
+    <LoadProgressBar progress={demo ? null : loadProgress} />
+    <AccountViewerContext.Provider value={demo ? null : (session?.user.id ?? null)}>
+    <TourProvider
+      state={onboardingState}
+      onPersistState={persistOnboardingState}
+      ledger={ledger}
+      page={page}
+      apkMobile={apkMobile}
+      demo={demo}
+      demoNewSwitch={demoNewOnboarding}
+      locked={locked}
+      loading={!!workspacePending || loading || !onboardingReady}
+      householdRole={householdRole}
+      owner={onboardingOwnerKey || ledgerOwner}
+      busy={busy}
+      hasExternalModalOpen={hasOpenModal}
+      navigatePage={navigatePage}
+      onSaveUserSettings={handleSaveUserSettings}
+      onSaveAccount={(value) => save("accounts", value)}
+      onCreateCategoriesQueued={createCategoriesQueued}
+      onSaveBudget={(draft) => saveBudget(draft)}
+      onOpenSmsAutoCapture={(accountId) => openSmsAutoCapture(accountId)}
+      onOpenQuickAdd={() => setQuickAdd({})}
+      backHandlerRef={tourBackRef}
+    >
+      <TourConsumer>
+        {(tour) =>
+          apkMobile ? (
+            <>
+              <MobileAppShell
+                workspacePending={workspacePending}
+                refreshingWorkspace={refreshingWorkspace}
+                page={page}
+                ledger={ledger}
+                displayLedger={overviewLedger}
+                statsLedger={statsLedger}
+                scope={scope}
+                scopeHouseholds={demo || openingWorkspace ? [] : scopeHouseholds}
+                onScopeChange={changeScope}
+                statsMonthly={statsMonthly}
+                homeScopeKey={homeScopeKey}
+                fxRevision={fxRevision}
+                session={session}
+                userProfile={userProfile}
+                demo={demo}
+                online={online}
+                month={month}
+                net={net}
+                summary={summary}
+                monthly={scopedMonthly}
+                spending={spending}
+                hidden={hidden}
+                busy={busy}
+                error={error}
+                search={search}
+                kindFilter={kindFilter}
+                accountFilter={accountFilter}
+                lockConfig={lockConfig}
+                smsLinks={smsLinks}
+                learningStore={learningStore}
+                quickAdd={quickAdd}
+                editingQuickTx={mobileEditQuickTx}
+                selectedTx={mobileSelectedTx}
+                onSelectTx={setMobileSelectedTx}
+                onNavigate={navigatePage}
+                onBack={backOnMobile}
+                onToggleHidden={() => setHidden((v) => !v)}
+                onChangeMonth={(next) => {
+                  setView("month");
+                  setMonth(next);
+                }}
+                onSearch={setSearch}
+                onKindFilter={setKindFilter}
+                onAccountFilter={setAccountFilter}
+                onOpenQuickAdd={(draft) => {
+                  setMobileEditQuickTx(null);
+                  setQuickAdd(draft ?? {});
+                }}
+                onCloseQuickAdd={() => {
+                  setQuickAdd(null);
+                  setMobileEditQuickTx(null);
+                }}
+                onQuickEditTx={(tx) => {
+                  setQuickAdd(null);
+                  setMobileEditQuickTx(tx);
+                }}
+                onOpenFullTxEditor={(tx) =>
+                  setModal({ kind: "transaction", item: tx })
+                }
+                onDeleteTx={(tx) => void remove("transactions", tx.id)}
+                onSaveTransaction={save}
+                onSaveProfile={saveUserProfile}
+                onAddAccount={() => setModal({ kind: "account" })}
+                onAddScopedAccount={canAddScopedAccount ? openScopedAccount : undefined}
+                onEditAccount={(acc) => setModal({ kind: "account", item: acc })}
+                onDeleteAccount={setAccountToDelete}
+                onAddBudget={householdScope ? undefined : (categoryId) =>
+                  setBudgetModal({
+                    draft: {
+                      start_month: month,
+                      ...(categoryId ? { category_id: categoryId } : {}),
+                    },
+                  })
+                }
+                onEditBudget={(item) => setBudgetModal({ item })}
+                onBulkAddBudgets={householdScope ? undefined : () => setBulkAddKind("budgets")}
+                onOpenSmsAutoCapture={(accountId) => openSmsAutoCapture(accountId)}
+                onSmsLinkAction={(action) => openSmsAutoCapture(undefined, action)}
+                onSmsLinksChange={handleSmsLinksChange}
+                unparsedSmsCount={unparsedSmsItems.length}
+                onOpenUnparsedSms={() => {
+                  void refreshUnparsedSms();
+                  setUnparsedSmsOpen(true);
+                }}
+                estimatedCount={estimatedList.length}
+                onOpenConfirmAmounts={openConfirmAmounts}
+                onImportCapturedAlert={importCapturedAlert}
+                onDismissCapturedAlert={dismissCapturedAlert}
+                onAddCapturedAlert={addCapturedAlert}
+                onOpenRules={() => setRulesOpen(true)}
+                onOpenImport={() => setImportOpen(true)}
+                onOpenSettings={() => setSettingsOpen(true)}
+                onSignOut={() => {
+                  if (demo) {
+                    clearDemoSessionFlag();
+                    setDemo(false);
+                    setLedger(emptyLedger);
+                  } else {
+                    backend?.signOut();
+                  }
+                }}
+                onRetry={retryWorkspace}
+                showPrimarySubpageAction={
+                  !householdScope || (page !== "Categories" && page !== "Net Worth")
+                }
+                onPrimarySubpageAction={() => {
+                  if (page === "Recurring") setRecurringModal({ open: true });
+                  else if (page === "Goals") setGoalModal({ open: true });
+                  else if (page === "Net Worth") setNetWorthModal({ open: true });
+                  else if (page === "Categories") setModal({ kind: "category" });
+                }}
+                homeTopBanner={renderHomePrompts(tour)}
+                onboardingState={onboardingState}
+                onContinueWalkthrough={tour.resumeWalkthrough}
+                onRestartWalkthrough={tour.restartWalkthrough}
+                onStartChapter={tour.startChapter}
+                onOpenHelpArticle={(id) => setContextHelpArticleId(id)}
+                ownedByHome={ownedByHome}
+                onSaveAttributedExpense={
+                  !demo && session ? handleSaveAttributedExpense : undefined
+                }
+                sharedExpenses={sharedExpenses}
+                secondaryContent={
+                  <>
+                    {secondaryPages}
+                    {renderHelpPage(tour)}
+                  </>
+                }
+              />
+              {!workspacePending && renderSharedModals(tour)}
+            </>
+          ) : (
+            <div className="shell web-workspace">
+              <Sidebar
+                page={page}
+                demo={demo}
+                session={session}
+                userProfile={userProfile}
+                inboxCount={openingWorkspace ? 0 : pendingCapturedAlerts(ledger.captured_alerts).length}
+                onNavigate={navigatePage}
+                onOpenSettings={() => setSettingsOpen(true)}
+                onSignOutDemo={(empty) => {
+                  clearDemoSessionFlag();
+                  setDemo(false);
+                  setLedger(empty);
+                }}
+              />
+              <MobileNav
+                page={page}
+                demo={demo}
+                session={session}
+                pendingAlertCount={workspacePending ? 0 : pendingCapturedAlerts(ledger.captured_alerts).length}
+                linkedSmsCount={workspacePending ? 0 : smsLinks.length}
+                onNavigate={navigatePage}
+                onOpenSettings={() => setSettingsOpen(true)}
+                onOpenRules={() => setRulesOpen(true)}
+                onOpenCaptureAlerts={() => setCaptureAlertsOpen(true)}
+                onOpenSmsAutoCapture={() => openSmsAutoCapture()}
+                onSignOutDemo={(empty) => {
+                  clearDemoSessionFlag();
+                  setDemo(false);
+                  setLedger(empty);
+                }}
+              />
       <main>
         <AppTopbar
           page={page}
@@ -2761,39 +4295,55 @@ function App() {
           <AppPageHeader
             page={page}
             demo={demo}
-            loading={loading}
+            loading={refreshingWorkspace}
             busy={busy}
-            error={error}
+            error={workspacePending ? "" : error}
             month={month}
             rangeFrom={rangeFrom}
             span={span}
             activeMonths={activeMonths}
+            scopes={demo || apkMobile || workspacePending ? [] : scopeHouseholds}
+            scope={scope}
+            onScopeChange={changeScope}
             onExitDemo={() => {
               setWebPortalRequested(true);
               setDemo(false);
               setLedger(emptyLedger);
             }}
+            showPrimaryAction={
+              !workspacePending &&
+              (page === "Accounts"
+                ? canAddScopedAccount
+                : page === "Categories"
+                  ? !householdScope || canAddOwnedCategoryInScope
+                  : true)
+            }
             onPrimaryAction={() => {
-              if (page === "Recurring") {
+              if (page === "Accounts") {
+                openScopedAccount();
+              } else if (page === "Recurring") {
                 setRecurringModal({ open: true });
               } else if (page === "Budgets") {
-                setBudgetModal({ draft: { start_month: month } });
+                if (canAddOwnedBudgetInScope) {
+                  setOwnedBudgetCreateSignal((n) => n + 1);
+                } else {
+                  setBudgetModal({ draft: { start_month: month } });
+                }
+              } else if (page === "Categories") {
+                if (canAddOwnedCategoryInScope) {
+                  setOwnedCategoryCreateSignal((n) => n + 1);
+                } else {
+                  setModal({ kind: "category" });
+                }
               } else if (page === "Goals") {
                 setGoalModal({ open: true });
               } else if (page === "Net Worth") {
                 setNetWorthModal({ open: true });
               } else {
-                setModal({
-                  kind:
-                    page === "Accounts"
-                      ? "account"
-                      : page === "Categories"
-                        ? "category"
-                        : "transaction",
-                });
+                setModal({ kind: "transaction" });
               }
             }}
-            onRetry={() => void load()}
+            onRetry={retryWorkspace}
             onPeriodChange={(next) => {
               setView(next.span);
               setMonth(next.month);
@@ -2808,6 +4358,9 @@ function App() {
               backendKind={backend?.kind}
             />
           )}
+          {workspacePending ? (
+            <WorkspacePlaceholder page={page} state={workspacePending} onRetry={retryWorkspace} />
+          ) : (
           <div key={page} className="content-stage">
           {page === "Profile" && (
             <ProfilePage
@@ -2829,7 +4382,13 @@ function App() {
           )}
           {page === "Overview" && (
             <OverviewPage
-              ledger={ledger}
+              ledger={overviewLedger}
+              statsLedger={statsLedger}
+              firstMonth={span === "all" ? null : firstMonth}
+              homeScopeKey={homeScopeKey}
+              sectionPending={workspacePartPending}
+              onRequestSection={requestWorkspacePart}
+              fxRevision={fxRevision}
               net={net}
               summary={summary}
               rangeLabel={rangeLabel}
@@ -2837,14 +4396,16 @@ function App() {
               setHidden={setHidden}
               concealed={concealed}
               spending={spending}
-              monthly={monthly}
+              monthly={scopedMonthly}
               month={month}
               busy={busy}
               estimatedCount={estimatedList.length}
               webInboxCount={pendingCapturedAlerts(ledger.captured_alerts).length}
+              topBanner={renderHomePrompts(tour)}
               onOpenConfirmAmounts={openConfirmAmounts}
               onNavigate={setPage}
               onSelectAccount={setAccountFilter}
+              onAddAccount={canAddScopedAccount ? openScopedAccount : undefined}
               onOpenModal={setModal}
               onOpenRecurring={(tab = "schedules", filter = "all") => {
                 setRecurringTab(tab);
@@ -2865,7 +4426,13 @@ function App() {
               }
             >
               <BudgetsPage
-                ledger={ledger}
+                workspaceItemOperations={workspaceItemOperations}
+                ledger={statsLedger}
+                ownedBackend={!demo && session ? backend : undefined}
+                households={scopeHouseholds}
+                householdExpenses={sharedExpenses}
+                ownedCreateSignal={ownedBudgetCreateSignal}
+                scope={scope}
                 month={month}
                 onMonthChange={(next) => {
                   // Keep a custom range's length when Budgets moves the shared month.
@@ -2880,10 +4447,13 @@ function App() {
                 onAdd={(draft) => setBudgetModal({ draft })}
                 onEdit={(item) => setBudgetModal({ item })}
                 onDelete={(item) => void remove("budgets", item.id)}
+                onBulkAdd={() => setBulkAddKind("budgets")}
+                onOpenHelpArticle={(id) => setContextHelpArticleId(id)}
               />
             </Suspense>
           )}
           {secondaryPages}
+          {renderHelpPage(tour)}
           {page === "Inbox" && (
             <TriageInboxPage
               ledger={ledger}
@@ -2907,11 +4477,16 @@ function App() {
               onUploadEncryptedClusters={handleUploadEncryptedClusters}
               onDeleteEncryptedCluster={handleDeleteEncryptedCluster}
               onOpenSmsAutoCapture={() => openSmsAutoCapture()}
+              onOpenHelpArticle={(id) => setContextHelpArticleId(id)}
             />
           )}
           {page === "Accounts" && (
             <AccountsPage
               ledger={ledger}
+              visibleAccounts={scopedLedger.accounts}
+              scope={scope}
+              households={scopeHouseholds}
+              canAdd={canAddScopedAccount}
               net={net}
               density={density}
               busy={busy}
@@ -2920,8 +4495,12 @@ function App() {
               onSelectAccount={(accountId) => {
                 setPage("Transactions");
                 setAccountFilter(accountId);
+                setAttributionFilter("all");
               }}
-              onOpenModal={setModal}
+              onOpenModal={(modal) => {
+                if (modal?.kind === "account" && !modal.item) openScopedAccount();
+                else setModal(modal);
+              }}
               onDeleteAccount={setAccountToDelete}
               smsLinks={smsLinks}
               onOpenSmsAutoCapture={(accountId) => {
@@ -2932,7 +4511,13 @@ function App() {
           )}
           {page === "Transactions" && (
             <TransactionsPanel
+              key={demo ? "demo" : session?.user.id}
               ledger={ledger}
+              visibleTransactions={scopedRows ?? undefined}
+              displayCategories={displayCategories}
+              households={scopeHouseholds}
+              attributionFilter={attributionFilter}
+              onAttributionFilter={setAttributionFilter}
               from={
                 view === "all" ? undefined : start.toISOString().slice(0, 10)
               }
@@ -2943,7 +4528,12 @@ function App() {
               search={search}
               onSearch={setSearch}
               accountFilter={accountFilter}
-              onAccountFilter={setAccountFilter}
+              onAccountFilter={(next) => {
+                setAccountFilter(next);
+                setAttributionFilter("all");
+              }}
+              categoryFilter={categoryFilter}
+              onCategoryFilter={setCategoryFilter}
               kindFilter={kindFilter}
               onKindFilter={setKindFilter}
               selected={selected}
@@ -2964,9 +4554,25 @@ function App() {
               onEdit={(t) => setModal({ kind: "transaction", item: t })}
               onDelete={(t) => void remove("transactions", t.id)}
               onCategorize={(t, categoryId) => void categorize(t, categoryId)}
+              ownedCategoryReader={!demo && online && session && backend?.assignOwnedExpenseCategory ? readOwnedExpenseCategories : undefined}
+              ownedCategoryHomes={accountHomes}
+              onAssignOwnedCategory={async (home, transaction, category) => {
+                if (demo || !online || !session || !backend?.assignOwnedExpenseCategory) throw new Error("Sign in and reconnect to change the household category.");
+                const current = generation.current;
+                const saved = await backend.assignOwnedExpenseCategory(home, transaction.id, category?.id ?? null);
+                if (current !== generation.current) return;
+                if (saved.id !== transaction.id || saved.category_id !== (category?.id ?? null))
+                  throw new Error("Could not confirm the household category change.");
+                setLedger((l) => ({
+                  ...l,
+                  categories: category && !l.categories.some((item) => item.id === category.id) ? [...l.categories, category] : l.categories,
+                  transactions: l.transactions.map((item) => item.id === saved.id ? { ...item, category_id: saved.category_id } : item),
+                }));
+              }}
             />
           )}
           </div>
+          )}
           <footer>
             <img src="/icons/icon.svg" alt="" width={14} height={14} />
             <span>{t("footer.tagline")}</span>
@@ -2974,21 +4580,35 @@ function App() {
           </footer>
         </div>
       </main>
-      {sharedModals}
-      <QuickAddFab disabled={busy} onClick={() => setQuickAdd({})} />
-      {quickAdd && (
+      {!workspacePending && renderSharedModals(tour)}
+      {!workspacePending && <QuickAddFab disabled={busy} onClick={() => setQuickAdd({})} />}
+      {!workspacePending && quickAdd && (
         <QuickAddModal
           ledger={ledger}
           initialDraft={quickAdd}
           busy={busy}
           online={online}
           demo={demo}
+          scope={scope}
+          userId={session?.user.id}
+          households={scopeHouseholds}
+          ownedByHome={ownedByHome}
           onClose={() => setQuickAdd(null)}
           onSave={save}
+          onSaveAttributedExpense={
+            !demo && session ? handleSaveAttributedExpense : undefined
+          }
           onAddAccount={() => setModal({ kind: "account" })}
         />
       )}
     </div>
+          )
+        }
+      </TourConsumer>
+    </TourProvider>
+    </AccountViewerContext.Provider>
+    </LoadProgressContext.Provider>
+    </ItemActionsContext.Provider>
   );
 }
 createRoot(document.getElementById("root")!).render(

@@ -1,9 +1,13 @@
+import { BRAND } from "./brand.ts";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   AlertCircle,
+  CircleHelp,
+  Compass,
   FlaskConical,
   Inbox,
   MessageSquareText,
+  RotateCcw,
   Trash2,
   Wand2,
   X,
@@ -19,8 +23,11 @@ import {
   type ConfirmForeignMode,
   type UserSettings,
 } from "./domain";
+import { HelpContextButton } from "./help/ContextualHelp";
 import { useLocale, type Locale } from "./i18n";
 import type { InboxDryRunSenderStats } from "./mobile/platformBridge";
+import type { ChapterId } from "./onboarding/onboardingState";
+import { TOUR_CHAPTERS } from "./onboarding/tours";
 
 /** Profile settings. Holds appearance, currency, list layout, data & backup, and account deletion. */
 export function SettingsDialog({
@@ -31,6 +38,10 @@ export function SettingsDialog({
   onOpenSmsAutoCapture,
   onOpenUnparsedSms,
   onRunInboxDryRun,
+  onOpenHelp,
+  onOpenHelpArticle,
+  onRestartWalkthrough,
+  onStartChapter,
   pendingAlertCount = 0,
   unparsedSmsCount = 0,
   linkedSmsCount = 0,
@@ -38,7 +49,6 @@ export function SettingsDialog({
   onSaveUserSettings,
   security,
   notifications,
-  household,
   smsSection,
   dataBackup,
 }: {
@@ -50,6 +60,10 @@ export function SettingsDialog({
   onOpenSmsAutoCapture?: () => void;
   onOpenUnparsedSms?: () => void;
   onRunInboxDryRun?: () => Promise<{ supported: boolean; senders: InboxDryRunSenderStats[] }>;
+  onOpenHelp?: () => void;
+  onOpenHelpArticle?: (articleId: string) => void;
+  onRestartWalkthrough?: () => void;
+  onStartChapter?: (chapterId: ChapterId) => void;
   pendingAlertCount?: number;
   unparsedSmsCount?: number;
   linkedSmsCount?: number;
@@ -57,11 +71,11 @@ export function SettingsDialog({
   onSaveUserSettings?: (next: UserSettings) => void;
   security?: ReactNode;
   notifications?: ReactNode;
-  household?: ReactNode;
   smsSection?: ReactNode;
   dataBackup?: ReactNode;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const [chapterPickerOpen, setChapterPickerOpen] = useState(false);
   const [density, setDensity] = useDensity();
   const { locale, setLocale, t } = useLocale();
   const activeSettings = userSettings ?? defaultUserSettings;
@@ -141,7 +155,16 @@ export function SettingsDialog({
       </div>
       {onSaveUserSettings && (
         <fieldset className="density-field">
-          <legend>{t("fx.reportingCurrency")}</legend>
+          <legend style={{ display: "inline-flex", alignItems: "center", gap: "8px" }}>
+            <span>{t("fx.reportingCurrency")}</span>
+            {onOpenHelpArticle && (
+              <HelpContextButton
+                articleId="estimated-vs-confirmed"
+                topicLabel={t("fx.reportingCurrency")}
+                onOpenHelpArticle={onOpenHelpArticle}
+              />
+            )}
+          </legend>
           <p className="muted small">{t("fx.reportingCurrencyHint")}</p>
           <div style={{ marginTop: "8px", marginBottom: "14px" }}>
             <CurrencyPicker
@@ -299,7 +322,6 @@ export function SettingsDialog({
       </fieldset>
       {security}
       {notifications}
-      {household}
       {onOpenRules && (
         <div className="settings-danger">
           <div>
@@ -351,7 +373,7 @@ export function SettingsDialog({
           <div>
             <b>Couldn&apos;t read (on-device SMS)</b>
             <p className="muted small">
-              Messages from linked banks that Qadr couldn&apos;t read yet. Stored
+              Messages from linked banks that {BRAND.name} couldn&apos;t read yet. Stored
               only on this device.
             </p>
           </div>
@@ -370,6 +392,59 @@ export function SettingsDialog({
         <InboxDryRunSection onRun={onRunInboxDryRun} />
       )}
       {dataBackup}
+      {(onOpenHelp || onRestartWalkthrough || onStartChapter) && (
+        <div className="settings-danger" style={{ display: "grid", gap: "10px" }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "12px", flexWrap: "wrap" }}>
+            <div>
+              <b>{t("tour.settingsTitle")}</b>
+              <p className="muted small">{t("tour.settingsText")}</p>
+            </div>
+            <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
+              {onOpenHelp && (
+                <button type="button" className="secondary" onClick={onOpenHelp}>
+                  <CircleHelp size={15} /> {t("tour.openHelp")}
+                </button>
+              )}
+              {onRestartWalkthrough && (
+                <button
+                  type="button"
+                  className="secondary"
+                  onClick={onRestartWalkthrough}
+                >
+                  <RotateCcw size={15} /> {t("tour.restart")}
+                </button>
+              )}
+              {onStartChapter && (
+                <button
+                  type="button"
+                  className="secondary"
+                  aria-expanded={chapterPickerOpen}
+                  onClick={() => setChapterPickerOpen((v) => !v)}
+                >
+                  <Compass size={15} /> {t("tour.pickChapter")}
+                </button>
+              )}
+            </div>
+          </div>
+          {chapterPickerOpen && onStartChapter && (
+            <div className="help-chapter-picker" style={{ marginTop: 0 }}>
+              {TOUR_CHAPTERS.map((ch) => (
+                <button
+                  key={ch.id}
+                  type="button"
+                  className="secondary"
+                  onClick={() => {
+                    setChapterPickerOpen(false);
+                    onStartChapter(ch.id);
+                  }}
+                >
+                  {t(ch.titleKey)}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
       {onDeleteAccount && (
         <div className="settings-danger">
           <div>

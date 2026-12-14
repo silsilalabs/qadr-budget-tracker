@@ -152,19 +152,19 @@ test("groupUncategorisedTransactionsByMerchant groups only non-transfer uncatego
   assert.equal(groups[1].count, 1);
 });
 
-test("20261201000000_sms_triage_and_e2e_sync.sql enforces sms_hash idempotency and owner-only RLS", () => {
+test("Supabase baseline enforces sms_hash idempotency and owner-only RLS", () => {
   const sql = readFileSync(
     new URL(
-      "../supabase/migrations/20261201000000_sms_triage_and_e2e_sync.sql",
+      "../supabase/migrations/20261207000000_baseline.sql",
       import.meta.url,
     ),
     "utf8",
   );
-  assert.match(sql, /idx_fuloos_captured_alerts_user_sms_hash/i);
-  assert.match(sql, /create table if not exists public\.fuloos_learned_templates/i);
-  assert.match(sql, /create table if not exists public\.fuloos_encrypted_sms_clusters/i);
-  assert.match(sql, /fuloos_learned_templates enable row level security/i);
-  assert.match(sql, /fuloos_encrypted_sms_clusters enable row level security/i);
+  assert.match(sql, /idx_qadr_captured_alerts_user_sms_hash/i);
+  assert.match(sql, /create table public\.qadr_learned_templates/i);
+  assert.match(sql, /create table public\.qadr_encrypted_sms_clusters/i);
+  assert.match(sql, /qadr_learned_templates enable row level security/i);
+  assert.match(sql, /qadr_encrypted_sms_clusters enable row level security/i);
   assert.match(sql, /auth\.uid\(\)\s*=\s*user_id/i);
 });
 
@@ -345,6 +345,16 @@ test("credit card bill payment SMS can be labelled as a Transfer with smart From
   assert.equal(txs[0].to_account_id, "card");
   assert.equal(txs[0].category_id, null);
   assert.equal(txs[0].amount, 250000);
+
+  // Approving the same group as income keeps the category the user picked.
+  const incomeCategory = ledger.categories[0]?.id;
+  assert.ok(incomeCategory);
+  const incomeTxs = buildImportTransactionsForStagedGroup(ccGroup, ledger, {
+    categoryId: incomeCategory,
+    typeOverride: "income",
+  });
+  assert.equal(incomeTxs[0].type, "income");
+  assert.equal(incomeTxs[0].category_id, incomeCategory);
 
   // Verify ledger accounting: transfers move money from current -> card WITHOUT inflating income!
   const beforeCurrent = balance(

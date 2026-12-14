@@ -1,7 +1,7 @@
 /// <reference path="../pb_data/types.d.ts" />
 // Additive upgrade: Credit-Card & Debt Tools.
 // Adds optional credit_limit, statement_day, payment_due_day, apr_bps, and
-// minimum_payment on fuloos_accounts with SQLite trigger validation.
+// minimum_payment on qadr_accounts with SQLite trigger validation.
 migrate(
   (app) => {
     const makeNumberField = (opts) =>
@@ -9,7 +9,7 @@ migrate(
         ? new NumberField(opts)
         : { type: "number", ...opts };
 
-    const accounts = app.findCollectionByNameOrId("fuloos_accounts");
+    const accounts = app.findCollectionByNameOrId("qadr_accounts");
     accounts.fields.add(
       makeNumberField({
         name: "credit_limit",
@@ -56,12 +56,12 @@ migrate(
       const when = action.toLowerCase();
       app
         .db()
-        .newQuery(`DROP TRIGGER IF EXISTS fuloos_account_credit_card_${when}`)
+        .newQuery(`DROP TRIGGER IF EXISTS qadr_account_credit_card_${when}`)
         .execute();
       app
         .db()
         .newQuery(
-          `CREATE TRIGGER fuloos_account_credit_card_${when} BEFORE ${action} ON fuloos_accounts BEGIN
+          `CREATE TRIGGER qadr_account_credit_card_${when} BEFORE ${action} ON qadr_accounts BEGIN
       SELECT CASE
         WHEN NEW.credit_limit IS NOT NULL AND (
           typeof(NEW.credit_limit) NOT IN ('integer', 'real')
@@ -115,14 +115,14 @@ migrate(
   (app) => {
     app
       .db()
-      .newQuery("DROP TRIGGER IF EXISTS fuloos_account_credit_card_insert")
+      .newQuery("DROP TRIGGER IF EXISTS qadr_account_credit_card_insert")
       .execute();
     app
       .db()
-      .newQuery("DROP TRIGGER IF EXISTS fuloos_account_credit_card_update")
+      .newQuery("DROP TRIGGER IF EXISTS qadr_account_credit_card_update")
       .execute();
 
-    const accounts = app.findCollectionByNameOrId("fuloos_accounts");
+    const accounts = app.findCollectionByNameOrId("qadr_accounts");
     accounts.fields.removeByName("credit_limit");
     accounts.fields.removeByName("statement_day");
     accounts.fields.removeByName("payment_due_day");

@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { isOffBudget, sortByBudget } from "../offBudget";
 import {
   MessageSquareText,
   Pencil,
@@ -19,6 +20,9 @@ import {
   type Transaction,
 } from "../domain";
 import { translateText as uiText } from "../i18n";
+import { standardItemMenu, stepMoves, useItemActions } from "../itemActions";
+import { itemMenuProps } from "../ui/ItemMenu";
+import { totalNetBalanceInReporting } from "../multiCurrency";
 import type { SmsAccountLink } from "../mobile/smsLinks";
 
 function accountTypeLabel(type: Account["type"]): string {
@@ -53,7 +57,7 @@ export function MobileAccounts({
   net: number;
   hidden: boolean;
   smsLinks: SmsAccountLink[];
-  onAddAccount: () => void;
+  onAddAccount?: () => void;
   onEditAccount: (acc: Account) => void;
   onDeleteAccount: (acc: Account) => void;
   onViewTransactions: (accountId: string) => void;
@@ -61,6 +65,7 @@ export function MobileAccounts({
 }) {
   const [selectedAcc, setSelectedAcc] = useState<Account | null>(null);
   const todayIso = today();
+  const itemActions = useItemActions();
   const repCurr = reportingCurrency(ledger);
 
   const linksByAccount = useMemo(() => {
@@ -93,6 +98,147 @@ export function MobileAccounts({
   const fmt = (minorVal: number, curr = repCurr) =>
     hidden ? "••••••" : money(minorVal, curr);
 
+  const sorted = sortByBudget(ledger.accounts);
+  const onBudgetAccounts = sorted.filter((a) => !isOffBudget(a) && !a.is_loan);
+  const offBudgetAccounts = sorted.filter((a) => isOffBudget(a) && !a.is_loan);
+  const loanAccounts = sorted.filter((a) => a.is_loan);
+  const offBudgetTotal = offBudgetAccounts.length
+    ? totalNetBalanceInReporting(offBudgetAccounts, ledger.transactions, repCurr)
+        .total
+    : 0;
+
+  const renderAccount = (acc: Account) => {
+    const bal = balance(acc, ledger.transactions);
+    const accCurr = accountCurrency(acc);
+    const accentColor = acc.color || "var(--m-accent)";
+    const accLinks = linksByAccount.get(acc.id) ?? [];
+    const firstLink = accLinks[0];
+    const smsLabel = firstLink
+      ? `${firstLink.senders[0] ?? "SMS"}${firstLink.card_last4 ? ` ••${firstLink.card_last4}` : ""}`
+      : null;
+
+    const isCredit = acc.type === "credit_card";
+    const cardSummary = isCredit
+      ? computeCardSummary(acc, bal, ledger.transactions, todayIso)
+      : null;
+    const flow = monthFlowByAccount.get(acc.id) ?? {
+      inflow: 0,
+      outflow: 0,
+    };
+
+    return (
+      <button
+        key={acc.id}
+        type="button"
+        className="m-acc-matte"
+        onClick={() => setSelectedAcc(acc)}
+        {...itemMenuProps(() => {
+          // Move within its own section (on budget / off budget / loans).
+          const section = acc.is_loan
+            ? loanAccounts
+            : isOffBudget(acc)
+              ? offBudgetAccounts
+              : onBudgetAccounts;
+          return standardItemMenu(
+            itemActions,
+            "account",
+            acc,
+            acc.name,
+            stepMoves(
+              itemActions,
+              "account",
+              section,
+              section.findIndex((a) => a.id === acc.id),
+            ),
+          );
+        })}
+      >
+        <div
+          className="m-acc-stripe"
+          style={{ background: accentColor }}
+          aria-hidden
+        />
+
+        <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 8 }}>
+          <div style={{ minWidth: 0 }}>
+            <div
+              style={{
+                fontSize: 10.5,
+                fontWeight: 800,
+                textTransform: "uppercase",
+                letterSpacing: "0.05em",
+                color: "var(--m-muted)",
+              }}
+            >
+              {acc.emoji ? `${acc.emoji} ` : ""}
+              {accountTypeLabel(acc.type)} · {accCurr}
+            </div>
+            <div style={{ fontSize: 15, fontWeight: 800, marginTop: 2 }}>
+              {acc.name}
+            </div>
+          </div>
+          {smsLabel ? (
+            <span className="m-mini-tag">{smsLabel}</span>
+          ) : (
+            <span
+              className="m-mini-tag"
+              style={{ background: "var(--m-surface-2)", color: "var(--m-muted)" }}
+            >
+              {uiText("Manual")}
+            </span>
+          )}
+        </div>
+
+        <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 8 }}>
+          <div className="m-num" style={{ fontSize: 23, fontWeight: 800 }}>
+            {fmt(bal, accCurr)}
+          </div>
+          {!isCredit && (
+            <div className="m-num" style={{ fontSize: 11.5, color: "var(--m-text-2)" }}>
+              <span style={{ color: "var(--m-accent)", fontWeight: 700 }}>
+                {hidden ? "••" : `+${money(flow.inflow, accCurr)}`}
+              </span>{" "}
+              /{" "}
+              <span>{hidden ? "••" : `−${money(flow.outflow, accCurr)}`}</span>
+            </div>
+          )}
+        </div>
+
+        {cardSummary && cardSummary.creditLimitFils > 0 && (
+          <div style={{ display: "flex", flexDirection: "column", gap: 5 }}>
+            <div className="m-bar-track" style={{ height: 5 }}>
+              <div
+                className="m-bar-fill"
+                style={{
+                  width: `${Math.min(100, cardSummary.utilizationPct)}%`,
+                  background: accentColor,
+                }}
+              />
+            </div>
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                fontSize: 11,
+                color: "var(--m-muted)",
+              }}
+            >
+              <span className="m-num">
+                {Math.round(cardSummary.utilizationPct)}% {uiText("of")}{" "}
+                {fmt(cardSummary.creditLimitFils, accCurr)}
+              </span>
+              {acc.payment_due_day && (
+                <span>
+                  {uiText("Due")} {acc.payment_due_day}
+                </span>
+              )}
+            </div>
+          </div>
+        )}
+      </button>
+    );
+  };
+
   return (
     <div className="m-page">
       <div className="m-page-head">
@@ -103,13 +249,14 @@ export function MobileAccounts({
             </div>
           </div>
         </div>
-        <button
+        {onAddAccount && <button
           type="button"
           className="m-pill-btn is-brand"
+          data-tour="apk-accounts-add"
           onClick={onAddAccount}
         >
           <Plus size={14} /> {uiText("New")}
-        </button>
+        </button>}
       </div>
 
       {ledger.accounts.length === 0 ? (
@@ -117,6 +264,7 @@ export function MobileAccounts({
           <div style={{ fontSize: 14, fontWeight: 800, color: "var(--m-text)" }}>
             {uiText("No accounts yet")}
           </div>
+          {onAddAccount && <>
           <div style={{ fontSize: 12 }}>
             {uiText("Add your bank accounts, credit cards, or cash wallets.")}
           </div>
@@ -127,121 +275,34 @@ export function MobileAccounts({
           >
             <Plus size={14} /> {uiText("Add account")}
           </button>
+          </>}
         </div>
       ) : (
-        <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-          {ledger.accounts.map((acc) => {
-            const bal = balance(acc, ledger.transactions);
-            const accCurr = accountCurrency(acc);
-            const accentColor = acc.color || "var(--m-accent)";
-            const accLinks = linksByAccount.get(acc.id) ?? [];
-            const firstLink = accLinks[0];
-            const smsLabel = firstLink
-              ? `${firstLink.senders[0] ?? "SMS"}${firstLink.card_last4 ? ` ••${firstLink.card_last4}` : ""}`
-              : null;
-
-            const isCredit = acc.type === "credit_card";
-            const cardSummary = isCredit
-              ? computeCardSummary(acc, bal, ledger.transactions, todayIso)
-              : null;
-            const flow = monthFlowByAccount.get(acc.id) ?? {
-              inflow: 0,
-              outflow: 0,
-            };
-
-            return (
-              <button
-                key={acc.id}
-                type="button"
-                className="m-acc-matte"
-                onClick={() => setSelectedAcc(acc)}
-              >
-                <div
-                  className="m-acc-stripe"
-                  style={{ background: accentColor }}
-                  aria-hidden
-                />
-
-                <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 8 }}>
-                  <div style={{ minWidth: 0 }}>
-                    <div
-                      style={{
-                        fontSize: 10.5,
-                        fontWeight: 800,
-                        textTransform: "uppercase",
-                        letterSpacing: "0.05em",
-                        color: "var(--m-muted)",
-                      }}
-                    >
-                      {acc.emoji ? `${acc.emoji} ` : ""}
-                      {accountTypeLabel(acc.type)} · {accCurr}
-                    </div>
-                    <div style={{ fontSize: 15, fontWeight: 800, marginTop: 2 }}>
-                      {acc.name}
-                    </div>
-                  </div>
-                  {smsLabel ? (
-                    <span className="m-mini-tag">{smsLabel}</span>
-                  ) : (
-                    <span
-                      className="m-mini-tag"
-                      style={{ background: "var(--m-surface-2)", color: "var(--m-muted)" }}
-                    >
-                      {uiText("Manual")}
-                    </span>
-                  )}
-                </div>
-
-                <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 8 }}>
-                  <div className="m-num" style={{ fontSize: 23, fontWeight: 800 }}>
-                    {fmt(bal, accCurr)}
-                  </div>
-                  {!isCredit && (
-                    <div className="m-num" style={{ fontSize: 11.5, color: "var(--m-text-2)" }}>
-                      <span style={{ color: "var(--m-accent)", fontWeight: 700 }}>
-                        {hidden ? "••" : `+${money(flow.inflow, accCurr)}`}
-                      </span>{" "}
-                      /{" "}
-                      <span>{hidden ? "••" : `−${money(flow.outflow, accCurr)}`}</span>
-                    </div>
-                  )}
-                </div>
-
-                {cardSummary && cardSummary.creditLimitFils > 0 && (
-                  <div style={{ display: "flex", flexDirection: "column", gap: 5 }}>
-                    <div className="m-bar-track" style={{ height: 5 }}>
-                      <div
-                        className="m-bar-fill"
-                        style={{
-                          width: `${Math.min(100, cardSummary.utilizationPct)}%`,
-                          background: accentColor,
-                        }}
-                      />
-                    </div>
-                    <div
-                      style={{
-                        display: "flex",
-                        justifyContent: "space-between",
-                        fontSize: 11,
-                        color: "var(--m-muted)",
-                      }}
-                    >
-                      <span className="m-num">
-                        {Math.round(cardSummary.utilizationPct)}% {uiText("of")}{" "}
-                        {fmt(cardSummary.creditLimitFils, accCurr)}
-                      </span>
-                      {acc.payment_due_day && (
-                        <span>
-                          {uiText("Due")} {acc.payment_due_day}
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                )}
-              </button>
-            );
-          })}
-        </div>
+        <>
+          <div className="m-acc-list">{onBudgetAccounts.map(renderAccount)}</div>
+          {offBudgetAccounts.length > 0 && (
+            <section className="m-acc-section" aria-labelledby="m-off-budget-title">
+              <div className="m-section-head">
+                <h2 id="m-off-budget-title" className="m-section-title">
+                  {uiText("Off budget")}
+                </h2>
+                <span className="m-num m-page-sub">{fmt(offBudgetTotal, repCurr)}</span>
+              </div>
+              <p className="m-page-sub">{uiText("Not in net worth, totals or reports")}</p>
+              <div className="m-acc-list">{offBudgetAccounts.map(renderAccount)}</div>
+            </section>
+          )}
+          {loanAccounts.length > 0 && (
+            <section className="m-acc-section" aria-labelledby="m-account-loans-title">
+              <div className="m-section-head">
+                <h2 id="m-account-loans-title" className="m-section-title">
+                  {uiText("Loans")}
+                </h2>
+              </div>
+              <div className="m-acc-list">{loanAccounts.map(renderAccount)}</div>
+            </section>
+          )}
+        </>
       )}
 
       {selectedAcc && (

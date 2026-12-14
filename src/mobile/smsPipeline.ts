@@ -1,3 +1,4 @@
+import { BRAND } from "../brand.ts";
 import type { ImportTransaction } from "../csv.ts";
 import { transactionKey } from "../csv.ts";
 import {
@@ -137,7 +138,7 @@ export interface SmsDecision {
   warnings?: string[];
   /** Present when the headless engine lacked a cached FX rate and native Kotlin should resolve it. */
   needsFxRate?: { from: string; to: string; date: string };
-  /** Canonical fuloos.sms/1 structured parse result (never contains SMS body text). */
+  /** Canonical qadr.sms/1 structured parse result (never contains SMS body text). */
   parsedV1?: ParsedSmsV1;
   /** Parser layer tag (e.g. "template:ADCB/debit_purchase", "universal@1", "learned:tpl_1"). */
   parsedBy?: string;
@@ -524,7 +525,7 @@ export function prepareEngineState(ctx: SmsEngineContext): PreparedEngineState {
 }
 
 /**
- * Evaluate one raw native SMS against the user's linked accounts, fuloos.sms/1 parser
+ * Evaluate one raw native SMS against the user's linked accounts, qadr.sms/1 parser
  * cascade, rules, and ML categoriser.
  * Pure, deterministic, and privacy-preserving (never mutates inputs or leaks raw SMS text).
  */
@@ -655,7 +656,7 @@ export function processSingleSms(
 
   // Non-transaction or unvalidated messages from a linked sender are NEVER silently skipped:
   // - If it contains a money figure + debit/credit verb -> needs_review with low_confidence_parse
-  // - Otherwise -> unparsed (saved locally in FuloosLocalDb.unparsed_sms "Couldn't read" list)
+  // - Otherwise -> unparsed (saved locally in QadrLocalDb.unparsed_sms "Couldn't read" list)
   if (parsedV1.kind !== "transaction" || !parsedV1.amount || !parsedV1.direction) {
     if (
       parsedV1.warnings.includes("low_confidence_parse")
@@ -1062,7 +1063,7 @@ const SKIP_BUCKET_META: Record<
   unparsed: {
     label: "Unrecognised format",
     pluralLabel: "Unrecognised formats",
-    description: "Messages Qadr couldn't read automatically yet.",
+    description: `Messages ${BRAND.name} couldn't read automatically yet.`,
   },
   unlinked_sender: {
     label: "Unlinked sender",

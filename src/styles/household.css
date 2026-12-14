@@ -15,7 +15,7 @@
 
 .household-head h3 {
   margin: 0 0 4px;
-  font-size: 14px;
+  font-size: var(--sl-text-md);
   font-weight: 600;
   display: flex;
   align-items: center;
@@ -60,7 +60,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 14px;
+  font-size: var(--sl-text-md);
   font-weight: 600;
 }
 
@@ -69,10 +69,10 @@
   align-items: center;
   padding: 2px 8px;
   border-radius: 999px;
-  font-size: 11px;
+  font-size: var(--sl-text-xs);
   font-weight: 600;
-  background: color-mix(in srgb, var(--accent, #1d5b48) 12%, transparent);
-  color: var(--accent, #1d5b48);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  color: var(--accent);
 }
 
 .household-role-badge.is-pending {
@@ -81,7 +81,7 @@
 }
 
 .household-section-label {
-  font-size: 12px;
+  font-size: var(--sl-text-sm);
   font-weight: 600;
   color: var(--muted);
   text-transform: uppercase;
@@ -99,10 +99,10 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  font-size: 13px;
+  font-size: var(--sl-text-base);
   padding: 6px 8px;
   border-radius: 8px;
-  background: var(--surface, #fff);
+  background: var(--surface);
   border: 1px solid var(--line);
 }
 
@@ -121,7 +121,7 @@
 
 .household-invite-code {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 12.5px;
+  font-size: var(--sl-text-base);
   font-weight: 600;
   letter-spacing: 0.08em;
   padding: 2px 6px;
@@ -139,22 +139,38 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
-  font-size: 13px;
-  padding: 6px 8px;
+  gap: var(--sl-space-2);
+  min-block-size: 46px;
+  font-size: var(--sl-text-base);
+  padding-inline: var(--sl-space-2);
   border-radius: 8px;
-  background: var(--surface, #fff);
+  background: var(--surface);
   border: 1px solid var(--line);
+}
+
+label.household-share-item,
+.household-share-item > label {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: var(--sl-space-2);
+  margin: 0;
   cursor: pointer;
 }
 
-.household-share-item label {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 0;
-  cursor: pointer;
+.household-share-item > label {
+  min-block-size: 44px;
+  min-inline-size: 0;
   flex: 1;
+}
+
+.household-share-item > label > span,
+label.household-share-item > span {
+  overflow-wrap: anywhere;
+}
+
+.household-share-item > button {
+  min-block-size: 44px;
 }
 
 .shared-badge {
@@ -163,9 +179,400 @@
   gap: 4px;
   padding: 1px 7px;
   border-radius: 999px;
-  font-size: 11px;
+  font-size: var(--sl-text-xs);
   font-weight: 600;
-  background: color-mix(in srgb, var(--accent, #1d5b48) 12%, transparent);
-  color: var(--accent, #1d5b48);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  color: var(--accent);
   vertical-align: middle;
+}
+
+/* Off-budget (tracking) accounts: kept out of net worth and stats. */
+.off-budget-badge {
+  display: inline-flex;
+  align-items: center;
+  padding-block: 1px;
+  padding-inline: var(--sl-space-2);
+  border-radius: 999px;
+  font-size: var(--sl-text-xs);
+  font-weight: 600;
+  background: color-mix(in srgb, var(--text-soft) 14%, transparent);
+  color: var(--text-soft);
+  vertical-align: middle;
+}
+/* The off-budget accounts, listed in their own section below the others. */
+.accounts-section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--sl-space-3);
+  flex-wrap: wrap;
+  margin-block: var(--sl-space-5) var(--sl-space-3);
+}
+.accounts-section-head h2 {
+  margin: 0;
+  font-size: var(--sl-text-xl);
+}
+.accounts-section-head .muted {
+  font-size: var(--sl-text-md);
+}
+.account-card.is-off-budget .large-amount,
+.compact-row.is-off-budget .num {
+  opacity: 0.7;
+}
+
+.household-card-actions,
+.household-member-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--sl-space-1, 4px);
+  flex-wrap: wrap;
+}
+
+.household-role-select {
+  font-size: var(--sl-text-sm);
+  padding-block: 2px;
+  padding-inline-start: var(--sl-space-2, 8px);
+  min-height: 28px;
+}
+
+@media (max-width: 780px), (pointer: coarse) {
+  .household-role-select {
+    min-block-size: 44px;
+    max-inline-size: 100%;
+    font-size: 16px; /* 16px stops iOS zooming in on focus */
+  }
+}
+
+.household-invite-expiry {
+  font-size: var(--sl-text-sm);
+  color: var(--muted);
+}
+
+.household-invite-expiry.is-expired {
+  color: var(--sl-danger-fg);
+}
+
+.household-leave-panel {
+  display: grid;
+  gap: var(--sl-space-2, 8px);
+  padding: var(--sl-space-3, 12px);
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  font-size: var(--sl-text-base);
+}
+
+.household-leave-panel p {
+  margin: 0;
+}
+
+.household-leave-panel ul {
+  margin: 0;
+  padding-inline-start: var(--sl-space-4, 18px);
+  display: grid;
+  gap: 2px;
+}
+
+.household-share-row {
+  display: grid;
+  grid-template-columns: auto 1fr minmax(6rem, 8rem);
+  align-items: center;
+  gap: var(--sl-space-2, 8px);
+}
+
+.household-share-row input[inputmode="decimal"] {
+  inline-size: 100%;
+  text-align: end;
+}
+
+.household-member-info {
+  flex-wrap: wrap;
+}
+
+.household-member-info .household-role-badge {
+  white-space: nowrap;
+}
+
+/* Me / Home / Everything switch above the stats pages. */
+.household-scope {
+  margin-block-end: var(--sl-space-4);
+}
+
+/* Shared expenses (in each household card). */
+.shared-expenses {
+  display: grid;
+  gap: var(--sl-space-2);
+}
+.shared-balance {
+  display: grid;
+  gap: var(--sl-space-1);
+  padding-block: var(--sl-space-2);
+  padding-inline: var(--sl-space-3);
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+}
+.shared-balance-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sl-space-2);
+  flex-wrap: wrap;
+  font-size: var(--sl-text-base);
+}
+.shared-balance-parts {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--sl-space-1);
+  font-size: var(--sl-text-base);
+}
+.shared-balance-parts li {
+  display: flex;
+  align-items: center;
+  gap: var(--sl-space-2);
+}
+.shared-balance-parts li > span:first-child {
+  flex: 1;
+  color: var(--muted);
+}
+/* "All / Half / Custom" next to the custom amount in the transaction editor. */
+.share-part-row {
+  display: flex;
+  align-items: center;
+  gap: var(--sl-space-2);
+  flex-wrap: wrap;
+  margin-block-start: var(--sl-space-2);
+}
+.share-part-row input {
+  max-inline-size: 10rem;
+}
+
+/* Household pages: the page title already names the part shown. */
+@media (min-width: 781px) {
+  .household-page .household-section-label {
+    display: none;
+  }
+}
+
+.household-page > .panel-body {
+  padding-block-start: var(--panel-inset);
+}
+
+.household-page .household-settings {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}
+
+/* Workspace switcher bar above scoped pages. */
+.workspace-switch-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--sl-space-2);
+  margin-block-end: var(--sl-space-4);
+}
+
+.workspace-switch-bar .household-scope {
+  margin-block-end: 0;
+}
+
+.workspace-switch-label {
+  font-size: var(--sl-text-sm);
+  font-weight: 600;
+  color: var(--muted);
+  letter-spacing: 0.03em;
+}
+
+/* Pre-save sharing preview when attributing a personal-card expense. */
+.attribution-preview {
+  display: grid;
+  gap: var(--sl-space-1);
+  padding-block: var(--sl-space-3);
+  padding-inline: var(--sl-space-3);
+  border-radius: 10px;
+  border: 1px solid color-mix(in srgb, var(--accent) 28%, var(--line));
+  border-inline-start: 3px solid var(--accent);
+  background: color-mix(in srgb, var(--accent) 6%, var(--surface));
+  font-size: var(--sl-text-md);
+}
+
+.attribution-preview p {
+  margin: 0;
+}
+
+/* Personal / Household / Total spending breakdown on personal card settings & activity. */
+.account-spending-breakdown {
+  display: grid;
+  gap: var(--sl-space-2);
+  padding-block: var(--sl-space-3);
+  padding-inline: var(--sl-space-3);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--soft-surface);
+}
+
+.account-breakdown-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--sl-space-2);
+}
+
+.account-breakdown-cell {
+  display: grid;
+  gap: 2px;
+  padding-block: var(--sl-space-2);
+  padding-inline: var(--sl-space-2);
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  min-inline-size: 0;
+  text-align: start;
+}
+
+.account-breakdown-cell strong {
+  font-size: var(--sl-text-lg);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+button.account-breakdown-cell {
+  appearance: none;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  min-block-size: 44px;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+button.account-breakdown-cell:hover:not(:disabled),
+button.account-breakdown-cell:focus-visible {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 5%, var(--surface));
+}
+
+.account-attribution-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--sl-space-3);
+  padding-block: var(--sl-space-3);
+  border-block-end: 1px solid var(--line);
+  background: var(--soft-surface);
+}
+
+.account-attribution-bar .account-breakdown-grid {
+  flex: 1 1 280px;
+}
+
+@media (max-width: 480px) {
+  .account-breakdown-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+
+/* Household activity feed (under shared expenses). */
+.household-activity {
+  display: grid;
+  gap: var(--sl-space-2, 8px);
+  margin-block-start: var(--sl-space-3, 12px);
+}
+.household-activity-list {
+  display: grid;
+  gap: var(--sl-space-1, 4px);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.household-activity-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--sl-space-2, 8px);
+  padding-block: var(--sl-space-1, 4px);
+  border-block-end: 1px solid var(--line);
+}
+
+/* Demo: the offer to load a made-up household. */
+.household-demo-sample {
+  display: grid;
+  gap: var(--sl-space-2, 8px);
+  justify-items: start;
+}
+
+/* Tabs across the top of the one Household page (wide screens). */
+.household-tabs {
+  padding-block-start: var(--panel-inset);
+}
+
+/* A second list within a tab still needs its own label. */
+@media (min-width: 781px) {
+  .household-page .household-subhead {
+    display: block;
+  }
+}
+
+.household-budget-lead {
+  display: grid;
+  gap: var(--sl-space-2, 8px);
+}
+
+/* Warning before categories move into a household with their transactions. */
+.move-preview {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: var(--sl-space-2, 8px);
+  margin: 0;
+  color: var(--text);
+}
+.move-preview p {
+  margin: 0;
+}
+.move-preview-lead {
+  font-weight: 600;
+}
+.move-preview-list {
+  display: grid;
+  gap: var(--sl-space-1, 4px);
+  max-block-size: 16rem;
+  overflow-y: auto;
+  margin: 0;
+  padding: var(--sl-space-2, 8px);
+  list-style: none;
+  border: 1px solid var(--line);
+  border-radius: var(--sl-radius-control);
+  background: var(--surface);
+}
+.move-preview-row {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: var(--sl-space-3, 12px);
+  align-items: center;
+  padding-block: var(--sl-space-1, 4px);
+  border-block-end: 1px solid var(--line);
+}
+.move-preview-row:last-child {
+  border-block-end: 0;
+}
+.move-preview-date {
+  color: var(--muted);
+  font-size: var(--sl-text-base);
+  white-space: nowrap;
+}
+.move-preview-main {
+  display: grid;
+  min-inline-size: 0;
+}
+.move-preview-main > b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.move-preview-amount {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }

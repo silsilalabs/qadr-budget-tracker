@@ -32,7 +32,7 @@ export interface SchemaStatus {
 }
 
 export function collectionName(table: Table): string {
-  return `fuloos_${table}`;
+  return `qadr_${table}`;
 }
 
 export function summarizeSchemaStatus(

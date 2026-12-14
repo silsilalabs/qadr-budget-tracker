@@ -20,6 +20,7 @@ export function registerServiceWorker(
   let cancelled = false;
   let reloading = false;
   let registrationRef: ServiceWorkerRegistration | null = null;
+  const hadController = Boolean(navigator.serviceWorker.controller);
 
   const applyUpdate = () => {
     const waiting = registrationRef?.waiting;
@@ -29,7 +30,7 @@ export function registerServiceWorker(
   };
 
   const onControllerChange = () => {
-    if (reloading) return;
+    if (!hadController || reloading) return;
     reloading = true;
     window.location.reload();
   };

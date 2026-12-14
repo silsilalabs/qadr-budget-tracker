@@ -37,6 +37,7 @@ export function MobileBottomNav({ activeTab, pendingAlertCount, onSelectTab }: {
       {mobileTabs.map(({ id, label, icon: Icon }) => (
         <button key={id} type="button"
           className={activeTab === id ? "m-dock-tab is-active" : "m-dock-tab"}
+          data-tour={`apk-tab-${id.toLowerCase()}`}
           aria-current={activeTab === id ? "page" : undefined}
           onClick={() => onSelectTab(id)}>
           <span className="m-dock-tab-icon" aria-hidden="true">

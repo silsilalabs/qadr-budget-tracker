@@ -373,7 +373,7 @@ export class IndexedDbFxRateStore implements FxRateStore {
   private readonly dbName: string;
   private readonly storeName = "fx_rates";
 
-  constructor(dbName = "fuloos_fx_rates_v1") {
+  constructor(dbName = "qadr_fx_rates_v1") {
     this.dbName = dbName;
   }
 

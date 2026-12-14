@@ -1,6 +1,6 @@
 # Multi-Currency Transactions Implementation Plan
 
-This document outlines the architecture and file-by-file plan for adding full ISO 4217 multi-currency support to Fuloos across the web app, Supabase backend/migrations, shared headless SMS engine, and Android native app.
+This document outlines the architecture and file-by-file plan for adding full ISO 4217 multi-currency support to Qadr across the web app, Supabase backend/migrations, shared headless SMS engine, and Android native app.
 
 ## Core Money Model
 
@@ -19,7 +19,7 @@ New fields on `Transaction`:
 - `fx_source`: `"same_currency" | "bank_sms" | "api_estimate" | "user_confirmed" | "statement_match" | "manual_rate"`
 - `fx_status`: `"exact" | "estimated"`
 
-New user settings (`UserSettings`, persisted in `fuloos_user_settings` and local storage):
+New user settings (`UserSettings`, persisted in `qadr_user_settings` and local storage):
 - `reporting_currency`: ISO 4217 code (default `"AED"`)
 - `confirm_foreign_mode`: `"always" | "above_threshold" | "never"` (default `"always"`)
 - `confirm_foreign_threshold`: integer minor units of `reporting_currency` (used when `above_threshold`)
@@ -38,13 +38,13 @@ New user settings (`UserSettings`, persisted in `fuloos_user_settings` and local
 - **Update** `src/domain.ts` — add `FxSource`, `FxStatus`, `ConfirmForeignMode`, `UserSettings`, `defaultUserSettings`; extend `Transaction` with `fx_rate_date`, `fx_source`, `fx_status`, `to_amount`; extend `RecurringSchedule` with `currency?`; update `accountDelta` for cross-currency transfers (`to_amount`), `validateTransaction` for multi-currency fields and account-currency minor units, and `moneyForCurrency` helper.
 - **Update** `src/backendTypes.ts` — add `user_settings` table type, `UserSettings` normalization, and preserve `original_currency`, `original_amount`, `fx_rate`, `fx_rate_date`, `fx_source`, `fx_status`, `to_amount`, `RecurringSchedule.currency` in `normalizeRecord` (no longer stripping AED `original_currency` when present; backfilling sensible defaults on read).
 - **Update** `src/supabaseBackend.ts` & `src/backend.ts` — add new nullable columns (`fx_rate_date`, `fx_source`, `fx_status`, `to_amount`), add `loadUserSettings` / `saveUserSettings` (graceful fallback on missing table), and expose `fetchFxRate` Edge Function caller.
-- **Create** `supabase/migrations/20261126000000_multi_currency.sql` — idempotent migration updating `fuloos_transactions`, `fuloos_accounts`, `fuloos_recurring`, creating `fuloos_user_settings` (owner-only RLS) and `fuloos_fx_rates` (authenticated read, service-role write, RLS on), with backfill SQL for existing AED and foreign rows. (Not applied to live DB.)
-- **Update** `docs/supabase-client-contract.md` — document new columns, `fuloos_user_settings`, `fuloos_fx_rates`, `fx-rate` Edge Function, and updated Android background sync PATCH/fx-rate requests.
+- **Create** `supabase/migrations/20261126000000_multi_currency.sql` (now folded into `20261207000000_baseline.sql`) — idempotent migration updating `qadr_transactions`, `qadr_accounts`, `qadr_recurring`, creating `qadr_user_settings` (owner-only RLS) and `qadr_fx_rates` (authenticated read, service-role write, RLS on), with backfill SQL for existing AED and foreign rows. (Not applied to live DB.)
+- **Update** `docs/supabase-client-contract.md` — document new columns, `qadr_user_settings`, `qadr_fx_rates`, `fx-rate` Edge Function, and updated Android background sync PATCH/fx-rate requests.
 - **Update** `tests/domain.test.ts`, `tests/supabaseBackend.test.ts` — test new fields, normalization, and migration SQL invariants.
 
 ### Step 4 — Exchange-Rate Service & Edge Function
 - **Create** `src/fxRates.ts` — `RateProvider` interface (`getRate(from, to, date)`), `FawazAhmedProvider` (primary jsDelivr + pages.dev fallback), `FrankfurterProvider` (ECB fallback with USD→AED 3.6725 peg), `EdgeFunctionRateProvider`, `PeggedFallbackProvider`, request batching/deduplication by `(base, date)`, weekend/holiday lookback storing effective `rateDate`, local cache (in-memory + IndexedDB on web + pluggable storage), and `FxRateService` with offline fallback chain (cache → pegged → `rate_unavailable`).
-- **Create** `supabase/functions/fx-rate/index.ts` — Deno Edge Function accepting ONLY `{ from, to, date }` (or batch `{ base, quotes, date }`), reading/writing `fuloos_fx_rates` via service role, calling fawazahmed0 (primary + fallback host) then Frankfurter (via USD peg for AED), returning `{ rate, rate_date, provider }`. Never accepts user/merchant/amount data.
+- **Create** `supabase/functions/fx-rate/index.ts` — Deno Edge Function accepting ONLY `{ from, to, date }` (or batch `{ base, quotes, date }`), reading/writing `qadr_fx_rates` via service role, calling fawazahmed0 (primary + fallback host) then Frankfurter (via USD peg for AED), returning `{ rate, rate_date, provider }`. Never accepts user/merchant/amount data.
 - **Create** `tests/fxRates.test.ts` — mocked provider tests for primary, fallback host, Frankfurter USD-peg cross-rate, weekend/holiday effective date, batching/deduplication, offline cache fallback, pegged fallback, and `rate_unavailable`. No live network calls.
 
 ### Step 5 — SMS Parser & Pipeline
@@ -73,19 +73,19 @@ New user settings (`UserSettings`, persisted in `fuloos_user_settings` and local
 - **Create** `src/CurrencyPicker.tsx` — searchable ISO 4217 currency picker showing recent currencies first (persisted in localStorage), code + name + decimals.
 - **Create** `src/ConfirmAmountsModal.tsx` — "Confirm amounts" list + inline/sheet editor showing original amount, estimated account amount, input for real charged amount, live implied FX rate, and "Looks right" one-tap confirmation. Works on both web and mobile UI.
 - **Update** `src/EditorModal.tsx` — use `CurrencyPicker` on account & transaction forms, allow any currency, fetch live historical estimate for date via `FxRateService`, support cross-currency transfers (both sides editable + implied rate shown), show `fx_status` / `fx_source`.
-- **Update** `src/QuickAdd.tsx`, `src/quickAdd.ts` & `src/mobile-ui/MobileQuickAddSheet.tsx` — currency selector with search/recent currencies, live estimate into account currency, proper decimal formatting.
+- **Update** `src/QuickAdd.tsx`, `src/quickAddLogic.ts` & `src/mobile-ui/MobileQuickAddSheet.tsx` — currency selector with search/recent currencies, live estimate into account currency, proper decimal formatting.
 - **Update** `src/TransactionTable.tsx` & `src/mobile-ui/MobileTxRow.tsx` — display amounts in account currency, original currency pill when foreign, and `≈` badge on `fx_status === "estimated"` rows with click-to-confirm.
 - **Update** `src/AccountsPage.tsx`, `src/mobile-ui/MobileAccounts.tsx` — show each account's balance in its own currency (remove `"AED balance / X purchases"`), show total net balance in reporting currency.
 - **Update** `src/OverviewPage.tsx`, `src/ReportsPage.tsx`, `src/BudgetsView.tsx`, `src/NetWorthView.tsx`, `src/RecurringView.tsx`, `src/RecurringModals.tsx`, `src/mobile-ui/MobileHome.tsx`, `src/mobile-ui/MobileBudgets.tsx`, `src/mobile-ui/MobileTransactions.tsx` — display totals in reporting currency, show estimated-amount flag ("includes N estimated amounts"), surface "Confirm amounts" banner/button when estimated transactions exist.
 - **Update** `src/Settings.tsx`, `src/mobile-ui/MobileMore.tsx`, `src/mobile-ui/MobileAppShell.tsx`, `src/AppModals.tsx`, `src/main.tsx`, `src/demo.ts` — add Reporting Currency & "Ask me to confirm foreign amounts" (Always / Above threshold / Never) settings, wire `ConfirmAmountsModal`, load/cache FX rates, and include multi-currency sample transactions in demo mode.
 
 ### Step 8 — Android Native Notifications, FX Cache & Bundle Rebuild
-- **Update** `android/app/src/main/java/dev/danishali/fuloos/sms/FuloosLocalDb.kt` — add `fx_rates` SQLite table (`base`, `quote`, `rate_date`, `rate`, `provider`, `fetched_at`) and local transaction metadata cache for pending confirmation notifications; bump DB version with non-destructive upgrade.
-- **Update** `android/app/src/main/java/dev/danishali/fuloos/sms/BackgroundSyncClient.kt` — add `fetchFxRate(from, to, date)` calling Supabase Edge Function `/functions/v1/fx-rate` (sending only `from`, `to`, `date`), add `patchTransaction(transactionId, patchJson)` through offline queue, send all new multi-currency fields (`original_amount`, `original_currency`, `fx_rate`, `fx_rate_date`, `fx_source`, `fx_status`) in `buildTransactionPayload`.
-- **Update** `android/app/src/main/java/dev/danishali/fuloos/sms/SmsProcessWorker.kt` — resolve FX rates for foreign transactions via local cache + `fx-rate` Edge Function, save transaction/draft, and post foreign-confirmation notification when `fx_status == "estimated"` (respecting user's confirm-foreign setting).
-- **Update** `android/app/src/main/java/dev/danishali/fuloos/sms/SmsNotificationHelper.kt` — format amounts in any currency (0/2/3 decimals); add `postConfirmForeignAmountNotification` with `RemoteInput` numeric reply action ("Enter {CODE} amount") and "Looks right" confirmation action, respecting existing channels and Android 13+ `POST_NOTIFICATIONS`.
-- **Update** `android/app/src/main/java/dev/danishali/fuloos/sms/NotificationActionReceiver.kt` — handle `ACTION_CONFIRM_FX_REPLY` (`RemoteInput` validation, minor-unit conversion, implied rate recomputation, local update + queued Supabase PATCH, dismiss notification) and `ACTION_CONFIRM_FX_ESTIMATE` ("Looks right" -> `fx_source = "user_confirmed"`, `fx_status = "exact"`).
-- **Rebuild** `android/app/src/main/assets/fuloos-sms-engine.js` via `npm run build:sms-engine`.
+- **Update** `android/app/src/main/java/com/silsilalabs/qadr/sms/QadrLocalDb.kt` — add `fx_rates` SQLite table (`base`, `quote`, `rate_date`, `rate`, `provider`, `fetched_at`) and local transaction metadata cache for pending confirmation notifications; bump DB version with non-destructive upgrade.
+- **Update** `android/app/src/main/java/com/silsilalabs/qadr/sms/BackgroundSyncClient.kt` — add `fetchFxRate(from, to, date)` calling Supabase Edge Function `/functions/v1/fx-rate` (sending only `from`, `to`, `date`), add `patchTransaction(transactionId, patchJson)` through offline queue, send all new multi-currency fields (`original_amount`, `original_currency`, `fx_rate`, `fx_rate_date`, `fx_source`, `fx_status`) in `buildTransactionPayload`.
+- **Update** `android/app/src/main/java/com/silsilalabs/qadr/sms/SmsProcessWorker.kt` — resolve FX rates for foreign transactions via local cache + `fx-rate` Edge Function, save transaction/draft, and post foreign-confirmation notification when `fx_status == "estimated"` (respecting user's confirm-foreign setting).
+- **Update** `android/app/src/main/java/com/silsilalabs/qadr/sms/SmsNotificationHelper.kt` — format amounts in any currency (0/2/3 decimals); add `postConfirmForeignAmountNotification` with `RemoteInput` numeric reply action ("Enter {CODE} amount") and "Looks right" confirmation action, respecting existing channels and Android 13+ `POST_NOTIFICATIONS`.
+- **Update** `android/app/src/main/java/com/silsilalabs/qadr/sms/NotificationActionReceiver.kt` — handle `ACTION_CONFIRM_FX_REPLY` (`RemoteInput` validation, minor-unit conversion, implied rate recomputation, local update + queued Supabase PATCH, dismiss notification) and `ACTION_CONFIRM_FX_ESTIMATE` ("Looks right" -> `fx_source = "user_confirmed"`, `fx_status = "exact"`).
+- **Rebuild** `android/app/src/main/assets/qadr-sms-engine.js` via `npm run build:sms-engine`.
 
 ### Step 9 — Verification & Pull Request
 - Run `npm test`, `npm run build`, and `npm run build:sms-engine`.

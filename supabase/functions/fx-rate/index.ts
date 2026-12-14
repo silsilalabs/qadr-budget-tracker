@@ -1,11 +1,14 @@
 // Supabase Edge Function: fx-rate
 // Returns an approximate historical FX rate for (from, to, date), backed by
-// the shared `public.fuloos_fx_rates` cache table.
+// the shared `public.qadr_fx_rates` cache table.
 //
 // Privacy contract: this function accepts ONLY `from`, `to`, and `date`.
 // Never pass amounts, merchants, accounts, SMS text, or user data.
+//
+// Auth: a signed-in user's JWT (the anon key alone gets 401).
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { authenticatedUserId, isIsoCalendarDate } from "./validate.ts";
 
 const USD_TO_AED_PEG = 3.6725;
 const CODE_RE = /^[A-Z]{3}$/;
@@ -24,7 +27,7 @@ function jsonResponse(payload: unknown, status = 200): Response {
     headers: {
       ...CORS_HEADERS,
       "Content-Type": "application/json; charset=utf-8",
-      "Cache-Control": "public, max-age=3600",
+      "Cache-Control": "private, max-age=3600",
     },
   });
 }
@@ -166,6 +169,20 @@ Deno.serve(async (req: Request) => {
     return new Response("ok", { headers: CORS_HEADERS });
   }
 
+  const supabaseUrl = Deno.env.get("SUPABASE_URL");
+  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  if (!supabaseUrl || !serviceKey) {
+    return jsonResponse({ error: "Server is not configured." }, 503);
+  }
+  const admin = createClient(supabaseUrl, serviceKey, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+  const userId = await authenticatedUserId(
+    req.headers.get("authorization"),
+    (jwt) => admin.auth.getUser(jwt),
+  );
+  if (!userId) return jsonResponse({ error: "Authentication required." }, 401);
+
   let rawFrom = "";
   let rawTo = "";
   let rawDate = "";
@@ -199,8 +216,8 @@ Deno.serve(async (req: Request) => {
       400,
     );
   }
-  if (!DATE_RE.test(date)) {
-    return jsonResponse({ error: "date must be YYYY-MM-DD." }, 400);
+  if (!isIsoCalendarDate(date)) {
+    return jsonResponse({ error: "date must be a real date written as YYYY-MM-DD." }, 400);
   }
 
   if (from === to) {
@@ -214,19 +231,10 @@ Deno.serve(async (req: Request) => {
     });
   }
 
-  const supabaseUrl = Deno.env.get("SUPABASE_URL");
-  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-  const admin =
-    supabaseUrl && serviceKey
-      ? createClient(supabaseUrl, serviceKey, {
-          auth: { persistSession: false, autoRefreshToken: false },
-        })
-      : null;
-
   // 1. Check shared DB cache for exact date first
   if (admin) {
     const { data: exact } = await admin
-      .from("fuloos_fx_rates")
+      .from("qadr_fx_rates")
       .select("rate, rate_date, provider")
       .eq("base", from)
       .eq("quote", to)
@@ -252,7 +260,7 @@ Deno.serve(async (req: Request) => {
 
   if (fetched) {
     if (admin) {
-      await admin.from("fuloos_fx_rates").upsert(
+      await admin.from("qadr_fx_rates").upsert(
         {
           base: from,
           quote: to,
@@ -277,7 +285,7 @@ Deno.serve(async (req: Request) => {
   // 3. Fallback to latest cached rate on or before `date` if upstream APIs failed
   if (admin) {
     const { data: latest } = await admin
-      .from("fuloos_fx_rates")
+      .from("qadr_fx_rates")
       .select("rate, rate_date, provider")
       .eq("base", from)
       .eq("quote", to)

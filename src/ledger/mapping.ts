@@ -119,7 +119,7 @@ export function guessMap(categories: Category[]): CategoryMap {
   return map;
 }
 
-const key = (owner: string) => `fuloos.ledger.categoryMap.${owner}`;
+const key = (owner: string) => `qadr.ledger.categoryMap.${owner}`;
 
 /** Saved mapping merged over a fresh guess; ids of deleted categories are dropped. */
 export function loadMap(

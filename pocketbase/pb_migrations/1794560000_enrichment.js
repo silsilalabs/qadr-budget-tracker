@@ -1,13 +1,13 @@
 // Additive upgrade: Transaction Enrichment — tags, split transactions,
-// deterministic rules engine (fuloos_rules), and receipt attachments.
+// deterministic rules engine (qadr_rules), and receipt attachments.
 
 const txChecksBase = `
       SELECT CASE WHEN NEW.amount IS NULL OR typeof(NEW.amount) NOT IN ('integer','real') OR NEW.amount != CAST(NEW.amount AS INTEGER) OR NEW.amount < 0 OR NEW.amount > 100000000000 THEN RAISE(ABORT,'Amount must be nonnegative integer fils') END;
-      SELECT CASE WHEN NOT EXISTS(SELECT 1 FROM fuloos_accounts a WHERE a.id=NEW.account_id AND a.user_id=NEW.user_id) THEN RAISE(ABORT,'Account must belong to the same user') END;
+      SELECT CASE WHEN NOT EXISTS(SELECT 1 FROM qadr_accounts a WHERE a.id=NEW.account_id AND a.user_id=NEW.user_id) THEN RAISE(ABORT,'Account must belong to the same user') END;
       SELECT CASE WHEN NEW.type='transfer' AND (COALESCE(NEW.to_account_id,'')='' OR COALESCE(NEW.to_account_id,'')=NEW.account_id OR COALESCE(NEW.category_id,'')!='') THEN RAISE(ABORT,'A transfer requires two different accounts and no category') END;
       SELECT CASE WHEN NEW.type!='transfer' AND COALESCE(NEW.to_account_id,'')!='' THEN RAISE(ABORT,'Only a transfer has a receiving account') END;
-      SELECT CASE WHEN COALESCE(NEW.to_account_id,'')!='' AND NOT EXISTS(SELECT 1 FROM fuloos_accounts a WHERE a.id=NEW.to_account_id AND a.user_id=NEW.user_id) THEN RAISE(ABORT,'Receiving account must belong to the same user') END;
-      SELECT CASE WHEN COALESCE(NEW.category_id,'')!='' AND NOT EXISTS(SELECT 1 FROM fuloos_categories c WHERE c.id=NEW.category_id AND c.user_id=NEW.user_id) THEN RAISE(ABORT,'Category must belong to the same user') END;
+      SELECT CASE WHEN COALESCE(NEW.to_account_id,'')!='' AND NOT EXISTS(SELECT 1 FROM qadr_accounts a WHERE a.id=NEW.to_account_id AND a.user_id=NEW.user_id) THEN RAISE(ABORT,'Receiving account must belong to the same user') END;
+      SELECT CASE WHEN COALESCE(NEW.category_id,'')!='' AND NOT EXISTS(SELECT 1 FROM qadr_categories c WHERE c.id=NEW.category_id AND c.user_id=NEW.user_id) THEN RAISE(ABORT,'Category must belong to the same user') END;
       SELECT CASE WHEN date(NEW.date) IS NULL OR date(NEW.date)!=NEW.date THEN RAISE(ABORT,'Transaction date must be valid') END;`;
 
 const txChecksEnriched = `${txChecksBase}
@@ -23,7 +23,7 @@ const txChecksEnriched = `${txChecksBase}
              OR (
                COALESCE(json_extract(s.value,'$.category_id'),'')!=''
                AND NOT EXISTS(
-                 SELECT 1 FROM fuloos_categories c
+                 SELECT 1 FROM qadr_categories c
                  WHERE c.id=json_extract(s.value,'$.category_id') AND c.user_id=NEW.user_id
                )
              )
@@ -36,12 +36,12 @@ function replaceTxTriggers(app, checks) {
     const when = action.toLowerCase();
     app
       .db()
-      .newQuery(`DROP TRIGGER IF EXISTS fuloos_transaction_${when}`)
+      .newQuery(`DROP TRIGGER IF EXISTS qadr_transaction_${when}`)
       .execute();
     app
       .db()
       .newQuery(
-        `CREATE TRIGGER fuloos_transaction_${when} BEFORE ${action} ON fuloos_transactions BEGIN${checks}
+        `CREATE TRIGGER qadr_transaction_${when} BEFORE ${action} ON qadr_transactions BEGIN${checks}
     END`,
       )
       .execute();
@@ -51,16 +51,16 @@ function replaceTxTriggers(app, checks) {
 migrate(
   (app) => {
     const owner =
-      "@request.auth.collectionName = 'fuloos_users' && user_id = @request.auth.id";
+      "@request.auth.collectionName = 'qadr_users' && user_id = @request.auth.id";
     const createOwner =
-      "@request.auth.collectionName = 'fuloos_users' && @request.body.user_id = @request.auth.id";
+      "@request.auth.collectionName = 'qadr_users' && @request.body.user_id = @request.auth.id";
     const updateOwner =
       owner +
       " && (@request.body.user_id:isset = false || @request.body.user_id = @request.auth.id)";
 
-    const users = app.findCollectionByNameOrId("fuloos_users");
-    const categories = app.findCollectionByNameOrId("fuloos_categories");
-    const transactions = app.findCollectionByNameOrId("fuloos_transactions");
+    const users = app.findCollectionByNameOrId("qadr_users");
+    const categories = app.findCollectionByNameOrId("qadr_categories");
+    const transactions = app.findCollectionByNameOrId("qadr_transactions");
 
     const makeJsonField = (opts) =>
       typeof JSONField === "function"
@@ -92,8 +92,8 @@ migrate(
     replaceTxTriggers(app, txChecksEnriched);
 
     const rules = new Collection({
-      id: "fuloosrules001",
-      name: "fuloos_rules",
+      id: "qadrrules001",
+      name: "qadr_rules",
       type: "base",
       listRule: owner,
       viewRule: owner,
@@ -158,7 +158,7 @@ migrate(
         { name: "set_payee", type: "text", max: 160 },
       ],
       indexes: [
-        "CREATE INDEX idx_fuloos_rules_user_priority ON fuloos_rules (user_id, priority)",
+        "CREATE INDEX idx_qadr_rules_user_priority ON qadr_rules (user_id, priority)",
       ],
     });
     app.save(rules);
@@ -167,13 +167,13 @@ migrate(
       const when = action.toLowerCase();
       app
         .db()
-        .newQuery(`DROP TRIGGER IF EXISTS fuloos_rules_${when}`)
+        .newQuery(`DROP TRIGGER IF EXISTS qadr_rules_${when}`)
         .execute();
       app
         .db()
         .newQuery(
-          `CREATE TRIGGER fuloos_rules_${when} BEFORE ${action} ON fuloos_rules BEGIN
-      SELECT CASE WHEN COALESCE(NEW.set_category_id,'')!='' AND NOT EXISTS(SELECT 1 FROM fuloos_categories c WHERE c.id=NEW.set_category_id AND c.user_id=NEW.user_id) THEN RAISE(ABORT,'Rule category must belong to the same user') END;
+          `CREATE TRIGGER qadr_rules_${when} BEFORE ${action} ON qadr_rules BEGIN
+      SELECT CASE WHEN COALESCE(NEW.set_category_id,'')!='' AND NOT EXISTS(SELECT 1 FROM qadr_categories c WHERE c.id=NEW.set_category_id AND c.user_id=NEW.user_id) THEN RAISE(ABORT,'Rule category must belong to the same user') END;
     END`,
         )
         .execute();
@@ -181,13 +181,13 @@ migrate(
 
     app
       .db()
-      .newQuery("DROP TRIGGER IF EXISTS fuloos_category_delete_rules")
+      .newQuery("DROP TRIGGER IF EXISTS qadr_category_delete_rules")
       .execute();
     app
       .db()
       .newQuery(
-        `CREATE TRIGGER fuloos_category_delete_rules AFTER DELETE ON fuloos_categories BEGIN
-      UPDATE fuloos_rules SET set_category_id='' WHERE set_category_id=OLD.id;
+        `CREATE TRIGGER qadr_category_delete_rules AFTER DELETE ON qadr_categories BEGIN
+      UPDATE qadr_rules SET set_category_id='' WHERE set_category_id=OLD.id;
     END`,
       )
       .execute();
@@ -195,16 +195,16 @@ migrate(
   (app) => {
     app
       .db()
-      .newQuery("DROP TRIGGER IF EXISTS fuloos_category_delete_rules")
+      .newQuery("DROP TRIGGER IF EXISTS qadr_category_delete_rules")
       .execute();
-    app.db().newQuery("DROP TRIGGER IF EXISTS fuloos_rules_insert").execute();
-    app.db().newQuery("DROP TRIGGER IF EXISTS fuloos_rules_update").execute();
-    const rules = app.findCollectionByNameOrId("fuloos_rules");
+    app.db().newQuery("DROP TRIGGER IF EXISTS qadr_rules_insert").execute();
+    app.db().newQuery("DROP TRIGGER IF EXISTS qadr_rules_update").execute();
+    const rules = app.findCollectionByNameOrId("qadr_rules");
     if (rules) app.delete(rules);
 
     replaceTxTriggers(app, txChecksBase);
 
-    const transactions = app.findCollectionByNameOrId("fuloos_transactions");
+    const transactions = app.findCollectionByNameOrId("qadr_transactions");
     transactions.fields.removeByName("tags");
     transactions.fields.removeByName("splits");
     transactions.fields.removeByName("receipt");

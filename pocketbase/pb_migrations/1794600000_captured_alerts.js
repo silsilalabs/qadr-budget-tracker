@@ -3,19 +3,19 @@
 migrate(
   (app) => {
     const owner =
-      "@request.auth.collectionName = 'fuloos_users' && user_id = @request.auth.id";
+      "@request.auth.collectionName = 'qadr_users' && user_id = @request.auth.id";
     const createOwner =
-      "@request.auth.collectionName = 'fuloos_users' && @request.body.user_id = @request.auth.id";
+      "@request.auth.collectionName = 'qadr_users' && @request.body.user_id = @request.auth.id";
     const updateOwner =
       owner +
       " && (@request.body.user_id:isset = false || @request.body.user_id = @request.auth.id)";
 
-    const users = app.findCollectionByNameOrId("fuloos_users");
-    const accounts = app.findCollectionByNameOrId("fuloos_accounts");
+    const users = app.findCollectionByNameOrId("qadr_users");
+    const accounts = app.findCollectionByNameOrId("qadr_accounts");
 
     const tokens = new Collection({
-      id: "fulooscaptok001",
-      name: "fuloos_capture_tokens",
+      id: "qadrcaptok001",
+      name: "qadr_capture_tokens",
       type: "base",
       listRule: owner,
       viewRule: owner,
@@ -58,15 +58,15 @@ migrate(
         },
       ],
       indexes: [
-        "CREATE UNIQUE INDEX idx_fuloos_capture_tokens_user ON fuloos_capture_tokens (user_id)",
-        "CREATE UNIQUE INDEX idx_fuloos_capture_tokens_hash ON fuloos_capture_tokens (token_hash)",
+        "CREATE UNIQUE INDEX idx_qadr_capture_tokens_user ON qadr_capture_tokens (user_id)",
+        "CREATE UNIQUE INDEX idx_qadr_capture_tokens_hash ON qadr_capture_tokens (token_hash)",
       ],
     });
     app.save(tokens);
 
     const alerts = new Collection({
-      id: "fulooscapalt001",
-      name: "fuloos_captured_alerts",
+      id: "qadrcapalt001",
+      name: "qadr_captured_alerts",
       type: "base",
       listRule: owner,
       viewRule: owner,
@@ -163,8 +163,8 @@ migrate(
         },
       ],
       indexes: [
-        "CREATE INDEX idx_fuloos_captured_alerts_user_status ON fuloos_captured_alerts (user_id, status)",
-        "CREATE INDEX idx_fuloos_captured_alerts_user_hash ON fuloos_captured_alerts (user_id, raw_hash, created_at_iso)",
+        "CREATE INDEX idx_qadr_captured_alerts_user_status ON qadr_captured_alerts (user_id, status)",
+        "CREATE INDEX idx_qadr_captured_alerts_user_hash ON qadr_captured_alerts (user_id, raw_hash, created_at_iso)",
       ],
     });
     app.save(alerts);
@@ -174,11 +174,11 @@ migrate(
       app
         .db()
         .newQuery(
-          `CREATE TRIGGER fuloos_capture_tokens_${when} BEFORE ${action} ON fuloos_capture_tokens BEGIN
+          `CREATE TRIGGER qadr_capture_tokens_${when} BEFORE ${action} ON qadr_capture_tokens BEGIN
       SELECT CASE WHEN trim(COALESCE(NEW.user_id,''))='' THEN RAISE(ABORT,'Capture token requires a user') END;
       SELECT CASE WHEN length(COALESCE(NEW.token_hash,''))!=64 THEN RAISE(ABORT,'Token hash must be 64 characters') END;
-      SELECT CASE WHEN COALESCE(NEW.default_account_id,'')!='' AND NOT EXISTS(SELECT 1 FROM fuloos_accounts a WHERE a.id=NEW.default_account_id AND a.user_id=NEW.user_id) THEN RAISE(ABORT,'Default account belongs to another user or does not exist') END;
-      SELECT CASE WHEN EXISTS(SELECT 1 FROM fuloos_capture_tokens t WHERE t.user_id=NEW.user_id AND t.id!=NEW.id) THEN RAISE(ABORT,'Capture token already exists for this user') END;
+      SELECT CASE WHEN COALESCE(NEW.default_account_id,'')!='' AND NOT EXISTS(SELECT 1 FROM qadr_accounts a WHERE a.id=NEW.default_account_id AND a.user_id=NEW.user_id) THEN RAISE(ABORT,'Default account belongs to another user or does not exist') END;
+      SELECT CASE WHEN EXISTS(SELECT 1 FROM qadr_capture_tokens t WHERE t.user_id=NEW.user_id AND t.id!=NEW.id) THEN RAISE(ABORT,'Capture token already exists for this user') END;
     END`,
         )
         .execute();
@@ -186,7 +186,7 @@ migrate(
       app
         .db()
         .newQuery(
-          `CREATE TRIGGER fuloos_captured_alerts_${when} BEFORE ${action} ON fuloos_captured_alerts BEGIN
+          `CREATE TRIGGER qadr_captured_alerts_${when} BEFORE ${action} ON qadr_captured_alerts BEGIN
       SELECT CASE WHEN trim(COALESCE(NEW.user_id,''))='' THEN RAISE(ABORT,'Captured alert requires a user') END;
       SELECT CASE WHEN NEW.source NOT IN ('email','shortcut') THEN RAISE(ABORT,'Invalid alert source') END;
       SELECT CASE WHEN trim(COALESCE(NEW.raw_text,''))='' OR length(NEW.raw_text)>8000 THEN RAISE(ABORT,'Raw alert text must contain 1-8000 characters') END;
@@ -200,7 +200,7 @@ migrate(
         .execute();
     }
 
-    for (const table of ["fuloos_capture_tokens", "fuloos_captured_alerts"]) {
+    for (const table of ["qadr_capture_tokens", "qadr_captured_alerts"]) {
       app
         .db()
         .newQuery(
@@ -211,16 +211,16 @@ migrate(
   },
   (app) => {
     for (const trigger of [
-      "fuloos_captured_alerts_owner_update",
-      "fuloos_capture_tokens_owner_update",
-      "fuloos_captured_alerts_update",
-      "fuloos_captured_alerts_insert",
-      "fuloos_capture_tokens_update",
-      "fuloos_capture_tokens_insert",
+      "qadr_captured_alerts_owner_update",
+      "qadr_capture_tokens_owner_update",
+      "qadr_captured_alerts_update",
+      "qadr_captured_alerts_insert",
+      "qadr_capture_tokens_update",
+      "qadr_capture_tokens_insert",
     ]) {
       app.db().newQuery(`DROP TRIGGER IF EXISTS ${trigger}`).execute();
     }
-    app.delete(app.findCollectionByNameOrId("fuloos_captured_alerts"));
-    app.delete(app.findCollectionByNameOrId("fuloos_capture_tokens"));
+    app.delete(app.findCollectionByNameOrId("qadr_captured_alerts"));
+    app.delete(app.findCollectionByNameOrId("qadr_capture_tokens"));
   },
 );

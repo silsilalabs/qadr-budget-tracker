@@ -267,7 +267,7 @@ test("notification loading includes transactions beyond the first 2000 records",
       offsets.push(offset);
       return source.slice(offset, offset + limit);
     },
-    "fuloos_transactions",
+    "qadr_transactions",
     "user_id = {:uid}",
     { uid: "user" },
     (r: unknown) => r,

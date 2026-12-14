@@ -131,14 +131,14 @@
 .period-span.is-active {
   background: var(--surface);
   color: var(--text);
-  box-shadow: 0 1px 3px #20402d1f;
+  box-shadow: 0 1px 3px color-mix(in srgb, var(--sl-shadow) 12%, transparent);
 }
 .period-year {
   display: flex;
   align-items: center;
   justify-content: space-between;
   margin-bottom: 8px;
-  font-family: Manrope, "DM Sans", sans-serif;
+  font-family: var(--sl-font-ui);
   font-size: 15px;
 }
 .period-months {
