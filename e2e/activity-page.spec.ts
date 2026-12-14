@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { enterDemo, navTo, openFullEditor, topDialog } from "./demoHelpers";
+import { startWithoutSampleHousehold } from "./householdTabs";
 
 /**
  * Every control on the web Activity page (src/TransactionTable.tsx), plus the
@@ -686,6 +687,10 @@ test.describe("Activity page", () => {
     page,
   }) => {
     await openActivity(page);
+    // Which household categories a list offers depends on the account, so
+    // compare your own categories only.
+    await startWithoutSampleHousehold(page);
+    await navTo(page, "Activity");
 
     // 1. The category filter.
     const filter = await categoryOptionTexts(

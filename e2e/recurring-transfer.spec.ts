@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { openHouseholdTab } from "./householdTabs";
+import { deleteSampleHousehold, openHouseholdTab } from "./householdTabs";
 
 test("link a scheduled contribution to an existing joint transfer without duplicating it", async ({
   page,
@@ -9,6 +9,7 @@ test("link a scheduled contribution to an existing joint transfer without duplic
   await page.getByRole("button", { name: /explore the demo/i }).click();
   const nav = page.getByRole("navigation", { name: "Workspace navigation" });
   await openHouseholdTab(page, "Members");
+  await deleteSampleHousehold(page);
   await page
     .getByRole("textbox", { name: "New household name" })
     .fill("Test home");

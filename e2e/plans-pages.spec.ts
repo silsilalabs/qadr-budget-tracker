@@ -875,7 +875,7 @@ test.describe("Budgets page", () => {
     await expect(monthHeading).not.toHaveText(initialHeading!);
     // Open-ended demo budgets repeat into the next month.
     await expect(
-      page.getByRole("progressbar", { name: "Groceries budget used" }),
+      page.getByRole("progressbar", { name: "Groceries budget used", exact: true }),
     ).toBeVisible();
 
     await page.getByRole("button", { name: "This month", exact: true }).click();

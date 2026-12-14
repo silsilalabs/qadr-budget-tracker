@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { openHouseholdTab } from "./householdTabs";
+import { deleteSampleHousehold, openHouseholdTab } from "./householdTabs";
 import { BRAND } from "./brand";
 import { openFullEditor } from "./demoHelpers";
 
@@ -408,6 +408,7 @@ test.describe("Review regression browser flows", () => {
     const sidebar = page.locator("aside.sidebar");
     const main = page.locator("main");
     await openHouseholdTab(page, "Members");
+    await deleteSampleHousehold(page);
     await main
       .getByLabel("New household name", { exact: true })
       .fill("Regression home");
@@ -452,6 +453,7 @@ test.describe("Review regression browser flows", () => {
     await page.getByRole("button", { name: "More", exact: true }).click();
     await page.getByRole("button", { name: "Household", exact: true }).click();
     const main = page.locator("main");
+    await deleteSampleHousehold(page);
     await main
       .getByLabel("New household name", { exact: true })
       .fill("Phone web home");
@@ -478,6 +480,7 @@ test.describe("Review regression browser flows", () => {
     await enterDemo(page);
     await openHouseholdTab(page, "Members");
     const main = page.locator("main");
+    await deleteSampleHousehold(page);
     await main
       .getByLabel("New household name", { exact: true })
       .fill("Roles home");

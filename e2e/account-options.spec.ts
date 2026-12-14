@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { openHouseholdTab } from "./householdTabs";
+import { deleteSampleHousehold, openHouseholdTab } from "./householdTabs";
 
 test("transfer account menus distinguish a personal, joint and shared account", async ({
   page,
@@ -11,6 +11,7 @@ test("transfer account menus distinguish a personal, joint and shared account", 
     name: "Workspace navigation",
   });
   await openHouseholdTab(page, "Members");
+  await deleteSampleHousehold(page);
   await page
     .getByRole("textbox", { name: "New household name" })
     .fill("Test home");

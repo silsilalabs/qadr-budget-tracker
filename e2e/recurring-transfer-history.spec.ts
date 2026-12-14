@@ -5,6 +5,7 @@ import {
   loanExpenseHistoryFixture,
   loanPaymentHistoryFixture,
 } from "../tests/fixtures/loanPaymentHistory";
+import { startWithoutSampleHousehold } from "./householdTabs";
 
 async function downloadBackup(page: Page): Promise<QadrBackup> {
   const dialog = page.getByRole("dialog");
@@ -22,6 +23,8 @@ test("bulk links 42 past payments to a new loan schedule without creating ledger
   await page.clock.setFixedTime(new Date(`${loanHistoryAsOf}T10:00:00Z`));
   await page.goto("/?login=1");
   await page.getByRole("button", { name: /explore the demo/i }).click();
+  // Backups can't restore into a workspace with household-owned records yet.
+  await startWithoutSampleHousehold(page);
 
   const openSettings = page
     .locator("main")
@@ -112,6 +115,8 @@ test("bulk links 42 past expenses only after attaching the schedule to a loan pl
   await page.clock.setFixedTime(new Date(`${loanHistoryAsOf}T10:00:00Z`));
   await page.goto("/?login=1");
   await page.getByRole("button", { name: /explore the demo/i }).click();
+  // Backups can't restore into a workspace with household-owned records yet.
+  await startWithoutSampleHousehold(page);
 
   const openSettings = page
     .locator("main")

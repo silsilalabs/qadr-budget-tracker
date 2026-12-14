@@ -34,6 +34,7 @@ export const DEMO_HOME_CATEGORY = {
   utilities: "demo-home-utilities",
   groceries: "demo-home-groceries",
   supplies: "demo-home-supplies",
+  contributions: "demo-home-contributions",
 } as const;
 
 export interface DemoHouseholdStore {
@@ -258,7 +259,7 @@ export function demoSampleHousehold(
         { user_id: DEMO_PARTNER_ID, amount: 48375 },
       ],
     ),
-    expense("demo-shared-5", DEMO_PARTNER_ID, thisMonthDay(today, 10), "Dinner with friends", 26000, null, null),
+    expense("demo-shared-5", DEMO_PARTNER_ID, thisMonthDay(today, 10), "Friday takeaway", 26000, c.groceries, null),
     expense("demo-shared-6", userId, thisMonthDay(today, 12), "Grocery top-up", 12800, c.groceries, "Everyday credit card"),
     expense("demo-shared-7", DEMO_PARTNER_ID, thisMonthDay(today, 14), "Cleaning service", 30000, c.supplies, null),
     // Last month: you paid AED 798.00, Sam AED 410.00; Sam paid you back AED 194.00.
@@ -427,6 +428,7 @@ export function demoHouseholdLedger(today: string): {
       category(c.utilities, "Utilities", "Electricity, water and internet", "#5f87a6", "💡"),
       category(c.groceries, "Home groceries", "Food and essentials for the flat", "#6c9b77", "🛒"),
       category(c.supplies, "Home supplies", "Furniture, cleaning and repairs", "#b0815a", "🧽"),
+      category(c.contributions, "Contributions", "What each of you puts in", "#4f8a8b", "🤝"),
     ],
     budgets: [
       budget("demo-home-budget-rent", c.rent, 550000),
@@ -435,10 +437,10 @@ export function demoHouseholdLedger(today: string): {
       budget("demo-home-budget-supplies", c.supplies, 80000),
     ],
     transactions: [
-      tx("demo-joint-topup-prev", "income", lastMonthDay(today, 1), "Monthly top-up from both of us", 700000, null),
+      tx("demo-joint-topup-prev", "income", lastMonthDay(today, 1), "Monthly top-up from both of us", 700000, c.contributions),
       tx("demo-joint-rent-prev", "expense", lastMonthDay(today, 3), "Monthly rent", 550000, c.rent),
       tx("demo-joint-groceries-prev", "expense", lastMonthDay(today, 20), "Carrefour", 52300, c.groceries),
-      tx("demo-joint-topup", "income", thisMonthDay(today, 1), "Monthly top-up from both of us", 700000, null),
+      tx("demo-joint-topup", "income", thisMonthDay(today, 1), "Monthly top-up from both of us", 700000, c.contributions),
       tx("demo-joint-rent", "expense", thisMonthDay(today, 3), "Monthly rent", 550000, c.rent),
       tx("demo-joint-cooling", "expense", thisMonthDay(today, 5), "Empower district cooling", 28400, c.utilities),
       tx("demo-joint-groceries", "expense", thisMonthDay(today, 11), "Carrefour", 47650, c.groceries),
