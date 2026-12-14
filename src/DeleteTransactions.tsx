@@ -142,7 +142,7 @@ export function DeleteTransactionsDialog({
           <ul className="typed-confirm-list">
             {moneyParts.length > 0 && (
               <li>
-                {single ? uiText("It covers") : uiText("Together they cover")}
+                {single ? uiText("It covers") : uiText("Together they cover")}{" "}
                 {moneyParts.join(", ")}.
               </li>
             )}
@@ -163,10 +163,10 @@ export function DeleteTransactionsDialog({
                   occurrenceCount,
                   "was recorded for a recurring schedule",
                   "were recorded for recurring schedules",
-                )}{" "}
+                )}
                 {uiText(
                   ". Those payments will show as not recorded yet; the schedules stay.",
-                )}{" "}
+                )}
               </li>
             )}
             {affectedAccounts.length > 0 && (

@@ -36,3 +36,8 @@ export function withBrand(text: string, locale: "en" | "ar" = "en"): string {
     .replaceAll("{appFull}", brandFullName(locale))
     .replaceAll("{app}", brandName(locale));
 }
+
+/** File-name prefix for downloads, from the brand name (e.g. "sifr"). */
+export function brandFilePrefix(): string {
+  return BRAND.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "export";
+}

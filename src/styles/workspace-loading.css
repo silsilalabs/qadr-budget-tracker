@@ -61,7 +61,7 @@
 .workspace-sk-list i:last-child { inline-size: 100%; block-size: 2rem; }
 .workspace-refresh-note {
   color: var(--muted);
-  font-size: 0.8rem;
+  font-size: var(--sl-text-base);
   margin: var(--sl-space-2) var(--sl-space-4);
 }
 @keyframes workspace-shimmer {
@@ -84,7 +84,7 @@
   justify-content: space-between;
   gap: var(--sl-space-3);
   color: var(--muted);
-  font-size: 0.85rem;
+  font-size: var(--sl-text-md);
 }
 .workspace-progress-count {
   font-variant-numeric: tabular-nums;

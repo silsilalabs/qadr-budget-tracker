@@ -376,7 +376,7 @@ test.describe("Review regression browser flows", () => {
     const downloadEvent = page.waitForEvent("download");
     await dialog.getByRole("button", { name: "Full backup (JSON)" }).click();
     const download = await downloadEvent;
-    expect(download.suggestedFilename()).toMatch(/qadr-backup/);
+    expect(download.suggestedFilename()).toMatch(new RegExp(`^${BRAND.name.toLowerCase()}-backup-`));
     const stream = await download.createReadStream();
     const chunks: Buffer[] = [];
     for await (const chunk of stream!) chunks.push(Buffer.from(chunk));

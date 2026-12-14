@@ -346,6 +346,16 @@ test("credit card bill payment SMS can be labelled as a Transfer with smart From
   assert.equal(txs[0].category_id, null);
   assert.equal(txs[0].amount, 250000);
 
+  // Approving the same group as income keeps the category the user picked.
+  const incomeCategory = ledger.categories[0]?.id;
+  assert.ok(incomeCategory);
+  const incomeTxs = buildImportTransactionsForStagedGroup(ccGroup, ledger, {
+    categoryId: incomeCategory,
+    typeOverride: "income",
+  });
+  assert.equal(incomeTxs[0].type, "income");
+  assert.equal(incomeTxs[0].category_id, incomeCategory);
+
   // Verify ledger accounting: transfers move money from current -> card WITHOUT inflating income!
   const beforeCurrent = balance(
     ledger.accounts.find((a) => a.id === "current")!,

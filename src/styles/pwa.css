@@ -12,7 +12,7 @@
   gap: 12px;
   padding: 10px 14px;
   border-radius: 6px;
-  font-size: 12px;
+  font-size: var(--sl-text-sm);
   line-height: 1.5;
 }
 
@@ -28,7 +28,7 @@
   border: 0;
   border-radius: 6px;
   padding: 6px 12px;
-  font-size: 12px;
+  font-size: var(--sl-text-sm);
   font-weight: 500;
   white-space: nowrap;
 }
@@ -57,7 +57,7 @@
   gap: 8px;
   padding: 10px 12px;
   border-radius: 6px;
-  font-size: 13px;
+  font-size: var(--sl-text-base);
   background: color-mix(in srgb, var(--soft-surface) 78%, var(--sl-highlight) 22%);
   color: var(--text);
   margin-bottom: 14px;
@@ -90,7 +90,7 @@
   border: 1px solid var(--line);
   background: var(--soft-surface);
   color: var(--text-soft);
-  font-size: 14px;
+  font-size: var(--sl-text-md);
   font-weight: 500;
 }
 

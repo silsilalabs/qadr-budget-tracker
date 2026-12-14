@@ -50,6 +50,8 @@ import { applyOrder, compareOrder, planMove, type DropPosition } from "./orderin
 import { confirmDialog } from "./dialogStore";
 import { itemMenuProps, type ItemMenuSpec } from "./ui/ItemMenu";
 import { reorderHandleProps, reorderRowProps } from "./ui/reorder";
+import { CategoryOptions } from "./CategoryOptions";
+import { buildCategoryChoiceGroups, flattenPickerGroups, sortPickerGroups } from "./categoryOptions";
 
 export type BudgetDraft = Omit<Budget, "id">;
 
@@ -872,7 +874,7 @@ export function BudgetReportPanel({
       </div>
       {report.rows.length > 0 ? (
         <>
-          <div className="filters">
+          <div className="panel-bleed filters">
             <b>
               {uiText("Budgeted")} {concealed(report.totalBudget)}
             </b>
@@ -981,14 +983,18 @@ export function BudgetEditorModal({
   }, []);
   const initial = item ?? draft ?? {};
   // Prefer a category that is still free in the starting month so a new budget does not clash.
+  // The first category without a budget, as the picker lists them.
+  const pickerOrder = flattenPickerGroups(
+    sortPickerGroups(buildCategoryChoiceGroups({ categories: ledger.categories })),
+  );
   const defaultCategory =
     initial.category_id ??
     (
-      ledger.categories.find(
+      pickerOrder.find(
         (c) =>
           !initial.start_month ||
           !budgetForMonth(ledger.budgets ?? [], c.id, initial.start_month),
-      ) ?? ledger.categories[0]
+      ) ?? pickerOrder[0]
     )?.id;
   const repCurr = currency ?? reportingCurrency(ledger);
   async function submit(e: React.FormEvent<HTMLFormElement>) {
@@ -1052,11 +1058,7 @@ export function BudgetEditorModal({
           {" "}
           {uiText("Category")}{" "}
           <select name="category_id" required={!ending} disabled={ending} defaultValue={defaultCategory}>
-            {ledger.categories.map((c) => (
-              <option value={c.id} key={c.id}>
-                {c.name}
-              </option>
-            ))}
+            <CategoryOptions categories={ledger.categories} />
           </select>
         </label>
         <label>

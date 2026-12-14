@@ -225,7 +225,7 @@
 
 /* Relaxed transactions: card rows grouped by day */
 .tx-relaxed {
-  padding: 4px 23px 18px;
+  padding: 4px var(--panel-inset) 18px;
 }
 .tx-relaxed-sort {
   display: flex;
@@ -423,7 +423,7 @@
 }
 @media (max-width: 650px) {
   .tx-relaxed {
-    padding: 4px 12px 14px;
+    padding-block: 4px 14px;
   }
   .tx-card {
     display: grid;

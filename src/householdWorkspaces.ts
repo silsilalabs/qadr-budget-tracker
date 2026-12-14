@@ -5,6 +5,7 @@ import type {
   Transaction,
 } from "./domain.ts";
 import type { ScopeHousehold } from "./scope.ts";
+import { CATEGORY_GROUP_LABELS } from "./categoryOptions.ts";
 
 export interface OwnedHouseholdData {
   enabled: boolean;
@@ -333,7 +334,7 @@ export function buildCategoryPickerGroups({
     if (personalCats.length > 0) {
       groups.push({
         id: "personal",
-        label: translate("Personal workspace"),
+        label: translate(CATEGORY_GROUP_LABELS.personal),
         householdId: null,
         owned: false,
         categories: personalCats,
@@ -343,7 +344,7 @@ export function buildCategoryPickerGroups({
     if (personalCats.length > 0) {
       groups.push({
         id: "personal",
-        label: translate("Personal workspace"),
+        label: translate(CATEGORY_GROUP_LABELS.personal),
         householdId: null,
         owned: false,
         categories: personalCats,
@@ -536,7 +537,7 @@ export function buildBulkCategoryGroups({
   if (personal.length)
     groups.push({
       id: "personal",
-      label: translate("Personal workspace"),
+      label: translate(CATEGORY_GROUP_LABELS.personal),
       householdId: null,
       owned: false,
       categories: personal,

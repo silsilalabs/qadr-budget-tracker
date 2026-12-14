@@ -15,7 +15,7 @@ import {
 } from "lucide-react";
 import type { Session } from "./client";
 import { errorMessage, reportingCurrency, type Ledger } from "./domain";
-import { translateText as uiText } from "./i18n";
+import { translateText as uiText, useLocale } from "./i18n";
 import { UserAvatar } from "./UserAvatar";
 import {
   AVATAR_ACCENTS,
@@ -50,6 +50,7 @@ export function ProfilePage({
   onSignOut: () => void;
   onBack?: () => void;
 }) {
+  const { t } = useLocale();
   const [displayName, setDisplayName] = useState(profile.display_name);
   const [bio, setBio] = useState(profile.bio);
   const [avatarData, setAvatarData] = useState<string | null>(
@@ -83,6 +84,9 @@ export function ProfilePage({
     },
     sessionUser: session?.user,
     demo,
+    demoLabel: t("workspace.demo"),
+    demoSubtitle: t("workspace.demoSubtitle"),
+    personalLabel: t("workspace.personal"),
   });
 
   const isDirty =
@@ -274,7 +278,7 @@ export function ProfilePage({
                 maxLength={MAX_DISPLAY_NAME_LEN}
                 value={displayName}
                 onChange={(e) => setDisplayName(e.target.value)}
-                placeholder={uiText("e.g. Danish Ali")}
+                placeholder={uiText("e.g. Sam Rivera")}
                 autoComplete="name"
               />
               <small className="muted">

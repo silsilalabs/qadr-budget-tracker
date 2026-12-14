@@ -34,6 +34,8 @@ import {
   type GoalProgress,
 } from "./goals";
 import { buildIntelligentForecast } from "./recurringForecast";
+import { CategoryOptions } from "./CategoryOptions";
+import { CATEGORY_EMPTY_LABELS } from "./categoryOptions";
 
 export type GoalDraft = Omit<SavingsGoal, "id">;
 
@@ -320,7 +322,15 @@ function GoalCard({
                       className="icon-button"
                       aria-label={uiText("Remove contribution entry")}
                       disabled={busy}
-                      onClick={() => onDeleteContribution(c)}
+                      onClick={async () => {
+                        const ok = await confirmDialog({
+                          title: uiText("Remove this entry?"),
+                          message: uiText("It comes off the goal's saved amount. Any ledger transaction it recorded stays."),
+                          confirmLabel: uiText("Remove entry"),
+                          tone: "danger",
+                        });
+                        if (ok) await onDeleteContribution(c);
+                      }}
                     >
                       <X size={14} />
                     </button>
@@ -491,7 +501,7 @@ export function GoalsPage({
       </div>
 
       {filtered.length === 0 ? (
-        <section className="panel goals-empty">
+        <section className="panel card goals-empty">
           <Target size={28} className="muted" />
           <h3>
             {goals.length === 0
@@ -868,11 +878,7 @@ export function GoalEditorModal({
             <span className="muted">{uiText("Optional")}</span>
             <select name="account_id" defaultValue={item?.account_id ?? ""}>
               <option value="">{uiText("None")}</option>
-              <AccountOptions accounts={ledger.accounts} render={(a) => (
-                <option key={a.id} value={a.id}>
-                  {a.name}
-                </option>
-              )} />
+              <AccountOptions accounts={ledger.accounts} />
             </select>
           </label>
         </div>
@@ -1200,11 +1206,7 @@ export function GoalContributeModal({
                   value={sourceAccountId}
                   onChange={(e) => setSourceAccountId(e.target.value)}
                 >
-                  <AccountOptions accounts={ledger.accounts} render={(a) => (
-                    <option key={a.id} value={a.id}>
-                      {a.name}
-                    </option>
-                  )} />
+                  <AccountOptions accounts={ledger.accounts} />
                 </select>
               </label>
             </div>
@@ -1216,11 +1218,7 @@ export function GoalContributeModal({
                   value={destAccountId}
                   onChange={(e) => setDestAccountId(e.target.value)}
                 >
-                  <AccountOptions accounts={ledger.accounts} render={(a) => (
-                    <option key={a.id} value={a.id}>
-                      {a.name}
-                    </option>
-                  )} />
+                  <AccountOptions accounts={ledger.accounts} />
                 </select>
               </label>
             ) : (
@@ -1229,12 +1227,8 @@ export function GoalContributeModal({
                 {uiText("Category")}{" "}
                 <span className="muted">{uiText("Optional")}</span>
                 <select name="category_id" defaultValue="">
-                  <option value="">{uiText("Uncategorized")}</option>
-                  {ledger.categories.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.name}
-                    </option>
-                  ))}
+                  <option value="">{uiText(CATEGORY_EMPTY_LABELS.none)}</option>
+                  <CategoryOptions categories={ledger.categories} />
                 </select>
               </label>
             )}

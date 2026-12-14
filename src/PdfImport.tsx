@@ -25,6 +25,8 @@ import {
   pairedTransfer,
   type TransferDecision,
 } from "./transferMatch";
+import { CategoryOptions } from "./CategoryOptions";
+import { CATEGORY_EMPTY_LABELS } from "./categoryOptions";
 
 type Edit = Partial<
   Pick<ImportTransaction, "date" | "payee" | "category_id" | "type">
@@ -92,11 +94,15 @@ export function PdfImport({
         ...r.transaction,
         ...patch,
         category_id:
-          patch.type === "income"
+          patch.type === "transfer"
             ? null
             : patch.category_id !== undefined
               ? patch.category_id
-              : r.transaction.category_id,
+              : // Switching a row to income drops the suggested spending
+                // category; income only takes a category the user picks.
+                patch.type === "income" && r.transaction.type !== "income"
+                ? null
+                : r.transaction.category_id,
       };
       return { ...r, transaction: nextTx };
     });
@@ -352,11 +358,6 @@ export function PdfImport({
                 <option value="">{uiText("Choose account…")}</option>
                 <AccountOptions
                   accounts={ledger.accounts}
-                  render={(a) => (
-                    <option key={a.id} value={a.id}>
-                      {a.name}
-                    </option>
-                  )}
                 />
               </select>
             </label>
@@ -577,7 +578,7 @@ export function PdfImport({
                               : "—"}
                           </td>
                           <td>
-                            {t?.type === "expense" ? (
+                            {t && t.type !== "transfer" ? (
                               <select
                                 aria-label={`Category for row ${r.index + 1}`}
                                 value={t.category_id ?? ""}
@@ -593,19 +594,12 @@ export function PdfImport({
                                 }
                               >
                                 <option value="">
-                                  {uiText("Uncategorised")}
+                                  {uiText(CATEGORY_EMPTY_LABELS.none)}
                                 </option>
-                                {ledger.categories.map((c) => (
-                                  <option key={c.id} value={c.id}>
-                                    {c.emoji ? `${c.emoji} ` : ""}
-                                    {c.name}
-                                  </option>
-                                ))}
+                                <CategoryOptions categories={ledger.categories} />
                               </select>
-                            ) : t?.type === "transfer" ? (
-                              "Transfer"
                             ) : t ? (
-                              "Income"
+                              uiText("Transfer")
                             ) : (
                               "—"
                             )}
