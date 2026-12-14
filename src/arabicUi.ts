@@ -1384,6 +1384,8 @@ export const ARABIC_UI: Record<string, string> = {
   "accounts ·": "حسابات ·",
   "activity (": "نشاط (",
   "amount in AED below.": "المبلغ بالدرهم أدناه.",
+  "amount below.": "المبلغ أدناه.",
+  "More details": "مزيد من التفاصيل",
   "and everything in it: accounts, categories, transactions, recurring schedules, budgets, CSV presets and AI suggestion data. It can't be undone.":
     "وجميع محتوياته من حسابات وفئات ومعاملات وجداول وميزانيات وقوالب وبيانات تعلم. لا يمكن التراجع عن ذلك.",
   avail: "متاح",

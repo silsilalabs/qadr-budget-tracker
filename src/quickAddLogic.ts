@@ -10,6 +10,8 @@ import {
   today,
   validateTransaction,
   type Account,
+  type FxSource,
+  type FxStatus,
   type Ledger,
   type Transaction,
 } from "./domain.ts";
@@ -371,4 +373,96 @@ export function workspaceDefaultAccount(
   return (
     accounts.find((a) => accountInScope(a, scope, userId))?.id ?? remembered?.id
   );
+}
+
+/**
+ * Hands what is typed in Quick add to the full transaction editor, for notes,
+ * splits and sharing details. Nothing is checked or saved here: an amount
+ * that doesn't parse yet is left at zero for the editor to ask about.
+ */
+export interface QuickAddForeignDraft {
+  /** What the account was charged, in its own currency, as Quick add shows it. */
+  accountAmount: string;
+  rate: number;
+  rateDate: string;
+  source: FxSource;
+  status: FxStatus;
+  /** The account amount was typed by hand, so it is the confirmed figure. */
+  accountAmountEdited: boolean;
+}
+
+function parsePositiveMinor(text: string | undefined, currency: string): number {
+  if (!text || !text.trim()) return 0;
+  try {
+    const parsed = parseCurrencyMinor(text.trim(), currency);
+    return parsed > 0 ? parsed : 0;
+  } catch {
+    return 0;
+  }
+}
+
+/**
+ * What Quick add hands to the full editor under "More details": an unsaved
+ * transaction (no id) carrying everything typed so far, including a foreign
+ * amount with its conversion and a transfer's receiving amount.
+ */
+export function quickAddDraftForEditor(
+  draft: QuickAddDraft & {
+    tags?: readonly string[];
+    foreign?: QuickAddForeignDraft;
+  },
+  ledger: Pick<Ledger, "accounts">,
+): Transaction {
+  const acc = ledger.accounts.find((a) => a.id === draft.accountId);
+  const accCurr = accountCurrency(acc);
+  const transfer = draft.type === "transfer";
+  const base: Transaction = {
+    id: "",
+    type: draft.type,
+    amount: 0,
+    account_id: draft.accountId,
+    to_account_id: transfer ? draft.toAccountId || null : null,
+    category_id: transfer ? null : draft.categoryId || null,
+    date: draft.date,
+    payee: draft.payee.trim().slice(0, 120),
+    notes: "",
+    ...(draft.tags && draft.tags.length > 0 ? { tags: [...draft.tags] } : {}),
+  };
+  const txCurr = normalizeCurrencyCode(draft.currency ?? accCurr);
+  if (!transfer && txCurr !== accCurr) {
+    const original = parsePositiveMinor(draft.amount, txCurr);
+    const accountMinor = parsePositiveMinor(draft.foreign?.accountAmount, accCurr);
+    const fx = draft.foreign;
+    if (!original) return base;
+    if (!fx || !accountMinor) {
+      // No conversion yet: the editor looks the rate up itself.
+      return {
+        ...base,
+        original_amount: original,
+        original_currency: txCurr,
+        fx_status: "estimated",
+      };
+    }
+    const rate = fx.accountAmountEdited
+      ? computeImpliedRate(original, txCurr, accountMinor, accCurr)
+      : fx.rate;
+    return {
+      ...base,
+      amount: accountMinor,
+      original_amount: original,
+      original_currency: txCurr,
+      fx_rate: rate > 0 ? rate : 1,
+      fx_rate_date: fx.rateDate || draft.date,
+      fx_source: fx.accountAmountEdited ? "user_confirmed" : fx.source,
+      fx_status: fx.accountAmountEdited ? "exact" : fx.status,
+    };
+  }
+  const amount = parsePositiveMinor(draft.amount, accCurr);
+  if (transfer && draft.toAccountId) {
+    const toAcc = ledger.accounts.find((a) => a.id === draft.toAccountId);
+    const toCurr = accountCurrency(toAcc);
+    const toAmount = toCurr !== accCurr ? parsePositiveMinor(draft.toAmount, toCurr) : 0;
+    if (toAmount) return { ...base, amount, to_amount: toAmount };
+  }
+  return { ...base, amount };
 }

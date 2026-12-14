@@ -250,17 +250,26 @@ export function Editor({
     );
   });
 
+  // A new transaction handed over from Quick add without an amount yet
+  // starts with empty amount fields, like a blank editor.
+  // An unsaved draft (no id) is a new transaction, whatever it carries.
+  const isNewTx = !txItem?.id;
+  const blankAmount =
+    !txItem || (!txItem.id && !txItem.amount && !txItem.original_amount);
   const [originalAmountText, setOriginalAmountText] = useState(() => {
-    if (!txItem) return "";
+    if (!txItem || blankAmount) return "";
     const origCurr = normalizeCurrencyCode(txItem.original_currency ?? accCurr);
     const origAmt = txItem.original_amount ?? txItem.amount;
     return formatCurrencyInput(origAmt, origCurr);
   });
   const [amountText, setAmountText] = useState(() =>
-    txItem ? formatCurrencyInput(txItem.amount, accCurr) : "",
+    txItem && !blankAmount && txItem.amount
+      ? formatCurrencyInput(txItem.amount, accCurr)
+      : "",
   );
   const [toAmountText, setToAmountText] = useState(() => {
     if (!txItem || txItem.type !== "transfer") return "";
+    if (!txItem.id && !txItem.to_amount) return "";
     const destAcc = ledger.accounts.find((a) => a.id === txItem.to_account_id);
     const destCurr = accountCurrency(destAcc);
     return formatCurrencyInput(txItem.to_amount ?? txItem.amount, destCurr);
@@ -278,7 +287,13 @@ export function Editor({
     () => txItem?.fx_status ?? "exact",
   );
   const [userEditedAccountAmount, setUserEditedAccountAmount] = useState(
-    () => Boolean(txItem && txItem.fx_status !== "estimated"),
+    () =>
+      Boolean(
+        txItem &&
+          (txItem.id
+            ? txItem.fx_status !== "estimated"
+            : txItem.fx_source === "user_confirmed"),
+      ),
   );
   const [userEditedToAmount, setUserEditedToAmount] = useState(
     () => Boolean(txItem?.to_amount !== undefined),
@@ -311,7 +326,7 @@ export function Editor({
   );
   // A new expense in an "always share" category starts out shared.
   useEffect(() => {
-    if (txItem || kind !== "expense") return;
+    if (!isNewTx || kind !== "expense") return;
     const cat = ledger.categories.find((c) => c.id === categoryId);
     const auto = categoryShareFor(cat, accountId);
     if (auto && shareHomes.some((h) => h.id === auto.householdId)) {
@@ -841,7 +856,7 @@ export function Editor({
           kind === "expense" && activeSplits.length === 0
             ? findOwnedCategory(categoryId, ownedByHome, ledger.categories)
             : undefined;
-        const previousOwnedCat = txItem?.category_id
+        const previousOwnedCat = !isNewTx && txItem?.category_id
           ? findOwnedCategory(txItem.category_id, ownedByHome, ledger.categories)
           : undefined;
         const targetAccount = ledger.accounts.find((a) => a.id === chosenAccountId);
@@ -875,7 +890,7 @@ export function Editor({
             }
           }
           await onSaveAttributedExpense({
-            existing: txItem,
+            existing: isNewTx ? undefined : txItem,
             accountId: chosenAccountId,
             amount: txAmount,
             date: chosenDate,
@@ -1016,10 +1031,10 @@ export function Editor({
   );
   const previousOwnedCategory = useMemo(
     () =>
-      modal.kind === "transaction" && txItem?.category_id
+      modal.kind === "transaction" && !isNewTx && txItem?.category_id
         ? findOwnedCategory(txItem.category_id, ownedByHome, ledger.categories)
         : undefined,
-    [modal.kind, txItem?.category_id, ownedByHome, ledger.categories],
+    [modal.kind, isNewTx, txItem?.category_id, ownedByHome, ledger.categories],
   );
   const attributionPreview = useMemo(
     () =>
@@ -1351,7 +1366,7 @@ export function Editor({
                     setAccountId(nextId);
                     const acc = ledger.accounts.find((a) => a.id === nextId);
                     const nextAccCurr = accountCurrency(acc);
-                    if (!txItem && txCurrency === prevAccCurr) {
+                    if (isNewTx && txCurrency === prevAccCurr) {
                       setTxCurrency(nextAccCurr);
                     }
                     setUserEditedAccountAmount(false);
@@ -2373,7 +2388,7 @@ export function Editor({
           >
             {busy
               ? uiText("Saving…")
-              : item
+              : editId
                 ? uiText("Save changes")
                 : `Add ${modal.kind}`}
             <Check size={16} />

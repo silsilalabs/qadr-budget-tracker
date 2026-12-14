@@ -260,6 +260,9 @@ textarea {
   gap: 10px;
   padding-top: 12px;
 }
+.modal-actions .modal-actions-lead {
+  margin-inline-end: auto;
+}
 .auth-layout {
   min-height: 100vh;
   display: grid;

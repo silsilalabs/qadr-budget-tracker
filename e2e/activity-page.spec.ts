@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { enterDemo, navTo, topDialog } from "./demoHelpers";
+import { enterDemo, navTo, openFullEditor, topDialog } from "./demoHelpers";
 
 /**
  * Every control on the web Activity page (src/TransactionTable.tsx), plus the
@@ -38,12 +38,9 @@ async function openActivity(page: Page) {
   await expect(rowFor(page, "Spinneys")).toHaveCount(1);
 }
 
-/** Adds an uncategorized expense through the header's Add transaction editor. */
+/** Adds an uncategorized expense through the full transaction editor. */
 async function addUncategorized(page: Page, payee: string, amount = "7.25") {
-  await page
-    .getByRole("button", { name: "Add transaction", exact: true })
-    .click();
-  const editor = topDialog(page);
+  const editor = await openFullEditor(page);
   await expect(
     editor.getByRole("heading", { name: "Add transaction" }),
   ).toBeVisible();
@@ -361,6 +358,68 @@ test.describe("Activity page", () => {
     ).toHaveCount(0);
   });
 
+  test("the header's Add transaction opens Quick add, like the n key", async ({
+    page,
+  }) => {
+    await openActivity(page);
+    await page
+      .locator(".page-heading")
+      .getByRole("button", { name: "Add transaction", exact: true })
+      .click();
+    const quickAdd = page.getByRole("dialog", { name: "Add transaction" });
+    await expect(quickAdd.locator('input[name="amount"]')).toBeFocused();
+    await expect(page.locator(".record-editor-modal")).toHaveCount(0);
+    await quickAdd.getByRole("button", { name: "Cancel", exact: true }).click();
+    await expect(quickAdd).toHaveCount(0);
+
+    await page.getByRole("heading", { name: "Activity", exact: true, level: 1 }).click();
+    await page.keyboard.press("n");
+    await expect(quickAdd.locator('input[name="amount"]')).toBeFocused();
+    await expect(page.locator(".record-editor-modal")).toHaveCount(0);
+  });
+
+  test("More details carries what was typed in Quick add to the full editor", async ({
+    page,
+  }) => {
+    await openActivity(page);
+    await page.getByRole("heading", { name: "Activity", exact: true, level: 1 }).click();
+    await page.keyboard.press("n");
+    const quickAdd = page.getByRole("dialog", { name: "Add transaction" });
+    await quickAdd.locator('input[name="amount"]').fill("42.50");
+    await quickAdd.locator('select[name="category_id"]').selectOption({ label: "Groceries" });
+    await quickAdd.locator('input[name="payee"]').fill("Test handover market");
+    await quickAdd.getByRole("button", { name: "More details", exact: true }).click();
+    await expect(page.locator(".quick-add-modal")).toHaveCount(0);
+
+    const editor = page.locator(".record-editor-modal");
+    await expect(editor.getByRole("heading", { name: "Add transaction" })).toBeVisible();
+    await expect(editor.locator('input[name="payee"]')).toHaveValue("Test handover market");
+    await expect(editor.locator('select[name="category_id"] option:checked')).toHaveText(/Groceries/);
+    await expect(editor.locator('input[name="original_amount"]')).toHaveValue("42.50");
+    await editor.getByRole("button", { name: "Add transaction", exact: true }).click();
+    await expect(editor).toBeHidden();
+    await expect(rowFor(page, "Test handover market")).toHaveCount(1);
+  });
+
+  test("the bulk edit amount names the chosen account's currency", async ({
+    page,
+  }) => {
+    await openActivity(page);
+    await rowCheckbox(page, "Spinneys").check();
+    await rowCheckbox(page, "ENOC").check();
+    await page.getByRole("button", { name: "Edit selected", exact: true }).click();
+    const bulk = page.getByRole("dialog", { name: "Edit 2 transactions" });
+    const amountLabel = bulk.locator(".bulk-label").filter({ hasText: "Amount" }).first();
+    await expect(amountLabel).toContainText("AED");
+    await bulk.getByRole("combobox", { name: /^\s*Account/ }).selectOption({
+      label: "USD Travel & Savings (USD)",
+    });
+    await expect(amountLabel).toContainText("USD");
+    await expect(amountLabel).not.toContainText("AED");
+    await bulk.getByRole("button", { name: "Cancel", exact: true }).click();
+    await expect(bulk).toBeHidden();
+  });
+
   test("select rows and change their category with Edit selected", async ({
     page,
   }) => {
@@ -643,9 +702,8 @@ test.describe("Activity page", () => {
       ]),
     );
 
-    // 2. The transaction editor (Add transaction), which also leaves an uncategorized row.
-    await page.getByRole("button", { name: "Add transaction", exact: true }).click();
-    const editor = topDialog(page);
+    // 2. The transaction editor (Quick add's More details), which also leaves an uncategorized row.
+    const editor = await openFullEditor(page);
     const editorOptions = await categoryOptionTexts(
       editor.locator('select[name="category_id"]'),
     );

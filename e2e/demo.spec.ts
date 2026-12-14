@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { openHouseholdTab } from "./householdTabs";
 import { BRAND } from "./brand";
+import { openFullEditor } from "./demoHelpers";
 
 async function enterDemo(page: Page) {
   await page.goto("/");
@@ -86,7 +87,7 @@ test.describe("Demo E2E critical flows", () => {
     const dialog = page.getByRole("dialog");
     await dialog.getByLabel("Amount").fill("42.50");
     await dialog.getByLabel("Payee").fill("E2E Coffee Spot");
-    await dialog.getByRole("button", { name: /save|add transaction/i }).click();
+    await dialog.getByRole("button", { name: "Add expense" }).click();
     await expect(dialog).toBeHidden();
     await expect(page.getByText("E2E Coffee Spot")).toBeVisible();
 
@@ -262,9 +263,7 @@ test.describe("Demo E2E critical flows", () => {
     await txDialog
       .getByLabel("Category")
       .selectOption({ label: "E2E Budget Cat" });
-    await txDialog
-      .getByRole("button", { name: /save|add transaction/i })
-      .click();
+    await txDialog.getByRole("button", { name: "Add expense" }).click();
     await expect(txDialog).toBeHidden();
 
     await navTo(page, "Budgets");
@@ -564,10 +563,7 @@ test("receipt files survive editing a transaction in demo", async ({
 }) => {
   await enterDemo(page);
   await navTo(page, "Activity");
-  await page
-    .getByRole("button", { name: "Add transaction", exact: true })
-    .click();
-  const dialog = page.getByRole("dialog");
+  const dialog = await openFullEditor(page);
   await dialog.getByLabel("Amount", { exact: false }).first().fill("1.00");
   await dialog.getByLabel("Payee", { exact: false }).fill("Receipt regression");
   await dialog.locator('input[type="file"]').setInputFiles({
