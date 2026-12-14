@@ -1968,6 +1968,11 @@ function App() {
           ...result.snapshots,
         ],
       }));
+      // A server without the Net Worth switch ignores it, so say so rather than show it as saved.
+      if (draft.include_in_net_worth === false && saved.include_in_net_worth !== false)
+        throw new Error(
+          "This server needs a database update before items can be left out of Net Worth. The rest of the item was saved.",
+        );
       try {
         await saveMetalForItem(saved.id, metal);
       } catch (e) {
@@ -1983,6 +1988,15 @@ function App() {
       throw e;
     } finally {
       setBusy(false);
+    }
+  }
+  /** Keeps an item tracked but out of Net Worth totals, or counts it again. Its value doesn't change. */
+  async function setNetWorthItemInclusion(item: NetWorthItem, include: boolean) {
+    const { id, ...rest } = item;
+    try {
+      await saveNetWorthItem({ ...rest, include_in_net_worth: include }, id);
+    } catch {
+      // saveNetWorthItem has already shown the error.
     }
   }
   async function deleteNetWorthItem(item: NetWorthItem, options: { keepZewar?: boolean } = {}) {
@@ -3918,6 +3932,9 @@ function App() {
             onEditItem={(item) => setNetWorthModal({ open: true, item })}
             onDeleteItem={(item) => void deleteNetWorthItem(item)}
             onUpdateValuation={setNetWorthValuationTarget}
+            onToggleItemInclusion={(item, include) =>
+              void setNetWorthItemInclusion(item, include)
+            }
             onDeleteSnapshot={(snap) => void deleteNetWorthSnapshot(snap)}
             onNavigateAccounts={() => setPage("Accounts")}
             onToggleAccountInclusion={(acc, include) =>

@@ -191,6 +191,15 @@
 .nw-value.liability {
   color: var(--sl-expense);
 }
+/* An item that is tracked but left out of Net Worth totals. */
+.nw-value.nw-value-left-out {
+  color: var(--text-soft);
+}
+.nw-kind-pill.nw-left-out {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
 .nw-card-footer {
   display: flex;
   justify-content: space-between;

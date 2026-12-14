@@ -1229,6 +1229,7 @@ export function normalizeRecord<K extends Table>(
       color: i.color || "#1d5b48",
       emoji: i.emoji || undefined,
       ...(linkedId ? { linked_account_id: linkedId } : {}),
+      ...(i.include_in_net_worth === false ? { include_in_net_worth: false } : {}),
     } as RecordTypes[K];
   }
   if (table === "net_worth_snapshots") {

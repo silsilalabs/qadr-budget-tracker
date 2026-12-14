@@ -1995,6 +1995,7 @@ function validateBackupExtensions(
       "emoji",
       "notes",
       "linked_account_id",
+      "include_in_net_worth",
     ],
     validateNetWorthItem,
   );

@@ -42,7 +42,13 @@ export interface NetWorthItem {
   emoji?: string;
   /** Optional link to an existing ledger account; supersedes that account's balance in Net Worth to prevent double-counting. */
   linked_account_id?: string | null;
+  /** False keeps the item tracked, with its value and history, but out of Net Worth totals. Missing means it counts. */
+  include_in_net_worth?: boolean;
 }
+
+/** Whether an item adds to Net Worth. Items count unless they were left out. */
+export const countsInNetWorth = (item: Pick<NetWorthItem, "include_in_net_worth">) =>
+  item.include_in_net_worth !== false;
 
 export const DEFAULT_STALE_VALUATION_DAYS = 90;
 export const STALE_VALUATION_DAY_PRESETS = [30, 60, 90, 180] as const;
@@ -173,6 +179,8 @@ export interface NetWorthSummary {
   includedTrackingAccountCount?: number;
   excludedAccountCount?: number;
   supersededAccountCount?: number;
+  /** Tracked items left out of Net Worth. */
+  excludedItemCount?: number;
 }
 
 export interface NetWorthBreakdown {
@@ -180,6 +188,8 @@ export interface NetWorthBreakdown {
   assets: NetWorthBreakdownEntry[];
   liabilities: NetWorthBreakdownEntry[];
   excludedAccounts: NetWorthExcludedAccount[];
+  /** Tracked items left out of Net Worth: kept and valued, but not added to any total. */
+  excludedItems: NetWorthBreakdownEntry[];
   includedTrackingAccountIds: string[];
   supersededAccountIds: string[];
 }
@@ -520,6 +530,7 @@ export function computeNetWorthBreakdown(
 
   let trackedAssets = 0;
   let trackedLiabilities = 0;
+  const excludedItems: NetWorthBreakdownEntry[] = [];
   for (const item of items) {
     const val = Math.max(0, Math.trunc(item.current_value || 0));
     const linkedAcc = item.linked_account_id
@@ -541,6 +552,10 @@ export function computeNetWorthBreakdown(
       itemId: item.id,
       linkedAccountName: linkedAcc?.name,
     };
+    if (!countsInNetWorth(item)) {
+      excludedItems.push({ ...entry, sourceLabel: "Left out of Net Worth" });
+      continue;
+    }
     if (item.kind === "asset") {
       trackedAssets += val;
       assets.push(entry);
@@ -567,6 +582,7 @@ export function computeNetWorthBreakdown(
     includedTrackingAccountCount,
     excludedAccountCount: excludedAccounts.length,
     supersededAccountCount: supersededAccountIds.length,
+    excludedItemCount: excludedItems.length,
   };
 
   return {
@@ -574,6 +590,7 @@ export function computeNetWorthBreakdown(
     assets,
     liabilities,
     excludedAccounts,
+    excludedItems,
     includedTrackingAccountIds,
     supersededAccountIds,
   };
@@ -693,6 +710,7 @@ export function buildNetWorthSeries(
     let trackedAssets = 0;
     let trackedLiabilities = 0;
     for (const item of items) {
+      if (!countsInNetWorth(item)) continue;
       const val = itemValueAsOf(
         item,
         byItem.get(item.id) ?? [],
@@ -766,6 +784,12 @@ export function validateNetWorthItem(
       item.linked_account_id.length > 64)
   ) {
     throw new Error("Choose a valid linked account.");
+  }
+  if (
+    item.include_in_net_worth !== undefined &&
+    typeof item.include_in_net_worth !== "boolean"
+  ) {
+    throw new Error("Choose whether the item counts in Net Worth.");
   }
 }
 
