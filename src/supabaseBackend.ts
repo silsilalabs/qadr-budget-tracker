@@ -2730,6 +2730,29 @@ export class SupabaseBackend implements QadrBackend {
     if (error) throw this.toError(error, status);
   }
 
+  async setHouseholdCurrency(
+    householdId: string,
+    from: string,
+    to: string,
+    rate: number | null,
+  ): Promise<Household> {
+    try {
+      return await this.rpc<Household>("qadr_set_household_currency", {
+        p_household_id: householdId,
+        p_from: from,
+        p_to: to,
+        p_rate: rate,
+      });
+    } catch (e) {
+      if (e instanceof MissingCollectionError) {
+        throw new Error(
+          "Changing a household's currency needs the latest server update (household currency migration).",
+        );
+      }
+      throw e;
+    }
+  }
+
   async setHouseholdSettleMode(
     householdId: string,
     mode: HouseholdSettleMode,

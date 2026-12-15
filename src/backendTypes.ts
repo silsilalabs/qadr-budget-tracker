@@ -594,6 +594,16 @@ export interface QadrBackend {
     expenseId: string,
     shares: ExpenseSharesInput | null,
   ): Promise<void>;
+  /**
+   * Change a household's currency (owners). `from` is the currency the owner
+   * saw; budgets the household owns are converted at `rate` (new per old).
+   */
+  setHouseholdCurrency?(
+    householdId: string,
+    from: string,
+    to: string,
+    rate: number | null,
+  ): Promise<Household>;
   /** Change a household's settle mode (owners). */
   setHouseholdSettleMode?(
     householdId: string,

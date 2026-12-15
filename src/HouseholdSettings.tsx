@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import type { ExpenseSharesInput, SettleHouseholdInput } from "./backendTypes";
 import { OwnedHouseholdCategories, type OwnedCategoryBackend } from "./OwnedHouseholdCategories";
 import { SharedExpensesPanel } from "./SharedExpensesPanel";
+import { HouseholdCurrency } from "./HouseholdCurrency";
 import type { HouseholdBalances } from "./sharedExpenses";
 import { HouseholdActivityFeed } from "./HouseholdActivityFeed";
 import { HouseholdMonthClosePanel } from "./HouseholdMonthClosePanel";
@@ -96,6 +97,7 @@ export function HouseholdSettings({
   onSettle,
   onDeleteSettlement,
   onSetSettleMode,
+  onSetHouseholdCurrency,
   onLoadBalances,
   onSetExpenseShares,
   section,
@@ -182,6 +184,13 @@ export function HouseholdSettings({
   onSetSettleMode?: (
     householdId: string,
     mode: HouseholdSettleMode,
+  ) => Promise<Household>;
+  /** Owners: change the household's currency; budgets convert at `rate`. */
+  onSetHouseholdCurrency?: (
+    householdId: string,
+    from: string,
+    to: string,
+    rate: number | null,
   ) => Promise<Household>;
   /** Balances worked out on the server, in the household's currency. */
   onLoadBalances?: (householdId: string) => Promise<HouseholdBalances | null>;
@@ -351,6 +360,14 @@ export function HouseholdSettings({
         return { ...e, shares: demoExpenseShares(e, shares, memberIds) };
       }),
     });
+  }
+
+  // The demo has no household-owned budgets, so nothing needs converting.
+  function demoSetCurrency(householdId: string, currency: string) {
+    demoStore.households = demoStore.households.map((h) =>
+      h.id === householdId ? { ...h, currency } : h,
+    );
+    setHouseholds([...demoStore.households]);
   }
 
   function demoSetSettleMode(householdId: string, mode: HouseholdSettleMode) {
@@ -1319,6 +1336,33 @@ export function HouseholdSettings({
                   </button>
                 </div>
               )}
+
+              {show("members") &&
+                isOwner &&
+                (demo || onSetHouseholdCurrency) && (
+                  <HouseholdCurrency
+                    currency={hh.currency ?? mainCurrency()}
+                    disabled={disabled}
+                    onChange={async (next, rate) => {
+                      if (demo) {
+                        demoSetCurrency(hh.id, next);
+                        return;
+                      }
+                      const updated = await onSetHouseholdCurrency!(
+                        hh.id,
+                        hh.currency ?? mainCurrency(),
+                        next,
+                        rate,
+                      );
+                      setHouseholds((list) =>
+                        list.map((h) =>
+                          h.id === hh.id ? { ...h, ...updated } : h,
+                        ),
+                      );
+                      if (shared) await refreshShared();
+                    }}
+                  />
+                )}
 
               {show("expenses") && !shared && section === "expenses" && (
                 <p className="muted small">
