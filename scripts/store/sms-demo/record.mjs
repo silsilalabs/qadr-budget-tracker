@@ -164,8 +164,8 @@ async function tap(page, locator, label, expect) {
   await sleep(700);
   if (expect && !(await expect.first().waitFor({ timeout: 3000 }).then(() => true, () => false))) {
     log(`${label} did not respond to the tap, clicking it`);
-    await el.click();
-    await expect.first().waitFor();
+    await el.click({ timeout: 5000 });
+    await expect.first().waitFor({ timeout: 5000 });
   }
 }
 
@@ -306,8 +306,21 @@ async function scenes() {
 
   // 5. Link one bank sender to one account.
   await caption(page, "Only senders the user links are read. Here: one test bank sender.");
-  await openTab(page, /Bank Links/);
-  await tap(page, page.getByText("Link bank sender", { exact: true }), "Link bank sender", page.locator(".sms-form select"));
+  // After the permission is granted the screen reloads and can jump back to Review,
+  // so wait for it to settle and try again if the form doesn't open.
+  await page.getByText(/Permissions granted/).first().waitFor({ timeout: 10000 }).catch(() => log("permission status not shown yet"));
+  await sleep(1500);
+  for (let attempt = 1; ; attempt += 1) {
+    try {
+      await openTab(page, /Bank Links/);
+      await tap(page, page.getByText("Link bank sender", { exact: true }), "Link bank sender", page.locator(".sms-form select"));
+      break;
+    } catch (err) {
+      if (attempt >= 3) throw err;
+      log(`link form did not open (try ${attempt}), trying again`);
+      await sleep(1000);
+    }
+  }
   const select = page.locator(".sms-form select").first();
   const everyday = select.locator("option", { hasText: "Everyday account" }).first();
   const value = (await everyday.count()) ? await everyday.getAttribute("value") : null;
