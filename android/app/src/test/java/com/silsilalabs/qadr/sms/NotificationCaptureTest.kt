@@ -138,4 +138,14 @@ class NotificationCaptureTest {
         assertEquals(NotificationCaptureRules.MAX_SEEN_KEYS, pruned.size)
         assertTrue(pruned.containsKey("k0"))
     }
+
+    @Test
+    fun identicalSmsAtDifferentTimesAreNotReposts() {
+        val now = 20_000_000L
+        val first = NotificationCaptureRules.repostKey("conv", "PARKING", "abc", messageTimeMs = now - 120_000L)
+        val second = NotificationCaptureRules.repostKey("conv", "PARKING", "abc", messageTimeMs = now - 60_000L)
+        val seen = mapOf(first to now - 100_000L)
+        assertFalse(NotificationCaptureRules.isRepost(seen, second, now))
+        assertTrue(NotificationCaptureRules.isRepost(seen, first, now))
+    }
 }

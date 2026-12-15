@@ -85,10 +85,18 @@ object NotificationCaptureRules {
     /**
      * Identity of one alert inside one notification: the notification's own key plus the
      * alert's sender and a hash of its text. Bank apps often update a notification in place
-     * (new time, same words); that update must not become a second purchase.
+     * (new time, same words); that update must not become a second purchase. SMS messages
+     * inside a conversation notification carry their own send time, passed as [messageTimeMs],
+     * so two identical SMS charges stay two.
      */
-    fun repostKey(notificationKey: String, sender: String, bodyFingerprint: String): String {
-        return "$notificationKey|$sender|$bodyFingerprint"
+    fun repostKey(
+        notificationKey: String,
+        sender: String,
+        bodyFingerprint: String,
+        messageTimeMs: Long? = null,
+    ): String {
+        val base = "$notificationKey|$sender|$bodyFingerprint"
+        return if (messageTimeMs == null) base else "$base|$messageTimeMs"
     }
 
     /** True when [key] was captured within [REPOST_WINDOW_MS] of [nowMs]. */
