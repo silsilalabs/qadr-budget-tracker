@@ -100,9 +100,25 @@ insert into ids select 'link2', (public.qadr_household_settle_from_transfer('100
   (select id from ids where k = 'pay'))->>'id')::uuid;
 select pg_temp.expect(pg_temp.owed('0a') = 500, 'the full payment counts by default');
 
+-- Editing the transfer keeps the settle-up true to it.
+select pg_temp.fails($$update public.qadr_transactions set amount = 900 where id = (select id from ids where k = 'pay')$$,
+  'the amount can''t drop below what''s counted');
+update public.qadr_transactions set amount = 1200, date = '2026-12-08' where id = (select id from ids where k = 'pay');
+select pg_temp.expect((select amount = 1000 and date = '2026-12-08' from public.qadr_household_settlements
+  where id = (select id from ids where k = 'link2')), 'a bigger amount is fine and the new date carries over');
+update public.qadr_transactions set to_account_id = '20000000-0000-0000-0000-0000000000a3'
+ where id = (select id from ids where k = 'pay');
+select pg_temp.expect(not exists (select 1 from public.qadr_household_settlements where id = (select id from ids where k = 'link2')),
+  'moving the transfer to another account removes its settle-up');
+select pg_temp.expect(pg_temp.owed('0a') = 1500, 'and the balance goes back up');
+update public.qadr_transactions set to_account_id = '20000000-0000-0000-0000-0000000000a1'
+ where id = (select id from ids where k = 'pay');
+insert into ids select 'link3', (public.qadr_household_settle_from_transfer('10000000-0000-0000-0000-000000000001',
+  (select id from ids where k = 'pay'), p_amount => 1000)->>'id')::uuid;
+
 -- Deleting the transfer takes the settle-up with it.
 delete from public.qadr_transactions where id = (select id from ids where k = 'pay');
-select pg_temp.expect(not exists (select 1 from public.qadr_household_settlements where id = (select id from ids where k = 'link2')),
+select pg_temp.expect(not exists (select 1 from public.qadr_household_settlements where id = (select id from ids where k = 'link3')),
   'deleting the transfer removes its settle-up');
 select pg_temp.expect(pg_temp.owed('0a') = 1500, 'and the balance goes back up');
 

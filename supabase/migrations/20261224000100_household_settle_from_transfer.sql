@@ -136,6 +136,46 @@ drop trigger if exists qadr_transaction_drop_linked_settlements on public.qadr_t
 create trigger qadr_transaction_drop_linked_settlements before delete on public.qadr_transactions
   for each row execute function public.qadr_transaction_drop_linked_settlements();
 
+-- Editing a linked transfer keeps its settle-ups true to it. Moving it to
+-- other accounts or making it something other than a transfer means it's no
+-- longer that payment, so the links go (as on delete). A new date carries
+-- over. The amount can't drop below what's already counted: unlink first.
+create or replace function public.qadr_transaction_keep_linked_settlements()
+ returns trigger language plpgsql security definer set search_path to ''
+as $function$
+declare counted bigint;
+begin
+  if old.type <> 'transfer' then
+    return new;
+  end if;
+  if new.type is distinct from old.type
+     or new.account_id is distinct from old.account_id
+     or new.to_account_id is distinct from old.to_account_id then
+    delete from public.qadr_household_settlements s
+     where s.transaction_id = old.id and s.linked_transfer;
+    return new;
+  end if;
+  select coalesce(sum(s.amount), 0) into counted
+    from public.qadr_household_settlements s
+   where s.transaction_id = old.id and s.linked_transfer;
+  if counted = 0 then
+    return new;
+  end if;
+  if new.amount < counted then
+    raise exception 'This transfer counts as a household settle-up for more than the new amount. Unlink it first.'
+      using errcode = 'check_violation';
+  end if;
+  if new.date is distinct from old.date then
+    update public.qadr_household_settlements s set date = new.date
+     where s.transaction_id = old.id and s.linked_transfer;
+  end if;
+  return new;
+end $function$;
+
+drop trigger if exists qadr_transaction_keep_linked_settlements on public.qadr_transactions;
+create trigger qadr_transaction_keep_linked_settlements before update on public.qadr_transactions
+  for each row execute function public.qadr_transaction_keep_linked_settlements();
+
 create or replace function public.qadr_household_activity_from_settlement()
  returns trigger language plpgsql security definer set search_path to ''
 as $function$
@@ -154,6 +194,7 @@ begin
            where p.pronamespace = 'public'::regnamespace
              and p.proname in ('qadr_household_settle_from_transfer', 'qadr_household_delete_settlement',
                                'qadr_transaction_drop_linked_settlements',
+                             'qadr_transaction_keep_linked_settlements',
                                'qadr_household_activity_from_settlement') loop
     execute format('revoke execute on function %s from public, anon', r.sig);
     if r.proname in ('qadr_household_settle_from_transfer', 'qadr_household_delete_settlement') then

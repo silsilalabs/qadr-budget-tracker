@@ -4110,6 +4110,16 @@ function App() {
           setLedger={setLedger}
           busy={busy}
           load={load}
+          onSettleUpsChanged={(modeChange) => {
+            if (modeChange) {
+              setSettleHomes((homes) =>
+                homes.map((h) =>
+                  h.id === modeChange.householdId ? { ...h, settleMode: modeChange.mode } : h,
+                ),
+              );
+            }
+            void refreshSharedExpenses();
+          }}
           onOpenBudgets={
             apkMobile
               ? undefined
