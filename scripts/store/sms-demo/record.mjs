@@ -232,8 +232,9 @@ async function scenes() {
   await tap(page, page.getByText("Link bank sender", { exact: true }), "Link bank sender");
   await page.locator(".sms-form select").first().waitFor();
   const select = page.locator(".sms-form select").first();
-  const hasEveryday = await select.locator("option", { hasText: "Everyday account" }).count();
-  if (hasEveryday) await select.selectOption({ label: "Everyday account" });
+  const everyday = select.locator("option", { hasText: "Everyday account" }).first();
+  const value = (await everyday.count()) ? await everyday.getAttribute("value") : null;
+  if (value) await select.selectOption(value, { timeout: 5000 }).catch(() => log("could not pick Everyday account"));
   else log("kept the default account");
   await sleep(600);
   const sender = page.locator(".sms-sender-option").filter({ hasText: BANK_SENDER.replace(/^\+/, "") });
