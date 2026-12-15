@@ -318,7 +318,13 @@
   outline: 2px solid var(--accent);
   outline-offset: -2px;
 }
+/* The label, amount and footer sit above the overlay in base.css, so let
+   clicks on them fall through to it. The balance toggle stays clickable. */
+.stat.is-openable :is(.stat-label, h2, small) {
+  pointer-events: none;
+}
 .stat.is-openable .stat-label .icon-button {
   position: relative;
   z-index: 2;
+  pointer-events: auto;
 }
