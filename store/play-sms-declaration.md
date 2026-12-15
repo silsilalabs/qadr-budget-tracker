@@ -83,6 +83,23 @@ or test bank alerts only (never your own messages or account numbers).
 8. Show that a message from an unlinked sender is not added.
 9. Show where to turn it off: unlink the sender, and Android's App info > Permissions > SMS.
 
+### Recording it on an emulator
+
+The "SMS declaration video" workflow in GitHub Actions records this shot list on an Android
+emulator with the Play build, with captions, and sends made-up bank SMS to it. It signs in to
+the reviewer account, so set that up first:
+
+1. In Supabase, Authentication > Users, add `reviewer@testemail.com` with a password of your
+   choice and tick Auto Confirm User.
+2. Run `store/reviewer-seed.sql` in the SQL editor. It fills that account with a month of
+   made-up spending. Running it again resets the account.
+3. Add the repository secrets `REVIEWER_EMAIL` and `REVIEWER_PASSWORD` with the same details.
+4. Run the workflow from the Actions tab and download the `sms-declaration-video` artifact.
+   `sms-demo-screenshots` has a still of each step, which helps if a step goes wrong.
+
+Without the two secrets the workflow records demo mode instead, which is only for checking
+the script. The same email and password go in Play Console's App access section.
+
 ## Notification access
 
 The notification route uses Android's notification listener (`BIND_NOTIFICATION_LISTENER_SERVICE`).
