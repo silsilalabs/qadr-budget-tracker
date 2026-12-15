@@ -690,3 +690,13 @@ button.account-breakdown-cell:focus-visible {
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
+
+.household-currency {
+  display: grid;
+  gap: var(--sl-space-2, 8px);
+  justify-items: start;
+}
+
+.household-currency p {
+  margin: 0;
+}

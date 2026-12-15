@@ -323,6 +323,15 @@ export function HouseholdPage({
                   backend!.setHouseholdExpenseShares!(expenseId, shares)
               : undefined
           }
+          onSetHouseholdCurrency={
+            !demo && backend?.setHouseholdCurrency
+              ? async (id, from, to, rate) => {
+                  const updated = await backend!.setHouseholdCurrency!(id, from, to, rate);
+                  await load();
+                  return updated;
+                }
+              : undefined
+          }
           onSetSettleMode={
             !demo && backend?.setHouseholdSettleMode
               ? async (id, mode) => {
