@@ -8,6 +8,11 @@ name: SMS declaration video
 # records demo mode instead, which is only good for checking that the script works.
 on:
   workflow_dispatch:
+    inputs:
+      speed:
+        description: "Playback speed of the video (1 keeps the emulator's real speed)"
+        type: string
+        default: "1.25"
   pull_request:
     paths:
       - "scripts/store/sms-demo/**"
@@ -81,6 +86,7 @@ jobs:
         env:
           REVIEWER_EMAIL: ${{ secrets.REVIEWER_EMAIL }}
           REVIEWER_PASSWORD: ${{ secrets.REVIEWER_PASSWORD }}
+          SPEED: ${{ inputs.speed || '1.25' }}
         with:
           api-level: 35
           target: google_apis

@@ -29,6 +29,14 @@ node scripts/store/sms-demo/record.mjs signin
 status=0
 node scripts/store/sms-demo/record.mjs scenes || status=$?
 
-adb pull /sdcard/sms-demo.mp4 "$OUT/sifr-sms-declaration.mp4" >/dev/null || echo "No recording on the emulator"
+adb pull /sdcard/sms-demo.mp4 "$OUT/raw.mp4" >/dev/null || echo "No recording on the emulator"
+# The emulator is slower than a phone, so play it back a little faster (SPEED=1 keeps it as is).
+SPEED="${SPEED:-1.25}"
+if [ -f "$OUT/raw.mp4" ]; then
+  ffmpeg -loglevel error -y -i "$OUT/raw.mp4" -filter:v "setpts=PTS/${SPEED}" -r 30 -an \
+    -c:v libx264 -pix_fmt yuv420p -crf 20 "$OUT/sifr-sms-declaration.mp4"
+  rm -f "$OUT/raw.mp4"
+  ffprobe -v error -show_entries format=duration -of default=nw=1 "$OUT/sifr-sms-declaration.mp4"
+fi
 ls -l "$OUT"
 exit "$status"

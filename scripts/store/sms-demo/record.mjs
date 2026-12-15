@@ -267,7 +267,7 @@ async function scenes() {
   await caption(page, "");
   await page.getByText(/reads your SMS/).first().waitFor();
   await screenshot("disclosure");
-  await sleep(7000);
+  await sleep(9000);
   await tap(page, page.getByRole("button", { name: "Continue", exact: true }), "Continue");
 
   // 4. Android's own permission prompt.
