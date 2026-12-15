@@ -12,7 +12,8 @@ import androidx.work.WorkManager
 import com.silsilalabs.qadr.BuildConfig
 
 /**
- * Lightweight broadcast receiver registered ONLY in the `direct` flavor manifest.
+ * Lightweight broadcast receiver registered in the `direct` flavor manifest and in the play
+ * flavor's `playSms` manifest (left out of a play build made with -PplaySms=false).
  *
  * Reassembles multi-part SMS PDUs per sender, performs a fast (<5ms) sender check
  * against QadrLocalDb enabled links, and immediately hands off matching messages

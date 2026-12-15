@@ -37,7 +37,35 @@ export interface SmsPermissionStatus {
   supportsDirectSms: boolean;
   buildFlavor: BuildFlavor;
   isDebugBuild?: boolean;
+  /** True on Android builds that ship the bank-notification reader. */
+  supportsNotificationCapture?: boolean;
 }
+
+/** A bank app whose push alerts the user chose to read. */
+export interface NotificationBankApp {
+  packageName: string;
+  label: string;
+}
+
+/** State of the opt-in notification reader (bank SMS and bank app alerts). */
+export interface NotificationCaptureStatus {
+  supported: boolean;
+  /** Android's "notification access" switch for this app. */
+  accessGranted: boolean;
+  /** The in-app switch; nothing is read while this is off. */
+  enabled: boolean;
+  bankApps: NotificationBankApp[];
+  /** SMS route already active, so SMS notifications are skipped to avoid double counting. */
+  smsRouteActive: boolean;
+}
+
+const NOTIFICATION_CAPTURE_OFF: NotificationCaptureStatus = {
+  supported: false,
+  accessGranted: false,
+  enabled: false,
+  bankApps: [],
+  smsRouteActive: false,
+};
 
 /** Local-only unparsed SMS entry stored strictly on-device (never synced to Supabase). */
 export interface UnparsedSmsItem {
@@ -172,6 +200,15 @@ interface QadrSmsPluginInterface {
   triggerCatchUpSync(): Promise<{ enqueued: boolean }>;
   openNotificationSettings(options?: { channelId?: string }): Promise<void>;
   openBatteryOptimizationSettings(): Promise<void>;
+  getNotificationCaptureStatus(): Promise<NotificationCaptureStatus>;
+  setNotificationCaptureEnabled(options: {
+    enabled: boolean;
+  }): Promise<NotificationCaptureStatus>;
+  setNotificationBankApps(options: {
+    apps: NotificationBankApp[];
+  }): Promise<NotificationCaptureStatus>;
+  listInstalledApps(): Promise<{ apps: NotificationBankApp[] }>;
+  openNotificationAccessSettings(): Promise<{ ok: boolean }>;
   isBiometricAvailable(): Promise<{ available: boolean }>;
   authenticateBiometric(options: {
     title: string;
@@ -594,6 +631,47 @@ export const platformBridge = {
   async openBatteryOptimizationSettings(): Promise<void> {
     if (!isNativePlatform() || getPlatform() !== "android") return;
     await QadrSmsNative.openBatteryOptimizationSettings();
+  },
+
+  /** Notification reader state. Web and older native builds report it as unsupported. */
+  async getNotificationCaptureStatus(): Promise<NotificationCaptureStatus> {
+    if (!isNativePlatform() || getPlatform() !== "android") return NOTIFICATION_CAPTURE_OFF;
+    try {
+      return await QadrSmsNative.getNotificationCaptureStatus();
+    } catch {
+      return NOTIFICATION_CAPTURE_OFF;
+    }
+  },
+
+  async setNotificationCaptureEnabled(enabled: boolean): Promise<NotificationCaptureStatus> {
+    if (!isNativePlatform() || getPlatform() !== "android") return NOTIFICATION_CAPTURE_OFF;
+    return QadrSmsNative.setNotificationCaptureEnabled({ enabled });
+  },
+
+  async setNotificationBankApps(apps: NotificationBankApp[]): Promise<NotificationCaptureStatus> {
+    if (!isNativePlatform() || getPlatform() !== "android") return NOTIFICATION_CAPTURE_OFF;
+    return QadrSmsNative.setNotificationBankApps({ apps });
+  },
+
+  /** Apps on the phone that could send bank alerts (messaging apps left out). */
+  async listInstalledApps(): Promise<NotificationBankApp[]> {
+    if (!isNativePlatform() || getPlatform() !== "android") return [];
+    try {
+      const res = await QadrSmsNative.listInstalledApps();
+      return res.apps ?? [];
+    } catch {
+      return [];
+    }
+  },
+
+  async openNotificationAccessSettings(): Promise<boolean> {
+    if (!isNativePlatform() || getPlatform() !== "android") return false;
+    try {
+      const res = await QadrSmsNative.openNotificationAccessSettings();
+      return Boolean(res.ok);
+    } catch {
+      return false;
+    }
   },
 
   async isBiometricAvailable(): Promise<boolean> {

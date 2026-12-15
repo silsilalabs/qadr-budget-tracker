@@ -686,3 +686,112 @@ button.phone-account-trigger { display: none; }
 .sms-auto-modal .sms-skip-category { border-block-start: 1px solid var(--border); padding-block: 8px; overflow-wrap: anywhere; }
 .sms-auto-modal .sms-skip-category summary { font-weight: 650; cursor: pointer; }
 .sms-auto-modal .sms-skip-category > div { padding-inline: 6px; }
+
+/* SMS and notification capture: disclosure shown before any permission
+   request, and the opt-in notification reader card. Shared by the desktop
+   SMS modal and the mobile SMS inbox. */
+.capture-disclosure {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sl-space-2);
+  padding: var(--sl-space-4);
+  margin-block-end: var(--sl-space-3);
+  border: 1px solid var(--sl-line);
+  border-radius: var(--sl-radius-card);
+  background: var(--sl-surface);
+  color: inherit;
+}
+
+.capture-disclosure-head,
+.capture-card-head {
+  display: flex;
+  align-items: center;
+  gap: var(--sl-space-2);
+}
+
+.capture-disclosure-head svg,
+.capture-card-head svg {
+  flex-shrink: 0;
+  color: var(--sl-primary);
+}
+
+.capture-disclosure-intro,
+.capture-card-text {
+  margin: 0;
+  font-size: 0.86rem;
+  line-height: 1.45;
+  color: var(--sl-muted);
+  overflow-wrap: anywhere;
+}
+
+.capture-disclosure-points {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sl-space-2);
+  margin: 0;
+  padding-inline-start: var(--sl-space-5);
+  font-size: 0.86rem;
+  line-height: 1.45;
+}
+
+.capture-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--sl-space-2);
+  margin-block-start: var(--sl-space-1);
+}
+
+.capture-card {
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--sl-space-2);
+  padding: var(--sl-space-3) var(--sl-space-4);
+  margin-block-end: var(--sl-space-3);
+}
+
+.capture-card-tag {
+  margin-inline-start: auto;
+  padding: 2px var(--sl-space-2);
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--sl-primary);
+  background: var(--accent-soft);
+}
+
+.capture-app-picker {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sl-space-2);
+}
+
+.capture-app-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sl-space-1);
+  max-block-size: 260px;
+  overflow-y: auto;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.capture-app-row {
+  display: flex;
+  align-items: center;
+  gap: var(--sl-space-2);
+  padding: var(--sl-space-2);
+  border-radius: var(--sl-radius-control);
+  cursor: pointer;
+}
+
+.capture-app-row:hover {
+  background: var(--accent-soft);
+}
+
+.capture-link-warning {
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--sl-muted);
+}

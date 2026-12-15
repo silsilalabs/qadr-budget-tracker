@@ -15,7 +15,8 @@ import org.json.JSONObject
 
 /**
  * Background WorkManager worker powering:
- * - [MODE_SINGLE_SMS]: immediate evaluation of an incoming SMS from SmsBroadcastReceiver
+ * - [MODE_SINGLE_SMS]: immediate evaluation of an incoming SMS from SmsBroadcastReceiver, or of
+ *   a bank message read from a notification by BankNotificationListener ([KEY_SOURCE])
  * - [MODE_CATCH_UP]: periodic / on-resume inbox scan recovering any SMS missed while OEM
  *   battery management killed the app, plus flushing the offline PocketBase queue
  * - [MODE_FLUSH_QUEUE]: retries queued PocketBase writes once connectivity returns
@@ -56,6 +57,7 @@ class SmsProcessWorker(
         val sender = inputData.getString(KEY_SENDER).orEmpty()
         val body = inputData.getString(KEY_BODY).orEmpty()
         val timestampMs = inputData.getLong(KEY_TIMESTAMP_MS, System.currentTimeMillis())
+        val source = CaptureDedupe.normalizeSource(inputData.getString(KEY_SOURCE))
         if (sender.isBlank() || body.isBlank()) return Result.success()
 
         var ctxJson = db.buildEffectiveEngineContextJson(ownerKey)
@@ -87,7 +89,7 @@ class SmsProcessWorker(
                 }
             }
         }
-        return if (applyDecision(decision, ctxJson, ownerKey, body) == DecisionOutcome.FAILED_RETRYABLE) {
+        return if (applyDecision(decision, ctxJson, ownerKey, body, source) == DecisionOutcome.FAILED_RETRYABLE) {
             Result.retry()
         } else {
             Result.success()
@@ -241,10 +243,51 @@ class SmsProcessWorker(
     }
 
     /**
+     * Applies one decision, unless the other capture route (SMS or notification) already
+     * handled the same text moments apart; that copy is marked processed as a duplicate.
+     */
+    private fun applyDecision(
+        decision: JSONObject,
+        ctxJson: String,
+        ownerKey: String,
+        rawBody: String = "",
+        source: String = CaptureDedupe.SOURCE_SMS,
+    ): DecisionOutcome {
+        val action = decision.optNonNullString("action", "skip")
+        val smsHash = decision.optNonNullString("smsHash")
+        val fingerprint = if (action == "skip" || smsHash.isBlank()) null else CaptureDedupe.fingerprint(rawBody)
+        if (fingerprint == null) return applyDecisionOnce(decision, ctxJson, ownerKey, rawBody)
+        if (db.isProcessed(smsHash, ownerKey)) return DecisionOutcome.COVERED
+
+        val ts = decision.optLong("timestampMs", 0L)
+        if (db.hasCrossRouteDuplicate(ownerKey, fingerprint, source, smsHash, ts)) {
+            db.markProcessed(
+                listOf(
+                    QadrLocalDb.ProcessedEntry(
+                        smsHash = smsHash,
+                        androidSmsId = decision.optNonNullString("androidSmsId").ifBlank { null },
+                        accountId = decision.optNonNullString("accountId").ifBlank { null },
+                        transactionId = null,
+                        status = "duplicate_capture",
+                    ),
+                ),
+                ownerKey,
+            )
+            return DecisionOutcome.COVERED
+        }
+
+        val outcome = applyDecisionOnce(decision, ctxJson, ownerKey, rawBody)
+        if (outcome == DecisionOutcome.COVERED) {
+            db.recordCaptureFingerprint(ownerKey, fingerprint, source, smsHash, ts)
+        }
+        return outcome
+    }
+
+    /**
      * Applies one SMS decision without advancing catch-up watermarks (watermarks are
      * advanced exclusively by [handleCatchUp] after scanning earlier inbox messages).
      */
-    private fun applyDecision(
+    private fun applyDecisionOnce(
         decision: JSONObject,
         ctxJson: String,
         ownerKey: String,
@@ -540,6 +583,8 @@ class SmsProcessWorker(
         const val KEY_SENDER = "sender"
         const val KEY_BODY = "body"
         const val KEY_TIMESTAMP_MS = "timestamp_ms"
+        /** [CaptureDedupe.SOURCE_SMS] (default) or [CaptureDedupe.SOURCE_NOTIFICATION]. */
+        const val KEY_SOURCE = "source"
 
         const val MODE_SINGLE_SMS = "single_sms"
         const val MODE_CATCH_UP = "catch_up"

@@ -26,7 +26,8 @@ Set them in Vercel for the web app and as GitHub Actions variables for the Andro
 - TOTP MFA enabled (the app enrolls, challenges and unenrolls TOTP factors).
 - PKCE flow. **Site URL** should be `https://qadr.silsilalabs.com`, and **Redirect URLs allow-list must include**:
   - `https://qadr.silsilalabs.com/**` (the web app origin),
-  - `qadr://auth-callback` (the Android app; Google sign-in and email links open the app through it).
+  - `sifr://auth-callback` (the Android app; Google sign-in and email links open the app through it),
+  - `qadr://auth-callback` (older Android builds made before the switch to `sifr://`).
 - Refresh-token rotation stays on with the default reuse interval (10 s). The Android app and
   its background workers share one session (see below); the reuse interval absorbs the rare
   case where both refresh at the same moment.

@@ -8,8 +8,9 @@ Qadr Mobile wraps the shared React 19 + TypeScript app in **Capacitor 9**, prese
 
 The app works with Supabase (`VITE_BACKEND=supabase`, or auto-selected when `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` are set) or legacy PocketBase. With Supabase,
 the app keeps its sign-in in the Android Keystore and the background SMS workers share it, so
-capture keeps working while the app is closed. Add `qadr://auth-callback` to the Supabase
-redirect URLs so Google sign-in and email links reopen the app. Everything the Supabase project
+capture keeps working while the app is closed. Add `sifr://auth-callback` to the Supabase
+redirect URLs so Google sign-in and email links reopen the app (keep the older
+`qadr://auth-callback` too, for builds made before the switch). Everything the Supabase project
 needs is listed in [`supabase-client-contract.md`](supabase-client-contract.md).
 
 ### PocketBase migration (legacy)
@@ -49,7 +50,26 @@ Gradle defines two product flavors under the `distribution` dimension (`android/
 | Flavor | Purpose | SMS Permissions (`READ_SMS` / `RECEIVE_SMS`) | Build Command |
 | :--- | :--- | :--- | :--- |
 | **`direct`** | Sideloaded personal APK with full native SMS auto-capture & historical backfill | Included via `android/app/src/direct/AndroidManifest.xml` | `./gradlew assembleDirectDebug` or `assembleDirectRelease` |
-| **`play`** | Future Google Play Store submission (uses Shortcuts / Email capture) | Completely omitted from manifest & `BuildConfig.SUPPORTS_DIRECT_SMS = false` | `./gradlew bundlePlayRelease` |
+| **`play`** | Google Play Store build. Same SMS capture, under Play's SMS-based money management declaration | Included via `android/app/src/playSms/AndroidManifest.xml` (default). With `-PplaySms=false` (or `QADR_PLAY_SMS=false`) the bundle has none and `BuildConfig.SUPPORTS_DIRECT_SMS = false` | `./gradlew bundlePlayRelease` (add `-PplaySms=false` for a no-SMS bundle) |
+
+The Play build leaves out the battery-optimisation exemption request, which Play restricts.
+The CI workflow's **play_sms** switch picks the Play bundle's mode; the run fails if a
+no-SMS bundle ends up with SMS permissions. Declaration answers and the demo video list are
+in [`store/play-sms-declaration.md`](../store/play-sms-declaration.md).
+
+### Turning on each capture route
+
+- **SMS:** open the SMS screen and tap **Enable SMS Access** (desktop window) or **Enable**
+  (phone). The app shows what it reads, then Android's permission prompt. Link each bank
+  sender to an account. Sideloaded builds on Android 13+ may first need App info > Allow
+  restricted settings.
+- **Notifications (both flavors):** on the same screen, tap **Turn on** on the
+  **Bank alerts from notifications** card. After the explanation, Android's notification access screen opens; switch
+  the app on there. Then **Choose bank apps** and link each picked app to an account like an
+  SMS sender. When SMS reading is already on, SMS notifications are skipped and only bank app
+  alerts are read, and an alert seen by both routes within ten minutes is counted once.
+  Android 15+ may hide the text of notifications it treats as sensitive, and notifications
+  can't import past messages.
 
 ### Building & Sideloading the `direct` APK
 

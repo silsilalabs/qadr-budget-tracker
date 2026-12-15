@@ -5,6 +5,14 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
+    <!-- Lets the bank-app picker for notification capture list launchable apps only. -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
+    </queries>
+
     <application
         android:allowBackup="false"
         android:icon="@mipmap/ic_launcher"
@@ -31,6 +39,9 @@
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
+                <!-- sifr:// is the sign-in return address (sifr://auth-callback). qadr:// stays
+                     for notification links and sign-in links sent by older builds. -->
+                <data android:scheme="sifr" />
                 <data android:scheme="qadr" />
             </intent-filter>
         </activity>
@@ -38,6 +49,20 @@
         <receiver
             android:name=".sms.NotificationActionReceiver"
             android:exported="false" />
+
+        <!--
+            Opt-in bank notification capture (both flavors). Android only binds it after the user
+            turns on notification access for the app in system settings. It reads notifications
+            from the SMS app and from bank apps the user picks; everything else is ignored.
+        -->
+        <service
+            android:name=".sms.BankNotificationListener"
+            android:exported="true"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
 
         <provider
             android:name="androidx.core.content.FileProvider"

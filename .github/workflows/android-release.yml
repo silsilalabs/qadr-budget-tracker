@@ -35,6 +35,10 @@ on:
       tested_sha256:
         description: "Publish only: SHA-256 of the signed APK tested for in-place update"
         type: string
+      play_sms:
+        description: "Play bundle reads bank SMS (needs an approved SMS declaration in Play Console before release)"
+        type: boolean
+        default: true
 
 permissions:
   contents: read
@@ -157,16 +161,18 @@ jobs:
           ANDROID_KEYSTORE_PASSWORD: ${{ github.event_name == 'workflow_dispatch' && inputs.operation == 'candidate' && github.ref == 'refs/heads/main' && secrets.ANDROID_KEYSTORE_PASSWORD || '' }}
           ANDROID_KEY_ALIAS: ${{ github.event_name == 'workflow_dispatch' && inputs.operation == 'candidate' && github.ref == 'refs/heads/main' && secrets.ANDROID_KEY_ALIAS || '' }}
           ANDROID_KEY_PASSWORD: ${{ github.event_name == 'workflow_dispatch' && inputs.operation == 'candidate' && github.ref == 'refs/heads/main' && secrets.ANDROID_KEY_PASSWORD || '' }}
+          QADR_PLAY_SMS: ${{ github.event_name == 'workflow_dispatch' && inputs.play_sms == false && 'false' || 'true' }}
         run: |
           chmod +x gradlew
           if [ "$SIGNING_MODE" = "release" ]; then
             ./gradlew --no-daemon assembleDirectRelease bundlePlayRelease
           else
-            ./gradlew --no-daemon assembleDirectDebug bundlePlayDebug
+            ./gradlew --no-daemon assembleDirectDebug bundlePlayDebug testPlayDebugUnitTest
           fi
 
       - name: Check the Play Store bundle
         env:
+          PLAY_SMS: ${{ github.event_name == 'workflow_dispatch' && inputs.play_sms == false && 'false' || 'true' }}
           SIGNING_MODE: ${{ steps.signing.outputs.mode }}
           RELEASE_TAG: ${{ steps.meta.outputs.release_tag }}
           EXPECTED_CERT: ${{ vars.ANDROID_RELEASE_CERT_SHA256 }}
@@ -183,10 +189,21 @@ jobs:
             echo "::notice title=Play permission::$perm"
             echo "- \`$perm\`" >> "$GITHUB_STEP_SUMMARY"
           done
-          if grep -q 'android.permission.READ_SMS\|android.permission.RECEIVE_SMS' "$MANIFEST"; then
-            echo "::error::The Play Store bundle must not ask for SMS permissions"
+          # SMS is allowed only under Play's "SMS-based money management" exception, which needs an
+          # approved Permissions Declaration in Play Console. A play_sms=false run must have none.
+          if [ "$PLAY_SMS" = "false" ] && grep -q 'android.permission.READ_SMS\|android.permission.RECEIVE_SMS' "$MANIFEST"; then
+            echo "::error::play_sms is off, but the Play Store bundle asks for SMS permissions"
             exit 1
           fi
+          if [ "$PLAY_SMS" != "false" ]; then
+            echo "::notice title=Play SMS declaration::This bundle reads SMS. Play Console needs an approved SMS permission declaration before it can be released (store/play-sms-declaration.md)."
+          fi
+          for forbidden in READ_CALL_LOG SEND_SMS RECEIVE_MMS RECEIVE_WAP_PUSH REQUEST_IGNORE_BATTERY_OPTIMIZATIONS QUERY_ALL_PACKAGES; do
+            if grep -q "android.permission.${forbidden}\"" "$MANIFEST"; then
+              echo "::error::The Play Store bundle must not ask for ${forbidden}"
+              exit 1
+            fi
+          done
 
           if [ "$SIGNING_MODE" = release ]; then
             keytool -printcert -jarfile "$AAB" > "$RUNNER_TEMP/aab-cert"

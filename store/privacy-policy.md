@@ -21,6 +21,8 @@ When you create an account, {app} stores:
 - **Bank alerts you choose to send to {app}:** if you forward bank alert messages or emails
   to your capture address, or import an SMS backup file, we keep the alert text so {app} can
   turn it into a transaction and you can review it.
+- **Transactions from bank SMS and notifications, only if you turn this on (Android):** see
+  "Bank SMS and notifications" below.
 - **Household data:** if you create or join a household, the household's name, its members'
   email addresses and display names, and the expenses, joint accounts and settlements you
   share in it. Members of a household can see what is shared with that household. Your
@@ -34,10 +36,33 @@ When you create an account, {app} stores:
 
 - PDF and CSV bank statements are read on your device. Only the transactions you choose to
   save are sent to your account.
-- The Android app from Google Play does not read your SMS messages.
 - Unrecognised bank alert formats that you choose to sync between your devices are
   end-to-end encrypted on your device. We can't read them.
 - The app lock PIN and fingerprint settings stay on your device.
+
+## Bank SMS and notifications (Android)
+
+The Android app can read bank alerts in two ways. Both are off until you turn them on, and
+the app explains what it reads before Android asks for permission.
+
+- **SMS:** with your permission, {app} reads text messages on your phone so your spending is
+  added automatically.
+- **Notifications:** with Android's notification access, {app} reads bank SMS notifications
+  and alerts from the bank apps you pick.
+
+In both cases:
+
+- Only messages from the bank senders you link to an account, and the bank apps you pick,
+  are processed. Every other message or notification is skipped and never stored.
+- Messages are read on your phone and their full text stays on your phone. We save only the
+  transaction details (amount, date, merchant and the last four digits of a card) to your
+  account. Alerts that need your review are synced as masked previews, with card and account
+  numbers removed. The exception is a sample you choose to encrypt to teach {app} a new
+  format, which is end-to-end encrypted on your phone first.
+- {app} never sends text messages, and message content is never shared with anyone or used
+  for advertising.
+- You can unlink a sender in the app, turn off notification reading in the app, or remove
+  the permissions in Android settings at any time.
 
 ## What we don't do
 

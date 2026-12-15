@@ -1,0 +1,3 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Play flavor built with -PplaySms=false: no SMS permissions. Notification reading still works. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" />
