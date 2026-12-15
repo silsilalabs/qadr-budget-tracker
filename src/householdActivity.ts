@@ -23,10 +23,13 @@ export function describeActivity(
   switch (a.kind) {
     case "expense_shared":
       return `${actor} ${t("shared")} ${str(d.payee) || t("an expense")}, ${amount()}`;
-    case "settled":
-      return d.from_user
+    case "settled": {
+      const line = d.from_user
         ? `${label(str(d.from_user))} ${t("paid")} ${label(str(d.to_user))} ${amount()}`
         : `${t("The household paid")} ${label(str(d.to_user))} ${amount()}`;
+      // Counted from a transfer already in Activity.
+      return d.linked === true ? `${line} · ${t("a transfer from Activity")}` : line;
+    }
     case "member_joined":
       return `${label(str(d.user_id) || a.subject_id)} ${t("joined the household")}`;
     case "member_left":

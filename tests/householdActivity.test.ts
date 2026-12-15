@@ -58,3 +58,10 @@ test("push helpers handle odd input", () => {
   assert.equal(sameSecret("", ""), false, "an unset secret never matches");
   assert.equal(sameSecret("abc", "abcd"), false);
 });
+
+test("a settle-up counted from a transfer says so", () => {
+  assert.equal(
+    describeActivity(row("settled", { from_user: null, to_user: "u1", amount: 1000, currency: "AED", linked: true }), label, fmt),
+    "The household paid Sam AED 10.00 · a transfer from Activity",
+  );
+});

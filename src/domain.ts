@@ -264,6 +264,11 @@ export interface HouseholdSettlement {
   date: string;
   transaction_id: string | null;
   note: string;
+  /**
+   * True when an existing transfer was counted as this settle-up. Undoing it
+   * only unlinks: the transfer stays.
+   */
+  linked_transfer?: boolean;
 }
 /** One thing that happened in a household, for its activity feed. */
 export type HouseholdActivityKind =
@@ -281,8 +286,8 @@ export interface HouseholdActivity {
   kind: HouseholdActivityKind;
   /** The expense, settle-up or member it's about. */
   subject_id: string | null;
-  /** payee/amount/currency/date, from_user/to_user, user_id/role, from/to. */
-  details: Record<string, string | number | null>;
+  /** payee/amount/currency/date, from_user/to_user (+ linked when counted from a transfer), user_id/role, from/to. */
+  details: Record<string, string | number | boolean | null>;
   created: string;
 }
 export interface HouseholdMember {
