@@ -31,6 +31,11 @@ function isStaticShellPath(pathname) {
   );
 }
 
+/** Only the app itself is kept as the offline copy, never a page like /privacy. */
+function isAppShellNavigation(pathname) {
+  return pathname === "/" || pathname === "/index.html";
+}
+
 self.addEventListener("install", (event) => {
   event.waitUntil(
     caches.open(CACHE_VERSION).then((cache) => cache.addAll(SHELL_ASSETS)),
@@ -75,7 +80,12 @@ self.addEventListener("fetch", (event) => {
     event.respondWith(
       fetch(request)
         .then((response) => {
-          if (response && response.ok && response.type === "basic") {
+          if (
+            response &&
+            response.ok &&
+            response.type === "basic" &&
+            isAppShellNavigation(url.pathname)
+          ) {
             const copy = response.clone();
             caches
               .open(CACHE_VERSION)

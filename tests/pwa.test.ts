@@ -224,6 +224,21 @@ test("manifest.webmanifest and sw.js uphold PWA and security invariants", async 
   assert.match(sw, /url\.origin !== self\.location\.origin/);
 });
 
+test("the service worker keeps only the app as its offline copy, not the privacy pages", async () => {
+  const { runInNewContext } = await import("node:vm");
+  const source = await readFile(new URL("../public/sw.js", import.meta.url), "utf8");
+  const context: Record<string, unknown> = {
+    self: { addEventListener() {}, location: { origin: "https://example.com" } },
+  };
+  runInNewContext(source, context);
+  const isShell = context.isAppShellNavigation as (pathname: string) => boolean;
+  assert.equal(isShell("/"), true);
+  assert.equal(isShell("/index.html"), true);
+  assert.equal(isShell("/privacy"), false);
+  assert.equal(isShell("/privacy/"), false);
+  assert.equal(isShell("/delete-account"), false);
+});
+
 test("buildQuickAddTransaction records a transfer between two accounts", () => {
   const tx = buildQuickAddTransaction(
     {
