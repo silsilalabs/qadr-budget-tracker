@@ -2,7 +2,10 @@ import { useState } from "react";
 import type { Account } from "./domain";
 import { useLocale } from "./i18n";
 
-export const HOME_ACCOUNT_LIMIT = 4;
+/** Two full rows of four on a wide screen. */
+export const HOME_ACCOUNT_LIMIT = 8;
+/** Shown until the user picks their own. */
+const HOME_ACCOUNT_DEFAULT = 4;
 
 function readPicks(key: string): string[] | null {
   if (!key) return null;
@@ -26,7 +29,7 @@ export function useHomeAccountPicks(accounts: Account[], ownerScope: string) {
   } | null>(null);
   const saved = override?.key === key ? override.ids : readPicks(key);
   const ids = (
-    saved ?? accounts.slice(0, HOME_ACCOUNT_LIMIT).map((a) => a.id)
+    saved ?? accounts.slice(0, HOME_ACCOUNT_DEFAULT).map((a) => a.id)
   ).filter((id) => accounts.some((a) => a.id === id));
   return {
     ids,
@@ -59,7 +62,7 @@ export function HomeAccountPicker({
   return (
     <fieldset className="home-account-picker">
       <legend>{t("home.pickAccounts")}</legend>
-      <p>{t("home.pickLimit", { count: picks.length })}</p>
+      <p>{t("home.pickLimit", { count: picks.length, limit: HOME_ACCOUNT_LIMIT })}</p>
       <div className="home-account-picker-list">
         {accounts.map((a) => (
           <label key={a.id}>

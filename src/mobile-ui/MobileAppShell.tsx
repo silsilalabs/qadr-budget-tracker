@@ -313,6 +313,10 @@ export function MobileAppShell({
           onToggleHidden={onToggleHidden}
           onChangeMonth={onChangeMonth}
           onOpenActivity={() => onNavigate("Transactions")}
+          onOpenActivityKind={(kind) => {
+            onNavigate("Transactions");
+            onKindFilter(kind);
+          }}
           onOpenInsights={() => onNavigate("Insights")}
           onOpenAccounts={() => onNavigate("Accounts")}
           onAddAccount={onAddScopedAccount}

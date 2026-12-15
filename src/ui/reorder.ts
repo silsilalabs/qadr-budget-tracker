@@ -76,7 +76,12 @@ function update(d: Drag, x: number, y: number) {
   d.lastX = x;
   d.lastY = y;
   const hit = document.elementFromPoint(x, y) as HTMLElement | null;
-  const target = hit?.closest<HTMLElement>("[data-reorder-id]") ?? null;
+  // Look for a row of this drag's group, so a list can sit inside a row of
+  // another list (cards inside a Home section) without hiding it.
+  const target =
+    hit?.closest<HTMLElement>(
+      `[data-reorder-id][data-reorder-group="${CSS.escape(d.group)}"]`,
+    ) ?? null;
   if (
     !target ||
     target.dataset.reorderGroup !== d.group ||
