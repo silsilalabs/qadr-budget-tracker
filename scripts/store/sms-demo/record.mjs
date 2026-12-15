@@ -8,7 +8,7 @@
 // Sign-in details come from REVIEWER_EMAIL / REVIEWER_PASSWORD and are never printed.
 // Without them the app is opened in demo mode, which is enough to check the script.
 // Every SMS sent here is made up.
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import { mkdirSync } from "node:fs";
 import { _android as android } from "@playwright/test";
 
@@ -46,8 +46,13 @@ async function screenshot(name) {
 // Native UI (permission dialog, Settings) is read from a uiautomator dump, so no extra
 // test app has to be installed on the emulator.
 function dumpUi() {
-  sh("uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 || true");
-  return sh("cat /sdcard/ui.xml");
+  for (let i = 0; i < 3; i += 1) {
+    const out = sh("rm -f /sdcard/ui.xml; uiautomator dump --compressed /sdcard/ui.xml 2>&1; cat /sdcard/ui.xml 2>/dev/null");
+    const start = out.indexOf("<?xml");
+    if (start >= 0) return out.slice(start);
+    log(`uiautomator dump failed: ${out.trim().slice(0, 160)}`);
+  }
+  return "";
 }
 function findNode(xml, test) {
   for (const m of xml.matchAll(/<node [^>]*>/g)) {
@@ -71,7 +76,9 @@ async function nativeTap(label, test, timeoutMs = 15000) {
     }
     await sleep(700);
   }
-  log(`could not find ${label} on screen`);
+  const xml = dumpUi();
+  const seen = [...xml.matchAll(/ (?:text|resource-id|content-desc)="([^"]+)"/g)].map((m) => m[1]).slice(0, 40);
+  log(`could not find ${label} on screen. Seen: ${seen.join(" | ")}`);
   return false;
 }
 const byText = (re) => (attr) => re.test(attr("text")) || re.test(attr("content-desc"));
@@ -106,7 +113,7 @@ function webviewNode() {
 async function tap(page, locator, label) {
   const el = locator.first();
   await el.waitFor({ state: "visible" });
-  await el.scrollIntoViewIfNeeded();
+  await el.evaluate((node) => node.scrollIntoView({ block: "nearest" }));
   await sleep(150);
   const box = await el.boundingBox();
   const view = webviewNode();
@@ -193,13 +200,30 @@ async function signIn() {
   sh("cmd statusbar collapse || true");
 }
 
+let recorder = null;
+async function startRecording() {
+  sh("rm -f /sdcard/sms-demo.mp4");
+  recorder = spawn("adb", ["shell", "screenrecord", "--bit-rate", "6000000", "--time-limit", "175", "/sdcard/sms-demo.mp4"], { stdio: "ignore" });
+  await sleep(1500);
+}
+async function stopRecording() {
+  if (!recorder) return;
+  const done = new Promise((r) => recorder.once("exit", r));
+  sh("pkill -INT screenrecord || true");
+  await Promise.race([done, sleep(10000)]);
+  await sleep(1500);
+  recorder = null;
+}
+
 async function scenes() {
-  const started = Date.now();
-  process.on("exit", () => log(`scenes took ${Math.round((Date.now() - started) / 1000)}s`));
   const { page } = await connect();
   sh("settings put system show_touches 1");
   sh(`am start -n ${ACTIVITY}`);
   await sleep(1500);
+  webviewNode();
+  await startRecording();
+  const started = Date.now();
+  process.on("exit", () => log(`scenes took ${Math.round((Date.now() - started) / 1000)}s`));
 
   // 1. Home, signed in.
   await caption(page, "Sifr: a personal budget app. Signed in to a test account.");
@@ -309,7 +333,13 @@ async function scenes() {
 
 try {
   if (step === "signin") await signIn();
-  else if (step === "scenes") await scenes();
+  else if (step === "scenes") {
+    try {
+      await scenes();
+    } finally {
+      await stopRecording();
+    }
+  }
   else throw new Error("Use: record.mjs signin | scenes");
   log(`${step} done`);
   process.exit(0);

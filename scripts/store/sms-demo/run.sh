@@ -25,17 +25,10 @@ adb shell pm clear-permission-flags "$PKG" android.permission.RECEIVE_SMS user-s
 
 node scripts/store/sms-demo/record.mjs signin
 
-adb shell rm -f /sdcard/sms-demo.mp4
-adb shell screenrecord --bit-rate 6000000 --time-limit 175 /sdcard/sms-demo.mp4 &
-REC=$!
-sleep 2
-
+# record.mjs starts and stops the screen recording itself.
 status=0
 node scripts/store/sms-demo/record.mjs scenes || status=$?
 
-adb shell pkill -INT screenrecord || true
-wait "$REC" || true
-sleep 2
-adb pull /sdcard/sms-demo.mp4 "$OUT/sifr-sms-declaration.mp4" >/dev/null
+adb pull /sdcard/sms-demo.mp4 "$OUT/sifr-sms-declaration.mp4" >/dev/null || echo "No recording on the emulator"
 ls -l "$OUT"
 exit "$status"
