@@ -1,4 +1,5 @@
 import { translateText as uiText } from "./i18n";
+import type { SettleHome } from "./transferSettleUp";
 import {
   WorkspacePlaceholder,
   WorkspaceDependencyDialog,
@@ -36,7 +37,7 @@ import {
   type Session,
 } from "./client";
 import { ConfirmHost } from "./ConfirmHost";
-import { MissingCollectionError } from "./backendTypes";
+import { MissingCollectionError, type SettleFromTransferInput } from "./backendTypes";
 import { ItemMenuHost } from "./ui/ItemMenu";
 import { ItemActionsContext, type ItemActionsApi } from "./itemActions";
 import { AccountViewerContext } from "./accountViewer";
@@ -196,6 +197,7 @@ import {
   type Category,
   type GoalContribution,
   type HouseholdExpense,
+  type HouseholdSettlement,
   type HouseholdRole,
   type Ledger,
   type SavingsGoal,
@@ -383,6 +385,10 @@ function App() {
   const ownedByHomeRef = useRef(ownedByHome);
   ownedByHomeRef.current = ownedByHome;
   const [sharedExpenses, setSharedExpenses] = useState<HouseholdExpense[]>([]);
+  // Settle-ups of your households, to mark transfers that count as one.
+  const [sharedSettlements, setSharedSettlements] = useState<HouseholdSettlement[]>([]);
+  // Households you can settle up in, for counting a transfer as a settle-up.
+  const [settleHomes, setSettleHomes] = useState<SettleHome[]>([]);
   // The demo has no server: its households come from the demo store, which
   // the Household pages change. Leaving the demo clears them.
   const demoHomeVersion = useSyncExternalStore(
@@ -406,6 +412,8 @@ function App() {
     setScopeHouseholds([]);
     setAccountHomes([]);
     setSharedExpenses([]);
+    setSharedSettlements([]);
+    setSettleHomes([]);
     setScopeChoice(null);
     setOwnedByHome({});
   }, [demo, demoHomeVersion]);
@@ -792,6 +800,8 @@ function App() {
         setLedger(emptyLedger);
         setOwnedByHome({});
         setSharedExpenses([]);
+        setSharedSettlements([]);
+        setSettleHomes([]);
         setAttributionFilter("all");
         setLocked(false);
         setLockConfig(null);
@@ -1215,6 +1225,33 @@ function App() {
                 )
                 .map((h) => ({ id: h.id, name: h.name }))
             : [];
+        const nextSettleHomes: SettleHome[] =
+          hhRes && hhRes.supported
+            ? hhRes.households
+                .filter((h) =>
+                  canEditHouseholdRole(
+                    userRoleInHousehold(hhRes.members, h.id, session.user.id, h.owner_id),
+                  ),
+                )
+                .map((h) => ({
+                  id: h.id,
+                  name: h.name,
+                  settleMode: h.settle_mode ?? "reimburse",
+                  currency: h.currency ?? "AED",
+                  others: hhRes.members
+                    .filter(
+                      (m) =>
+                        m.household_id === h.id &&
+                        m.status === "active" &&
+                        m.user_id &&
+                        m.user_id !== session.user.id,
+                    )
+                    .map((m) => ({
+                      userId: m.user_id as string,
+                      label: m.member_email || `${uiText("Member")} ${(m.user_id as string).slice(0, 6)}`,
+                    })),
+                }))
+            : [];
         const legacyCatIds = new Set(data.categories.map((c) => c.id));
         const homesToLoadOwned = new Set(nextAccountHomes.map((h) => h.id));
         if (sharedRes.supported) {
@@ -1244,6 +1281,8 @@ function App() {
         setAccountHomes(nextAccountHomes);
         setOwnedByHome(nextOwnedByHome);
         setSharedExpenses(sharedRes.supported ? sharedRes.expenses : []);
+        setSharedSettlements(sharedRes.supported ? sharedRes.settlements : []);
+        setSettleHomes(nextSettleHomes);
 
         const localOnboarding = loadLocalOnboarding(appStorage, session.user.id);
         const init = initializeOnboardingForUser({
@@ -1308,10 +1347,26 @@ function App() {
       const res = await backend.loadSharedExpenses();
       if (current === generation.current) {
         setSharedExpenses(res.supported ? res.expenses : []);
+        setSharedSettlements(res.supported ? res.settlements : []);
       }
     } catch {
       // Keep existing shared expenses snapshot if refresh fails transiently.
     }
+  }
+  async function linkTransferSettleUp(input: SettleFromTransferInput) {
+    if (demo || !online || !backend?.settleHouseholdFromTransfer) {
+      throw new Error(uiText("Sign in and reconnect to count a transfer as a settle-up."));
+    }
+    await backend.settleHouseholdFromTransfer(input);
+    await refreshSharedExpenses();
+  }
+  async function unlinkTransferSettleUp(settlementId: string) {
+    if (demo || !online || !backend?.deleteHouseholdSettlement) {
+      throw new Error(uiText("Sign in and reconnect to count a transfer as a settle-up."));
+    }
+    // Unlinking never removes the transfer: it was in Activity first.
+    await backend.deleteHouseholdSettlement(settlementId, false);
+    await refreshSharedExpenses();
   }
   async function handleSaveOwnedCategory(
     householdId: string,
@@ -1432,6 +1487,8 @@ function App() {
     setHouseholdRole(null);
     setOwnedByHome({});
     setSharedExpenses([]);
+    setSharedSettlements([]);
+    setSettleHomes([]);
     setAttributionFilter("all");
     setExistingUserBannerPending(false);
     if (demoNewOnboarding) {
@@ -4053,6 +4110,16 @@ function App() {
           setLedger={setLedger}
           busy={busy}
           load={load}
+          onSettleUpsChanged={(modeChange) => {
+            if (modeChange) {
+              setSettleHomes((homes) =>
+                homes.map((h) =>
+                  h.id === modeChange.householdId ? { ...h, settleMode: modeChange.mode } : h,
+                ),
+              );
+            }
+            void refreshSharedExpenses();
+          }}
           onOpenBudgets={
             apkMobile
               ? undefined
@@ -4298,6 +4365,16 @@ function App() {
         setRecurringModal={setRecurringModal}
         saveRecurring={saveRecurring}
         unlinkOccurrence={unlinkOccurrence}
+        transferSettleUp={
+          !demo && backend?.settleHouseholdFromTransfer
+            ? {
+                homes: settleHomes,
+                settlements: sharedSettlements,
+                onLink: linkTransferSettleUp,
+                onUnlink: unlinkTransferSettleUp,
+              }
+            : undefined
+        }
         budgetModal={budgetModal}
         setBudgetModal={setBudgetModal}
         saveBudget={saveBudget}
@@ -4908,6 +4985,7 @@ function App() {
               onClearDrillThrough={() => setReportDrillThrough(null)}
               displayCategories={displayCategories}
               households={scopeHouseholds}
+              settlements={sharedSettlements}
               attributionFilter={attributionFilter}
               onAttributionFilter={setAttributionFilter}
               from={

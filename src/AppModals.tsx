@@ -1,4 +1,4 @@
-import { Suspense, lazy, useState, useEffect, type ReactNode } from "react";
+import { Suspense, lazy, useState, useEffect, type ComponentProps, type ReactNode } from "react";
 import type { ChapterId } from "./onboarding/onboardingState";
 import { planAccountDeletion } from "./accountDeletion";
 import { BulkEdit } from "./BulkEdit";
@@ -161,6 +161,7 @@ export function AppModals({
   setRecurringModal,
   saveRecurring,
   unlinkOccurrence,
+  transferSettleUp,
   budgetModal,
   setBudgetModal,
   saveBudget,
@@ -318,6 +319,8 @@ export function AppModals({
     id?: string,
   ) => Promise<void>;
   unlinkOccurrence: (occurrenceId: string) => Promise<void>;
+  /** Counting a saved transfer as a household settle-up, in the transaction editor. */
+  transferSettleUp?: ComponentProps<typeof Editor>["transferSettleUp"];
   budgetModal: { item?: Budget; draft?: Partial<BudgetDraft> } | null;
   setBudgetModal: (v: null) => void;
   saveBudget: (value: BudgetDraft, id?: string) => Promise<void>;
@@ -755,6 +758,7 @@ export function AppModals({
           onUnlinkOccurrence={(occurrenceId) =>
             void unlinkOccurrence(occurrenceId)
           }
+          transferSettleUp={transferSettleUp}
         />
       )}
       {rulesOpen && (

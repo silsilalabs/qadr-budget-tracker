@@ -85,6 +85,7 @@ import {
   type Table,
   type ExpenseSharesInput,
   type SettleHouseholdInput,
+  type SettleFromTransferInput,
   type TotpEnrollment,
   type WorkspaceCoreProgress,
 } from "./backendTypes.ts";
@@ -2646,6 +2647,32 @@ export class SupabaseBackend implements QadrBackend {
       currency: input.currency ?? null,
     });
     return normalizeHouseholdSettlement(row);
+  }
+
+  async settleHouseholdFromTransfer(
+    input: SettleFromTransferInput,
+  ): Promise<HouseholdSettlement> {
+    try {
+      const row = await this.rpc<HouseholdSettlement>(
+        "qadr_household_settle_from_transfer",
+        {
+          p_household_id: input.householdId,
+          p_transaction_id: input.transactionId,
+          p_amount: input.amount == null ? null : Math.trunc(input.amount),
+          p_to_user: input.toUser ?? null,
+          p_for_account_id: null,
+          p_note: input.note ?? "",
+        },
+      );
+      return normalizeHouseholdSettlement(row);
+    } catch (e) {
+      if (e instanceof MissingCollectionError) {
+        throw new Error(
+          "Counting a transfer as a settle-up needs the latest server update (settle up from a transfer migration).",
+        );
+      }
+      throw e;
+    }
   }
 
   async setHouseholdExpenseShares(

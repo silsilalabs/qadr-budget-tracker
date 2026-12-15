@@ -46,6 +46,7 @@ export function normalizeHouseholdSettlement(
     date: text(raw.date).slice(0, 10),
     transaction_id: textOrNull(raw.transaction_id),
     note: text(raw.note),
+    linked_transfer: raw.linked_transfer === true,
   };
 }
 

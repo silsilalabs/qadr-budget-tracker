@@ -129,6 +129,17 @@ export interface SettleHouseholdInput {
   note?: string;
 }
 
+/** Count a transfer that's already in Activity as a household settle-up. */
+export interface SettleFromTransferInput {
+  householdId: string;
+  transactionId: string;
+  /** Minor units; defaults to what's left of the transfer. */
+  amount?: number | null;
+  /** split: who was paid. reimburse: who is paid back (default you). */
+  toUser?: string | null;
+  note?: string;
+}
+
 export interface PushSubscriptionRecord {
   id: string;
   endpoint: string;
@@ -570,6 +581,8 @@ export interface QadrBackend {
   /** The household's recent activity, newest first; null when the server lacks it. */
   loadHouseholdActivity?(householdId: string): Promise<HouseholdActivity[] | null>;
   settleHousehold?(input: SettleHouseholdInput): Promise<HouseholdSettlement>;
+  /** Link an existing transfer as a settle-up. Needs migration 20261224000100. */
+  settleHouseholdFromTransfer?(input: SettleFromTransferInput): Promise<HouseholdSettlement>;
   /** Undo a settle-up; its transfer stays unless removeTransfer is set. */
   deleteHouseholdSettlement?(id: string, removeTransfer?: boolean): Promise<void>;
   /**

@@ -31,6 +31,7 @@ import {
   today,
   type Category,
   type Kind,
+  type HouseholdSettlement,
   type Ledger,
   type Transaction,
 } from "./domain";
@@ -63,6 +64,7 @@ import {
 import { brandFilePrefix } from "./brand";
 import { CategoryOptions } from "./CategoryOptions";
 import { CATEGORY_EMPTY_LABELS } from "./categoryOptions";
+import { settlementsByTransaction, transferSettleUpBadge } from "./transferSettleUp";
 
 const DEFAULT_PAGE_SIZE = 100;
 const PAGE_SIZE_OPTIONS = [50, 100, 250] as const;
@@ -107,6 +109,7 @@ export function TransactionsPanel({
   onAttributionFilter,
   displayCategories,
   households = [],
+  settlements = [],
   selected,
   onSelectionChange,
   onImport,
@@ -149,6 +152,8 @@ export function TransactionsPanel({
   /** Merged legacy + owned categories for displaying category labels cleanly. */
   displayCategories?: Category[];
   households?: { id: string; name: string }[];
+  /** Household settle-ups, to mark transfers that count as one. */
+  settlements?: HouseholdSettlement[];
   selected: Set<string>;
   onSelectionChange: (next: Set<string>) => void;
   onImport: () => void;
@@ -195,6 +200,16 @@ export function TransactionsPanel({
     () => new Map(households.map((h) => [h.id, h.name])),
     [households],
   );
+  const settlementsByTx = useMemo(
+    () => settlementsByTransaction(settlements),
+    [settlements],
+  );
+  const settleUpBadge = (t: Transaction) => {
+    const links = settlementsByTx.get(t.id);
+    if (!links) return null;
+    const label = transferSettleUpBadge(t, links, (id) => householdNameById.get(id), uiText);
+    return label ? <span className="shared-badge">{label}</span> : null;
+  };
   const assignmentChoices = (tx: Transaction) => {
     const home = ownedExpenseHome(tx, ledger.accounts.find((a) => a.id === tx.account_id));
     const current = allDisplayCategories.find((c) => c.id === tx.category_id);
@@ -644,6 +659,7 @@ export function TransactionsPanel({
                 {sharedHouseholdName ? ` · ${sharedHouseholdName}` : ""}
               </span>
             )}
+            {settleUpBadge(t)}
             {sort.key !== "date" && (
               <span className="tx-card-date">
                 {t.date.slice(8, 10)}/{t.date.slice(5, 7)}/{t.date.slice(0, 4)}
@@ -1147,6 +1163,7 @@ export function TransactionsPanel({
                             : ""}
                         </span>
                       )}
+                      {settleUpBadge(t)}
                       {t.tags && t.tags.length > 0 && (
                         <span className="tx-tags-inline">
                           {t.tags.map((tag) => (

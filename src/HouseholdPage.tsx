@@ -4,7 +4,7 @@ import { HouseholdSettings, type HouseholdSection } from "./HouseholdSettings";
 import { HOUSEHOLD_PAGES } from "./householdPages";
 import { translateText as uiText, useLocale, type TranslationKey } from "./i18n";
 import { withDemoHouseholdLedger, withoutDemoHousehold } from "./demoHousehold";
-import { today, type Category, type Ledger } from "./domain";
+import { today, type Category, type HouseholdSettleMode, type Ledger } from "./domain";
 import type { OwnedCategoryBackend } from "./OwnedHouseholdCategories";
 
 export { HOUSEHOLD_PAGES, householdSectionFor } from "./householdPages";
@@ -41,7 +41,13 @@ export function HouseholdPage({
   onCreateAccount,
   onOpenBudgets,
   onNavigate,
+  onSettleUpsChanged,
 }: {
+  /**
+   * After a settle-up is added or removed, or a household's settle mode
+   * changes, so the transfer form and Activity badges stay current.
+   */
+  onSettleUpsChanged?: (modeChange?: { householdId: string; mode: HouseholdSettleMode }) => void;
   /** Opens another tab of the Household page. */
   onNavigate?: (page: string) => void;
   /** Unset shows every part (the mobile app has one Household page). */
@@ -299,13 +305,16 @@ export function HouseholdPage({
             !demo && backend?.settleHousehold
               ? async (input) => {
                   await backend!.settleHousehold!(input);
+                  onSettleUpsChanged?.();
                 }
               : undefined
           }
           onDeleteSettlement={
             !demo && backend?.deleteHouseholdSettlement
-              ? (id, removeTransfer) =>
-                  backend!.deleteHouseholdSettlement!(id, removeTransfer)
+              ? async (id, removeTransfer) => {
+                  await backend!.deleteHouseholdSettlement!(id, removeTransfer);
+                  onSettleUpsChanged?.();
+                }
               : undefined
           }
           onSetExpenseShares={
@@ -316,7 +325,11 @@ export function HouseholdPage({
           }
           onSetSettleMode={
             !demo && backend?.setHouseholdSettleMode
-              ? (id, mode) => backend!.setHouseholdSettleMode!(id, mode)
+              ? async (id, mode) => {
+                  const updated = await backend!.setHouseholdSettleMode!(id, mode);
+                  onSettleUpsChanged?.({ householdId: id, mode });
+                  return updated;
+                }
               : undefined
           }
         />

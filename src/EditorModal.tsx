@@ -78,6 +78,7 @@ import {
 } from "./householdWorkspaces";
 import { CategoryOptions } from "./CategoryOptions";
 import { CATEGORY_EMPTY_LABELS } from "./categoryOptions";
+import { TransferSettleUp } from "./TransferSettleUp";
 
 export const ACCOUNT_TYPES: Record<AccountType, string> = {
   current: "Current",
@@ -146,6 +147,7 @@ export function Editor({
   onClose,
   save,
   onUnlinkOccurrence,
+  transferSettleUp,
 }: {
   modal: NonNullable<EditorModalState>;
   /** Households the person can add accounts to (owner or editor). */
@@ -176,6 +178,11 @@ export function Editor({
     options?: { receiptFile?: File | null; removeReceipt?: boolean },
   ) => Promise<void>;
   onUnlinkOccurrence: (occurrenceId: string) => void;
+  /** Households a saved transfer can count toward as a settle-up. */
+  transferSettleUp?: Omit<
+    React.ComponentProps<typeof TransferSettleUp>,
+    "tx" | "accounts" | "userId" | "busy"
+  >;
 }) {
   const item = modal.item;
   // A duplicate arrives as a filled-in item with no id: it is saved as new.
@@ -1859,6 +1866,18 @@ export function Editor({
                 )}{" "}
               </p>
             )}
+            {kind === "transfer" &&
+              txItem?.id &&
+              txItem.type === "transfer" &&
+              transferSettleUp && (
+                <TransferSettleUp
+                  tx={txItem}
+                  accounts={ledger.accounts}
+                  userId={userId}
+                  busy={busy}
+                  {...transferSettleUp}
+                />
+              )}
           </>
         ) : modal.kind === "account" ? (
           <>

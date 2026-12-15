@@ -211,6 +211,18 @@ export function SharedExpensesPanel({
   // really have moved between the accounts.
   async function undoSettlement(s: HouseholdSettlement) {
     if (!onDeleteSettlement) return;
+    // A transfer counted from Activity was there first: unlinking keeps it.
+    if (s.linked_transfer) {
+      const unlink = await confirmDialog({
+        title: uiText("Stop counting this transfer?"),
+        message: uiText(
+          "The transfer stays as it is. The household balance goes back to how it was before.",
+        ),
+        confirmLabel: uiText("Unlink"),
+      });
+      if (unlink) await onDeleteSettlement(s.id, false);
+      return;
+    }
     const ok = await confirmDialog({
       title: uiText("Undo this settle-up?"),
       message: uiText("Balances go back to how they were before it."),
@@ -537,6 +549,11 @@ export function SharedExpensesPanel({
               </select>
             </label>
           )}
+          <p className="muted small">
+            {uiText(
+              "Already moved the money? Open that transfer in Activity and count it as a settle-up there, so it isn't recorded twice.",
+            )}
+          </p>
           {error && (
             <div className="error" role="alert">
               {error}
@@ -723,7 +740,12 @@ export function SharedExpensesPanel({
                     ? `${s.from_user === userId ? uiText("You") : memberLabel(s.from_user)} ${uiText("paid")} ${s.to_user === userId ? uiText("you") : memberLabel(s.to_user)}`
                     : `${household.name} ${uiText("paid back")} ${s.to_user === userId ? uiText("you") : memberLabel(s.to_user)}`}
                 </span>
-                <span className="muted small">{s.date}</span>
+                <span className="muted small">
+                  {s.date}
+                  {s.linked_transfer
+                    ? ` · ${uiText("a transfer from Activity")}`
+                    : ""}
+                </span>
               </div>
               <div className="household-member-actions">
                 <span className="num">{money(s.amount, s.currency)}</span>
@@ -734,7 +756,7 @@ export function SharedExpensesPanel({
                     disabled={busy}
                     onClick={() => void undoSettlement(s)}
                   >
-                    {uiText("Undo")}
+                    {s.linked_transfer ? uiText("Unlink") : uiText("Undo")}
                   </button>
                 )}
               </div>
