@@ -145,7 +145,7 @@ async function stableBox(el) {
   return last;
 }
 
-async function tap(page, locator, label) {
+async function tap(page, locator, label, expect) {
   const el = locator.first();
   await el.waitFor({ state: "visible" });
   await el.evaluate((node) => node.scrollIntoView({ block: "nearest" }));
@@ -162,6 +162,11 @@ async function tap(page, locator, label) {
   }
   log(`tapped ${label}`);
   await sleep(700);
+  if (expect && !(await expect.first().waitFor({ timeout: 3000 }).then(() => true, () => false))) {
+    log(`${label} did not respond to the tap, clicking it`);
+    await el.click();
+    await expect.first().waitFor();
+  }
 }
 
 async function caption(page, text) {
@@ -193,6 +198,8 @@ async function describe(page, label) {
 
 async function openTab(page, name) {
   const tab = page.getByRole("tab", { name });
+  await tab.first().waitFor();
+  if ((await tab.first().getAttribute("aria-selected")) === "true") return;
   await tap(page, tab, `${name} tab`);
   if ((await tab.first().getAttribute("aria-selected")) !== "true") {
     log(`${name} tab did not open from the tap, clicking it`);
@@ -299,8 +306,8 @@ async function scenes() {
 
   // 5. Link one bank sender to one account.
   await caption(page, "Only senders the user links are read. Here: one test bank sender.");
-  await tap(page, page.getByText("Link bank sender", { exact: true }), "Link bank sender");
-  await page.locator(".sms-form select").first().waitFor();
+  await openTab(page, /Bank Links/);
+  await tap(page, page.getByText("Link bank sender", { exact: true }), "Link bank sender", page.locator(".sms-form select"));
   const select = page.locator(".sms-form select").first();
   const everyday = select.locator("option", { hasText: "Everyday account" }).first();
   const value = (await everyday.count()) ? await everyday.getAttribute("value") : null;
