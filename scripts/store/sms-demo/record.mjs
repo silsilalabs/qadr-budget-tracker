@@ -47,7 +47,12 @@ async function screenshot(name) {
 // test app has to be installed on the emulator.
 function dumpUi() {
   for (let i = 0; i < 3; i += 1) {
-    const out = sh("rm -f /sdcard/ui.xml; uiautomator dump --compressed /sdcard/ui.xml 2>&1; cat /sdcard/ui.xml 2>/dev/null");
+    let out = "";
+    try {
+      out = sh("rm -f /sdcard/ui.xml; uiautomator dump --compressed /sdcard/ui.xml 2>&1; cat /sdcard/ui.xml 2>/dev/null; true");
+    } catch (err) {
+      out = String(err?.stdout ?? err?.message ?? err);
+    }
     const start = out.indexOf("<?xml");
     if (start >= 0) return out.slice(start);
     log(`uiautomator dump failed: ${out.trim().slice(0, 160)}`);
