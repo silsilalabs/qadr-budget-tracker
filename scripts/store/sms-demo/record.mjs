@@ -35,7 +35,7 @@ const sh = (cmd) => adb("shell", cmd);
 
 async function screenshot(name) {
   shot += 1;
-  const file = `${OUT}/${String(shot).padStart(2, "0")}-${name}.png`;
+  const file = `${OUT}/${step}-${String(shot).padStart(2, "0")}-${name}.png`;
   try {
     execFileSync("bash", ["-c", `adb exec-out screencap -p > '${file}'`]);
   } catch {
@@ -76,6 +76,12 @@ async function nativeTap(label, test, timeoutMs = 15000) {
 }
 const byText = (re) => (attr) => re.test(attr("text")) || re.test(attr("content-desc"));
 
+function logNotifications() {
+  const xml = dumpUi();
+  const texts = [...xml.matchAll(/ text="([^"]+)"/g)].map((m) => m[1]).filter((t) => /AED|Sifr|CAFE|Cafe/i.test(t));
+  log(`notification shade: ${texts.slice(0, 6).join(" | ") || "nothing from Sifr"}`);
+}
+
 function sendSms(from, text) {
   const out = adb("emu", "sms", "send", from, text);
   log(`sms from ${from}: ${out.trim().split("\n").pop()}`);
@@ -90,14 +96,20 @@ async function connect() {
   return { device, page };
 }
 
+let webviewBounds = null;
+function webviewNode() {
+  webviewBounds ??= findNode(dumpUi(), (a) => a("class") === "android.webkit.WebView" && a("package") === PKG);
+  return webviewBounds;
+}
+
 // Real taps through adb, so the touch dots show in the video.
 async function tap(page, locator, label) {
   const el = locator.first();
   await el.waitFor({ state: "visible" });
   await el.scrollIntoViewIfNeeded();
-  await sleep(250);
+  await sleep(150);
   const box = await el.boundingBox();
-  const view = findNode(dumpUi(), (a) => a("class") === "android.webkit.WebView" && a("package") === PKG);
+  const view = webviewNode();
   const width = await page.evaluate(() => window.innerWidth);
   if (box && view) {
     const scale = (view.x2 - view.x1) / width;
@@ -108,7 +120,7 @@ async function tap(page, locator, label) {
     await el.click();
   }
   log(`tapped ${label}`);
-  await sleep(900);
+  await sleep(700);
 }
 
 async function caption(page, text) {
@@ -182,6 +194,8 @@ async function signIn() {
 }
 
 async function scenes() {
+  const started = Date.now();
+  process.on("exit", () => log(`scenes took ${Math.round((Date.now() - started) / 1000)}s`));
   const { page } = await connect();
   sh("settings put system show_touches 1");
   sh(`am start -n ${ACTIVITY}`);
@@ -189,7 +203,7 @@ async function scenes() {
 
   // 1. Home, signed in.
   await caption(page, "Sifr: a personal budget app. Signed in to a test account.");
-  await sleep(4000);
+  await sleep(3000);
 
   // 2. More > SMS Inbox & Auto-Capture > Bank Links.
   await caption(page, "SMS capture is off until the user turns it on.");
@@ -217,8 +231,11 @@ async function scenes() {
   await caption(page, "Only senders the user links are read. Here: one test bank sender.");
   await tap(page, page.getByText("Link bank sender", { exact: true }), "Link bank sender");
   await page.locator(".sms-form select").first().waitFor();
-  await page.locator(".sms-form select").first().selectOption({ label: "Everyday account" }).catch(() => log("kept the default account"));
-  await sleep(800);
+  const select = page.locator(".sms-form select").first();
+  const hasEveryday = await select.locator("option", { hasText: "Everyday account" }).count();
+  if (hasEveryday) await select.selectOption({ label: "Everyday account" });
+  else log("kept the default account");
+  await sleep(600);
   const sender = page.locator(".sms-sender-option").filter({ hasText: BANK_SENDER.replace(/^\+/, "") });
   if (await sender.count()) {
     await tap(page, sender, "bank sender");
@@ -229,27 +246,27 @@ async function scenes() {
     await tap(page, page.getByRole("button", { name: "Add", exact: true }), "Add sender");
   }
   await screenshot("link-form");
-  await sleep(1500);
+  await sleep(1000);
   await tap(page, page.getByRole("button", { name: "Save link only", exact: true }), "Save link only");
-  await sleep(2000);
+  await sleep(1200);
   await screenshot("linked");
 
   // 6. A new bank alert arrives from the linked sender.
   await caption(page, "A test bank alert arrives from the linked sender.");
   sendSms(BANK_SENDER, ALERT);
-  await sleep(5000);
+  await sleep(4000);
   sh("cmd statusbar expand-notifications");
-  await sleep(3500);
+  await sleep(2500);
   await screenshot("notification");
+  logNotifications();
   sh("cmd statusbar collapse");
   await sleep(1000);
 
   // 7. It shows up as a transaction to review.
   await caption(page, "Sifr turns it into a transaction: amount, merchant and account.");
   await tap(page, page.getByRole("tab", { name: /Review/ }), "Review tab");
-  await sleep(1500);
   const card = page.getByText(/EXAMPLE CAFE|Example Cafe/i).first();
-  if (!(await card.isVisible().catch(() => false))) {
+  if (!(await card.waitFor({ timeout: 4000 }).then(() => true, () => false))) {
     log("alert not in the review queue, opening Activity");
     await tap(page, page.getByRole("button", { name: "Back" }), "Back");
     await tap(page, page.locator(".m-dock-pill").getByText("Activity", { exact: true }), "Activity");
@@ -257,12 +274,12 @@ async function scenes() {
   }
   await describe(page, "after the alert");
   await screenshot("transaction");
-  await sleep(5000);
+  await sleep(4000);
 
   // 8. A message from a sender that isn't linked is left alone.
   await caption(page, "A message from a sender that isn't linked is ignored.");
   sendSms(OTHER_SENDER, OTHER_TEXT);
-  await sleep(6000);
+  await sleep(4500);
   await describe(page, "after the unlinked message");
   await screenshot("unlinked-ignored");
 
@@ -278,15 +295,15 @@ async function scenes() {
   await sleep(1500);
   await screenshot("link-removed");
   await caption(page, "...or turn off SMS in Android Settings > Apps > Sifr > Permissions.");
-  await sleep(2500);
-  sh(`am start -a android.settings.APPLICATION_DETAILS_SETTINGS -d package:${PKG}`);
   await sleep(2000);
+  sh(`am start -a android.settings.APPLICATION_DETAILS_SETTINGS -d package:${PKG}`);
+  await sleep(1500);
   await nativeTap("Permissions", byText(/^Permissions$/));
   await sleep(1500);
   await nativeTap("SMS", byText(/^SMS$/));
-  await sleep(2500);
+  await sleep(1500);
   await screenshot("android-sms-permission");
-  await sleep(3000);
+  await sleep(2500);
 }
 
 try {
