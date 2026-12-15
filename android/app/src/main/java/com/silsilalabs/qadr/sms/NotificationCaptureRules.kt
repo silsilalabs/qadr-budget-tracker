@@ -76,6 +76,36 @@ object NotificationCaptureRules {
         return false
     }
 
+    /** An updated notification showing the same alert again within this time is not new. */
+    const val REPOST_WINDOW_MS = 30L * 60L * 1000L
+
+    /** Most notification keys remembered for spotting reposts. */
+    const val MAX_SEEN_KEYS = 200
+
+    /**
+     * Identity of one alert inside one notification: the notification's own key plus the
+     * alert's sender and a hash of its text. Bank apps often update a notification in place
+     * (new time, same words); that update must not become a second purchase.
+     */
+    fun repostKey(notificationKey: String, sender: String, bodyFingerprint: String): String {
+        return "$notificationKey|$sender|$bodyFingerprint"
+    }
+
+    /** True when [key] was captured within [REPOST_WINDOW_MS] of [nowMs]. */
+    fun isRepost(seen: Map<String, Long>, key: String, nowMs: Long): Boolean {
+        val at = seen[key] ?: return false
+        return nowMs - at in 0..REPOST_WINDOW_MS
+    }
+
+    /** Drops expired keys and keeps the newest [MAX_SEEN_KEYS]. */
+    fun pruneSeen(seen: Map<String, Long>, nowMs: Long): Map<String, Long> {
+        return seen.entries
+            .filter { nowMs - it.value in 0..REPOST_WINDOW_MS }
+            .sortedByDescending { it.value }
+            .take(MAX_SEEN_KEYS)
+            .associate { it.key to it.value }
+    }
+
     data class Message(val sender: String, val body: String, val timestampMs: Long)
 
     /**

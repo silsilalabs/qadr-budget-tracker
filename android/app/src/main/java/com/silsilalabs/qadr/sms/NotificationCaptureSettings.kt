@@ -39,6 +39,32 @@ class NotificationCaptureSettings(context: Context) {
 
     fun bankAppPackages(): Set<String> = bankApps().map { it.packageName }.toSet()
 
+    /**
+     * Records that an alert was captured, and returns false when the same alert from the
+     * same notification was already captured recently (an in-place update or a repost).
+     * Only notification keys and text hashes are kept, for half an hour.
+     */
+    @Synchronized
+    fun markCapturedIfNew(key: String, nowMs: Long): Boolean {
+        val seen = readSeen()
+        if (NotificationCaptureRules.isRepost(seen, key, nowMs)) return false
+        val next = NotificationCaptureRules.pruneSeen(seen + (key to nowMs), nowMs)
+        val json = JSONObject()
+        for ((k, v) in next) json.put(k, v)
+        prefs.edit().putString(KEY_SEEN, json.toString()).apply()
+        return true
+    }
+
+    private fun readSeen(): Map<String, Long> {
+        val raw = prefs.getString(KEY_SEEN, null) ?: return emptyMap()
+        return try {
+            val o = JSONObject(raw)
+            o.keys().asSequence().associateWith { o.optLong(it, 0L) }
+        } catch (_: Exception) {
+            emptyMap()
+        }
+    }
+
     fun saveBankApps(apps: List<BankApp>) {
         val arr = JSONArray()
         apps.distinctBy { it.packageName }.take(MAX_BANK_APPS).forEach {
@@ -61,6 +87,7 @@ class NotificationCaptureSettings(context: Context) {
         private const val PREFS = "qadr_notification_capture"
         private const val KEY_ENABLED = "enabled"
         private const val KEY_BANK_APPS = "bank_apps"
+        private const val KEY_SEEN = "seen_alerts"
         const val MAX_BANK_APPS = 20
     }
 }

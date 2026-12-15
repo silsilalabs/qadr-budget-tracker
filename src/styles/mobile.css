@@ -702,6 +702,17 @@ button.phone-account-trigger { display: none; }
   color: inherit;
 }
 
+/* Desktop modal: matches the other SMS cards. Phone: matches the app shell's cards. */
+.capture-disclosure.is-desktop {
+  border-color: var(--line);
+  background: var(--soft-surface);
+}
+
+.capture-disclosure.is-mobile {
+  border-color: var(--m-border);
+  background: var(--m-surface);
+}
+
 .capture-disclosure-head,
 .capture-card-head {
   display: flex;
