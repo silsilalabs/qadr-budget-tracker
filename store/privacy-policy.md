@@ -1,10 +1,6 @@
 # {app} privacy policy
 
-_Draft. Fill in the parts in [brackets], replace {app} with the app's name, and have it
-read before publishing. It describes the app as built in December 2026; update it whenever
-the app starts collecting something new._
-
-**Last updated:** [date]
+**Last updated:** 15 December 2026
 
 {app} is a personal budgeting app made by Silsila Labs ("we"). This policy explains what
 the app stores, why, and the choices you have. It covers the Android app and the web app.
@@ -79,9 +75,9 @@ the notifications and emails you turn on.
 ## Who processes it for us
 
 - **Supabase** hosts the database, sign-in and server functions. Your data is stored on its
-  servers in [region].
+  servers in Mumbai, India.
 - **Google**, only if you choose "Continue with Google" to sign in.
-- **[email provider]** sends the emails you turn on (for example sign-in links and alerts).
+- **An email delivery service** sends the emails you turn on, such as sign-in links and alerts.
 - **Vercel** hosts the web app.
 
 They process data on our behalf and may not use it for anything else. All data travels over
@@ -90,15 +86,17 @@ encrypted connections (HTTPS).
 ## How long we keep it
 
 For as long as you keep your account. When you delete your account, your records are deleted
-straight away. Server backups that may still contain them are overwritten within [number]
-days.
+from our database straight away. Entries you made on a household's joint accounts stay with
+that household, because they are part of its shared records.
 
 ## Your choices
 
-- **See and export your data:** More > Settings & Backup > export a full backup at any time.
+- **See and export your data:** export a full backup from Settings & Backup (under More on a
+  phone, or Settings on the web) at any time.
 - **Correct or delete records:** edit or delete any record in the app.
-- **Delete your account:** More > Settings & Backup > Delete my account. This deletes your
-  account and everything in it. If you no longer have the app, see [account deletion page URL].
+- **Delete your account:** choose Delete my account in Settings & Backup. This deletes your
+  account and everything in it. If you no longer have the app, see
+  [how to delete your account](/delete-account).
 - **Turn off notifications or learning** in the app's settings at any time.
 
 ## Children
@@ -113,4 +111,4 @@ the app.
 
 ## Contact
 
-[contact email]
+Questions about this policy or your data: {contactEmail}
