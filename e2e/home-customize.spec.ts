@@ -47,7 +47,9 @@ test("Home edit mode hides and moves sections, and remembers the layout", async 
 });
 
 test("a section can be dragged to a new place by its grip", async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 1000 });
+  // Tall enough that both grips sit on screen, away from the edges that
+  // scroll the page while dragging.
+  await page.setViewportSize({ width: 1440, height: 1800 });
   await openDemo(page);
   await page.getByRole("button", { name: "Customize Home" }).click();
   const grip = page.getByRole("button", { name: "Drag to move Your accounts" });
@@ -58,7 +60,7 @@ test("a section can be dragged to a new place by its grip", async ({ page }) => 
   await page.mouse.down();
   await page.mouse.move(to.x + to.width / 2, to.y + 12, { steps: 10 });
   await page.mouse.up();
-  expect((await sectionOrder(page))[0]).toBe("accounts");
+  await expect.poll(async () => (await sectionOrder(page))[0]).toBe("accounts");
 });
 
 test("summary cards open Activity with the matching filter", async ({ page }) => {
