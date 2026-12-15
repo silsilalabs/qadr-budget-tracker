@@ -85,7 +85,10 @@ const byText = (re) => (attr) => re.test(attr("text")) || re.test(attr("content-
 
 function logNotifications() {
   const xml = dumpUi();
-  const texts = [...xml.matchAll(/ text="([^"]+)"/g)].map((m) => m[1]).filter((t) => /AED|Sifr|CAFE|Cafe/i.test(t));
+  const texts = [...xml.matchAll(/<node [^>]*>/g)]
+    .map((m) => [m[0].match(/ text="([^"]*)"/)?.[1] ?? "", m[0].match(/ package="([^"]*)"/)?.[1] ?? ""])
+    .filter(([t]) => /AED|Sifr|CAFE|Cafe|review|added/i.test(t))
+    .map(([t, p]) => `${p}: ${t}`);
   log(`notification shade: ${texts.slice(0, 6).join(" | ") || "nothing from Sifr"}`);
 }
 
@@ -200,6 +203,7 @@ async function signIn() {
   sh("cmd statusbar collapse || true");
 }
 
+let currentPage = null;
 let recorder = null;
 async function startRecording() {
   sh("rm -f /sdcard/sms-demo.mp4");
@@ -217,6 +221,7 @@ async function stopRecording() {
 
 async function scenes() {
   const { page } = await connect();
+  currentPage = page;
   sh("settings put system show_touches 1");
   sh(`am start -n ${ACTIVITY}`);
   await sleep(1500);
@@ -345,6 +350,7 @@ try {
   process.exit(0);
 } catch (err) {
   console.error(`[demo] ${step} failed: ${err?.message ?? err}`);
+  if (currentPage) await describe(currentPage, "screen when it failed");
   await screenshot(`${step}-error`);
   process.exit(1);
 }
