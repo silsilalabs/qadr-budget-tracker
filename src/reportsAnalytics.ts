@@ -5,7 +5,7 @@ import {
   type Kind,
   type Transaction,
 } from "./domain.ts";
-import { DEFAULT_CURRENCY, normalizeCurrencyCode } from "./currency.ts";
+import { mainCurrency, normalizeCurrencyCode } from "./currency.ts";
 import {
   accountCurrencyMap,
   convertTransactionToReporting,
@@ -163,7 +163,7 @@ function metricsFor(
   options?: ReportingOptions,
 ): PeriodMetrics {
   const target = normalizeCurrencyCode(
-    options?.reportingCurrency ?? DEFAULT_CURRENCY,
+    options?.reportingCurrency ?? mainCurrency(),
   );
   const accCurr = options?.accounts
     ? accountCurrencyMap(options.accounts)
@@ -251,7 +251,7 @@ export function computePayeeBreakdown(
   const kind = options?.kind ?? "expense";
   const limit = options?.limit ?? 10;
   const target = normalizeCurrencyCode(
-    options?.reportingCurrency ?? DEFAULT_CURRENCY,
+    options?.reportingCurrency ?? mainCurrency(),
   );
   const accCurr = options?.accounts
     ? accountCurrencyMap(options.accounts)
@@ -332,7 +332,7 @@ export function computeCategoryTrends(
   const monthsCount = Math.max(1, options?.monthsCount ?? 6);
   const topCategories = Math.max(1, options?.topCategories ?? 5);
   const target = normalizeCurrencyCode(
-    options?.reportingCurrency ?? DEFAULT_CURRENCY,
+    options?.reportingCurrency ?? mainCurrency(),
   );
   const accCurr = options?.accounts
     ? accountCurrencyMap(options.accounts)

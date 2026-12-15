@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Check, ChevronDown, Search, X } from "lucide-react";
 import {
-  DEFAULT_CURRENCY,
+  mainCurrency,
   DEFAULT_RECENT_CURRENCIES,
   getCurrencyMeta,
   normalizeCurrencyCode,
@@ -65,7 +65,7 @@ export function CurrencyPicker({
   ariaLabel?: string;
   compact?: boolean;
 }) {
-  const code = normalizeCurrencyCode(value || DEFAULT_CURRENCY);
+  const code = normalizeCurrencyCode(value || mainCurrency());
   const selectedMeta = getCurrencyMeta(code);
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");

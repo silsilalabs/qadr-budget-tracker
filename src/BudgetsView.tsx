@@ -32,7 +32,7 @@ import {
   validateBudget,
   type BudgetProgress,
 } from "./budgets";
-import { formatCurrencyInput, parseCurrencyMinor } from "./currency";
+import { formatCurrencyInput, parseCurrencyMinor, mainCurrency } from "./currency";
 import {
   errorMessage,
   reportingCurrency,
@@ -934,7 +934,7 @@ type OwnedForm = { homeId: string; item?: Budget; ending?: boolean; draft?: Part
 
 /** The ledger a household's own budgets are measured against. */
 function householdBudgetLedger(ledger: Ledger, data: OwnedBudgetData, householdExpenses: HouseholdExpense[]): Ledger {
-  const virtualCurrencies = [...new Set(householdExpenses.map((e) => e.currency || "AED"))];
+  const virtualCurrencies = [...new Set(householdExpenses.map((e) => e.currency || mainCurrency()))];
   return {
     ...ledger,
     accounts: [

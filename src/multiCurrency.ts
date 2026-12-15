@@ -1,7 +1,8 @@
 import {
   computeImpliedRate,
   convertMinor,
-  DEFAULT_CURRENCY,
+  AED,
+  mainCurrency,
   getCurrencyDecimals,
   getPeggedFallbackRate,
   normalizeCurrencyCode,
@@ -131,7 +132,7 @@ export function accountCurrencyMap(
 export function reportingTotals(
   transactions: readonly Transaction[],
   accounts: readonly Account[],
-  reportingCurr: string = DEFAULT_CURRENCY,
+  reportingCurr: string = mainCurrency(),
   rateLookup: RateLookupFn = defaultRateLookup,
 ): {
   income: number;
@@ -147,7 +148,7 @@ export function reportingTotals(
 
   for (const t of transactions) {
     if (t.type !== "income" && t.type !== "expense") continue;
-    const from = accCurr.get(t.account_id) ?? DEFAULT_CURRENCY;
+    const from = accCurr.get(t.account_id) ?? mainCurrency();
     const conv = convertTransactionToReporting(t, from, target, rateLookup);
     if (conv.estimated) estimatedCount++;
     if (t.type === "income") income += conv.amount;
@@ -160,7 +161,7 @@ export function reportingTotals(
 export function totalNetBalanceInReporting(
   accounts: readonly Account[],
   transactions: Transaction[],
-  reportingCurr: string = DEFAULT_CURRENCY,
+  reportingCurr: string = mainCurrency(),
   asOfDate: string = today(),
   rateLookup: RateLookupFn = defaultRateLookup,
 ): { total: number; estimatedCount: number; currency: string } {
@@ -220,32 +221,32 @@ export function transactionAmountInAedMajor(
     Transaction,
     "amount" | "original_amount" | "original_currency" | "fx_rate" | "date"
   >,
-  accCurrency: string = DEFAULT_CURRENCY,
+  accCurrency: string = AED,
   rateLookup: RateLookupFn = defaultRateLookup,
 ): number {
   const accCode = normalizeCurrencyCode(accCurrency);
-  if (accCode === DEFAULT_CURRENCY && tx.amount > 0) {
+  if (accCode === AED && tx.amount > 0) {
     return tx.amount / 100;
   }
   const origCode = normalizeCurrencyCode(tx.original_currency ?? accCode);
-  if (origCode === DEFAULT_CURRENCY && (tx.original_amount ?? 0) > 0) {
+  if (origCode === AED && (tx.original_amount ?? 0) > 0) {
     return (tx.original_amount ?? 0) / 100;
   }
-  if (accCode !== DEFAULT_CURRENCY && tx.amount > 0) {
-    const { rate } = rateLookup(accCode, DEFAULT_CURRENCY, tx.date);
-    const effective = rate ?? getPeggedFallbackRate(accCode, DEFAULT_CURRENCY);
+  if (accCode !== AED && tx.amount > 0) {
+    const { rate } = rateLookup(accCode, AED, tx.date);
+    const effective = rate ?? getPeggedFallbackRate(accCode, AED);
     if (effective && effective > 0) {
       return (tx.amount / 10 ** getCurrencyDecimals(accCode)) * effective;
     }
   }
   if (tx.original_amount && tx.original_amount > 0) {
-    if (accCode === DEFAULT_CURRENCY && tx.fx_rate && tx.fx_rate > 0) {
+    if (accCode === AED && tx.fx_rate && tx.fx_rate > 0) {
       return (
         (tx.original_amount / 10 ** getCurrencyDecimals(origCode)) * tx.fx_rate
       );
     }
-    const { rate } = rateLookup(origCode, DEFAULT_CURRENCY, tx.date);
-    const effective = rate ?? getPeggedFallbackRate(origCode, DEFAULT_CURRENCY);
+    const { rate } = rateLookup(origCode, AED, tx.date);
+    const effective = rate ?? getPeggedFallbackRate(origCode, AED);
     if (effective && effective > 0) {
       return (
         (tx.original_amount / 10 ** getCurrencyDecimals(origCode)) * effective
@@ -332,7 +333,7 @@ export function findEstimatedStatementMatches(
 
     if (best) {
       usedExisting.add(best.tx.id);
-      const acctCode = accCurr.get(best.tx.account_id) ?? DEFAULT_CURRENCY;
+      const acctCode = accCurr.get(best.tx.account_id) ?? mainCurrency();
       const origCode = normalizeCurrencyCode(best.tx.original_currency ?? acctCode);
       const origMinor = best.tx.original_amount ?? incoming.amount;
       const recomputedFxRate =

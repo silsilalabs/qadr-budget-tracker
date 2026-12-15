@@ -1,3 +1,4 @@
+import { mainCurrency } from "./currency";
 import { ArrowRight, Plus, Settings as SettingsIcon } from "lucide-react";
 import type { Session } from "./client";
 import { LedgerScopeSwitch } from "./LedgerScopeSwitch";
@@ -26,7 +27,7 @@ export function AppTopbar({
   demo,
   session,
   userProfile,
-  currency = "AED",
+  currency = mainCurrency(),
   onOpenProfile,
   onOpenSettings,
 }: {

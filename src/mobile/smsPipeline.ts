@@ -4,7 +4,8 @@ import { transactionKey } from "../csv.ts";
 import {
   computeImpliedRate,
   convertMinor,
-  DEFAULT_CURRENCY,
+  AED,
+  mainCurrency,
   formatCurrencyInput,
   getCurrencyDecimals,
   getPeggedFallbackRate,
@@ -438,7 +439,7 @@ function parseGenericUaeFallback(
     country: null,
     balance_after: balanceAfter,
     is_bnpl: false,
-    is_foreign: Boolean(currency && currency !== DEFAULT_CURRENCY),
+    is_foreign: Boolean(currency && currency !== AED),
     date_in_text: dateInText(flat),
     warnings,
   };
@@ -779,7 +780,7 @@ export function processSingleSms(
     };
   }
 
-  const origCurrency = normalizeCurrencyCode(parsedV1.amount.currency);
+  const origCurrency = normalizeCurrencyCode(parsedV1.amount.currency || AED);
   const origMinor = parsedV1.amount.minor;
   const legacyType = mapV1ToLegacySmsType(
     parsedV1.kind,
@@ -874,14 +875,14 @@ export function processSingleSms(
 
   // Compute AED-equivalent major units for the categoriser model so ML features keep their meaning
   let amountForMlAed: number;
-  if (accCurrency === DEFAULT_CURRENCY && accountAmountMinor > 0) {
+  if (accCurrency === AED && accountAmountMinor > 0) {
     amountForMlAed = accountAmountMinor / 100;
-  } else if (origCurrency === DEFAULT_CURRENCY) {
+  } else if (origCurrency === AED) {
     amountForMlAed = origMinor / 100;
   } else {
     const aedRate =
-      lookupCachedFxRate(ctx.fxRates, origCurrency, DEFAULT_CURRENCY, date)?.rate ??
-      getPeggedFallbackRate(origCurrency, DEFAULT_CURRENCY);
+      lookupCachedFxRate(ctx.fxRates, origCurrency, AED, date)?.rate ??
+      getPeggedFallbackRate(origCurrency, AED);
     if (aedRate !== null && aedRate > 0) {
       amountForMlAed =
         (origMinor / 10 ** getCurrencyDecimals(origCurrency)) * aedRate;
@@ -918,7 +919,7 @@ export function processSingleSms(
     if (ctx.rules.length) {
       // Rule limits are kept in the reporting currency.
       const limitCurrency = normalizeCurrencyCode(
-        ctx.userSettings?.reporting_currency ?? DEFAULT_CURRENCY,
+        ctx.userSettings?.reporting_currency ?? mainCurrency(),
       );
       const limitRate =
         accCurrency === limitCurrency

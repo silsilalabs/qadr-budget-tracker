@@ -1,6 +1,8 @@
 // What moving personal categories into a household would take along, as
 // returned by the qadr_preview_category_move RPC.
 
+import { mainCurrency } from "./currency.ts";
+
 export type CategoryMoveLinks = {
   id: string;
   name: string;
@@ -88,7 +90,7 @@ export function normalizeCategoryMovePreview(raw: unknown): CategoryMovePreview 
         payee: String(t.payee ?? ""),
         amount: Number(t.amount) || 0,
         type: String(t.type ?? "expense"),
-        currency: String(t.currency ?? "AED"),
+        currency: String(t.currency ?? mainCurrency()),
         account_name: String(t.account_name ?? ""),
         category_id: String(t.category_id ?? ""),
         category_name: String(t.category_name ?? ""),

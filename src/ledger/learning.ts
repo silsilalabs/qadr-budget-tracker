@@ -6,7 +6,7 @@
    cleaned merchant text only (never the SMS). */
 import {
   convertMinor,
-  DEFAULT_CURRENCY,
+  AED,
   getPeggedFallbackRate,
   normalizeCurrencyCode,
 } from "../currency.ts";
@@ -95,15 +95,15 @@ export function makeExample(input: {
 }): LearningExample | null {
   const merchant_text = merchantKey(input.merchant);
   if (!merchant_text || !input.category_id) return null;
-  const code = normalizeCurrencyCode(input.currency);
+  const code = normalizeCurrencyCode(input.currency || AED);
   let amountFils = Math.max(0, Math.round(input.amount));
-  if (code !== DEFAULT_CURRENCY && amountFils > 0) {
+  if (code !== AED && amountFils > 0) {
     const rate =
       input.rateToAed && input.rateToAed > 0
         ? input.rateToAed
-        : getPeggedFallbackRate(code, DEFAULT_CURRENCY);
+        : getPeggedFallbackRate(code, AED);
     if (rate && rate > 0) {
-      amountFils = convertMinor(amountFils, code, DEFAULT_CURRENCY, rate);
+      amountFils = convertMinor(amountFils, code, AED, rate);
     }
   }
   return {

@@ -12,7 +12,7 @@ import {
 } from "./domain.ts";
 import type { UserSuggestion } from "./ledger/learning.ts";
 import {
-  DEFAULT_CURRENCY,
+  AED,
   getPeggedFallbackRate,
   convertMinor,
   normalizeCurrencyCode,
@@ -71,14 +71,14 @@ export function alertAmountInCurrency(
   const aedFigureIsAed = !(
     alert.parsed_fx_source === "same_currency" &&
     alert.parsed_currency &&
-    normalizeCurrencyCode(alert.parsed_currency) !== DEFAULT_CURRENCY
+    normalizeCurrencyCode(alert.parsed_currency) !== AED
   );
   if (aedFigure > 0 && aedFigureIsAed) {
-    if (target === DEFAULT_CURRENCY) return aedFigure;
+    if (target === AED) return aedFigure;
     if (alert.parsed_fx_source === "bank_sms") {
       const fromBilled = convertAmountToReporting(
         aedFigure,
-        DEFAULT_CURRENCY,
+        AED,
         target,
         date,
         rateLookup,
@@ -106,10 +106,10 @@ export function alertAmountInCurrency(
     }
   }
   const aed = alert.parsed_amount || 0;
-  if (target === DEFAULT_CURRENCY || aed <= 0) return aed;
+  if (target === AED || aed <= 0) return aed;
   const conv = convertAmountToReporting(
     aed,
-    DEFAULT_CURRENCY,
+    AED,
     target,
     date,
     rateLookup,
@@ -134,7 +134,7 @@ export function alertDisplayAmount(
   preferredCurrency: string,
   rateLookup: RateLookupFn = defaultRateLookup,
 ): { amount: number; currency: string } {
-  const preferred = normalizeCurrencyCode(preferredCurrency || DEFAULT_CURRENCY);
+  const preferred = normalizeCurrencyCode(preferredCurrency || AED);
   const amount = alertAmountInCurrency(alert, preferred, rateLookup);
   if (amount > 0) return { amount, currency: preferred };
   if (alert.parsed_currency && alert.parsed_original_amount) {
@@ -143,7 +143,7 @@ export function alertDisplayAmount(
       currency: normalizeCurrencyCode(alert.parsed_currency),
     };
   }
-  return { amount: alert.parsed_amount || 0, currency: DEFAULT_CURRENCY };
+  return { amount: alert.parsed_amount || 0, currency: AED };
 }
 
 export function pendingCapturedAlerts(
@@ -217,23 +217,23 @@ export function parseClipboardOrShareAlert(
   let parsedFxSource: CapturedAlert["parsed_fx_source"] = "same_currency";
 
   if (parsedOriginalAmount && parsedCurrency) {
-    if (parsedCurrency === DEFAULT_CURRENCY) {
+    if (parsedCurrency === AED) {
       parsedAmount = parsedOriginalAmount;
       parsedFxRate = 1;
     } else if (
-      parsed.billed_currency === DEFAULT_CURRENCY &&
+      parsed.billed_currency === AED &&
       parsed.billed_amount_minor
     ) {
       parsedAmount = parsed.billed_amount_minor;
       parsedFxSource = "bank_sms";
       parsedFxStatus = "exact";
     } else {
-      const pegged = getPeggedFallbackRate(parsedCurrency, DEFAULT_CURRENCY);
+      const pegged = getPeggedFallbackRate(parsedCurrency, AED);
       if (pegged !== null) {
         parsedAmount = convertMinor(
           parsedOriginalAmount,
           parsedCurrency,
-          DEFAULT_CURRENCY,
+          AED,
           pegged,
         );
         parsedFxRate = pegged;
@@ -259,18 +259,18 @@ export function parseClipboardOrShareAlert(
     if (extracted) {
       parsedCurrency = extracted.currency;
       parsedOriginalAmount = extracted.amountMinor;
-      if (extracted.currency === DEFAULT_CURRENCY) {
+      if (extracted.currency === AED) {
         parsedAmount = extracted.amountMinor;
         parsedFxRate = 1;
         parsedFxSource = "same_currency";
         parsedFxStatus = "exact";
       } else {
-        const pegged = getPeggedFallbackRate(extracted.currency, DEFAULT_CURRENCY);
+        const pegged = getPeggedFallbackRate(extracted.currency, AED);
         if (pegged !== null) {
           parsedAmount = convertMinor(
             extracted.amountMinor,
             extracted.currency,
-            DEFAULT_CURRENCY,
+            AED,
             pegged,
           );
           parsedFxRate = pegged;
@@ -482,7 +482,7 @@ export function suggestCategoryForAlert(
         // The parsed amount is in AED; rule limits are in the reporting currency.
         toLimitCurrency: ruleLimitConverterFrom(
           ledger,
-          DEFAULT_CURRENCY,
+          AED,
           alert.parsed_date || uaeToday(),
         ),
       },

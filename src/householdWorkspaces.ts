@@ -1,3 +1,4 @@
+import { mainCurrency } from "./currency.ts";
 import type {
   Account,
   Category,
@@ -213,7 +214,7 @@ export function householdExpenseToVirtualTransaction(
     id: `hx:${expense.id}`,
     type: "expense",
     amount: expense.amount,
-    account_id: `${HOUSEHOLD_EXPENSE_ACCOUNT_PREFIX}${expense.currency || "AED"}`,
+    account_id: `${HOUSEHOLD_EXPENSE_ACCOUNT_PREFIX}${expense.currency || mainCurrency()}`,
     to_account_id: null,
     category_id: expense.category_id,
     date: expense.date,

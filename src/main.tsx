@@ -1,3 +1,4 @@
+import { mainCurrency, setMainCurrency } from "./currency";
 import { translateText as uiText } from "./i18n";
 import type { SettleHome } from "./transferSettleUp";
 import {
@@ -353,6 +354,9 @@ function App() {
     [view, setView] = useState("month"),
     [rangeFrom, setRangeFrom] = useState(today().slice(0, 7)),
     [hidden, setHidden] = useState(false);
+  // Everything that formats or defaults a currency reads the main currency,
+  // so set it before anything below renders.
+  setMainCurrency(ledger.user_settings?.reporting_currency);
   const [workspaceParts, setWorkspaceParts] = useState<
     Partial<Record<WorkspaceSection, WorkspacePending | "ready">>
   >({});
@@ -1237,7 +1241,7 @@ function App() {
                   id: h.id,
                   name: h.name,
                   settleMode: h.settle_mode ?? "reimburse",
-                  currency: h.currency ?? "AED",
+                  currency: h.currency ?? mainCurrency(),
                   others: hhRes.members
                     .filter(
                       (m) =>
@@ -3044,7 +3048,7 @@ function App() {
       );
       if (projected.length > 0) {
         const currencies = [
-          ...new Set(projected.map((e) => e.currency || "AED")),
+          ...new Set(projected.map((e) => e.currency || mainCurrency())),
         ];
         return {
           transactions: [

@@ -3,7 +3,7 @@ import { BRAND } from "./brand";
 
 test("public landing keeps download and portal access distinct", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "See where your dirhams go." })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "See where your money goes." })).toBeVisible();
   await expect(page.getByRole("link", { name: "Download for Android" })).toHaveAttribute(
     "href", "https://github.com/silsilalabs/qadr-budget-tracker/releases/latest",
   );

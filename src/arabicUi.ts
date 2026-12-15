@@ -1951,4 +1951,6 @@ export const ARABIC_UI: Record<string, string> = {
   "SMS reading is off in this build": "قراءة الرسائل النصية متوقفة في هذا الإصدار",
   "You can read bank alerts from notifications below, review captured alerts and import SMS Backup XML files.": "يمكنك قراءة تنبيهات البنك من الإشعارات أدناه، ومراجعة التنبيهات الملتقطة، واستيراد ملفات SMS Backup بصيغة XML.",
   "This link mixes SMS senders and a bank app. If the bank sends both for the same purchase, it may be added twice.": "يجمع هذا الربط بين جهات رسائل نصية وتطبيق بنك. إذا أرسل البنك الاثنين للعملية نفسها، فقد تُضاف مرتين.",
+  "Main currency": "العملة الرئيسية",
+  "Manage password, email, two-factor authentication, main currency, notifications, and backups.": "إدارة كلمة المرور والبريد الإلكتروني والتحقق بخطوتين والعملة الرئيسية والإشعارات والنسخ الاحتياطية.",
 };

@@ -14,7 +14,36 @@ export {
   type CurrencyMeta,
 } from "./currencyData.ts";
 
+/**
+ * The UAE dirham, for amounts that are in dirhams by nature: UAE bank
+ * messages, metal prices, Zewar values and the USD pegs. Code that means
+ * "the user's currency" uses mainCurrency() instead.
+ */
+export const AED = "AED" as const;
+
+/**
+ * The currency used before a user's own choice is known (a new settings row,
+ * an empty backup). Existing users already have AED saved as their main
+ * currency, so it stays their default.
+ */
 export const DEFAULT_CURRENCY = "AED" as const;
+
+let currentMainCurrency: string = DEFAULT_CURRENCY;
+
+/**
+ * The signed-in user's main currency: the reporting currency in Settings.
+ * New accounts start in it, totals, budgets and reports show in it, and an
+ * amount with no currency of its own is read as being in it.
+ */
+export function mainCurrency(): string {
+  return currentMainCurrency;
+}
+
+/** Sets the main currency. Called whenever the user's settings load or change. */
+export function setMainCurrency(code: string | null | undefined): void {
+  const next = (code ?? "").trim().toUpperCase();
+  currentMainCurrency = THREE_LETTER_CODE_RE.test(next) ? next : DEFAULT_CURRENCY;
+}
 
 export type SupportedCurrencyCode = string;
 
@@ -52,7 +81,7 @@ const MAX_FX_RATE = 1_000_000;
 
 export function normalizeCurrencyCode(code: string | null | undefined): string {
   const trimmed = (code ?? "").trim().toUpperCase();
-  return trimmed || DEFAULT_CURRENCY;
+  return trimmed || currentMainCurrency;
 }
 
 export function isThreeLetterCurrencyCode(code: string): boolean {
@@ -151,7 +180,7 @@ export function parseCurrencyMinor(
  */
 export function formatCurrencyInput(
   minorUnits: number,
-  currency: string = DEFAULT_CURRENCY,
+  currency: string = currentMainCurrency,
 ): string {
   const decimals = getCurrencyDecimals(currency);
   const safe = Math.trunc(minorUnits);
@@ -228,7 +257,7 @@ export function convertToAedFils(
   ) {
     throw new Error("Original amount must be zero or greater.");
   }
-  return convertMinor(originalMinorUnits, code, DEFAULT_CURRENCY, fxRate);
+  return convertMinor(originalMinorUnits, code, AED, fxRate);
 }
 
 /**
@@ -271,7 +300,7 @@ function formatFallbackCurrency(
  */
 export function formatCurrency(
   minorUnits: number,
-  currency: string = DEFAULT_CURRENCY,
+  currency: string = currentMainCurrency,
   locale: string = "en-AE",
 ): string {
   const code = normalizeCurrencyCode(currency);

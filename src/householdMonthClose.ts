@@ -5,7 +5,7 @@ import type {
   HouseholdExpense,
   HouseholdSettlement,
 } from "./domain.ts";
-import { formatCurrencyInput } from "./currency.ts";
+import { formatCurrencyInput, mainCurrency as appMainCurrency } from "./currency.ts";
 import { toCsvRow } from "./export.ts";
 import { reimburseBalances, splitDebts } from "./sharedExpenses.ts";
 
@@ -67,7 +67,7 @@ export function householdMonthClose(input: {
   const end = nextMonthStart(month);
   const start = `${month}-01`;
   const mode = household.settle_mode ?? "reimburse";
-  const mainCurrency = household.currency || "AED";
+  const mainCurrency = household.currency || appMainCurrency();
   const mine = <T extends { household_id: string; date: string }>(list: readonly T[]) =>
     list.filter((x) => x.household_id === household.id && x.date < end);
   const byDate = <T extends { date: string; id: string }>(a: T, b: T) =>

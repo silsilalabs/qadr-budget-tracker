@@ -1,6 +1,6 @@
 import type { BudgetReport } from "./budgets.ts";
 import {
-  DEFAULT_CURRENCY,
+  mainCurrency,
   formatCurrencyInput,
   formatFxRate,
   normalizeCurrencyCode,
@@ -95,7 +95,7 @@ export function transactionsToCsv(
 
   for (const t of transactions) {
     const accountCurrency =
-      accountCurrencies.get(t.account_id) ?? DEFAULT_CURRENCY;
+      accountCurrencies.get(t.account_id) ?? mainCurrency();
     const origCurrency = normalizeCurrencyCode(
       t.original_currency ?? accountCurrency,
     );
@@ -150,7 +150,7 @@ export function reportToCsv(params: {
 }): string {
   const { rangeLabel, summary, spending, budgetReport } = params;
   const currency = normalizeCurrencyCode(
-    params.currency ?? budgetReport?.currency ?? DEFAULT_CURRENCY,
+    params.currency ?? budgetReport?.currency ?? mainCurrency(),
   );
   const fmt = (minorVal: number) => formatCurrencyInput(minorVal, currency);
   const net = summary.income - summary.expense;

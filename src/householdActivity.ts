@@ -1,3 +1,4 @@
+import { mainCurrency } from "./currency.ts";
 import type { HouseholdActivity, HouseholdRole } from "./domain.ts";
 import { HOUSEHOLD_ROLE_LABELS } from "./household.ts";
 
@@ -19,7 +20,7 @@ export function describeActivity(
 ): string {
   const d = a.details ?? {};
   const actor = label(a.actor_id);
-  const amount = () => fmt(num(d.amount), str(d.currency) || "AED");
+  const amount = () => fmt(num(d.amount), str(d.currency) || mainCurrency());
   switch (a.kind) {
     case "expense_shared":
       return `${actor} ${t("shared")} ${str(d.payee) || t("an expense")}, ${amount()}`;
@@ -94,7 +95,7 @@ export function activityLine(a: HouseholdActivity, w: ActivityWords): ActivityLi
   const d = a.details ?? {};
   const who = (id: string | null, start: boolean) =>
     id && w.selfId && id === w.selfId ? t(start ? "You" : "you") : w.label(id);
-  const amount = () => w.fmt(num(d.amount), str(d.currency) || "AED");
+  const amount = () => w.fmt(num(d.amount), str(d.currency) || mainCurrency());
   const base = { id: a.id, created: a.created };
   switch (a.kind) {
     case "expense_shared":
@@ -174,7 +175,7 @@ export function groupActivity(
       const totals = new Map<string, number>();
       const payees = new Map<string, number>();
       for (const a of run) {
-        const cur = str(a.details?.currency) || "AED";
+        const cur = str(a.details?.currency) || mainCurrency();
         totals.set(cur, (totals.get(cur) ?? 0) + num(a.details?.amount));
         const payee = str(a.details?.payee) || t("an expense");
         payees.set(payee, (payees.get(payee) ?? 0) + 1);

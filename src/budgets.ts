@@ -11,7 +11,7 @@ import {
   transactionCategoryAmountsInReporting,
   type RateLookupFn,
 } from "./multiCurrency.ts";
-import { DEFAULT_CURRENCY, normalizeCurrencyCode } from "./currency.ts";
+import { mainCurrency, normalizeCurrencyCode } from "./currency.ts";
 
 export const MAX_BUDGET_AMOUNT = 100_000_000_000;
 /** Share of a budget spent before a category is flagged as close to its limit. */
@@ -166,7 +166,7 @@ export function budgetReport(
   let estimatedCount = 0;
   for (const t of expenses) {
     const monthKey = t.date.slice(0, 7);
-    const fromCurr = accCurr.get(t.account_id) ?? DEFAULT_CURRENCY;
+    const fromCurr = accCurr.get(t.account_id) ?? mainCurrency();
     const converted = transactionCategoryAmountsInReporting(
       t,
       fromCurr,
@@ -252,7 +252,7 @@ export function unbudgetedCategories(
   const spentByCat = new Map<string, number>();
   for (const t of ledger.transactions) {
     if (t.type === "expense" && t.date.slice(0, 7) === month) {
-      const fromCurr = accCurr.get(t.account_id) ?? DEFAULT_CURRENCY;
+      const fromCurr = accCurr.get(t.account_id) ?? mainCurrency();
       const converted = transactionCategoryAmountsInReporting(
         t,
         fromCurr,

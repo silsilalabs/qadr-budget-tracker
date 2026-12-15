@@ -3,7 +3,7 @@
 import {
   computeImpliedRate,
   convertMinor,
-  DEFAULT_CURRENCY,
+  AED,
   formatCurrencyInput,
   getCurrencyDecimals,
   getPeggedFallbackRate,
@@ -175,7 +175,7 @@ export function previewSms(
           : "fallback";
       const type = parsed.direction === "debit" ? "expense" : "income";
 
-      const origCurrency = normalizeCurrencyCode(parsed.currency);
+      const origCurrency = normalizeCurrencyCode(parsed.currency || AED);
       const origMinor = parsed.amount_minor;
       const warnings = [...parsed.warnings];
       const known = isSupportedCurrency(origCurrency);
@@ -233,7 +233,7 @@ export function previewSms(
       }
 
       const amountForMlAed =
-        accCurrency === DEFAULT_CURRENCY && amountMinor > 0
+        accCurrency === AED && amountMinor > 0
           ? amountMinor / 100
           : origMinor / 10 ** getCurrencyDecimals(origCurrency);
 
