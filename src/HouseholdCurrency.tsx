@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { CurrencyPicker } from "./CurrencyPicker";
 import { errorMessage } from "./domain";
 import { fxRateService, type ResolvedRate } from "./fxRates";
@@ -25,6 +25,8 @@ export function HouseholdCurrency({
   const [working, setWorking] = useState(false);
   const [error, setError] = useState("");
   const [status, setStatus] = useState("");
+  // Only the newest rate request may set the rate shown and used.
+  const request = useRef(0);
 
   async function pick(next: string) {
     setError("");
@@ -33,23 +35,36 @@ export function HouseholdCurrency({
       setTarget(null);
       return;
     }
+    const id = ++request.current;
     setTarget(next);
     setRate(null);
     setLoadingRate(true);
     try {
       const resolved = await fxRateService.getRate(currency, next);
-      setRate(resolved);
+      if (id === request.current) setRate(resolved);
     } finally {
-      setLoadingRate(false);
+      if (id === request.current) setLoadingRate(false);
     }
   }
 
+  // The rate must be for exactly this change, or none is sent.
+  const rateForTarget =
+    rate && target && rate.from === currency && rate.to === target
+      ? rate.rate
+      : null;
+
+  function cancel() {
+    request.current++;
+    setLoadingRate(false);
+    setTarget(null);
+  }
+
   async function confirm() {
-    if (!target) return;
+    if (!target || loadingRate) return;
     setError("");
     setWorking(true);
     try {
-      await onChange(target, rate?.rate ?? null);
+      await onChange(target, rateForTarget);
       setStatus(
         uiText("The household currency is now {currency}.").replace(
           "{currency}",
@@ -79,7 +94,7 @@ export function HouseholdCurrency({
       <CurrencyPicker
         value={target ?? currency}
         ariaLabel={uiText("Household currency")}
-        disabled={busy}
+        disabled={busy || loadingRate}
         onChange={(next) => void pick(next)}
       />
       {target && (
@@ -94,13 +109,13 @@ export function HouseholdCurrency({
           <p className="muted small">
             {loadingRate
               ? uiText("Getting today's exchange rate…")
-              : rate?.rate
+              : rate && rateForTarget
                 ? uiText(
                     "Budgets this household owns will be converted at 1 {from} = {rate} {to}, the rate for {date}.",
                   )
                     .replace("{from}", currency)
                     .replace("{to}", target)
-                    .replace("{rate}", formatRate(rate.rate))
+                    .replace("{rate}", formatRate(rateForTarget))
                     .replace("{date}", rate.rateDate)
                 : uiText(
                     "No exchange rate is available right now. A household with budgets keeps its currency until a rate is available.",
@@ -118,7 +133,7 @@ export function HouseholdCurrency({
               type="button"
               className="secondary"
               disabled={working}
-              onClick={() => setTarget(null)}
+              onClick={cancel}
             >
               {uiText("Cancel")}
             </button>
