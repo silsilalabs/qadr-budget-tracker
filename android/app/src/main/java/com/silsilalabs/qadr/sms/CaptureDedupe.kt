@@ -28,11 +28,15 @@ object CaptureDedupe {
             .lowercase()
     }
 
-    /** Null when there is no text to compare. */
-    fun fingerprint(body: String): String? {
+    /**
+     * Null when there is no text to compare. With an account, the fingerprint only matches
+     * captures headed for that same account, so identical text on two accounts stays two.
+     */
+    fun fingerprint(body: String, accountId: String = ""): String? {
         val norm = normalizeBody(body)
         if (norm.isEmpty()) return null
-        return sha256Hex(norm)
+        val account = accountId.trim()
+        return sha256Hex(if (account.isEmpty()) norm else "account:$account\n$norm")
     }
 
     fun normalizeSource(source: String?): String {

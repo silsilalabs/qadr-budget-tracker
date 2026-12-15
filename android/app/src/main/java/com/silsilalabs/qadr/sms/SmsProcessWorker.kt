@@ -255,7 +255,11 @@ class SmsProcessWorker(
     ): DecisionOutcome {
         val action = decision.optNonNullString("action", "skip")
         val smsHash = decision.optNonNullString("smsHash")
-        val fingerprint = if (action == "skip" || smsHash.isBlank()) null else CaptureDedupe.fingerprint(rawBody)
+        val fingerprint = if (action == "skip" || smsHash.isBlank()) {
+            null
+        } else {
+            CaptureDedupe.fingerprint(rawBody, decision.optNonNullString("accountId"))
+        }
         if (fingerprint == null) return applyDecisionOnce(decision, ctxJson, ownerKey, rawBody)
         if (db.isProcessed(smsHash, ownerKey)) return DecisionOutcome.COVERED
 

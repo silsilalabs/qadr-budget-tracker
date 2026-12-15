@@ -65,7 +65,9 @@ class BankNotificationListener : NotificationListenerService() {
                 if (smsRouteActive()) return
                 val messages = NotificationCaptureRules.recentMessages(smsMessages(sbn, notification), now)
                 for (m in messages) {
-                    if (db.hasEnabledLinkForSender(m.sender)) enqueue(m.sender, m.body, m.timestampMs)
+                    if (!db.hasEnabledLinkForSender(m.sender)) continue
+                    // Each SMS keeps its own time, so two identical charges stay two.
+                    enqueueIfNew(settings, sbn, m.sender, m.body, m.timestampMs, now, messageTimeIsIdentity = true)
                 }
             }
             NotificationCaptureRules.Kind.BANK_APP -> {
@@ -79,7 +81,8 @@ class BankNotificationListener : NotificationListenerService() {
                 )
                 if (NotificationCaptureRules.isPlaceholder(body)) return
                 val ts = notification.`when`.takeIf { it > 0L } ?: sbn.postTime
-                enqueue(sender, body, ts)
+                // A bank app may update one alert with a new time; the time isn't its identity.
+                enqueueIfNew(settings, sbn, sender, body, ts, now, messageTimeIsIdentity = false)
             }
         }
     }
@@ -124,6 +127,27 @@ class BankNotificationListener : NotificationListenerService() {
             )?.toString().orEmpty()
         if (title.isBlank() || body.isBlank()) return emptyList()
         return listOf(NotificationCaptureRules.Message(title, body, fallbackTs))
+    }
+
+    /** Skips an alert this notification already delivered (an in-place update or repost). */
+    private fun enqueueIfNew(
+        settings: NotificationCaptureSettings,
+        sbn: StatusBarNotification,
+        sender: String,
+        body: String,
+        timestampMs: Long,
+        nowMs: Long,
+        messageTimeIsIdentity: Boolean,
+    ) {
+        val fingerprint = CaptureDedupe.fingerprint(body) ?: return
+        val key = NotificationCaptureRules.repostKey(
+            notificationKey = sbn.key.orEmpty(),
+            sender = sender,
+            bodyFingerprint = fingerprint,
+            messageTimeMs = if (messageTimeIsIdentity) timestampMs else null,
+        )
+        if (!settings.markCapturedIfNew(key, nowMs)) return
+        enqueue(sender, body, timestampMs)
     }
 
     private fun enqueue(sender: String, body: String, timestampMs: Long) {

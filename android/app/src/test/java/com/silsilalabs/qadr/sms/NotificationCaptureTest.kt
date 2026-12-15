@@ -2,6 +2,7 @@ package com.silsilalabs.qadr.sms
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -104,5 +105,47 @@ class NotificationCaptureTest {
         assertFalse(
             CaptureDedupe.isDuplicate("sms", "h1", t, "notification", "h2", t + CaptureDedupe.WINDOW_MS + 1),
         )
+    }
+
+    @Test
+    fun fingerprintIsScopedToTheAccount() {
+        val body = "AED 50.00 spent at Sample Store"
+        assertEquals(CaptureDedupe.fingerprint(body, "acc-1"), CaptureDedupe.fingerprint(body, "acc-1"))
+        assertNotEquals(CaptureDedupe.fingerprint(body, "acc-1"), CaptureDedupe.fingerprint(body, "acc-2"))
+        assertEquals(CaptureDedupe.fingerprint(body), CaptureDedupe.fingerprint(body, " "))
+    }
+
+    @Test
+    fun updatedNotificationIsARepostWithinTheWindow() {
+        val key = NotificationCaptureRules.repostKey("0|com.example.bank|7|null|10001", "app:com.example.bank", "abc")
+        val now = 10_000_000L
+        val seen = mapOf(key to now - 60_000L)
+        assertTrue(NotificationCaptureRules.isRepost(seen, key, now))
+        assertFalse(NotificationCaptureRules.isRepost(seen, key, now + NotificationCaptureRules.REPOST_WINDOW_MS))
+        val otherText = NotificationCaptureRules.repostKey("0|com.example.bank|7|null|10001", "app:com.example.bank", "def")
+        assertFalse(NotificationCaptureRules.isRepost(seen, otherText, now))
+    }
+
+    @Test
+    fun seenKeysArePrunedAndCapped() {
+        val now = 50_000_000L
+        val seen = buildMap {
+            put("old", now - NotificationCaptureRules.REPOST_WINDOW_MS - 1)
+            for (i in 0 until NotificationCaptureRules.MAX_SEEN_KEYS + 10) put("k$i", now - i)
+        }
+        val pruned = NotificationCaptureRules.pruneSeen(seen, now)
+        assertFalse(pruned.containsKey("old"))
+        assertEquals(NotificationCaptureRules.MAX_SEEN_KEYS, pruned.size)
+        assertTrue(pruned.containsKey("k0"))
+    }
+
+    @Test
+    fun identicalSmsAtDifferentTimesAreNotReposts() {
+        val now = 20_000_000L
+        val first = NotificationCaptureRules.repostKey("conv", "PARKING", "abc", messageTimeMs = now - 120_000L)
+        val second = NotificationCaptureRules.repostKey("conv", "PARKING", "abc", messageTimeMs = now - 60_000L)
+        val seen = mapOf(first to now - 100_000L)
+        assertFalse(NotificationCaptureRules.isRepost(seen, second, now))
+        assertTrue(NotificationCaptureRules.isRepost(seen, first, now))
     }
 }
