@@ -65,10 +65,25 @@ function findNode(xml, test) {
   }
   return null;
 }
+// The emulator is slow, so Android sometimes asks whether to close an app that isn't
+// responding. Keep waiting instead.
+function dismissNotResponding(xml) {
+  const wait = findNode(xml, (a) => a("resource-id") === "android:id/aerr_wait");
+  if (!wait) return false;
+  sh(`input tap ${Math.round((wait.x1 + wait.x2) / 2)} ${Math.round((wait.y1 + wait.y2) / 2)}`);
+  log("dismissed an app-not-responding dialog");
+  return true;
+}
+
 async function nativeTap(label, test, timeoutMs = 15000) {
   const end = Date.now() + timeoutMs;
   while (Date.now() < end) {
-    const node = findNode(dumpUi(), test);
+    const xml = dumpUi();
+    if (dismissNotResponding(xml)) {
+      await sleep(800);
+      continue;
+    }
+    const node = findNode(xml, test);
     if (node) {
       sh(`input tap ${Math.round((node.x1 + node.x2) / 2)} ${Math.round((node.y1 + node.y2) / 2)}`);
       log(`tapped ${label}`);
