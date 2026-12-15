@@ -475,26 +475,130 @@ button.account-breakdown-cell:focus-visible {
 }
 
 
-/* Household activity feed (under shared expenses). */
+/* Household activity feed (under shared expenses), grouped by day. */
 .household-activity {
   display: grid;
-  gap: var(--sl-space-2, 8px);
-  margin-block-start: var(--sl-space-3, 12px);
+  gap: var(--sl-space-2);
+  margin-block-start: var(--sl-space-3);
 }
-.household-activity-list {
+.household-activity-card {
   display: grid;
-  gap: var(--sl-space-1, 4px);
+  border: 1px solid var(--line);
+  border-radius: var(--sl-radius-control);
+  background: var(--surface);
+  overflow: hidden;
+}
+.household-activity-day + .household-activity-day {
+  border-block-start: 1px solid var(--line);
+}
+.household-activity-date {
+  margin: 0;
+  padding-block: var(--sl-space-2) var(--sl-space-1);
+  padding-inline: var(--sl-space-3);
+  font-size: var(--sl-text-xs);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+  background: color-mix(in srgb, var(--soft-surface) 60%, transparent);
+}
+.household-activity-list,
+.household-activity-sublist {
+  display: grid;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 .household-activity-item {
   display: flex;
+  align-items: center;
+  gap: var(--sl-space-3);
+  min-height: 48px;
+  padding-block: var(--sl-space-2);
+  padding-inline: var(--sl-space-3);
+  font-size: var(--sl-text-base);
+}
+.household-activity-list > li + li {
+  border-block-start: 1px solid color-mix(in srgb, var(--line) 70%, transparent);
+}
+.household-activity-icon {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  inline-size: 28px;
+  block-size: 28px;
+  border-radius: 50%;
+  color: var(--muted);
+  background: var(--soft-surface);
+}
+.household-activity-icon.is-settle {
+  color: var(--sl-income);
+  background: color-mix(in srgb, var(--sl-income) 14%, transparent);
+}
+.household-activity-icon.is-member {
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+.household-activity-body {
+  flex: 1 1 auto;
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.household-activity-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.household-activity-note {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--sl-text-sm);
+  color: var(--muted);
+}
+.household-activity-amount {
+  flex: none;
+  font-weight: 600;
+}
+.household-activity-amount.is-settle {
+  color: var(--sl-income);
+}
+.household-activity-folded summary {
+  cursor: pointer;
+  list-style: none;
+}
+.household-activity-folded summary::-webkit-details-marker {
+  display: none;
+}
+.household-activity-folded summary:hover {
+  background: var(--hover-surface);
+}
+.household-activity-chevron {
+  flex: none;
+  color: var(--muted);
+  transition: transform 0.15s ease;
+}
+.household-activity-folded details[open] .household-activity-chevron {
+  transform: rotate(180deg);
+}
+.household-activity-sublist {
+  padding-block-end: var(--sl-space-2);
+  padding-inline-start: calc(28px + var(--sl-space-3) * 2);
+  padding-inline-end: calc(16px + var(--sl-space-3) * 2);
+  max-block-size: 18rem;
+  overflow-y: auto;
+}
+.household-activity-subitem {
+  display: flex;
   justify-content: space-between;
-  align-items: baseline;
-  gap: var(--sl-space-2, 8px);
-  padding-block: var(--sl-space-1, 4px);
-  border-block-end: 1px solid var(--line);
+  gap: var(--sl-space-3);
+  padding-block: var(--sl-space-1);
+  font-size: var(--sl-text-sm);
+  color: var(--text-soft);
+}
+.household-activity-more {
+  justify-self: start;
 }
 
 /* Demo: the offer to load a made-up household. */
@@ -507,6 +611,16 @@ button.account-breakdown-cell:focus-visible {
 /* Tabs across the top of the one Household page (wide screens). */
 .household-tabs {
   padding-block-start: var(--panel-inset);
+}
+.household-tabs .segmented {
+  flex-wrap: nowrap;
+  max-inline-size: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.household-tabs .segmented-btn {
+  flex: none;
+  white-space: nowrap;
 }
 
 /* A second list within a tab still needs its own label. */

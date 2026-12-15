@@ -7,7 +7,6 @@ import {
   ArrowLeftRight,
   ArrowUpRight,
   Check,
-  Download,
   Plus,
   RefreshCw,
   WifiOff,
@@ -981,17 +980,13 @@ export function PwaBanners({
   demo,
   updateAvailable,
   onApplyUpdate,
-  canInstall,
-  onInstall,
 }: {
   online: boolean;
   demo: boolean;
   updateAvailable: boolean;
   onApplyUpdate: () => void;
-  canInstall: boolean;
-  onInstall: () => void;
 }) {
-  if (online && !updateAvailable && !canInstall) return null;
+  if (online && !updateAvailable) return null;
 
   return (
     <div className="pwa-banners">
@@ -1015,19 +1010,6 @@ export function PwaBanners({
           </span>
           <button type="button" onClick={onApplyUpdate}>
             {uiText("Update now")}
-          </button>
-        </div>
-      )}
-      {canInstall && online && !updateAvailable && (
-        <div className="pwa-banner pwa-banner-install">
-          <span>
-            <Download size={15} />{" "}
-            {uiText(
-              "Install {app} for faster access and quick-add shortcuts.",
-            )}{" "}
-          </span>
-          <button type="button" onClick={onInstall}>
-            {uiText("Install app")}
           </button>
         </div>
       )}
