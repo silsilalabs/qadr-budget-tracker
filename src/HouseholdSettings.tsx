@@ -1,5 +1,5 @@
 import { translateText as uiText } from "./i18n";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import type { ExpenseSharesInput, SettleHouseholdInput } from "./backendTypes";
 import { OwnedHouseholdCategories, type OwnedCategoryBackend } from "./OwnedHouseholdCategories";
 import { SharedExpensesPanel } from "./SharedExpensesPanel";
@@ -365,6 +365,10 @@ export function HouseholdSettings({
     [],
   );
   const activityLoader = demo ? demoActivity : onLoadActivity;
+  const liveSettlementIds = useMemo(
+    () => (shared ? new Set(shared.settlements.map((x) => x.id)) : undefined),
+    [shared],
+  );
 
   const disabled = Boolean(busy || loading || working || !supported);
   const show = (part: HouseholdSection) => !section || section === part;
@@ -1410,10 +1414,12 @@ export function HouseholdSettings({
               {show("expenses") && shared && activityLoader && (
                 <HouseholdActivityFeed
                   householdId={hh.id}
+                  householdName={hh.name}
+                  selfId={effectiveUserId}
                   onLoad={activityLoader}
                   refreshKey={activityKey}
+                  liveSettlementIds={liveSettlementIds}
                   memberLabel={(uid) => {
-                    if (uid && uid === effectiveUserId) return uiText("You");
                     const m = activeMembers.find((x) => x.user_id === uid);
                     return m ? memberLabel(m) : uiText("A former member");
                   }}

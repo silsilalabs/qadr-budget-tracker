@@ -65,3 +65,42 @@ test("a settle-up counted from a transfer says so", () => {
     "The household paid Sam AED 10.00 · a transfer from Activity",
   );
 });
+
+import { activityLine, groupActivity } from "../src/householdActivity.ts";
+
+const words = { label, selfId: "u1", householdName: "Home", fmt };
+const at = (id: string, kind: HouseholdActivity["kind"], details: HouseholdActivity["details"], created: string, actor = "u1", subject: string | null = null) =>
+  ({ id, household_id: "h", actor_id: actor, kind, subject_id: subject, details, created }) as HouseholdActivity;
+
+test("the feed writes you as you, mid-sentence too", () => {
+  const paid = activityLine(at("s", "settled", { from_user: null, to_user: "u1", amount: 356500, currency: "AED", linked: true }, "2026-12-15T06:30:00Z"), words);
+  assert.equal(paid.text, "Home paid you back");
+  assert.equal(paid.amount, "AED 3565.00");
+  assert.equal(paid.note, "Counted from a transfer in Activity");
+  assert.equal(activityLine(at("e", "expense_shared", { payee: "Groceries", amount: 4500 }, "2026-12-15T06:30:00Z"), words).text,
+    "You shared Groceries");
+  assert.equal(activityLine(at("p", "settled", { from_user: "u2", to_user: "u1", amount: 100 }, "2026-12-15T06:30:00Z"), words).text,
+    "Lee paid you");
+});
+
+test("expenses shared together fold into one row, and undone settle-ups drop out", () => {
+  const rows = [
+    at("a", "expense_shared", { payee: "Noon Food", amount: 1000, currency: "AED" }, "2026-12-15T09:00:00Z"),
+    at("b", "expense_shared", { payee: "Noon Food", amount: 2000, currency: "AED" }, "2026-12-15T08:59:00Z"),
+    at("c", "expense_shared", { payee: "Noon Minutes", amount: 500, currency: "AED" }, "2026-12-15T08:58:00Z"),
+    at("old", "settled", { to_user: "u1", amount: 356500, currency: "AED" }, "2026-12-15T05:53:00Z", "u1", "gone"),
+    at("new", "settled", { to_user: "u1", amount: 356500, currency: "AED", linked: true }, "2026-12-15T10:00:00Z", "u1", "live"),
+    at("d", "expense_shared", { payee: "Rent", amount: 9000, currency: "AED" }, "2026-12-15T07:00:00Z", "u2"),
+  ];
+  const days = groupActivity(rows, words, new Set(["live"]));
+  assert.equal(days.length, 1);
+  const groups = days[0].groups;
+  assert.deepEqual(groups.map((g) => g.id), ["new", "group-a", "d"]);
+  assert.equal(groups[1].text, "You shared 3 expenses");
+  assert.equal(groups[1].amount, "AED 35.00");
+  assert.equal(groups[1].note, "Noon Food ×2 · Noon Minutes");
+  assert.equal(groups[1].items.length, 3);
+  assert.equal(groups[2].text, "Lee shared Rent");
+  assert.equal(groupActivity(rows, words).flatMap((d) => d.groups).filter((g) => g.tone === "settle").length, 2,
+    "without the live list nothing is dropped");
+});

@@ -45,12 +45,6 @@
   color: var(--text);
 }
 
-.pwa-banner-install {
-  background: var(--soft-surface);
-  border: 1px solid var(--line);
-  color: var(--text-soft);
-}
-
 .pwa-inline-notice {
   display: flex;
   align-items: center;
