@@ -342,13 +342,14 @@ async function scenes() {
 
   // 7. It shows up as a transaction to review.
   await caption(page, "Sifr turns it into a transaction: amount, merchant and account.");
-  await openTab(page, /Review/);
-  const card = page.getByText(/EXAMPLE CAFE|Example Cafe/i).first();
-  if (!(await card.waitFor({ timeout: 4000 }).then(() => true, () => false))) {
-    log("alert not in the review queue, opening Activity");
+  // A confident match is added straight to Activity; anything else waits in Review.
+  const reviewLabel = (await page.getByRole("tab", { name: /Review/ }).first().textContent()) ?? "";
+  if (/\(\s*[1-9]/.test(reviewLabel)) {
+    await openTab(page, /Review/);
+  } else {
     await tap(page, page.getByRole("button", { name: "Back" }), "Back");
     await tap(page, page.locator(".m-dock-pill").getByText("Activity", { exact: true }), "Activity");
-    await sleep(1500);
+    await page.getByText(/Example Cafe/i).first().waitFor({ timeout: 8000 }).catch(() => log("Example Cafe not in Activity yet"));
   }
   await describe(page, "after the alert");
   await screenshot("transaction");
