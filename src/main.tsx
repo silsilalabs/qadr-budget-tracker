@@ -262,7 +262,7 @@ import {
 } from "./period";
 import {
   registerServiceWorker,
-  useInstallPrompt,
+  suppressInstallPrompt,
   useOnlineStatus,
 } from "./pwa";
 import { PwaBanners, QuickAddFab, QuickAddModal } from "./QuickAdd";
@@ -533,7 +533,7 @@ function App() {
     plan?: LoanPayoffPlan | null;
   } | null>(null);
   const online = useOnlineStatus();
-  const { canInstall, promptInstall } = useInstallPrompt();
+  useEffect(() => suppressInstallPrompt(), []);
   const [swUpdate, setSwUpdate] = useState<(() => void) | null>(null);
   const [quickAdd, setQuickAdd] = useState<Partial<QuickAddDraft> | null>(
     () => {
@@ -4756,8 +4756,6 @@ function App() {
             demo={demo}
             updateAvailable={Boolean(swUpdate)}
             onApplyUpdate={() => swUpdate?.()}
-            canInstall={canInstall}
-            onInstall={() => void promptInstall()}
           />
           <AppPageHeader
             page={page}

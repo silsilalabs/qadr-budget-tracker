@@ -1,9 +1,4 @@
-import { useEffect, useState, useSyncExternalStore } from "react";
-
-interface BeforeInstallPromptEvent extends Event {
-  prompt(): Promise<void>;
-  userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
-}
+import { useSyncExternalStore } from "react";
 
 /**
  * Registers `/sw.js` in production builds only (never in `vite dev`),
@@ -98,34 +93,13 @@ export function useOnlineStatus(): boolean {
   );
 }
 
-export function useInstallPrompt() {
-  const [deferred, setDeferred] = useState<BeforeInstallPromptEvent | null>(
-    null,
-  );
-
-  useEffect(() => {
-    const onPrompt = (e: Event) => {
-      e.preventDefault();
-      setDeferred(e as BeforeInstallPromptEvent);
-    };
-    const onInstalled = () => setDeferred(null);
-    window.addEventListener("beforeinstallprompt", onPrompt);
-    window.addEventListener("appinstalled", onInstalled);
-    return () => {
-      window.removeEventListener("beforeinstallprompt", onPrompt);
-      window.removeEventListener("appinstalled", onInstalled);
-    };
-  }, []);
-
-  async function promptInstall() {
-    if (!deferred) return;
-    await deferred.prompt();
-    await deferred.userChoice.catch(() => undefined);
-    setDeferred(null);
-  }
-
-  return {
-    canInstall: deferred !== null,
-    promptInstall,
-  };
+/**
+ * The app doesn't offer to install itself. Chrome on Android would otherwise
+ * show its own "Add to Home screen" bar, so this quietly declines that offer.
+ * Someone who wants the app can still install it from the browser's menu.
+ */
+export function suppressInstallPrompt(): () => void {
+  const onPrompt = (e: Event) => e.preventDefault();
+  window.addEventListener("beforeinstallprompt", onPrompt);
+  return () => window.removeEventListener("beforeinstallprompt", onPrompt);
 }

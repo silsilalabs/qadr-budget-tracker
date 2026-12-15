@@ -682,6 +682,9 @@ export function SharedExpensesPanel({
 
       {recent.length > 0 && (
         <div className="household-list">
+          <div className="household-section-label household-subhead">
+            {uiText("Latest shared expenses")}
+          </div>
           {recent.map((e) => (
             <div className="household-member-row" key={e.id}>
               <div className="household-member-info">
@@ -732,18 +735,25 @@ export function SharedExpensesPanel({
 
       {recentSettlements.length > 0 && (
         <div className="household-list">
+          <div className="household-section-label household-subhead">
+            {uiText("Settle-ups")}
+          </div>
           {recentSettlements.map((s) => (
             <div className="household-member-row" key={s.id}>
               <div className="household-member-info">
                 <span className="household-member-name">
                   {s.from_user
-                    ? `${s.from_user === userId ? uiText("You") : memberLabel(s.from_user)} ${uiText("paid")} ${s.to_user === userId ? uiText("you") : memberLabel(s.to_user)}`
-                    : `${household.name} ${uiText("paid back")} ${s.to_user === userId ? uiText("you") : memberLabel(s.to_user)}`}
+                    ? uiText("{payer} paid {payee}")
+                        .replace("{payer}", s.from_user === userId ? uiText("You") : memberLabel(s.from_user))
+                        .replace("{payee}", s.to_user === userId ? uiText("you") : memberLabel(s.to_user))
+                    : uiText("{household} paid {payee} back")
+                        .replace("{household}", household.name)
+                        .replace("{payee}", s.to_user === userId ? uiText("you") : memberLabel(s.to_user))}
                 </span>
                 <span className="muted small">
                   {s.date}
                   {s.linked_transfer
-                    ? ` · ${uiText("a transfer from Activity")}`
+                    ? ` · ${uiText("Counted from a transfer in Activity")}`
                     : ""}
                 </span>
               </div>

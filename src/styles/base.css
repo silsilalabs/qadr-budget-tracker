@@ -683,6 +683,8 @@ h2 {
 /* Segmented control (filters and two- or three-way switches). */
 .segmented {
   display: inline-flex;
+  /* A <nav> is a column by default (see nav above); a switch is a row. */
+  flex-direction: row;
   align-items: center;
   gap: var(--sl-space-1);
   background: var(--soft-surface);
