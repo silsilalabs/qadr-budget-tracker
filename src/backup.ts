@@ -1,5 +1,5 @@
 import { BRAND } from "./brand.ts";
-import { LOAN_EXPENSE_HISTORY_REASON, matchesRecurringTransfer } from "./recurring.ts";
+import { LOAN_EXPENSE_HISTORY_REASON, sharesTransferEnd } from "./recurring.ts";
 import type { QadrBackend } from "./backendTypes.ts";
 import { accountNameKey } from "./accountNames.ts";
 import { uniqueCategoryName } from "./categoryNames.ts";
@@ -919,7 +919,7 @@ export function parseAndValidateBackup(rawText: string): {
         `Recurring occurrence #${i + 1} links a ${tx.type} transaction to a ${schedule.type} schedule.`,
       );
     }
-    if (schedule.type === "transfer" && !matchesRecurringTransfer(schedule, tx))
+    if (schedule.type === "transfer" && !sharesTransferEnd(schedule, tx))
       fail(`Recurring occurrence #${i + 1} does not match the scheduled transfer accounts.`);
     const schedDateKey = `${raw.recurring_id}|${occurrence_date}`;
     if (seenScheduleDate.has(schedDateKey)) {

@@ -174,7 +174,8 @@ export function RecurringSuggestionsTab({
             disabled={busy}
             onClick={() => onEditPattern?.(pattern)}
           >
-            <Pencil size={13} /> {uiText("Edit & create")}{" "}
+            <Pencil size={13} />{" "}
+            {uiText(pattern.resumesScheduleId ? "Edit & resume" : "Edit & create")}{" "}
           </button>
           <button
             type="button"
@@ -185,7 +186,9 @@ export function RecurringSuggestionsTab({
             <Check size={14} />{" "}
             {pattern.status === "ended"
               ? uiText("Add to history")
-              : uiText("Accept & schedule")}
+              : pattern.resumesScheduleId
+                ? uiText("Resume schedule")
+                : uiText("Accept & schedule")}
           </button>
         </div>
       </article>

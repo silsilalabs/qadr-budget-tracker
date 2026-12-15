@@ -14,6 +14,7 @@ import {
   daysInMonth,
   firstStepOnOrAfter,
   formatIsoDate,
+  generateOccurrences,
   occurrenceAtStep,
   parseIsoDate,
 } from "./recurring.ts";
@@ -77,6 +78,12 @@ export interface DetectedPattern {
   supportingTransactions: Transaction[];
   draftSchedule: Omit<RecurringSchedule, "id">;
   historicalLinks: { occurrence_date: string; transaction_id: string }[];
+  /**
+   * Set when the payments continue a schedule that was ended (often because
+   * the card or account changed). Accepting reopens that schedule, with
+   * `draftSchedule` as its new values, instead of adding a second one.
+   */
+  resumesScheduleId?: string;
 }
 
 const SERIES_ORDER: DetectableFrequency[] = [
@@ -196,6 +203,54 @@ function hasRecurringSignal(
       text,
     ) !== "other_recurring"
   );
+}
+
+/** True when `schedule` describes the same series of payments by name, cadence and amount. */
+function scheduleMatchesSeries(
+  schedule: RecurringSchedule,
+  type: RecurringKind,
+  frequency: DetectableFrequency,
+  medianAmount: number,
+  merchant: NormalizedMerchant,
+  memberMerchants: NormalizedMerchant[],
+): boolean {
+  return (
+    schedule.type === type &&
+    schedule.frequency === frequency &&
+    (schedule.amount === 0 || amountInBand(schedule.amount, medianAmount)) &&
+    scheduleAliases(schedule).some(
+      (name) =>
+        merchantSimilarity(name, merchant) >= 0.78 ||
+        memberMerchants.some((m) => merchantSimilarity(name, m) >= 0.78),
+    )
+  );
+}
+
+/**
+ * Maps each payment to the nearest due date of `schedule` (ignoring its end
+ * date). Returns null when a payment is too far from any due date, two
+ * payments land on one due date, or a due date is not after the schedule's
+ * end, so a resumed schedule keeps its existing history intact.
+ */
+function linksOnScheduleCadence(
+  schedule: RecurringSchedule,
+  payments: Transaction[],
+): { occurrence_date: string; transaction_id: string }[] | null {
+  const tolerance = Math.round(CADENCE_RULES[schedule.frequency as DetectableFrequency].toleranceDays / 2);
+  const cadence = { start_date: schedule.start_date, end_date: null, frequency: schedule.frequency };
+  const used = new Set<string>();
+  const links: { occurrence_date: string; transaction_id: string }[] = [];
+  for (const tx of payments) {
+    const near = generateOccurrences(cadence, addDays(tx.date, -tolerance), addDays(tx.date, tolerance));
+    if (!near.length) return null;
+    const best = near.reduce((a, b) =>
+      Math.abs(daysBetween(a, tx.date)) <= Math.abs(daysBetween(b, tx.date)) ? a : b,
+    );
+    if (used.has(best) || (schedule.end_date && best <= schedule.end_date)) return null;
+    used.add(best);
+    links.push({ occurrence_date: best, transaction_id: tx.id });
+  }
+  return links;
 }
 
 function seriesKeySuffix(amount: number): string {
@@ -393,6 +448,38 @@ export function detectRecurringPatterns(
       const merchant =
         [...memberMerchants].reverse().find((m) => m.key === nameKey) ??
         cand.groups[0].merchant;
+      const medianAmount = chainMedianAmount(chain, chain.members.length);
+
+      // A schedule that is still running over this series already covers it.
+      // Its payments are claimed here, so a longer cadence cannot split the
+      // same monthly payments into several "quarterly" series. A schedule
+      // that ended before these payments does not cover them: the series
+      // carried on (often on a new card) and is offered as a resume below.
+      const matchingSchedules = existingSchedules.filter((s) =>
+        scheduleMatchesSeries(s, type, frequency, medianAmount, merchant, memberMerchants),
+      );
+      const coverGraceDays = Math.round(CADENCE_RULES[frequency].periodDays * 1.5);
+      const covering = matchingSchedules.find(
+        (s) => !s.end_date || s.end_date >= addDays(stats.lastDate, -coverGraceDays),
+      );
+      if (covering) {
+        for (const t of memberTxs) consumed.add(t.id);
+        continue;
+      }
+
+      // Quarterly and yearly series need the gaps between payments to be
+      // empty. When the same merchant charged a similar amount in between,
+      // the real cadence is shorter (one monthly bill split three ways).
+      if (frequency === "quarterly" || frequency === "yearly") {
+        let between = 0;
+        for (const g of cand.groups) {
+          for (const t of g.txs) {
+            if (memberIds.has(t.id) || t.date <= stats.firstDate || t.date >= stats.lastDate) continue;
+            if (amountInBand(t.amount, medianAmount)) between++;
+          }
+        }
+        if (between >= Math.max(1, stats.count - 1)) continue;
+      }
 
       if (fastDaysBetween(stats.firstDate, stats.lastDate) < MIN_SERIES_SPAN[frequency]) continue;
 
@@ -421,7 +508,6 @@ export function detectRecurringPatterns(
       // A known subscription merchant may run several series side by side
       // (two plans, or one for a family member), so payments that form their
       // own series do not count against it.
-      const medianAmount = chainMedianAmount(chain, chain.members.length);
       let competing = 0;
       for (const g of cand.groups) {
         for (const t of g.txs) {
@@ -519,19 +605,13 @@ export function detectRecurringPatterns(
         }
       }
 
-      // Skip if an existing schedule already covers this series.
-      const alreadyScheduled = existingSchedules.some(
-        (s) =>
-          s.type === type &&
-          s.frequency === frequency &&
-          (s.amount === 0 || amountInBand(s.amount, medianAmount)) &&
-          scheduleAliases(s).some(
-            (name) =>
-              merchantSimilarity(name, merchant) >= 0.78 ||
-              memberMerchants.some((m) => merchantSimilarity(name, m) >= 0.78),
-          ),
-      );
-      if (alreadyScheduled) continue;
+      // A schedule for this series ended before these payments: reopen it on
+      // the account the payments now come from, rather than adding a second one.
+      const resumable = ended
+        ? undefined
+        : matchingSchedules
+            .filter((s) => s.end_date && s.end_date < stats.lastDate)
+            .sort((a, b) => (b.end_date ?? "").localeCompare(a.end_date ?? ""))[0];
 
       const baseKey = buildPatternKey(type, merchant.key, frequency);
       let patternKey = ended
@@ -641,8 +721,69 @@ export function detectRecurringPatterns(
         notesParts.push(`also billed as ${aliasNames.map((n) => `"${n}"`).join(", ")}`);
       }
 
+      // Reopen the ended schedule only when the new payments fill every due
+      // date after it ended, so no false "overdue" dates appear.
+      let resume:
+        | { schedule: RecurringSchedule; links: { occurrence_date: string; transaction_id: string }[] }
+        | null = null;
+      if (resumable?.end_date) {
+        const after = memberTxs.filter((t) => t.date > resumable.end_date!);
+        const links = after.length ? linksOnScheduleCadence(resumable, after) : null;
+        if (links?.length) {
+          const due = generateOccurrences(
+            { start_date: resumable.start_date, end_date: null, frequency: resumable.frequency },
+            addDays(resumable.end_date, 1),
+            links[links.length - 1].occurrence_date,
+          );
+          if (due.length === links.length) resume = { schedule: resumable, links };
+        }
+      }
+      if (resume) {
+        const account = ledger.accounts.find((a) => a.id === lastAccount);
+        explanationParts.push(
+          `continues your ended "${resume.schedule.name}" schedule${
+            lastAccount !== resume.schedule.account_id && account ? `, now paid from ${account.name}` : ""
+          }`,
+        );
+        patternKey = `${buildPatternKey(type, merchant.key, frequency)}:resume:${resume.schedule.id}`;
+        if (usedKeys.has(patternKey) || dismissed.has(patternKey)) continue;
+      }
+
       usedKeys.add(patternKey);
       for (const t of memberTxs) consumed.add(t.id);
+
+      const resumeDraft = (): Omit<RecurringSchedule, "id"> => {
+        const old = resume!.schedule;
+        const newCurrency = ledger.accounts.find((a) => a.id === lastAccount)?.currency;
+        return {
+          name: old.name,
+          type: old.type,
+          amount: estimatedAmount,
+          amount_type: amountType,
+          ...(old.currency && old.currency === (newCurrency ?? old.currency)
+            ? { currency: old.currency }
+            : {}),
+          account_id: lastAccount,
+          category_id: old.category_id ?? categoryId,
+          frequency: old.frequency,
+          start_date: old.start_date,
+          end_date: null,
+          status: "active",
+          notes: old.notes,
+        };
+      };
+      const resumeNext = resume
+        ? generateOccurrences(
+            { start_date: resume.schedule.start_date, end_date: null, frequency: resume.schedule.frequency },
+            addDays(
+              resume.links[resume.links.length - 1].occurrence_date > addDays(asOfDate, -1)
+                ? resume.links[resume.links.length - 1].occurrence_date
+                : addDays(asOfDate, -1),
+              1,
+            ),
+            addDays(asOfDate, 400),
+          )[0]
+        : undefined;
 
       results.push({
         patternKey,
@@ -657,9 +798,9 @@ export function detectRecurringPatterns(
         confidence: classification.confidence,
         confidenceTier: classification.confidence >= 0.75 ? "high" : "medium",
         categoryHint: classification.categoryHint,
-        accountId,
+        accountId: resume ? lastAccount : accountId,
         categoryId,
-        nextExpectedDate,
+        nextExpectedDate: resumeNext ?? nextExpectedDate,
         status: ended ? "ended" : "active",
         firstDate: stats.firstDate,
         lastDate: stats.lastDate,
@@ -668,7 +809,7 @@ export function detectRecurringPatterns(
         supportingTransactions: memberTxs
           .slice()
           .sort((a, b) => b.date.localeCompare(a.date)),
-        draftSchedule: {
+        draftSchedule: resume ? resumeDraft() : {
           name: merchant.displayName,
           type,
           amount: estimatedAmount,
@@ -681,7 +822,8 @@ export function detectRecurringPatterns(
           status: "active",
           notes: notesParts.join(" · "),
         },
-        historicalLinks,
+        historicalLinks: resume ? resume.links : historicalLinks,
+        ...(resume ? { resumesScheduleId: resume.schedule.id } : {}),
       });
     }
   }

@@ -127,13 +127,21 @@ test("recurring transfer confirmations link only matching existing transactions"
     () => validateOccurrenceConfirmation(input, confirmed),
     /already been confirmed/,
   );
+  // Moving one end keeps the linked history; moving both ends at once would
+  // leave a linked transfer that shares no account with the schedule.
+  assert.doesNotThrow(() =>
+    validateRecurringSchedule({ ...schedule, to_account_id: other.id }, confirmed),
+  );
+  assert.doesNotThrow(() =>
+    validateRecurringSchedule({ ...schedule, account_id: other.id }, confirmed),
+  );
   assert.throws(
     () =>
       validateRecurringSchedule(
-        { ...schedule, to_account_id: other.id },
+        { ...schedule, account_id: other.id, to_account_id: initial.id },
         confirmed,
       ),
-    /Unlink/,
+    /one account at a time/,
   );
   const plan = planAccountDeletion(confirmed, joint.id);
   assert.deepEqual(plan.recurringIds, [schedule.id]);
@@ -189,7 +197,11 @@ test("backup validates and round-trips transfer destination and linked occurrenc
     restored.data.recurring_occurrences[0].transaction_id,
     transfer.id,
   );
+  // A schedule that later moved its destination still restores its history.
   backup.data.recurring[0].to_account_id = other.id;
+  assert.doesNotThrow(() => parseAndValidateBackup(serializeBackup(backup)));
+  backup.data.recurring[0].account_id = other.id;
+  backup.data.recurring[0].to_account_id = initial.id;
   assert.throws(
     () => parseAndValidateBackup(serializeBackup(backup)),
     /does not match the scheduled transfer accounts/,

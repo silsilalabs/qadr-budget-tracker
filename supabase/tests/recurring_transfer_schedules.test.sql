@@ -78,7 +78,28 @@ select pg_temp.fails($$insert into public.qadr_recurring_occurrences (recurring_
 select pg_temp.fails($$insert into public.qadr_recurring_occurrences (recurring_id,occurrence_date,transaction_id)
   values ('40000000-0000-0000-0000-000000000001','2027-01-01','30000000-0000-0000-0000-000000000001')$$,'23505','one transfer cannot confirm twice');
 select pg_temp.fails($$update public.qadr_recurring set account_id=to_account_id,to_account_id=account_id
-  where id='40000000-0000-0000-0000-000000000001'$$,'23514','linked schedule accounts cannot be changed');
+  where id='40000000-0000-0000-0000-000000000001'$$,'23514','linked schedule cannot move both ends away from its history');
+select pg_temp.fails($$update public.qadr_recurring set type='expense', to_account_id=null
+  where id='40000000-0000-0000-0000-000000000001'$$,'23514','linked schedule type cannot be changed');
+insert into public.qadr_accounts (id, name) values ('20000000-0000-0000-0000-0000000000a3', 'A new card');
+update public.qadr_recurring set account_id='20000000-0000-0000-0000-0000000000a3'
+  where id='40000000-0000-0000-0000-000000000001';
+select pg_temp.expect(
+  (select account_id from public.qadr_recurring where id='40000000-0000-0000-0000-000000000001')
+    = '20000000-0000-0000-0000-0000000000a3'
+  and (select count(*) from public.qadr_recurring_occurrences
+       where recurring_id='40000000-0000-0000-0000-000000000001') = 1,
+  'linked schedule can move its source account and keeps its history');
+update public.qadr_recurring_occurrences set match_reason='still valid'
+  where recurring_id='40000000-0000-0000-0000-000000000001';
+select pg_temp.expect(true, 'history from the old account can still be edited');
+insert into public.qadr_transactions (id,type,amount,account_id,to_account_id,date) values
+ ('30000000-0000-0000-0000-000000000005','transfer',5000,'20000000-0000-0000-0000-0000000000a3','20000000-0000-0000-0000-00000000000f','2027-01-01');
+insert into public.qadr_recurring_occurrences (recurring_id,occurrence_date,transaction_id)
+  values ('40000000-0000-0000-0000-000000000001','2027-01-01','30000000-0000-0000-0000-000000000005');
+select pg_temp.expect(true, 'moved schedule links transfers from its new account');
+update public.qadr_recurring set account_id='20000000-0000-0000-0000-0000000000a1'
+  where id='40000000-0000-0000-0000-000000000001';
 select pg_temp.fails($$update public.qadr_transactions set account_id=to_account_id,to_account_id=account_id
   where id='30000000-0000-0000-0000-000000000001'$$,'23514','linked transaction accounts cannot be changed');
 -- Bulk review links existing history without rewriting the schedule start or ledger.
@@ -99,7 +120,7 @@ select pg_temp.expect(
   'the server accepts all 42 distinct historical payment links as one batch');
 select pg_temp.expect(
   (select start_date from public.qadr_recurring where id='40000000-0000-0000-0000-000000000001') = date '2026-12-01'
-  and (select count(*) from public.qadr_transactions) = 46,
+  and (select count(*) from public.qadr_transactions) = 47,
   'bulk linking does not change the scheduled start or create another transaction');
 insert into public.qadr_recurring(name,type,account_id,amount) values
   ('Existing expense flow', 'expense', '20000000-0000-0000-0000-0000000000a1', 100),

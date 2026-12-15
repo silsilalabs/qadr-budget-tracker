@@ -242,7 +242,9 @@ export function reconcileTransactions(
           }
         }
 
-        // Require at least meaningful payee similarity OR strong category+account+exact-amount alignment
+        // The schedule's account is where it is usually paid from, not a
+        // rule: a card change or a one-off payment from another account still
+        // matches. Without a payee match, only the usual account counts.
         const sameAccount = tx.account_id === schedule.account_id;
         const sameCategory =
           Boolean(schedule.category_id) &&
@@ -250,7 +252,7 @@ export function reconcileTransactions(
         if (merchantScore < 0.35 && !(sameAccount && amountScore >= 0.95 && absDays <= 2))
           continue;
 
-        const accountScore = sameAccount ? 1 : 0.2;
+        const accountScore = sameAccount ? 1 : 0.6;
         const categoryScore =
           !schedule.category_id || !tx.category_id
             ? 0.7
@@ -265,8 +267,9 @@ export function reconcileTransactions(
           accountScore * 0.08 +
           categoryScore * 0.04;
 
-        // Hard safety caps so cross-account or unexpected fixed-bill amount changes ask for confirmation
-        if (!sameAccount) rawConfidence = Math.min(rawConfidence, 0.82);
+        // Hard safety caps so unexpected fixed-bill amount changes or weak
+        // payee matches ask for confirmation
+        if (!sameAccount && merchantScore < 0.9) rawConfidence = Math.min(rawConfidence, 0.82);
         if (!safeAmountForAuto) rawConfidence = Math.min(rawConfidence, 0.83);
         if (merchantScore < 0.75) rawConfidence = Math.min(rawConfidence, 0.84);
 
@@ -308,6 +311,16 @@ export function reconcileTransactions(
         });
       }
     }
+  }
+
+  // A payment that fits a schedule on its own account belongs there, so the
+  // same merchant on two accounts (two plans, two cards) stays apart.
+  const txOnOwnAccount = new Set(
+    allScored.filter((c) => c.sameAccount).map((c) => c.transaction.id),
+  );
+  for (let i = allScored.length - 1; i >= 0; i--) {
+    const c = allScored[i];
+    if (!c.sameAccount && txOnOwnAccount.has(c.transaction.id)) allScored.splice(i, 1);
   }
 
   // Sort by highest confidence, then smallest date offset
@@ -353,8 +366,7 @@ export function reconcileTransactions(
     const canAutoLink =
       mode === "auto" &&
       c.confidence >= AUTO_LINK_THRESHOLD &&
-      c.merchantScore >= 0.75 &&
-      c.sameAccount &&
+      c.merchantScore >= (c.sameAccount ? 0.75 : 0.9) &&
       c.safeAmountForAuto &&
       !hasCompetingCandidate;
 

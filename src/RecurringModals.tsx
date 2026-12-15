@@ -274,7 +274,7 @@ export function RecurringEditorModal({
         <div className="form-row">
           <label>
             {" "}
-            {uiText(kind === "transfer" ? "From account" : "Account")}{" "}
+            {uiText(kind === "transfer" ? "From account" : "Usual account")}{" "}
             <select
               name="account_id"
               required
