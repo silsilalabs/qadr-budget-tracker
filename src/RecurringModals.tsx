@@ -753,7 +753,12 @@ export function ConfirmOccurrenceModal({
             {schedule.amount_type === "variable" && (
               <div className="notice">
                 {" "}
-                {uiText("Variable payment (expected")} {money(schedule.amount)}
+                {uiText("Variable payment (expected")}{" "}
+                {money(
+                  schedule.amount,
+                  schedule.currency ??
+                    accountCurrency(accountById.get(schedule.account_id)),
+                )}
                 {uiText("). Enter the actual")}{" "}
                 {schedule.type === "income" ? "received" : "paid"}{" "}
                 {uiText("amount below.")}{" "}
@@ -933,7 +938,7 @@ export function ConfirmOccurrenceModal({
                         className={t.type === "income" ? "green-text" : ""}
                       >
                         {t.type === "income" ? "+" : t.type === "expense" ? "−" : ""}
-                        {money(t.amount)}
+                        {money(t.amount, accountCurrency(account))}
                       </strong>
                     </label>
                   );

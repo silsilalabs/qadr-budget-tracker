@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import type { ImportTransaction } from "./csv";
 import {
+  accountCurrency,
   errorMessage,
   money,
   type CapturedAlert,
@@ -1600,7 +1601,10 @@ export function SmsAutoCaptureModal({
                       <small className="muted">
                         {uiText("Latest SMS reported balance:")}{" "}
                         <strong>
-                          {money(backfillSummary.latestBalanceAfter)}
+                          {money(
+                            backfillSummary.latestBalanceAfter,
+                            accountCurrency(backfillAccount),
+                          )}
                         </strong>
                         {backfillSummary.oldestDate && backfillSummary.newestDate
                           ? ` · Range: ${backfillSummary.oldestDate} to ${backfillSummary.newestDate}`
@@ -1725,7 +1729,7 @@ export function SmsAutoCaptureModal({
                                 <small className="muted">
                                   {g.count}{" "}
                                   {g.count === 1 ? "SMS" : "SMSes"} ·{" "}
-                                  {money(-g.totalFils)} · Latest {g.sampleDate}
+                                  {money(-g.totalFils, accountCurrency(backfillAccount))} · Latest {g.sampleDate}
                                 </small>
                               </div>
                               <select

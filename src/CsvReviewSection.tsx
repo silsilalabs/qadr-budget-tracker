@@ -196,7 +196,10 @@ export function CsvReviewSection({
                         <b>
                           {t?.date} ·{" "}
                           {t
-                            ? money(t.amount * (t.type === "expense" ? -1 : 1))
+                            ? money(
+                                t.amount * (t.type === "expense" ? -1 : 1),
+                                accountCurrency(accountById.get(t.account_id)),
+                              )
                             : ""}{" "}
                           · {t?.payee || "No payee"}
                         </b>
@@ -406,6 +409,9 @@ export function CsvReviewSection({
                         ? money(
                             r.transaction.amount *
                               (r.transaction.type === "expense" ? -1 : 1),
+                            accountCurrency(
+                              accountById.get(r.transaction.account_id),
+                            ),
                           )
                         : "—"}
                     </td>

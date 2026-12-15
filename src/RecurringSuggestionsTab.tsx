@@ -10,7 +10,7 @@ import {
   RefreshCw,
   Sparkles,
 } from "lucide-react";
-import { money, type Ledger } from "./domain.ts";
+import { accountCurrency, money, type Ledger } from "./domain.ts";
 import {
   transactionLabel,
   type DetectedPattern,
@@ -108,11 +108,11 @@ export function RecurringSuggestionsTab({
             <div className="card-amount">
               <b>
                 {pattern.amountType === "variable" ? "~" : ""}
-                {money(pattern.estimatedAmount)}
+                {money(pattern.estimatedAmount, accountCurrency(acc))}
               </b>
               <small>
                 {pattern.amountType === "variable"
-                  ? `Range ${money(pattern.minAmount)} – ${money(pattern.maxAmount)}`
+                  ? `Range ${money(pattern.minAmount, accountCurrency(acc))} – ${money(pattern.maxAmount, accountCurrency(acc))}`
                   : uiText("Consistent amount")}
               </small>
             </div>
@@ -150,7 +150,12 @@ export function RecurringSuggestionsTab({
                     <span className="supporting-payee">
                       {transactionLabel(tx)}
                     </span>
-                    <b>{money(tx.amount)}</b>
+                    <b>
+                      {money(
+                        tx.amount,
+                        accountCurrency(accountById.get(tx.account_id)),
+                      )}
+                    </b>
                   </div>
                 ))}
               </div>
@@ -269,7 +274,14 @@ export function RecurringSuggestionsTab({
                     {" "}
                     {uiText("Scheduled for")}{" "}
                     <b>{formatShortDate(candidate.occurrenceDate)}</b> (
-                    {money(candidate.schedule.amount)})
+                    {money(
+                      candidate.schedule.amount,
+                      candidate.schedule.currency ??
+                        accountCurrency(
+                          accountById.get(candidate.schedule.account_id),
+                        ),
+                    )}
+                    )
                   </p>
 
                   <div className="match-tx-preview">
@@ -279,7 +291,12 @@ export function RecurringSuggestionsTab({
                     <b>{transactionLabel(candidate.transaction)}</b>
                     <span>
                       {formatShortDate(candidate.transaction.date)} ·{" "}
-                      {money(candidate.transaction.amount)}
+                      {money(
+                        candidate.transaction.amount,
+                        accountCurrency(
+                          accountById.get(candidate.transaction.account_id),
+                        ),
+                      )}
                     </span>
                   </div>
 
