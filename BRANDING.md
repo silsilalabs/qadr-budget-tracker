@@ -67,7 +67,7 @@ Chart and category colours (the palette users pick from for categories and accou
 These are identifiers, not branding. Changing them breaks installs, sign-in or stored data, so they stay unless you decide otherwise:
 
 - **Android package id `com.silsilalabs.budget`.** It's neutral on purpose, so it fits any app name. Once an app is on Google Play its package id can never change. (Before December 2026 it was `com.silsilalabs.qadr`; installs of that id are a separate app.) The Java/Kotlin code still lives in `com.silsilalabs.qadr`, which users never see.
-- **The `qadr://` sign-in link** used by the Android app to come back from Google and email sign-in. It's registered in Supabase's redirect list and in the Android manifest. It is never shown to users.
+- **The `qadr://` app link**, kept so older builds and in-app notification links still open the app. New builds sign in through `sifr://auth-callback`; both are in Supabase's redirect list and the Android manifest. Neither is shown to users.
 - **The web address `qadr.silsilalabs.com`.** Moving it needs a new domain in Vercel and new redirect addresses in Supabase and Google sign-in. `siteUrl` in the config only changes what links and previews point to.
 - **Database tables (`qadr_*`), saved settings keys and the backup format id.** Renaming these would lose or orphan existing data.
 - **The GitHub repo name, the Supabase project, internal code names** (`QadrSms`, `QadrBackend` and so on) and the legacy PocketBase hooks.

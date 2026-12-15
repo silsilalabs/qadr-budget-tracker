@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!--
+        Play flavor (default). READ_SMS and RECEIVE_SMS are used under Google Play's
+        "SMS-based money management" exception: only messages from bank senders the user
+        links to an account are processed, and the app asks only after an in-app
+        explanation screen. Needs an approved Permissions Declaration in Play Console
+        before a bundle with these permissions can be released to any track.
+        REQUEST_IGNORE_BATTERY_OPTIMIZATIONS stays in the direct flavor only.
+    -->
+    <uses-permission android:name="android.permission.READ_SMS" />
+    <uses-permission android:name="android.permission.RECEIVE_SMS" />
+
+    <uses-feature
+        android:name="android.hardware.telephony"
+        android:required="false" />
+
+    <application>
+        <receiver
+            android:name=".sms.SmsBroadcastReceiver"
+            android:exported="true"
+            android:permission="android.permission.BROADCAST_SMS">
+            <intent-filter android:priority="999">
+                <action android:name="android.provider.Telephony.SMS_RECEIVED" />
+            </intent-filter>
+        </receiver>
+    </application>
+</manifest>

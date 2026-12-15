@@ -43,9 +43,19 @@ import { hasMoneyAndTransactionVerb } from "./sms/parse";
 import { buildAlertDraftsFromDecisions } from "./triageInbox";
 import {
   platformBridge,
+  type NotificationBankApp,
   type SmsPermissionStatus,
   type UnparsedSmsItem,
 } from "./mobile/platformBridge";
+import {
+  bankAppSenderEntries,
+  isAppSender,
+  mixesSmsAndAppSenders,
+  senderDisplayName,
+  smsPermissionDeniedMessage,
+} from "./mobile/captureConsent";
+import { CaptureDisclosure } from "./CaptureDisclosure";
+import { NotificationCaptureCard } from "./NotificationCaptureCard";
 import {
   createDefaultSmsLink,
   normalizeCardLast4,
@@ -147,6 +157,9 @@ export function SmsAutoCaptureModal({
     entryAction?.kind === "backfill" ? "backfill" : entryAction || initialAccountId ? "link_form" : "overview",
   );
   const [perms, setPerms] = useState<SmsPermissionStatus | null>(null);
+  // Google Play wants the disclosure on screen before Android's SMS prompt.
+  const [showSmsDisclosure, setShowSmsDisclosure] = useState(false);
+  const [bankApps, setBankApps] = useState<NotificationBankApp[]>([]);
   const [senders, setSenders] = useState<DiscoveredSmsSender[]>([]);
   const [loadingSenders, setLoadingSenders] = useState(false);
   const [modelState, setModelState] = useState<ModelState>({ status: "loading" });
@@ -227,6 +240,9 @@ export function SmsAutoCaptureModal({
     void platformBridge.getPermissionStatus().then((p) => {
       if (live) setPerms(p);
     });
+    void platformBridge.getNotificationCaptureStatus().then((st) => {
+      if (live) setBankApps(st.bankApps);
+    });
     void loadLedgerModel().then((m) => live && setModelState(m));
     void learning
       .load(categoryIds)
@@ -271,6 +287,7 @@ export function SmsAutoCaptureModal({
   }
 
   async function handleRequestPermissions() {
+    setShowSmsDisclosure(false);
     setBusy(true);
     setError("");
     try {
@@ -280,9 +297,7 @@ export function SmsAutoCaptureModal({
         setStatusMsg("SMS permissions granted. You can now link bank senders.");
         await refreshSenders();
       } else {
-        setError(
-          "SMS permission was not granted. On Android 13+, sideloaded APKs require enabling 'Allow restricted settings' in App Info first.",
-        );
+        setError(uiText(smsPermissionDeniedMessage(next.buildFlavor)));
       }
     } catch (e) {
       setError(errorMessage(e));
@@ -339,6 +354,12 @@ export function SmsAutoCaptureModal({
     }
     setCustomSender("");
   }
+
+  // Bank apps picked for notification alerts can be linked like SMS senders.
+  const pickerSenders = useMemo(
+    () => [...senders, ...bankAppSenderEntries(bankApps, senders)],
+    [senders, bankApps],
+  );
 
   const availableCardsForSelectedSenders = useMemo(() => {
     const set = new Set<string>();
@@ -1024,17 +1045,27 @@ export function SmsAutoCaptureModal({
               <div className="sms-info-card">
                 <Smartphone size={18} />
                 <div>
-                  <strong>{uiText("Play Store flavor installed")}</strong>
+                  <strong>{uiText("SMS reading is off in this build")}</strong>
                   <p className="muted small">
                     {uiText(
-                      "Direct SMS inbox access is available in the direct-install Android APK flavor. You can still review captured alerts and import SMS Backup XML files.",
+                      "You can read bank alerts from notifications below, review captured alerts and import SMS Backup XML files.",
                     )}
                   </p>
                 </div>
               </div>
             )}
 
-            {isAndroid && perms?.supportsDirectSms && !perms.readSms && (
+            {isAndroid && showSmsDisclosure && (
+              <CaptureDisclosure
+                route="sms"
+                variant="desktop"
+                busy={busy}
+                onAccept={() => void handleRequestPermissions()}
+                onDecline={() => setShowSmsDisclosure(false)}
+              />
+            )}
+
+            {isAndroid && !showSmsDisclosure && perms?.supportsDirectSms && !perms.readSms && (
               <div className="sms-permission-card">
                 <div>
                   <strong>{uiText("Grant Android SMS & Notification Access")}</strong>
@@ -1048,7 +1079,7 @@ export function SmsAutoCaptureModal({
                   type="button"
                   className="primary"
                   disabled={busy}
-                  onClick={() => void handleRequestPermissions()}
+                  onClick={() => setShowSmsDisclosure(true)}
                 >
                   {uiText("Enable SMS Access")}
                 </button>
@@ -1075,6 +1106,14 @@ export function SmsAutoCaptureModal({
                   </p>
                 </div>
               </div>
+            )}
+
+            {isAndroid && (
+              <NotificationCaptureCard
+                variant="desktop"
+                flavor={perms?.buildFlavor}
+                onBankAppsChange={setBankApps}
+              />
             )}
 
             <div className="sms-section-head">
@@ -1137,7 +1176,7 @@ export function SmsAutoCaptureModal({
                         </div>
                         <div className="small muted">
                           <Link2 size={12} style={{ verticalAlign: "-2px" }} />{" "}
-                          {link.senders.join(", ")}
+                          {link.senders.map((x) => senderDisplayName(x, bankApps)).join(", ")}
                           {link.bank_template ? ` · ${link.bank_template}` : ""}
                           {link.last_synced_at > 0
                             ? ` · Synced ${new Date(link.last_synced_at).toLocaleDateString()}`
@@ -1272,9 +1311,9 @@ export function SmsAutoCaptureModal({
                 )}
               </div>
 
-              {senders.length > 0 && (
+              {pickerSenders.length > 0 && (
                 <div className="sms-discovered-list">
-                  {senders.map((s) => {
+                  {pickerSenders.map((s) => {
                     const checked = selectedSenders.includes(s.normalized);
                     return (
                       <button
@@ -1287,12 +1326,16 @@ export function SmsAutoCaptureModal({
                           <strong>{s.address}</strong>
                           <span className="small muted">
                             {s.detectedBank ? `${s.detectedBank} · ` : ""}
-                            {s.messageCount} SMS
+                            {isAppSender(s.normalized)
+                              ? uiText("App alerts")
+                              : `${s.messageCount} SMS`}
                           </span>
                         </div>
-                        <small className="muted sms-sample-line">
-                          {s.sampleMasked}
-                        </small>
+                        {s.sampleMasked && (
+                          <small className="muted sms-sample-line">
+                            {s.sampleMasked}
+                          </small>
+                        )}
                         {s.detectedCardLast4s.length > 0 && (
                           <div className="sms-card-tags">
                             {s.detectedCardLast4s.map((c) => (
@@ -1330,6 +1373,14 @@ export function SmsAutoCaptureModal({
                 </button>
               </div>
 
+              {mixesSmsAndAppSenders(selectedSenders) && (
+                <p className="capture-link-warning" role="note">
+                  {uiText(
+                    "This link mixes SMS senders and a bank app. If the bank sends both for the same purchase, it may be added twice.",
+                  )}
+                </p>
+              )}
+
               {selectedSenders.length > 0 && (
                 <div className="sms-quick-chips">
                   {selectedSenders.map((s) => (
@@ -1341,7 +1392,7 @@ export function SmsAutoCaptureModal({
                         setSelectedSenders((prev) => prev.filter((x) => x !== s))
                       }
                     >
-                      {s} ×
+                      {senderDisplayName(s, bankApps)} ×
                     </button>
                   ))}
                 </div>

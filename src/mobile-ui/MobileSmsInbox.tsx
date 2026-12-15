@@ -44,9 +44,13 @@ import { loadLedgerModel, type ModelState } from "../ledger/loader";
 import { loadMap } from "../ledger/mapping";
 import {
   platformBridge,
+  type NotificationBankApp,
   type SmsPermissionStatus,
 } from "../mobile/platformBridge";
 import type { SmsAccountLink, SmsLinkAction } from "../mobile/smsLinks";
+import { senderDisplayName, smsPermissionDeniedMessage } from "../mobile/captureConsent";
+import { CaptureDisclosure } from "../CaptureDisclosure";
+import { NotificationCaptureCard } from "../NotificationCaptureCard";
 import { buildCategoryChoiceGroups, CATEGORY_EMPTY_LABELS, flattenPickerGroups, sortPickerGroups } from "../categoryOptions";
 import { currencyForAccount } from "../amountCurrency";
 import { formatCurrencyInput, parseCurrencyMinor } from "../currency";
@@ -98,6 +102,9 @@ export function MobileSmsInbox({
   const [examples, setExamples] = useState<LearningExample[]>([]);
   const [map, setMap] = useState(() => loadMap(owner, ledger.categories).map);
   const [perms, setPerms] = useState<SmsPermissionStatus | null>(null);
+  // Google Play wants the disclosure on screen before Android's SMS prompt.
+  const [showSmsDisclosure, setShowSmsDisclosure] = useState(false);
+  const [bankApps, setBankApps] = useState<NotificationBankApp[]>([]);
 
   const [edits, setEdits] = useState<Record<string, AlertEditState>>({});
   const [showRaw, setShowRaw] = useState(false);
@@ -335,17 +342,14 @@ export function MobileSmsInbox({
   }
 
   async function handleGrantPerms() {
+    setShowSmsDisclosure(false);
     setBusy(true);
     setError("");
     try {
       const next = await platformBridge.requestSmsPermissions();
       setPerms(next);
       if (!next.readSms) {
-        setError(
-          uiText(
-            "Permission denied. On Android 13+, open App Info → Allow restricted settings first.",
-          ),
-        );
+        setError(uiText(smsPermissionDeniedMessage(next.buildFlavor)));
       }
     } catch (e) {
       setError(errorMessage(e));
@@ -976,7 +980,7 @@ export function MobileSmsInbox({
                 type="button"
                 className="m-pill-btn is-brand"
                 disabled={busy}
-                onClick={() => void handleGrantPerms()}
+                onClick={() => setShowSmsDisclosure(true)}
               >
                 {uiText("Enable")}
               </button>
@@ -986,6 +990,24 @@ export function MobileSmsInbox({
               </span>
             )}
           </div>
+
+          {showSmsDisclosure && (
+            <CaptureDisclosure
+              route="sms"
+              variant="mobile"
+              busy={busy}
+              onAccept={() => void handleGrantPerms()}
+              onDecline={() => setShowSmsDisclosure(false)}
+            />
+          )}
+
+          {platformBridge.getPlatform() === "android" && (
+            <NotificationCaptureCard
+              variant="mobile"
+              flavor={perms?.buildFlavor}
+              onBankAppsChange={setBankApps}
+            />
+          )}
 
           <div className="m-section-head">
             <span className="m-section-title">
@@ -1010,7 +1032,7 @@ export function MobileSmsInbox({
                   <section key={link.id} className="m-sms-link-card" aria-label={acc?.name || link.senders.join(", ")}>
                     <div style={{ minWidth: 0 }}>
                       <div style={{ fontSize: 13.5, fontWeight: 800 }}>
-                        {link.senders.join(", ")}{" "}
+                        {link.senders.map((x) => senderDisplayName(x, bankApps)).join(", ")}{" "}
                         {link.card_last4 ? (
                           <span style={{ color: "var(--m-muted)", fontWeight: 600 }}>
                             ••{link.card_last4}

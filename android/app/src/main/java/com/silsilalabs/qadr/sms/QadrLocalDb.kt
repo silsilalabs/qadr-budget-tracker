@@ -173,6 +173,27 @@ class QadrLocalDb private constructor(context: Context) :
             ON learned_templates (owner_key, sender_norm, hits DESC)
             """.trimIndent(),
         )
+        // Local-only text fingerprints (SHA-256 of the normalised text, never the text) so a
+        // message seen by both the SMS and the notification route is counted once.
+        db.execSQL(
+            """
+            CREATE TABLE IF NOT EXISTS capture_fingerprints (
+                owner_key TEXT NOT NULL,
+                fingerprint TEXT NOT NULL,
+                source TEXT NOT NULL,
+                sms_hash TEXT NOT NULL,
+                message_ts INTEGER NOT NULL,
+                created_at INTEGER NOT NULL,
+                PRIMARY KEY (owner_key, fingerprint, source, sms_hash)
+            )
+            """.trimIndent(),
+        )
+        db.execSQL(
+            """
+            CREATE INDEX IF NOT EXISTS idx_capture_fingerprints_lookup
+            ON capture_fingerprints (owner_key, fingerprint, message_ts)
+            """.trimIndent(),
+        )
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
@@ -183,9 +204,82 @@ class QadrLocalDb private constructor(context: Context) :
             db.execSQL("DROP TABLE IF EXISTS offline_queue")
             db.execSQL("DELETE FROM engine_cache")
         }
-        // v2 -> v3 adds fx_rates; v3 -> v4 adds unparsed_sms; v4 -> v5 adds learned_templates
-        // non-destructively via CREATE TABLE IF NOT EXISTS.
+        // v2 -> v3 adds fx_rates; v3 -> v4 adds unparsed_sms; v4 -> v5 adds learned_templates;
+        // v5 -> v6 adds capture_fingerprints, non-destructively via CREATE TABLE IF NOT EXISTS.
         onCreate(db)
+    }
+
+    /**
+     * True when another capture route already handled the same text close in time
+     * (see [CaptureDedupe.isDuplicate]).
+     */
+    @Synchronized
+    fun hasCrossRouteDuplicate(
+        ownerKey: String,
+        fingerprint: String,
+        source: String,
+        smsHash: String,
+        timestampMs: Long,
+    ): Boolean {
+        if (ownerKey.isBlank() || fingerprint.isBlank()) return false
+        readableDatabase.rawQuery(
+            """
+            SELECT source, sms_hash, message_ts FROM capture_fingerprints
+            WHERE owner_key = ? AND fingerprint = ? AND message_ts BETWEEN ? AND ?
+            """.trimIndent(),
+            arrayOf(
+                ownerKey,
+                fingerprint,
+                (timestampMs - CaptureDedupe.WINDOW_MS).toString(),
+                (timestampMs + CaptureDedupe.WINDOW_MS).toString(),
+            ),
+        ).use { c ->
+            while (c.moveToNext()) {
+                if (CaptureDedupe.isDuplicate(
+                        earlierSource = c.getString(0),
+                        earlierSmsHash = c.getString(1),
+                        earlierTimestampMs = c.getLong(2),
+                        source = source,
+                        smsHash = smsHash,
+                        timestampMs = timestampMs,
+                    )
+                ) {
+                    return true
+                }
+            }
+        }
+        return false
+    }
+
+    @Synchronized
+    fun recordCaptureFingerprint(
+        ownerKey: String,
+        fingerprint: String,
+        source: String,
+        smsHash: String,
+        timestampMs: Long,
+    ) {
+        if (ownerKey.isBlank() || fingerprint.isBlank() || smsHash.isBlank()) return
+        val now = System.currentTimeMillis()
+        val db = writableDatabase
+        db.insertWithOnConflict(
+            "capture_fingerprints",
+            null,
+            ContentValues().apply {
+                put("owner_key", ownerKey)
+                put("fingerprint", fingerprint)
+                put("source", CaptureDedupe.normalizeSource(source))
+                put("sms_hash", smsHash)
+                put("message_ts", timestampMs)
+                put("created_at", now)
+            },
+            SQLiteDatabase.CONFLICT_IGNORE,
+        )
+        db.delete(
+            "capture_fingerprints",
+            "created_at < ?",
+            arrayOf((now - CaptureDedupe.RETENTION_MS).toString()),
+        )
     }
 
     @Synchronized
@@ -878,7 +972,7 @@ class QadrLocalDb private constructor(context: Context) :
 
     companion object {
         private const val DB_NAME = "qadr_sms_local.db"
-        private const val DB_VERSION = 5
+        private const val DB_VERSION = 6
         private const val KEY_ACTIVE_OWNER = "active_owner_key"
         private const val KEY_SMS_LINKS = "sms_links"
         private const val KEY_ENGINE_CONTEXT = "engine_context"

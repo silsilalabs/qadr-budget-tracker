@@ -20,7 +20,7 @@ Without backend environment variables, an explicitly labeled in-memory demo is a
 
 ## Backend and deployment
 
-The web app builds to `dist/` for Vercel at `https://qadr.silsilalabs.com`. Supabase Cloud is the standard backend (`supabase/migrations/` and `supabase/functions/`), with Google OAuth, email/password sign-in, TOTP MFA, and row level security. See [`docs/supabase-client-contract.md`](docs/supabase-client-contract.md) for the full schema, RPCs, Edge Functions, and redirect URL allowlist (`https://qadr.silsilalabs.com/`, `qadr://auth-callback`).
+The web app builds to `dist/` for Vercel at `https://qadr.silsilalabs.com`. Supabase Cloud is the standard backend (`supabase/migrations/` and `supabase/functions/`), with Google OAuth, email/password sign-in, TOTP MFA, and row level security. See [`docs/supabase-client-contract.md`](docs/supabase-client-contract.md) for the full schema, RPCs, Edge Functions, and redirect URL allowlist (`https://qadr.silsilalabs.com/`, `sifr://auth-callback`, plus the older `qadr://auth-callback`).
 
 Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` (and optionally `VITE_BACKEND=supabase`) as build environment variables. No `service_role` or secret key belongs in browser code. Legacy PocketBase migrations and hooks remain under `pocketbase/` for historical setups (see [PocketBase setup](pocketbase/README.md)).
 

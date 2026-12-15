@@ -1,6 +1,7 @@
 package com.silsilalabs.qadr.sms
 
 import android.Manifest
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -387,7 +388,7 @@ class QadrSmsPlugin : Plugin() {
 
     @PluginMethod
     fun openBatteryOptimizationSettings(call: PluginCall) {
-        val intent = if (BuildConfig.SUPPORTS_DIRECT_SMS && !isIgnoringBatteryOptimizations()) {
+        val intent = if (BuildConfig.CAN_REQUEST_BATTERY_EXEMPTION && !isIgnoringBatteryOptimizations()) {
             Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS).apply {
                 data = Uri.parse("package:${context.packageName}")
             }
@@ -626,6 +627,107 @@ class QadrSmsPlugin : Plugin() {
         }
     }
 
+    // ---- Notification capture (both flavors; opt-in) ----
+
+    @PluginMethod
+    fun getNotificationCaptureStatus(call: PluginCall) {
+        call.resolve(buildNotificationCaptureStatus())
+    }
+
+    @PluginMethod
+    fun setNotificationCaptureEnabled(call: PluginCall) {
+        val settings = NotificationCaptureSettings(context)
+        settings.enabled = call.getBoolean("enabled") ?: false
+        call.resolve(buildNotificationCaptureStatus())
+    }
+
+    @PluginMethod
+    fun setNotificationBankApps(call: PluginCall) {
+        val arr = call.getArray("apps") ?: JSArray()
+        val apps = mutableListOf<NotificationCaptureSettings.BankApp>()
+        for (i in 0 until arr.length()) {
+            val o = arr.optJSONObject(i) ?: continue
+            val pkg = o.optString("packageName", "").trim()
+            if (pkg.isEmpty() || pkg == context.packageName) continue
+            apps.add(NotificationCaptureSettings.BankApp(pkg, o.optString("label", pkg).ifBlank { pkg }))
+        }
+        NotificationCaptureSettings(context).saveBankApps(apps)
+        call.resolve(buildNotificationCaptureStatus())
+    }
+
+    /** Apps with a launcher icon, for the bank-app picker. Labels and package names only. */
+    @PluginMethod
+    fun listInstalledApps(call: PluginCall) {
+        CoroutineScope(Dispatchers.IO).launch {
+            try {
+                val pm = context.packageManager
+                val launcher = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+                val skip = NotificationCaptureRules.KNOWN_SMS_APPS + context.packageName
+                val seen = mutableSetOf<String>()
+                val apps = pm.queryIntentActivities(launcher, 0)
+                    .mapNotNull { info ->
+                        val pkg = info.activityInfo?.packageName ?: return@mapNotNull null
+                        if (pkg in skip || !seen.add(pkg)) return@mapNotNull null
+                        pkg to info.loadLabel(pm).toString().ifBlank { pkg }
+                    }
+                    .sortedBy { it.second.lowercase() }
+                val out = JSArray()
+                for ((pkg, label) in apps) {
+                    out.put(JSObject().put("packageName", pkg).put("label", label))
+                }
+                call.resolve(JSObject().put("apps", out))
+            } catch (e: Exception) {
+                call.reject("Could not list apps: ${e.message}", e)
+            }
+        }
+    }
+
+    /** Opens Android's notification access screen, where the user turns access on or off. */
+    @PluginMethod
+    fun openNotificationAccessSettings(call: PluginCall) {
+        val intents = buildList {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                add(
+                    Intent(Settings.ACTION_NOTIFICATION_LISTENER_DETAIL_SETTINGS).apply {
+                        putExtra(
+                            Settings.EXTRA_NOTIFICATION_LISTENER_COMPONENT_NAME,
+                            ComponentName(context, BankNotificationListener::class.java).flattenToString(),
+                        )
+                    },
+                )
+            }
+            add(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
+        }
+        for (intent in intents) {
+            try {
+                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                context.startActivity(intent)
+                call.resolve(JSObject().put("ok", true))
+                return
+            } catch (_: Exception) {
+                // Try the next screen.
+            }
+        }
+        call.resolve(JSObject().put("ok", false))
+    }
+
+    private fun buildNotificationCaptureStatus(): JSObject {
+        val settings = NotificationCaptureSettings(context)
+        val apps = JSArray()
+        for (app in settings.bankApps()) {
+            apps.put(JSObject().put("packageName", app.packageName).put("label", app.label))
+        }
+        val smsRouteActive = BuildConfig.SUPPORTS_DIRECT_SMS &&
+            hasAndroidPermission(Manifest.permission.RECEIVE_SMS)
+        return JSObject().apply {
+            put("supported", true)
+            put("accessGranted", settings.hasListenerAccess())
+            put("enabled", settings.enabled)
+            put("bankApps", apps)
+            put("smsRouteActive", smsRouteActive)
+        }
+    }
+
     @PluginMethod
     fun getPendingDeepLink(call: PluginCall) {
         val event = pendingDeepLink
@@ -653,6 +755,7 @@ class QadrSmsPlugin : Plugin() {
             put("postNotifications", postNotifications)
             put("ignoringBatteryOptimizations", isIgnoringBatteryOptimizations())
             put("supportsDirectSms", BuildConfig.SUPPORTS_DIRECT_SMS)
+            put("supportsNotificationCapture", true)
             put("buildFlavor", BuildConfig.BUILD_FLAVOR)
             put("isDebugBuild", BuildConfig.DEBUG)
         }
@@ -683,6 +786,12 @@ class QadrSmsPlugin : Plugin() {
     companion object {
         private const val PERIODIC_CATCHUP_WORK = "qadr_periodic_sms_catchup"
 
+        /** URL schemes the app opens: sifr:// (sign-in return address) and the older qadr://. */
+        val APP_SCHEMES = setOf("sifr", "qadr")
+
+        @JvmStatic
+        fun isAppScheme(scheme: String?): Boolean = scheme?.lowercase() in APP_SCHEMES
+
         @Volatile
         private var activeInstance: WeakReference<QadrSmsPlugin>? = null
 
@@ -695,12 +804,13 @@ class QadrSmsPlugin : Plugin() {
         @JvmStatic
         fun handleIntent(intent: Intent?) {
             val data = intent?.data ?: return
-            if (data.scheme != "qadr") return
+            if (!isAppScheme(data.scheme)) return
             val host = data.host.orEmpty().lowercase()
             val firstSegment = data.pathSegments.firstOrNull().orEmpty()
 
             if (host == "auth-callback") {
-                // Supabase OAuth / email redirect (qadr://auth-callback?code=...).
+                // Supabase OAuth / email redirect (sifr://auth-callback?code=..., or qadr://
+                // from a sign-in link sent by an older build).
                 val url = data.toString()
                 val plugin = activeInstance?.get()
                 if (plugin != null) {

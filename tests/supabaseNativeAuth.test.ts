@@ -163,11 +163,11 @@ test("Google sign-in in the app opens system browser via openOAuthUrl and finish
   await backend.signInWithGoogle();
   assert.equal(opened.length, 1);
   assert.match(opened[0], /\/auth\/v1\/authorize\?provider=google/);
-  assert.match(opened[0], /redirect_to=qadr%3A%2F%2Fauth-callback/);
+  assert.match(opened[0], /redirect_to=sifr%3A%2F%2Fauth-callback/);
   assert.ok(store.get(`${SUPABASE_AUTH_STORAGE_KEY}-code-verifier`));
 
   const session = await backend.completeAuthRedirect(
-    "qadr://auth-callback?code=abc-123",
+    "sifr://auth-callback?code=abc-123",
   );
   assert.equal(session?.user.id, USER_ID);
   const exchange = calls.filter((c) => c.search.includes("grant_type=pkce"));
@@ -176,7 +176,7 @@ test("Google sign-in in the app opens system browser via openOAuthUrl and finish
   assert.ok(published.at(-1));
 
   // The same link delivered twice (pending + live event) is only exchanged once.
-  await backend.completeAuthRedirect("qadr://auth-callback?code=abc-123");
+  await backend.completeAuthRedirect("sifr://auth-callback?code=abc-123");
   assert.equal(calls.filter((c) => c.search.includes("grant_type=pkce")).length, 1);
 });
 
@@ -185,7 +185,7 @@ test("a cancelled provider redirect surfaces its error", async () => {
   await assert.rejects(
     () =>
       f.backend.completeAuthRedirect(
-        "qadr://auth-callback?error=access_denied&error_description=User%20cancelled",
+        "sifr://auth-callback?error=access_denied&error_description=User%20cancelled",
       ),
     (e: unknown) => e instanceof BackendError && /User cancelled/.test(e.message),
   );

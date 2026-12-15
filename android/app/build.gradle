@@ -19,6 +19,12 @@ def keyAliasName = System.getenv("ANDROID_KEY_ALIAS")
 def keyPasswordValue = System.getenv("ANDROID_KEY_PASSWORD")
 def hasReleaseSigning = keystorePath && file(keystorePath).exists() && keystorePassword && keyAliasName && keyPasswordValue
 
+// The play flavor reads bank SMS under Google Play's "SMS-based money management" exception.
+// Build with -PplaySms=false (or QADR_PLAY_SMS=false) for a Play bundle without SMS permissions,
+// for example while the Play Console declaration is still being reviewed.
+def playSmsRaw = (System.getenv("QADR_PLAY_SMS") ?: (project.findProperty("playSms") ?: "true")).toString().trim().toLowerCase()
+def playSms = !(playSmsRaw in ["false", "0", "no", "off"])
+
 android {
     // The Java/Kotlin code stays in com.silsilalabs.qadr. Only the package id (applicationId) is public.
     namespace = "com.silsilalabs.qadr"
@@ -44,12 +50,22 @@ android {
         direct {
             dimension "distribution"
             buildConfigField "boolean", "SUPPORTS_DIRECT_SMS", "true"
+            // Only the sideloaded build may ask to be exempt from battery optimisation;
+            // Play restricts REQUEST_IGNORE_BATTERY_OPTIMIZATIONS.
+            buildConfigField "boolean", "CAN_REQUEST_BATTERY_EXEMPTION", "true"
             buildConfigField "String", "BUILD_FLAVOR", '"direct"'
         }
         play {
             dimension "distribution"
-            buildConfigField "boolean", "SUPPORTS_DIRECT_SMS", "false"
+            buildConfigField "boolean", "SUPPORTS_DIRECT_SMS", playSms ? "true" : "false"
+            buildConfigField "boolean", "CAN_REQUEST_BATTERY_EXEMPTION", "false"
             buildConfigField "String", "BUILD_FLAVOR", '"play"'
+        }
+    }
+
+    sourceSets {
+        play {
+            manifest.srcFile(playSms ? "src/playSms/AndroidManifest.xml" : "src/play/AndroidManifest.xml")
         }
     }
 

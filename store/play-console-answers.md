@@ -77,7 +77,7 @@ shared by the user's own choice, which Play also doesn't count as sharing.
 | Personal info: User IDs | Required | App functionality, Account management | Account id that links your records |
 | Financial info: Purchase history | Required | App functionality, Personalization | Transactions you add or import |
 | Financial info: Other financial info | Required | App functionality | Account balances, budgets, goals, net worth, loans, recurring bills |
-| Messages: SMS or MMS | Optional | App functionality | Only bank alert text you forward or import yourself (Shortcut/email capture, SMS backup file) |
+| Messages: SMS or MMS | Optional | App functionality | Bank alerts from senders the user links are read on the phone; only transaction details and masked previews of alerts that need review leave it. Also bank alert text the user forwards or imports (Shortcut/email capture, SMS backup file) |
 | Photos and videos: Photos | Optional | App functionality | Profile picture and receipt photos, if you add them |
 | Files and docs | Optional | App functionality | Receipt PDFs attached to a transaction |
 | App activity: Other user-generated content | Optional | App functionality | Notes, category and household names, import presets |
@@ -119,13 +119,16 @@ Not a news app.
 ## Permissions
 
 The Play bundle's permissions are listed in the **Android APK Release** run summary under
-"Play bundle permissions". The `play` flavor asks for no SMS, location, contacts or
-storage access, so no permission declaration form is expected. If that list ever shows a
-`FOREGROUND_SERVICE_*` type, Play asks for a foreground service declaration.
+"Play bundle permissions". By default the `play` flavor now asks for `READ_SMS` and
+`RECEIVE_SMS`, which need an approved Permissions Declaration (SMS-based money management).
+The answers, demo video shot list and Data safety changes are in
+`store/play-sms-declaration.md`. To release without SMS while the declaration is pending,
+build with **play_sms** unticked. It asks for no location, contacts or storage access. If
+that list ever shows a `FOREGROUND_SERVICE_*` type, Play asks for a foreground service
+declaration.
 
 ## Things a reviewer could question
 
-- The SMS screen in the Play build tells users that direct SMS reading is "available in the
-  direct-install Android APK flavor". Play's policies are strict about pointing users to
-  apps installed from outside Play. Consider removing that sentence from the Play build
-  before the first upload.
+- SMS and notification reading. Both show a disclosure screen before Android's prompt,
+  only process linked bank senders and picked bank apps, and are off until turned on. The
+  Play build no longer points users to the sideloaded APK.

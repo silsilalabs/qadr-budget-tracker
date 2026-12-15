@@ -1,0 +1,108 @@
+package com.silsilalabs.qadr.sms
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class NotificationCaptureTest {
+
+    private val own = "com.silsilalabs.budget"
+
+    @Test
+    fun classifiesOnlySmsAppsAndPickedBankApps() {
+        val bankApps = setOf("com.example.bank")
+        val sms = setOf("com.example.sms")
+        assertEquals(
+            NotificationCaptureRules.Kind.SMS_APP,
+            NotificationCaptureRules.classify("com.google.android.apps.messaging", own, emptySet(), bankApps),
+        )
+        assertEquals(
+            NotificationCaptureRules.Kind.SMS_APP,
+            NotificationCaptureRules.classify("com.example.sms", own, sms, bankApps),
+        )
+        assertEquals(
+            NotificationCaptureRules.Kind.BANK_APP,
+            NotificationCaptureRules.classify("com.example.bank", own, sms, bankApps),
+        )
+        assertEquals(
+            NotificationCaptureRules.Kind.IGNORE,
+            NotificationCaptureRules.classify("com.whatsapp", own, sms, bankApps),
+        )
+        assertEquals(
+            NotificationCaptureRules.Kind.IGNORE,
+            NotificationCaptureRules.classify(own, own, sms, setOf(own)),
+        )
+    }
+
+    @Test
+    fun appSenderRoundTrips() {
+        val sender = NotificationCaptureRules.appSender("com.example.bank")
+        assertEquals("app:com.example.bank", sender)
+        assertTrue(NotificationCaptureRules.isAppSender(sender))
+        assertFalse(NotificationCaptureRules.isAppSender("ADCB"))
+    }
+
+    @Test
+    fun appAlertBodyKeepsTitleOnlyWhenItAddsSomething() {
+        assertEquals(
+            "AED 12.50 spent\nat Sample Cafe with card ending 1234",
+            NotificationCaptureRules.appAlertBody("AED 12.50 spent", "at Sample Cafe with card ending 1234", null),
+        )
+        assertEquals(
+            "Purchase of AED 12.50 at Sample Cafe",
+            NotificationCaptureRules.appAlertBody("Purchase", "Purchase of AED 12.50 at Sample Cafe", null),
+        )
+        assertEquals(
+            "Long text wins",
+            NotificationCaptureRules.appAlertBody("", "short", "Long text wins"),
+        )
+    }
+
+    @Test
+    fun placeholdersAreSkipped() {
+        assertTrue(NotificationCaptureRules.isPlaceholder("3 new messages"))
+        assertTrue(NotificationCaptureRules.isPlaceholder("Sensitive notification content hidden"))
+        assertTrue(NotificationCaptureRules.isPlaceholder("   "))
+        assertFalse(NotificationCaptureRules.isPlaceholder("AED 50.00 spent at Sample Store, card 1234"))
+    }
+
+    @Test
+    fun recentMessagesDropsOldAndSenderless() {
+        val now = 10_000_000L
+        val msgs = listOf(
+            NotificationCaptureRules.Message("BANK", "old", now - NotificationCaptureRules.MAX_MESSAGE_AGE_MS - 1),
+            NotificationCaptureRules.Message("", "no sender", now),
+            NotificationCaptureRules.Message("BANK", "AED 5.00 spent", now - 1_000),
+        )
+        val picked = NotificationCaptureRules.recentMessages(msgs, now)
+        assertEquals(1, picked.size)
+        assertEquals("AED 5.00 spent", picked[0].body)
+    }
+
+    @Test
+    fun fingerprintIgnoresSpacingAndCase() {
+        val a = CaptureDedupe.fingerprint("AED 50.00  spent at\nSample Store")
+        val b = CaptureDedupe.fingerprint("aed 50.00 spent at sample store ")
+        assertNotNull(a)
+        assertEquals(a, b)
+        assertNull(CaptureDedupe.fingerprint("  "))
+    }
+
+    @Test
+    fun duplicateOnlyAcrossRoutesAndWithinWindow() {
+        val t = 1_700_000_000_000L
+        // SMS route then notification route, two minutes apart: same message.
+        assertTrue(CaptureDedupe.isDuplicate("sms", "h1", t, "notification", "h2", t + 120_000))
+        // Same route twice: two real messages.
+        assertFalse(CaptureDedupe.isDuplicate("sms", "h1", t, "sms", "h2", t + 120_000))
+        // Same hash: the same delivery, handled by the processed-hash check instead.
+        assertFalse(CaptureDedupe.isDuplicate("sms", "h1", t, "notification", "h1", t))
+        // Too far apart.
+        assertFalse(
+            CaptureDedupe.isDuplicate("sms", "h1", t, "notification", "h2", t + CaptureDedupe.WINDOW_MS + 1),
+        )
+    }
+}

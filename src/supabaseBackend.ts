@@ -197,8 +197,12 @@ export interface SessionStorageLike {
  */
 export const SUPABASE_AUTH_STORAGE_KEY = "qadr-supabase-auth";
 
-/** Deep link the Android app registers for OAuth and email redirects. */
-export const NATIVE_AUTH_REDIRECT = "qadr://auth-callback";
+/**
+ * Deep link the Android app registers for OAuth and email redirects. The app
+ * also still answers the older qadr:// address, but every new build signs in
+ * through sifr://.
+ */
+export const NATIVE_AUTH_REDIRECT = "sifr://auth-callback";
 
 export interface SupabaseBackendOptions {
   redirectTo?: string;
@@ -583,7 +587,7 @@ export class SupabaseBackend implements QadrBackend {
 
   /**
    * Finishes an OAuth or email-link redirect that reopened the app through
-   * `qadr://auth-callback` (PKCE code, or an error from the provider).
+   * `sifr://auth-callback` (PKCE code, or an error from the provider).
    */
   async completeAuthRedirect(url: string): Promise<Session | null> {
     if (this.handledRedirects.has(url)) return this.session;
