@@ -106,7 +106,7 @@ export function useRecurringActions({
         savedId = id ?? demoId();
         const next: RecurringSchedule = { ...value, id: savedId };
         const newOccs: RecurringOccurrenceRecord[] =
-          !id && recurringModal?.historicalLinks?.length
+          recurringModal?.historicalLinks?.length
             ? recurringModal.historicalLinks.map((link) => ({
                 id: demoId(),
                 recurring_id: savedId!,
@@ -135,7 +135,7 @@ export function useRecurringActions({
         );
         savedId = record.id;
         let savedOccs: RecurringOccurrenceRecord[] = [];
-        if (!id && recurringModal?.historicalLinks?.length) {
+        if (recurringModal?.historicalLinks?.length) {
           const res = await saveOccurrenceLinks(
             backend,
             recurringModal.historicalLinks.map((link) => ({
@@ -214,10 +214,15 @@ export function useRecurringActions({
     setError("");
     const current = generation.current;
     try {
-      validateRecurringSchedule(pattern.draftSchedule, ledger);
+      // A resumed schedule reopens the existing one in place.
+      const resumeId = pattern.resumesScheduleId;
+      validateRecurringSchedule(
+        resumeId ? { ...pattern.draftSchedule, id: resumeId } : pattern.draftSchedule,
+        ledger,
+      );
       let scheduleId = "";
       if (demo) {
-        scheduleId = demoId();
+        scheduleId = resumeId ?? demoId();
         const nextSchedule: RecurringSchedule = {
           ...pattern.draftSchedule,
           id: scheduleId,
@@ -233,7 +238,9 @@ export function useRecurringActions({
           }));
         setLedger((l) => ({
           ...l,
-          recurring: [...(l.recurring ?? []), nextSchedule],
+          recurring: resumeId
+            ? (l.recurring ?? []).map((r) => (r.id === resumeId ? nextSchedule : r))
+            : [...(l.recurring ?? []), nextSchedule],
           recurring_occurrences: [
             ...(l.recurring_occurrences ?? []),
             ...newOccurrences,
@@ -244,6 +251,7 @@ export function useRecurringActions({
         const record = await backend.save(
           "recurring",
           pattern.draftSchedule as unknown as Record<string, unknown>,
+          resumeId,
         );
         scheduleId = record.id;
         const res = await saveOccurrenceLinks(
@@ -265,7 +273,9 @@ export function useRecurringActions({
         }
         setLedger((l) => ({
           ...l,
-          recurring: [...(l.recurring ?? []), record],
+          recurring: resumeId
+            ? (l.recurring ?? []).map((r) => (r.id === resumeId ? record : r))
+            : [...(l.recurring ?? []), record],
           recurring_occurrences: [
             ...(l.recurring_occurrences ?? []),
             ...res.saved,
@@ -280,9 +290,14 @@ export function useRecurringActions({
   }
 
   function editDetectedPattern(pattern: DetectedPattern) {
+    const resumed = pattern.resumesScheduleId
+      ? (ledger.recurring ?? []).find((r) => r.id === pattern.resumesScheduleId)
+      : undefined;
     setRecurringModal({
       open: true,
-      initialDraft: pattern.draftSchedule,
+      ...(resumed
+        ? { item: { ...pattern.draftSchedule, id: resumed.id } }
+        : { initialDraft: pattern.draftSchedule }),
       historicalLinks: pattern.historicalLinks,
     });
   }

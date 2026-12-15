@@ -412,9 +412,19 @@ export function validateRecurringSchedule(
         throw new Error(
           "Cannot change schedule type after occurrences have been confirmed.",
         );
+      // A transfer schedule can move to other accounts and keep its history,
+      // as long as every linked transfer still shares one end with it.
       if (existing?.type === "transfer" &&
-        (existing.account_id !== s.account_id || existing.to_account_id !== s.to_account_id))
-        throw new Error("Unlink confirmed transfers before changing the scheduled accounts.");
+        (existing.account_id !== s.account_id || existing.to_account_id !== s.to_account_id)) {
+        const moved = { ...s, account_id: s.account_id, to_account_id: s.to_account_id ?? null };
+        for (const occ of confirmed) {
+          const tx = ledger.transactions.find((t) => t.id === occ.transaction_id);
+          if (tx && !sharesTransferEnd(moved, tx))
+            throw new Error(
+              "Change one account at a time, or unlink older transfers that use neither new account.",
+            );
+        }
+      }
       for (const occ of confirmed) {
         if (
           !isScheduledOccurrence(s, occ.occurrence_date) &&
@@ -429,6 +439,20 @@ export function validateRecurringSchedule(
       }
     }
   }
+}
+
+/**
+ * True when a linked transfer still belongs to a schedule that moved: it
+ * leaves the schedule's source or arrives at its destination. New links use
+ * the stricter `matchesRecurringTransfer`.
+ */
+export function sharesTransferEnd(
+  schedule: Pick<RecurringSchedule, "account_id" | "to_account_id">,
+  tx: Pick<Transaction, "type" | "account_id" | "to_account_id" | "amount" | "to_amount">,
+): boolean {
+  return tx.type === "transfer" && !!schedule.to_account_id && !!tx.to_account_id &&
+    (tx.account_id === schedule.account_id || tx.to_account_id === schedule.to_account_id) &&
+    (tx.to_amount == null || tx.to_amount === tx.amount);
 }
 
 export function matchesRecurringTransfer(

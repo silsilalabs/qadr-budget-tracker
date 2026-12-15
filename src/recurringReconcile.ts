@@ -1,4 +1,5 @@
 import {
+  accountCurrency,
   defaultRecurringPreferences,
   today,
   type AutoMatchSetting,
@@ -154,8 +155,14 @@ export function reconcileTransactions(
     safeAmountForAuto: boolean;
   })[] = [];
 
+  const accountById = new Map(ledger.accounts.map((a) => [a.id, a]));
+  const currencyOfAccount = (id: string | null | undefined) =>
+    accountCurrency(id ? accountById.get(id) : undefined);
+
   for (const schedule of activeSchedules) {
     const window = MATCH_WINDOW_BY_FREQ[schedule.frequency];
+    const scheduleCurrency =
+      schedule.currency ?? currencyOfAccount(schedule.account_id);
     const fromWindow = addDays(minTxDate, -window.lateDays);
     const toWindow = addDays(
       maxTxDate > asOfDate ? maxTxDate : asOfDate,
@@ -242,15 +249,21 @@ export function reconcileTransactions(
           }
         }
 
-        // Require at least meaningful payee similarity OR strong category+account+exact-amount alignment
+        // The schedule's account is where it is usually paid from, not a
+        // rule: a card change or a one-off payment from another account still
+        // matches. Without a payee match, only the usual account counts.
         const sameAccount = tx.account_id === schedule.account_id;
+        // Amounts on an account in another currency aren't comparable, so
+        // such a payment can only be offered for review.
+        if (!sameAccount && currencyOfAccount(tx.account_id) !== scheduleCurrency)
+          safeAmountForAuto = false;
         const sameCategory =
           Boolean(schedule.category_id) &&
           tx.category_id === schedule.category_id;
         if (merchantScore < 0.35 && !(sameAccount && amountScore >= 0.95 && absDays <= 2))
           continue;
 
-        const accountScore = sameAccount ? 1 : 0.2;
+        const accountScore = sameAccount ? 1 : 0.6;
         const categoryScore =
           !schedule.category_id || !tx.category_id
             ? 0.7
@@ -265,8 +278,9 @@ export function reconcileTransactions(
           accountScore * 0.08 +
           categoryScore * 0.04;
 
-        // Hard safety caps so cross-account or unexpected fixed-bill amount changes ask for confirmation
-        if (!sameAccount) rawConfidence = Math.min(rawConfidence, 0.82);
+        // Hard safety caps so unexpected fixed-bill amount changes or weak
+        // payee matches ask for confirmation
+        if (!sameAccount && merchantScore < 0.9) rawConfidence = Math.min(rawConfidence, 0.82);
         if (!safeAmountForAuto) rawConfidence = Math.min(rawConfidence, 0.83);
         if (merchantScore < 0.75) rawConfidence = Math.min(rawConfidence, 0.84);
 
@@ -308,6 +322,22 @@ export function reconcileTransactions(
         });
       }
     }
+  }
+
+  // A payment that fits a schedule on its own account about as well belongs
+  // there, so the same merchant on two accounts (two plans, two cards) stays
+  // apart. A clearly stronger match on another account still wins.
+  const bestOwnForTx = new Map<string, number>();
+  for (const c of allScored) {
+    if (!c.sameAccount) continue;
+    const prev = bestOwnForTx.get(c.transaction.id) ?? 0;
+    if (c.confidence > prev) bestOwnForTx.set(c.transaction.id, c.confidence);
+  }
+  for (let i = allScored.length - 1; i >= 0; i--) {
+    const c = allScored[i];
+    const own = bestOwnForTx.get(c.transaction.id);
+    if (!c.sameAccount && own !== undefined && own >= c.confidence - AMBIGUITY_MARGIN)
+      allScored.splice(i, 1);
   }
 
   // Sort by highest confidence, then smallest date offset
@@ -353,8 +383,7 @@ export function reconcileTransactions(
     const canAutoLink =
       mode === "auto" &&
       c.confidence >= AUTO_LINK_THRESHOLD &&
-      c.merchantScore >= 0.75 &&
-      c.sameAccount &&
+      c.merchantScore >= (c.sameAccount ? 0.75 : 0.9) &&
       c.safeAmountForAuto &&
       !hasCompetingCandidate;
 
