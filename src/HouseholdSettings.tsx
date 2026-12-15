@@ -1,3 +1,4 @@
+import { mainCurrency } from "./currency";
 import { translateText as uiText } from "./i18n";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { ExpenseSharesInput, SettleHouseholdInput } from "./backendTypes";
@@ -310,7 +311,7 @@ export function HouseholdSettings({
         : (input.toUser ?? null),
       for_account_id: input.forAccountId ?? null,
       amount: Math.trunc(input.amount),
-      currency: input.currency ?? "AED",
+      currency: input.currency ?? home?.currency ?? mainCurrency(),
       date: input.date ?? today(),
       transaction_id: null,
       note: input.note ?? "",

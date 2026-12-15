@@ -363,7 +363,7 @@ export function ProfilePage({
               <div className="profile-info-row">
                 <span className="profile-info-key">
                   <Globe2 size={14} />
-                  {uiText("Reporting currency")}
+                  {uiText("Main currency")}
                 </span>
                 <strong className="profile-info-val m-num">{repCurr}</strong>
               </div>
@@ -396,7 +396,7 @@ export function ProfilePage({
             </h3>
             <p className="muted small" style={{ marginBottom: 14 }}>
               {uiText(
-                "Manage password, email, two-factor authentication, reporting currency, notifications, and backups.",
+                "Manage password, email, two-factor authentication, main currency, notifications, and backups.",
               )}
             </p>
             <div className="profile-quick-actions">

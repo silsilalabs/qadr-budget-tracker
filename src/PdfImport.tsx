@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import pdfWorkerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
 import { ImportProgress } from "./ImportProgress";
 import {
+  accountCurrency,
   money,
   validateTransaction,
   type Ledger,
@@ -574,6 +575,9 @@ export function PdfImport({
                             {t
                               ? money(
                                   t.amount * (t.type === "expense" ? -1 : 1),
+                                  accountCurrency(
+                                    accountById.get(t.account_id),
+                                  ),
                                 )
                               : "—"}
                           </td>

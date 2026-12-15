@@ -1,6 +1,6 @@
 import {
   convertMinor,
-  DEFAULT_CURRENCY,
+  mainCurrency,
   getCurrencyDecimals,
   isSupportedCurrency,
   isThreeLetterCurrencyCode,
@@ -118,7 +118,7 @@ export function csvDate(
 export function csvAmount(
   value: string,
   decimal: "." | ",",
-  currency: string = DEFAULT_CURRENCY,
+  currency: string = mainCurrency(),
 ): number {
   let s = value.trim().replace(/\s/g, "");
   const parentheses = /^\(.*\)$/.test(s);

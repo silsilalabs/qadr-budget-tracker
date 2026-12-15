@@ -8,7 +8,7 @@ import {
   type Account,
   type Transaction,
 } from "./domain.ts";
-import { DEFAULT_CURRENCY, normalizeCurrencyCode } from "./currency.ts";
+import { mainCurrency, normalizeCurrencyCode } from "./currency.ts";
 import {
   convertAmountToReporting,
   defaultRateLookup,
@@ -397,7 +397,7 @@ export function computeNetWorthBreakdown(
   options?: NetWorthOptions,
 ): NetWorthBreakdown {
   const targetCurrency = normalizeCurrencyCode(
-    options?.reportingCurrency ?? DEFAULT_CURRENCY,
+    options?.reportingCurrency ?? mainCurrency(),
   );
   const rateLookup = options?.rateLookup ?? defaultRateLookup;
   const { linkedItemByAccountId, includedTrackingIds } =
@@ -654,7 +654,7 @@ export function buildNetWorthSeries(
   const count = Math.max(1, Math.min(60, Math.trunc(months)));
   const endMonth = asOfDate.slice(0, 7);
   const targetCurrency = normalizeCurrencyCode(
-    options?.reportingCurrency ?? DEFAULT_CURRENCY,
+    options?.reportingCurrency ?? mainCurrency(),
   );
   const rateLookup = options?.rateLookup ?? defaultRateLookup;
   const { linkedItemByAccountId, includedTrackingIds } =

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { AccountOptions } from "./AccountOptions";
-import { parseCurrencyMinor, formatCurrencyInput } from "./currency";
+import { parseCurrencyMinor, formatCurrencyInput, mainCurrency } from "./currency";
 import {
   errorMessage,
   money,
@@ -157,7 +157,7 @@ export function SharedExpensesPanel({
 
   // A settle-up transfer only moves money between accounts in its currency.
   const inCurrency = (list: typeof accounts, currency: string) =>
-    list.filter((a) => (a.currency || "AED") === currency);
+    list.filter((a) => (a.currency || mainCurrency()) === currency);
 
   function startSettle(currency: string, amount: number, forAccountId = "") {
     setError("");

@@ -82,8 +82,8 @@ export const onboardingEn = {
   // Chapter 1: Basics
   "tour.step.basicsPrefs.title": "Set your basics",
   "tour.step.basicsPrefs.body":
-    "Pick your reporting currency, language, and theme. You can change any of these later in Settings.",
-  "tour.basics.currency": "Reporting currency",
+    "Pick your main currency, language, and theme. You can change any of these later in Settings.",
+  "tour.basics.currency": "Main currency",
   "tour.basics.language": "Language",
   "tour.basics.theme": "Theme",
   "tour.basics.themeLight": "Light",
@@ -171,7 +171,7 @@ export const onboardingEn = {
   // Chapter 5: Everyday screens
   "tour.step.everydayOverview.title": "Your Overview at a glance",
   "tour.step.everydayOverview.body":
-    "Overview shows your net balance, income vs. expenses, and top spending categories in your reporting currency.",
+    "Overview shows your net balance, income vs. expenses, and top spending categories in your main currency.",
   "tour.step.everydayPeriod.title": "Switch months or ranges",
   "tour.step.everydayPeriod.body":
     "Use the period picker to jump between months, compare year-to-date, or choose a custom range.",
@@ -338,8 +338,8 @@ export const onboardingAr: Record<keyof typeof onboardingEn, string> = {
   // Chapter 1: Basics
   "tour.step.basicsPrefs.title": "اضبط الأساسيات",
   "tour.step.basicsPrefs.body":
-    "اختر عملة التقارير واللغة والمظهر. يمكنك تعديل أي منها لاحقاً من الإعدادات.",
-  "tour.basics.currency": "عملة التقارير",
+    "اختر العملة الرئيسية واللغة والمظهر. يمكنك تعديل أي منها لاحقاً من الإعدادات.",
+  "tour.basics.currency": "العملة الرئيسية",
   "tour.basics.language": "اللغة",
   "tour.basics.theme": "المظهر",
   "tour.basics.themeLight": "فاتح",
@@ -427,7 +427,7 @@ export const onboardingAr: Record<keyof typeof onboardingEn, string> = {
   // Chapter 5: Everyday screens
   "tour.step.everydayOverview.title": "ملخص وضعك بنظرة سريعة",
   "tour.step.everydayOverview.body":
-    "تعرض النظرة العامة صافي رصيدك والدخل مقابل المصروفات وأكبر فئات الإنفاق بعملة التقارير.",
+    "تعرض النظرة العامة صافي رصيدك والدخل مقابل المصروفات وأكبر فئات الإنفاق بالعملة الرئيسية.",
   "tour.step.everydayPeriod.title": "بدّل بين الأشهر والفترات",
   "tour.step.everydayPeriod.body":
     "استخدم منتقي الفترة للتنقل بين الأشهر أو عرض العام حتى تاريخه أو اختيار نطاق مخصص.",

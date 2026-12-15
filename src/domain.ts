@@ -1,6 +1,7 @@
-import { formatLocalizedAed, formatLocalizedCurrency } from "./i18n.ts";
+import { formatLocalizedCurrency } from "./i18n.ts";
 import {
   DEFAULT_CURRENCY,
+  mainCurrency,
   normalizeCurrencyCode,
   validateForeignCurrencyFields,
   type FxSource,
@@ -488,11 +489,10 @@ export const accountCurrency = (account?: Pick<Account, "currency"> | null): str
   normalizeCurrencyCode(account?.currency);
 export const reportingCurrency = (ledger?: Pick<Ledger, "user_settings"> | null): string =>
   normalizeCurrencyCode(ledger?.user_settings?.reporting_currency);
-export const money = (amount: number, currency: string = DEFAULT_CURRENCY) =>
-  currency === DEFAULT_CURRENCY
-    ? formatLocalizedAed(amount)
-    : formatLocalizedCurrency(amount, currency);
-export const moneyIn = (amount: number, currency: string = DEFAULT_CURRENCY) =>
+/** Formats minor units; with no currency given, in the user's main currency. */
+export const money = (amount: number, currency: string = mainCurrency()) =>
+  formatLocalizedCurrency(amount, currency);
+export const moneyIn = (amount: number, currency: string = mainCurrency()) =>
   formatLocalizedCurrency(amount, currency);
 export function shouldAskToConfirmForeign(
   amountReportingMinor: number,
@@ -508,7 +508,7 @@ export function shouldAskToConfirmForeign(
  */
 export function normalizeTransactionFx<T extends Omit<Transaction, "id">>(
   tx: T,
-  accCurrency: string = DEFAULT_CURRENCY,
+  accCurrency: string = mainCurrency(),
 ): T {
   const acctCode = normalizeCurrencyCode(accCurrency);
   const origCode = normalizeCurrencyCode(tx.original_currency ?? acctCode);

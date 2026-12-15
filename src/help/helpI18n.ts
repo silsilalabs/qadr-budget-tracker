@@ -4,7 +4,7 @@ export const helpEn = {
   "help.art.accounts.summary":
     "Track current accounts, savings, credit cards, and cash wallets in one ledger.",
   "help.art.accounts.b1":
-    "Each account tracks its own currency (defaulting to AED) and balance. Your opening balance sets the anchor balance as of the date you choose; transactions on or after that date move the balance forward.",
+    "Each account tracks its own currency (new accounts start in your main currency) and balance. Your opening balance sets the anchor balance as of the date you choose; transactions on or after that date move the balance forward.",
   "help.art.accounts.b2":
     "For credit cards, enter money you owe as a negative balance (for example, -1,000). You can also add optional credit limit, statement day, payment due day, and APR to unlock due-date badges and the debt payoff planner.",
 
@@ -26,19 +26,19 @@ export const helpEn = {
 
   "help.art.budgets.title": "Monthly budgets",
   "help.art.budgets.summary":
-    "Set monthly spending targets per category in your reporting currency.",
+    "Set monthly spending targets per category in your main currency.",
   "help.art.budgets.b1":
-    "Budgets compare your actual expenses against a monthly limit in your reporting currency. Leave the end month empty to repeat the budget every month automatically.",
+    "Budgets compare your actual expenses against a monthly limit in your main currency. Leave the end month empty to repeat the budget every month automatically.",
   "help.art.budgets.b2":
     "Only expense transactions count toward budgets; income and transfers between your own accounts are excluded.",
 
-  "help.art.reporting-currency.title": "Reporting currency",
+  "help.art.reporting-currency.title": "Main currency",
   "help.art.reporting-currency.summary":
     "Choose the currency used for totals, budgets, and reports across accounts.",
   "help.art.reporting-currency.b1":
-    "Each account keeps its own currency, while your reporting currency (set in Settings, default AED) powers Overview totals, Budgets, and Reports.",
+    "Each account keeps its own currency, while your main currency (set in Settings) powers Overview totals, Budgets, and Reports. Totals that mix currencies convert at each day's exchange rate.",
   "help.art.reporting-currency.b2":
-    "Changing your reporting currency updates displayed summaries using exchange rates without rewriting the original amounts stored on your accounts.",
+    "Changing your main currency updates displayed summaries using exchange rates without rewriting the original amounts stored on your accounts.",
 
   // Adding transactions
   "help.art.quick-add.title": "Quick add",
@@ -135,7 +135,7 @@ export const helpEn = {
   "help.art.budgets-vs-actual.summary":
     "Track pacing during the month and spot over-budget categories early.",
   "help.art.budgets-vs-actual.b1":
-    "Each budget bar compares this month's expenses in your reporting currency against your target, showing the remaining amount or how much you are over.",
+    "Each budget bar compares this month's expenses in your main currency against your target, showing the remaining amount or how much you are over.",
   "help.art.budgets-vs-actual.b2":
     "If you have foreign-currency transactions with estimated rates, Budgets notes how many estimated amounts are included until you confirm them.",
 
@@ -186,7 +186,7 @@ export const helpEn = {
   "help.art.confirming-charged-amount.b1":
     "Once your bank posts the final charge, open Confirm Foreign Amounts (from Overview, Transactions, or More) and enter the exact account-currency amount. {app} updates the implied exchange rate and marks the transaction as confirmed.",
   "help.art.confirming-charged-amount.b2":
-    "In Settings, choose whether to prompt for confirmation always, only above a threshold in your reporting currency, or never.",
+    "In Settings, choose whether to prompt for confirmation always, only above a threshold in your main currency, or never.",
 
   // Privacy & security
   "help.art.data-storage.title": "What is stored where",
@@ -238,7 +238,7 @@ export const helpEn = {
 
   "help.faq.budgetTotals.title": "Why don't my budget totals match?",
   "help.faq.budgetTotals.summary":
-    "Budgets include expenses only and convert foreign accounts to your reporting currency.",
+    "Budgets include expenses only and convert foreign accounts to your main currency.",
   "help.faq.budgetTotals.b1":
     "Budgets count only expense transactions inside the selected month — transfers and income are excluded. Check also that transactions are categorised and whether any foreign-currency rows are still using estimated FX rates.",
 
@@ -248,11 +248,11 @@ export const helpEn = {
   "help.faq.undoBulk.b1":
     "Bulk edits save immediately through the background queue and do not have a one-click undo. Filter for those transactions on the Transactions page to bulk-edit them again, or restore a JSON backup from Settings if you took one beforehand.",
 
-  "help.faq.changeCurrency.title": "How do I change my reporting currency?",
+  "help.faq.changeCurrency.title": "How do I change my main currency?",
   "help.faq.changeCurrency.summary":
     "Update it anytime in Settings without changing individual accounts.",
   "help.faq.changeCurrency.b1":
-    "Open Settings and pick a new Reporting currency at the top. Overview totals, Budgets, and Reports immediately recalculate in the new currency while each account keeps its own native currency.",
+    "Open Settings and pick a new Main currency at the top. Overview totals, Budgets, and Reports immediately recalculate in the new currency while each account keeps its own native currency.",
 
   "help.faq.skipSetup.title": "What happens if I skip setup?",
   "help.faq.skipSetup.summary":
@@ -309,7 +309,7 @@ export const helpAr: Record<keyof typeof helpEn, string> = {
   "help.art.accounts.summary":
     "تتبع الحسابات الجارية والتوفير وبطاقات الائتمان والمحافظ النقدية في دفتر واحد.",
   "help.art.accounts.b1":
-    "يحتفظ كل حساب بعملته الخاصة (الافتراضية AED) ورصيده. يحدد الرصيد الافتتاحي رصيد البداية في التاريخ الذي تختاره، وتُحدث المعاملات في ذلك التاريخ أو بعده الرصيد للأمام.",
+    "يحتفظ كل حساب بعملته الخاصة (تبدأ الحسابات الجديدة بعملتك الرئيسية) ورصيده. يحدد الرصيد الافتتاحي رصيد البداية في التاريخ الذي تختاره، وتُحدث المعاملات في ذلك التاريخ أو بعده الرصيد للأمام.",
   "help.art.accounts.b2":
     "لبطاقات الائتمان، أدخل المبلغ المستحق عليك كرصيد سالب (مثلاً ‎-1,000). يمكنك أيضاً إضافة الحد الائتماني ويوم كشف الحساب ويوم الاستحقاق ونسبة الفائدة لعرض شارات الاستحقاق ومخطط سداد الديون.",
 
@@ -331,19 +331,19 @@ export const helpAr: Record<keyof typeof helpEn, string> = {
 
   "help.art.budgets.title": "الميزانيات الشهرية",
   "help.art.budgets.summary":
-    "حدّد أهداف إنفاق شهرية لكل فئة بعملة التقارير الخاصة بك.",
+    "حدّد أهداف إنفاق شهرية لكل فئة بعملتك الرئيسية.",
   "help.art.budgets.b1":
-    "تقارن الميزانيات مصروفاتك الفعلية بالحد الشهري بعملة التقارير. اترك شهر الانتهاء فارغاً لتتكرر الميزانية تلقائياً كل شهر.",
+    "تقارن الميزانيات مصروفاتك الفعلية بالحد الشهري بالعملة الرئيسية. اترك شهر الانتهاء فارغاً لتتكرر الميزانية تلقائياً كل شهر.",
   "help.art.budgets.b2":
     "تُحتسب معاملات المصروفات فقط ضمن الميزانيات، بينما يُستثنى الدخل والتحويلات بين حساباتك.",
 
-  "help.art.reporting-currency.title": "عملة التقارير",
+  "help.art.reporting-currency.title": "العملة الرئيسية",
   "help.art.reporting-currency.summary":
     "اختر العملة المستخدمة للإجماليات والميزانيات والتقارير عبر حساباتك.",
   "help.art.reporting-currency.b1":
-    "يحتفظ كل حساب بعملته الخاصة، بينما تُستخدم عملة التقارير (من الإعدادات، الافتراضية AED) لحساب ملخصات النظرة العامة والميزانيات والتقارير.",
+    "يحتفظ كل حساب بعملته الخاصة، بينما تُستخدم العملة الرئيسية (من الإعدادات) لحساب ملخصات النظرة العامة والميزانيات والتقارير. تُحوَّل الإجماليات التي تجمع عملات مختلفة بسعر صرف كل يوم.",
   "help.art.reporting-currency.b2":
-    "تغيير عملة التقارير يحدّث الملخصات المعروضة باستخدام أسعار الصرف دون تعديل المبالغ الأصلية المحفوظة في حساباتك.",
+    "تغيير العملة الرئيسية يحدّث الملخصات المعروضة باستخدام أسعار الصرف دون تعديل المبالغ الأصلية المحفوظة في حساباتك.",
 
   // Adding transactions
   "help.art.quick-add.title": "الإضافة السريعة",
@@ -440,7 +440,7 @@ export const helpAr: Record<keyof typeof helpEn, string> = {
   "help.art.budgets-vs-actual.summary":
     "تابع وتيرة الإنفاق خلال الشهر ولاحظ الفئات التي تقترب من الحد مبكراً.",
   "help.art.budgets-vs-actual.b1":
-    "يقارن كل شريط ميزانية مصروفات هذا الشهر بعملة التقارير مع سقفك المحدد ويعرض المتبقي أو مقدار التجاوز.",
+    "يقارن كل شريط ميزانية مصروفات هذا الشهر بالعملة الرئيسية مع سقفك المحدد ويعرض المتبقي أو مقدار التجاوز.",
   "help.art.budgets-vs-actual.b2":
     "إذا كانت لديك معاملات بعملات أجنبية بأسعار تقديرية، يوضح قسم الميزانيات عدد المبالغ التقديرية المشمولة حتى تؤكدها.",
 
@@ -491,7 +491,7 @@ export const helpAr: Record<keyof typeof helpEn, string> = {
   "help.art.confirming-charged-amount.b1":
     "عندما يقيد البنك المبلغ النهائي، افتح تأكيد المبالغ الأجنبية (من النظرة العامة أو المعاملات أو المزيد) وأدخل المبلغ الدقيق بعملة الحساب ليحدّث {app} سعر الصرف الفعلي ويعلّمها كمؤكدة.",
   "help.art.confirming-charged-amount.b2":
-    "يمكنك من الإعدادات اختيار طلب التأكيد دائماً، أو فوق حد معين بعملة التقارير، أو عدم الطلب أبداً.",
+    "يمكنك من الإعدادات اختيار طلب التأكيد دائماً، أو فوق حد معين بالعملة الرئيسية، أو عدم الطلب أبداً.",
 
   // Privacy & security
   "help.art.data-storage.title": "أين تُحفظ بياناتك",
@@ -543,7 +543,7 @@ export const helpAr: Record<keyof typeof helpEn, string> = {
 
   "help.faq.budgetTotals.title": "لماذا لا تتطابق إجماليات الميزانية؟",
   "help.faq.budgetTotals.summary":
-    "تشمل الميزانيات المصروفات فقط وتحوّل الحسابات الأجنبية إلى عملة التقارير.",
+    "تشمل الميزانيات المصروفات فقط وتحوّل الحسابات الأجنبية إلى العملة الرئيسية.",
   "help.faq.budgetTotals.b1":
     "تحتسب الميزانيات المصروفات فقط خلال الشهر المحدد وتستثني التحويلات والدخل. تأكد أيضاً من تصنيف معاملاتك وتحقق مما إذا كانت بعض المعاملات الأجنبية لا تزال بأسعار صرف تقديرية.",
 
@@ -553,11 +553,11 @@ export const helpAr: Record<keyof typeof helpEn, string> = {
   "help.faq.undoBulk.b1":
     "تُحفظ التعديلات الجماعية فوراً عبر قائمة الحفظ ولا يوجد زر تراجع بنقرة واحدة. صفِّ تلك المعاملات في صفحة المعاملات لتعديلها مجدداً، أو استعد نسخة JSON احتياطية من الإعدادات إذا كنت قد حفظتها مسبقاً.",
 
-  "help.faq.changeCurrency.title": "كيف أغيّر عملة التقارير؟",
+  "help.faq.changeCurrency.title": "كيف أغيّر العملة الرئيسية؟",
   "help.faq.changeCurrency.summary":
     "حدّثها في أي وقت من الإعدادات دون تغيير عملات الحسابات.",
   "help.faq.changeCurrency.b1":
-    "افتح الإعدادات واختر عملة التقارير الجديدة في الأعلى. تُعاد حسابات النظرة العامة والميزانيات والتقارير فوراً بالعملة الجديدة مع بقاء كل حساب بعملته الأصلية.",
+    "افتح الإعدادات واختر العملة الرئيسية الجديدة في الأعلى. تُعاد حسابات النظرة العامة والميزانيات والتقارير فوراً بالعملة الجديدة مع بقاء كل حساب بعملته الأصلية.",
 
   "help.faq.skipSetup.title": "ماذا يحدث إذا تخطيت الإعداد؟",
   "help.faq.skipSetup.summary":

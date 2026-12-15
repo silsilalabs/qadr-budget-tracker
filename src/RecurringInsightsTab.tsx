@@ -1,7 +1,7 @@
 import { translateText as uiText } from "./i18n";
 import { useMemo, useState } from "react";
 import { accountCurrency } from "./domain.ts";
-import { formatCurrencyInput, parseCurrencyMinor } from "./currency.ts";
+import { formatCurrencyInput, parseCurrencyMinor, mainCurrency } from "./currency.ts";
 import {
   lowBalanceWarnings,
   type ForecastHorizonDays,
@@ -103,12 +103,14 @@ export function RecurringInsightsTab({
       ),
     ),
   ].sort();
-  const [selectedCurrency, setSelectedCurrency] = useState(
-    currencies[0] ?? "AED",
-  );
+  // Start on the main currency when an account uses it.
+  const firstCurrency = currencies.includes(mainCurrency())
+    ? mainCurrency()
+    : (currencies[0] ?? mainCurrency());
+  const [selectedCurrency, setSelectedCurrency] = useState(firstCurrency);
   const currency = currencies.includes(selectedCurrency)
     ? selectedCurrency
-    : (currencies[0] ?? "AED");
+    : firstCurrency;
   const warnings = useMemo(
     () =>
       lowBalanceWarnings(

@@ -1,5 +1,6 @@
 /* Pure triage grouping, staging draft builder, and live re-scoring helpers
    for the resumable Phone -> Desktop SMS Import Inbox (Stage 1). */
+import { mainCurrency } from "./currency.ts";
 import {
   alertDisplayAmount,
   alertToImportTransaction,
@@ -286,7 +287,7 @@ export function groupStagedAlertsByMerchant(
       type,
       likelyTransfer,
       totalMinor,
-      primaryCurrency: currList[0] ?? "AED",
+      primaryCurrency: currList[0] ?? mainCurrency(),
       currencies: currList,
       oldestDate,
       newestDate,
@@ -384,7 +385,7 @@ export function groupUncategorisedTransactionsByMerchant(
       type,
       likelyTransfer,
       totalMinor,
-      primaryCurrency: [...currencies][0] ?? "AED",
+      primaryCurrency: [...currencies][0] ?? mainCurrency(),
       oldestDate,
       newestDate,
       accountIds: [...accountIds],

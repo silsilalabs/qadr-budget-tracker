@@ -1,3 +1,4 @@
+import { mainCurrency } from "./currency.ts";
 import type {
   HouseholdExpense,
   HouseholdExpenseShare,
@@ -22,7 +23,7 @@ export function normalizeHouseholdExpense(
     date: text(raw.date).slice(0, 10),
     payee: text(raw.payee),
     amount: int(raw.amount),
-    currency: text(raw.currency) || "AED",
+    currency: text(raw.currency) || mainCurrency(),
     category_id: textOrNull(raw.category_id),
     note: text(raw.note),
     paid_from_account_id: textOrNull(raw.paid_from_account_id),
@@ -42,7 +43,7 @@ export function normalizeHouseholdSettlement(
     to_user: textOrNull(raw.to_user),
     for_account_id: textOrNull(raw.for_account_id),
     amount: int(raw.amount),
-    currency: text(raw.currency) || "AED",
+    currency: text(raw.currency) || mainCurrency(),
     date: text(raw.date).slice(0, 10),
     transaction_id: textOrNull(raw.transaction_id),
     note: text(raw.note),
@@ -423,7 +424,7 @@ const list = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
 
 export function normalizeHouseholdBalances(raw: unknown): HouseholdBalances {
   const r = record(raw);
-  const currency = text(r.currency) || "AED";
+  const currency = text(r.currency) || mainCurrency();
   return {
     householdId: text(r.household_id),
     currency,

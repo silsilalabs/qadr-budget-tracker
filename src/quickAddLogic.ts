@@ -1,6 +1,6 @@
 import {
   computeImpliedRate,
-  DEFAULT_CURRENCY,
+  AED,
   normalizeCurrencyCode,
   parseCurrencyMinor,
 } from "./currency.ts";
@@ -127,7 +127,7 @@ function extractAmountAndCurrency(
   if (dhsFirst) {
     return {
       amount: dhsFirst[1].replace(/,/g, ""),
-      currency: DEFAULT_CURRENCY,
+      currency: AED,
     };
   }
 
@@ -138,7 +138,7 @@ function extractAmountAndCurrency(
     const rawCode = currencyAfter[2].toUpperCase();
     return {
       amount: currencyAfter[1].replace(/,/g, ""),
-      currency: rawCode.startsWith("DHS") ? DEFAULT_CURRENCY : rawCode,
+      currency: rawCode.startsWith("DHS") ? AED : rawCode,
     };
   }
 

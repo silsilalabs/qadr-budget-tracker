@@ -2,7 +2,7 @@ import { AccountOptions } from "./AccountOptions";
 import { translateText as uiText } from "./i18n";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ImportProgress } from "./ImportProgress";
-import { money, uaeToday, type Ledger } from "./domain";
+import { accountCurrency, money, uaeToday, type Ledger } from "./domain";
 import type { ImportTransaction } from "./csv";
 import { applyRules } from "./rules";
 import { ruleLimitConverter } from "./multiCurrency";
@@ -773,7 +773,14 @@ export function SmsImport({
                         </td>
                         <td>
                           {t
-                            ? money(t.amount * (t.type === "expense" ? -1 : 1))
+                            ? money(
+                                t.amount * (t.type === "expense" ? -1 : 1),
+                                accountCurrency(
+                                  ledger.accounts.find(
+                                    (a) => a.id === t.account_id,
+                                  ),
+                                ),
+                              )
                             : "—"}
                         </td>
                         <td>

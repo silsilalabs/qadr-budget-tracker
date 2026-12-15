@@ -1922,7 +1922,7 @@ export function Editor({
             </div>
             <p className="form-hint">
               Balances for this account are stored in {accountFormCurrency}.
-              Dashboard totals and reports convert into your reporting currency.
+              Dashboard totals and reports convert into your main currency.
             </p>
             <div className="form-row">
               <label>

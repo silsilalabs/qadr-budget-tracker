@@ -1,6 +1,6 @@
 import { ARABIC_UI } from "./arabicUi.ts";
 import { withBrand } from "./brand.ts";
-import { formatCurrency } from "./currency.ts";
+import { formatCurrency, mainCurrency } from "./currency.ts";
 import { helpAr, helpEn } from "./help/helpI18n.ts";
 import { onboardingAr, onboardingEn } from "./onboarding/onboardingI18n.ts";
 import {
@@ -38,7 +38,7 @@ const en = {
   "web.householdTitle": "With your household",
   "web.householdBody": "Share a joint account, split expenses with a partner or family, and settle up, while your other accounts stay private.",
   "web.landingKicker": "UAE budget tracker",
-  "web.landingTitle": "See where your dirhams go.",
+  "web.landingTitle": "See where your money goes.",
   "web.landingBody": "Track accounts, spending and budgets in one ledger. Review UAE bank messages on Android and check the bigger picture on the web.",
   "web.landingFeatures": "Workspace features",
   "web.landingAccounts": "Accounts and balances",
@@ -264,9 +264,9 @@ const en = {
   "quickAdd.save": "Save transaction",
 
   // Multi-currency & FX
-  "fx.reportingCurrency": "Reporting currency",
+  "fx.reportingCurrency": "Main currency",
   "fx.reportingCurrencyHint":
-    "Totals, budgets, net worth and reports across accounts convert into this currency.",
+    "New accounts start in this currency, and totals, budgets, net worth and reports show in it. Accounts in other currencies convert at each day's rate.",
   "fx.confirmMode": "Ask me to confirm foreign amounts",
   "fx.confirmModeHint":
     "When a foreign-currency purchase is estimated, ask you to enter the actual amount charged.",
@@ -378,7 +378,7 @@ const ar: Record<TranslationKey, string> = {
   "web.householdTitle": "مع أهل منزلك",
   "web.householdBody": "شارك حسابًا مشتركًا، وقسّم المصروفات مع شريكك أو عائلتك، وسوِّ الحسابات، مع بقاء حساباتك الأخرى خاصة.",
   "web.landingKicker": "متتبع الميزانية في الإمارات",
-  "web.landingTitle": "اعرف أين تذهب دراهمك.",
+  "web.landingTitle": "اعرف أين تذهب أموالك.",
   "web.landingBody": "تابع الحسابات والإنفاق والميزانيات في سجل واحد. راجع رسائل البنوك الإماراتية على أندرويد وتابع الصورة الأوسع على الويب.",
   "web.landingFeatures": "ميزات مساحة العمل",
   "web.landingAccounts": "الحسابات والأرصدة",
@@ -591,9 +591,9 @@ const ar: Record<TranslationKey, string> = {
   "quickAdd.save": "حفظ المعاملة",
 
   // Multi-currency & FX
-  "fx.reportingCurrency": "عملة التقارير",
+  "fx.reportingCurrency": "العملة الرئيسية",
   "fx.reportingCurrencyHint":
-    "تُحوَّل الإجماليات والميزانيات وصافي الثروة والتقارير عبر الحسابات إلى هذه العملة.",
+    "تبدأ الحسابات الجديدة بهذه العملة، وتظهر بها الإجماليات والميزانيات وصافي الثروة والتقارير. تُحوَّل الحسابات بالعملات الأخرى بسعر صرف كل يوم.",
   "fx.confirmMode": "اطلب مني تأكيد المبالغ بعملات أجنبية",
   "fx.confirmModeHint":
     "عند تقدير عملية شراء بعملة أجنبية، يُطلب منك إدخال المبلغ الفعلي المخصوم.",
@@ -761,7 +761,7 @@ export function t(
 
 export function formatLocalizedCurrency(
   minorUnits: number,
-  currency: string = "AED",
+  currency: string = mainCurrency(),
   locale: Locale = currentLocale,
 ): string {
   return formatCurrency(minorUnits, currency, locale === "ar" ? "ar-AE" : "en-AE");

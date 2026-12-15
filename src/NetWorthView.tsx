@@ -21,7 +21,7 @@ import {
 } from "lucide-react";
 import { confirmDialog } from "./dialogStore";
 import {
-  DEFAULT_CURRENCY,
+  mainCurrency,
   formatCurrencyInput,
   parseCurrencyMinor,
 } from "./currency";
@@ -1414,7 +1414,7 @@ export function NetWorthItemEditorModal({
   inclusions = [],
   transactions = [],
   concealed,
-  currency = DEFAULT_CURRENCY,
+  currency = mainCurrency(),
   busy,
   onClose,
   onSave,
@@ -2036,7 +2036,7 @@ export function NetWorthItemEditorModal({
 
 export function NetWorthValuationModal({
   item,
-  currency = DEFAULT_CURRENCY,
+  currency = mainCurrency(),
   busy,
   onClose,
   onSave,

@@ -2,6 +2,7 @@ import { translateText as uiText } from "./i18n";
 import React, { useEffect, useRef, useState } from "react";
 import { AlertTriangle, ArrowRight } from "lucide-react";
 import {
+  accountCurrency,
   errorMessage,
   money,
   plural,
@@ -57,7 +58,14 @@ export function DeleteTransactionsDialog({
     accounts.find((a) => a.id === id)?.name ?? "Unknown account";
   const categoryName = (id: string | null) =>
     categories.find((c) => c.id === id)?.name ?? "Uncategorized";
-  const show = (fils: number) => (hidden ? "••••" : money(fils));
+  const currencyOf = (id: string | null) =>
+    accountCurrency(accounts.find((a) => a.id === id));
+  const show = (fils: number, currency?: string) =>
+    hidden ? "••••" : money(fils, currency);
+  // Totals add raw amounts, so label them only when every row shares a currency.
+  const rowCurrencies = new Set(transactions.map((t) => currencyOf(t.account_id)));
+  const totalCurrency =
+    rowCurrencies.size === 1 ? [...rowCurrencies][0] : undefined;
   const totals = deletionTotals(transactions);
   const affectedAccounts = plan.accountIds.map((id) => accountName(id));
 
@@ -76,9 +84,9 @@ export function DeleteTransactionsDialog({
 
   const rows = transactions.slice(0, SHOWN_ROWS);
   const moneyParts = [
-    totals.expense && `${show(totals.expense)} spent`,
-    totals.income && `${show(totals.income)} received`,
-    totals.transfer && `${show(totals.transfer)} moved between accounts`,
+    totals.expense && `${show(totals.expense, totalCurrency)} spent`,
+    totals.income && `${show(totals.income, totalCurrency)} received`,
+    totals.transfer && `${show(totals.transfer, totalCurrency)} moved between accounts`,
   ].filter(Boolean);
 
   return (
@@ -129,7 +137,7 @@ export function DeleteTransactionsDialog({
                 </span>
                 <span className={`amount ${t.type}`}>
                   {t.type === "expense" ? "−" : t.type === "income" ? "+" : ""}
-                  {show(t.amount)}
+                  {show(t.amount, currencyOf(t.account_id))}
                 </span>
               </li>
             ))}
