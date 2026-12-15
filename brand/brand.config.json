@@ -8,5 +8,6 @@
   "storeDescription": "AED personal finance tracker: accounts, income, expenses, budgets and recurring bills.",
   "siteUrl": "https://qadr.silsilalabs.com",
   "logo": "logo.svg",
-  "logoMaskable": "logo-maskable.svg"
+  "logoMaskable": "logo-maskable.svg",
+  "contactEmail": "danishalidev@gmail.com"
 }

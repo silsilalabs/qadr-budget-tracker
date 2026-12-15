@@ -39,6 +39,7 @@ test("the policy page covers SMS and notification reading for the Play declarati
   assert.match(privacy, /Bank SMS and notifications/);
   assert.match(privacy, /never sends text messages/);
   assert.match(privacy, /href="\/delete-account"/);
+  if (brand.contactEmail) assert.match(privacy, new RegExp(`mailto:${brand.contactEmail}`));
 });
 
 test("markdown lists keep wrapped lines with their item", () => {
