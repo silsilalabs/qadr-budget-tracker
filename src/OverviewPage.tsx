@@ -18,6 +18,7 @@ import {
   reportingCurrency,
   uaeToday,
   type Account,
+  type Kind,
   type Ledger,
   type SavingsGoal,
   type Transaction,
@@ -27,7 +28,15 @@ import { DashboardGoals } from "./GoalsView";
 import { DashboardNetWorth } from "./NetWorthView";
 import { DashboardRecurring, type RecurringTab } from "./RecurringView";
 import { Empty, TransactionList } from "./TransactionList";
-import { HomeAccountPicker, useHomeAccountPicks } from "./HomeAccountPicker";
+import { HOME_ACCOUNT_LIMIT, HomeAccountPicker, useHomeAccountPicks } from "./HomeAccountPicker";
+import {
+  arrangeHomeItems,
+  FitRow,
+  HomeEditBar,
+  useHomeEditing,
+  useHomeLayout,
+  type HomeItem,
+} from "./HomeLayout";
 import { HomeNetWorthChart } from "./HomeNetWorthChart";
 import { homeNetWorthSeries } from "./homeNetWorth";
 import { translateText as uiText, useLocale } from "./i18n";
@@ -151,7 +160,7 @@ export function OverviewPage({
   topBanner,
   onOpenConfirmAmounts,
   onNavigate,
-  onSelectAccount,
+  onOpenActivity,
   onAddAccount,
   onOpenModal,
   onOpenRecurring,
@@ -193,7 +202,8 @@ export function OverviewPage({
       | "Goals"
       | "Net Worth",
   ) => void;
-  onSelectAccount: (accountId: string) => void;
+  /** Opens Activity for this period, filtered to a type or an account. */
+  onOpenActivity: (filter: { kind?: Kind; accountId?: string }) => void;
   onAddAccount?: () => void;
   onOpenModal: (modal: EditorModalState) => void;
   onOpenRecurring: (
@@ -242,124 +252,22 @@ export function OverviewPage({
   );
   const latest = trend.at(-1);
 
-  return (
-    <>
-      {topBanner}
-      {estimatedCount > 0 && onOpenConfirmAmounts && (
-        <div
-          className="notice"
-          style={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            gap: "12px",
-            marginBottom: "16px",
-            flexWrap: "wrap",
-          }}
-        >
-          <span style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-            <Globe2 size={16} />
-            <span>
-              {estimatedCount === 1
-                ? "1 foreign-currency transaction is using an estimated exchange rate."
-                : `${estimatedCount} foreign-currency transactions are using estimated exchange rates.`}
-            </span>
-          </span>
-          <button
-            type="button"
-            className="primary compact-btn"
-            onClick={() => onOpenConfirmAmounts()}
-          >
-            {t("fx.confirmAmounts")} ({estimatedCount})
-          </button>
-        </div>
-      )}
-      <div className="web-home-first" data-tour="overview-summary">
-        <section className="web-net-worth-card" aria-labelledby="home-net-worth-title">
-          <div>
-            <h2 id="home-net-worth-title">{t("home.budgetNetWorth")}</h2>
-            <strong className="web-net-worth-amount"><bdi>{hidden
-              ? concealed(0, repCurr)
-              : latest ? `${latest.estimated && !latest.unavailable ? "≈ " : ""}${concealed(latest.amount, repCurr)}` : "—"}</bdi></strong>
-            <p>{rangeLabel}{latest?.unavailable ? ` · ${t("home.partialFx")}` : ""}</p>
-          </div>
-          {!hidden && (latest ? (
-            <HomeNetWorthChart
-              key={`${homeScopeKey}|${firstMonth}|${month}`}
-              points={trend}
-              formatAmount={(v) => concealed(v, repCurr)}
-            />
-          ) : <p>{t("home.noWorthHistory")}</p>)}
-        </section>
+  const homeEdit = useHomeEditing(homeScopeKey);
+  const editing = homeEdit.editing;
+  const homeLayout = useHomeLayout("web", homeScopeKey);
 
-      </div>
-      <ReviewNextCard key={homeScopeKey} ledger={ledger} scopeKey={homeScopeKey} unparsedCount={unparsedSmsCount} fxRevision={fxRevision}
-        onNavigate={(target) => target === "Recurring" ? onOpenRecurring("upcoming") : onNavigate(target)} />
-      <section className="section home-accounts" aria-labelledby="home-accounts-title">
-        <div className="section-title">
-          <h2 id="home-accounts-title">
-            {t("overview.yourAccounts")}{" "}
-            <span className="count">{ledger.accounts.length}</span>
-          </h2>
-          <div className="home-account-actions">
-            <button type="button" className="text-button" onClick={() => onNavigate("Accounts")}>
-              {t("overview.viewAllAccounts")} <ArrowRight size={15} className="rtl-flip" />
-            </button>
-            {onAddAccount && <button type="button" className="secondary" aria-label={t("home.addAccount")} onClick={onAddAccount}>
-              <Plus size={15} aria-hidden /> {t("home.add")}
-            </button>}
-            <button type="button" className="secondary" aria-label={t("home.editAccounts")} aria-expanded={editingAccounts}
-              disabled={!ledger.accounts.length} onClick={() => setEditingAccountsFor(editingAccounts ? null : homeScopeKey)}>
-              <Pencil size={15} aria-hidden /> {t("home.edit")}
-            </button>
-          </div>
-        </div>
-        {editingAccounts && (
-          <HomeAccountPicker key={homeScopeKey} accounts={ledger.accounts} initial={accountPicks.ids}
-            onCancel={() => setEditingAccountsFor(null)} onSave={(ids) => {
-              accountPicks.save(ids);
-              setEditingAccountsFor(null);
-            }} />
-        )}
-        {!accountPicks.picked.length && <p className="muted">{t("home.noPinnedAccounts")}</p>}
-        <div className="account-grid">
-          {accountPicks.picked.map((a: Account) => {
-            const accCurr = accountCurrency(a);
-            return (
-              <button
-                className="account-card"
-                key={a.id}
-                onClick={() => {
-                  onSelectAccount(a.id);
-                  onNavigate("Transactions");
-                }}
-              >
-                <div className="account-top">
-                  <span
-                    className="account-symbol"
-                    style={{ background: a.color + "18", color: a.color }}
-                  >
-                    {a.emoji || <Wallet size={20} />}
-                  </span>
-                  <span className="account-kind">{ACCOUNT_TYPES[a.type]}</span>
-                </div>
-                <h3>{a.name}</h3>
-                <div className="account-bottom">
-                  <strong>
-                    {concealed(balance(a, ledger.transactions), accCurr)}
-                  </strong>
-                  <span>{accCurr}</span>
-                </div>
-              </button>
-            );
-          })}
-        </div>
-      </section>
-      <section className="stats">
-        <article className="stat net">
+  const statItems: HomeItem[] = [
+    {
+      id: "net",
+      label: t("overview.totalNetBalance"),
+      node: (
+        <article className="stat net is-openable">
+          <button type="button" className="stat-open" aria-label={t("home.openAll")}
+            onClick={() => onOpenActivity({})} />
           <div className="stat-label">
             {t("overview.totalNetBalance")} ({repCurr}){" "}
             <button
+              type="button"
               className="icon-button"
               aria-label={
                 hidden ? t("overview.showBalances") : t("overview.hideBalances")
@@ -377,7 +285,15 @@ export function OverviewPage({
             <span>{t("overview.includingCredit")}</span>
           </small>
         </article>
-        <article className="stat">
+      ),
+    },
+    {
+      id: "income",
+      label: t("overview.income"),
+      node: (
+        <article className="stat is-openable">
+          <button type="button" className="stat-open" aria-label={t("home.openIncome")}
+            onClick={() => onOpenActivity({ kind: "income" })} />
           <div className="stat-label">
             {t("overview.income")}{" "}
             <span className="round-icon green">
@@ -390,7 +306,15 @@ export function OverviewPage({
             <span className="green-text">{rangeLabel}</span>
           </small>
         </article>
-        <article className="stat">
+      ),
+    },
+    {
+      id: "expenses",
+      label: t("overview.expenses"),
+      node: (
+        <article className="stat is-openable">
+          <button type="button" className="stat-open" aria-label={t("home.openExpenses")}
+            onClick={() => onOpenActivity({ kind: "expense" })} />
           <div className="stat-label">
             {t("overview.expenses")}{" "}
             <span className="round-icon terracotta">
@@ -413,8 +337,153 @@ export function OverviewPage({
             )}
           </small>
         </article>
-      </section>
-      <div className="overview-bottom">
+      ),
+    },
+  ];
+  const statList = homeLayout.list("stats", statItems.map((item) => item.id));
+  const statCards = arrangeHomeItems({
+    items: statItems,
+    list: statList,
+    editing,
+    group: "home-stats",
+    axis: "grid",
+    variant: "card",
+    wrap: false,
+    onChange: (next) => homeLayout.saveList("stats", next),
+    t,
+  });
+
+  const accountCards = arrangeHomeItems({
+    items: accountPicks.picked.map((a: Account) => {
+      const accCurr = accountCurrency(a);
+      return {
+        id: a.id,
+        label: a.name,
+        node: (
+          <button
+            type="button"
+            className="account-card"
+            onClick={() => onOpenActivity({ accountId: a.id })}
+          >
+            <div className="account-top">
+              <span
+                className="account-symbol"
+                style={{ background: a.color + "18", color: a.color }}
+              >
+                {a.emoji || <Wallet size={20} />}
+              </span>
+              <span className="account-kind">{ACCOUNT_TYPES[a.type]}</span>
+            </div>
+            <h3>{a.name}</h3>
+            <div className="account-bottom">
+              <strong>
+                {concealed(balance(a, ledger.transactions), accCurr)}
+              </strong>
+              <span>{accCurr}</span>
+            </div>
+          </button>
+        ),
+      };
+    }),
+    list: { order: accountPicks.ids, hidden: [] },
+    editing,
+    group: "home-accounts",
+    axis: "grid",
+    variant: "card",
+    wrap: false,
+    canHide: false,
+    onChange: (next) => accountPicks.save(next.order),
+    t,
+  });
+
+  const sectionItems: HomeItem[] = [
+    {
+      id: "netWorth",
+      label: t("home.budgetNetWorth"),
+      node: (
+        <div className="web-home-first" data-tour="overview-summary">
+          <section className="web-net-worth-card" aria-labelledby="home-net-worth-title">
+            <div>
+              <h2 id="home-net-worth-title">{t("home.budgetNetWorth")}</h2>
+              <strong className="web-net-worth-amount"><bdi>{hidden
+                ? concealed(0, repCurr)
+                : latest ? `${latest.estimated && !latest.unavailable ? "≈ " : ""}${concealed(latest.amount, repCurr)}` : "—"}</bdi></strong>
+              <p>{rangeLabel}{latest?.unavailable ? ` · ${t("home.partialFx")}` : ""}</p>
+            </div>
+            {!hidden && (latest ? (
+              <HomeNetWorthChart
+                key={`${homeScopeKey}|${firstMonth}|${month}`}
+                points={trend}
+                formatAmount={(v) => concealed(v, repCurr)}
+              />
+            ) : <p>{t("home.noWorthHistory")}</p>)}
+          </section>
+        </div>
+      ),
+    },
+    {
+      id: "reviewNext",
+      label: uiText("Review next"),
+      node: (
+        <ReviewNextCard key={homeScopeKey} ledger={ledger} scopeKey={homeScopeKey} unparsedCount={unparsedSmsCount} fxRevision={fxRevision}
+          onNavigate={(target) => target === "Recurring" ? onOpenRecurring("upcoming") : onNavigate(target)} />
+      ),
+    },
+    {
+      id: "accounts",
+      label: t("overview.yourAccounts"),
+      liveWhileEditing: true,
+      node: (
+        <section className="section home-accounts" aria-labelledby="home-accounts-title">
+          <div className="section-title">
+            <h2 id="home-accounts-title">
+              {t("overview.yourAccounts")}{" "}
+              <span className="count">{ledger.accounts.length}</span>
+            </h2>
+            <div className="home-account-actions">
+              <button type="button" className="text-button" onClick={() => onNavigate("Accounts")}>
+                {t("overview.viewAllAccounts")} <ArrowRight size={15} className="rtl-flip" />
+              </button>
+              {onAddAccount && <button type="button" className="secondary" aria-label={t("home.addAccount")} onClick={onAddAccount}>
+                <Plus size={15} aria-hidden /> {t("home.add")}
+              </button>}
+              <button type="button" className="secondary" aria-label={t("home.editAccounts")} aria-expanded={editingAccounts}
+                disabled={!ledger.accounts.length} onClick={() => setEditingAccountsFor(editingAccounts ? null : homeScopeKey)}>
+                <Pencil size={15} aria-hidden /> {t("home.edit")}
+              </button>
+            </div>
+          </div>
+          {editingAccounts && (
+            <HomeAccountPicker key={homeScopeKey} accounts={ledger.accounts} initial={accountPicks.ids}
+              onCancel={() => setEditingAccountsFor(null)} onSave={(ids) => {
+                accountPicks.save(ids);
+                setEditingAccountsFor(null);
+              }} />
+          )}
+          {!accountPicks.picked.length && <p className="muted">{t("home.noPinnedAccounts")}</p>}
+          {accountCards.length > 0 && (
+            <FitRow className="account-grid" minItem={200} cap={HOME_ACCOUNT_LIMIT}>
+              {accountCards}
+            </FitRow>
+          )}
+        </section>
+      ),
+    },
+    {
+      id: "stats",
+      label: t("home.summaryCards"),
+      liveWhileEditing: true,
+      node: statCards.length ? (
+        <FitRow className="stats" minItem={220} cap={3} shortFirst>
+          {statCards}
+        </FitRow>
+      ) : null,
+    },
+    {
+      id: "recent",
+      label: t("overview.recentActivity"),
+      className: "is-half-wide",
+      node: (
         <section className="panel recent">
           <div className="panel-heading">
             <div>
@@ -436,6 +505,13 @@ export function OverviewPage({
             onEdit={(t) => onOpenModal({ kind: "transaction", item: t })}
           />
         </section>
+      ),
+    },
+    {
+      id: "spending",
+      label: t("overview.whereItWent"),
+      className: "is-half-narrow",
+      node: (
         <section className="panel spending">
           <div className="panel-heading">
             <div>
@@ -481,34 +557,105 @@ export function OverviewPage({
             />
           )}
         </section>
+      ),
+    },
+    {
+      id: "recurring",
+      label: t("recurring.title"),
+      node: (
+        <DeferredDashboard section="recurring" pending={sectionPending?.("recurring") ?? null} request={onRequestSection}>
+          <DashboardRecurring
+            ledger={ledger}
+            month={month}
+            concealed={concealed}
+            busy={busy}
+            onOpenRecurring={onOpenRecurring}
+            onConfirm={onConfirmOccurrence}
+          />
+        </DeferredDashboard>
+      ),
+    },
+    {
+      id: "goals",
+      label: t("goals.title"),
+      node: (
+        <DeferredDashboard section="goals" pending={sectionPending?.("goals") ?? null} request={onRequestSection}>
+          <DashboardGoals
+            ledger={ledger}
+            concealed={concealed}
+            onOpenGoals={() => onNavigate("Goals")}
+            onAddGoal={onAddGoal}
+            onContributeGoal={onContributeGoal}
+          />
+        </DeferredDashboard>
+      ),
+    },
+    {
+      id: "netWorthSnapshot",
+      label: t("nav.Net Worth"),
+      node: (
+        <DeferredDashboard section="netWorth" pending={sectionPending?.("netWorth") ?? null} request={onRequestSection}>
+          <DashboardNetWorth
+            ledger={statsLedger ?? ledger}
+            accountLedger={ledger}
+            concealed={concealed}
+            onOpenNetWorth={() => onNavigate("Net Worth")}
+          />
+        </DeferredDashboard>
+      ),
+    },
+  ];
+  const sectionList = homeLayout.list("sections", sectionItems.map((item) => item.id));
+
+  return (
+    <>
+      {topBanner}
+      {estimatedCount > 0 && onOpenConfirmAmounts && (
+        <div
+          className="notice"
+          style={{
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            gap: "12px",
+            marginBottom: "16px",
+            flexWrap: "wrap",
+          }}
+        >
+          <span style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+            <Globe2 size={16} />
+            <span>
+              {estimatedCount === 1
+                ? "1 foreign-currency transaction is using an estimated exchange rate."
+                : `${estimatedCount} foreign-currency transactions are using estimated exchange rates.`}
+            </span>
+          </span>
+          <button
+            type="button"
+            className="primary compact-btn"
+            onClick={() => onOpenConfirmAmounts()}
+          >
+            {t("fx.confirmAmounts")} ({estimatedCount})
+          </button>
+        </div>
+      )}
+      <HomeEditBar
+        editing={editing}
+        customized={homeLayout.customized}
+        onStart={homeEdit.start}
+        onDone={homeEdit.stop}
+        onReset={homeLayout.reset}
+      />
+      <div className={`home-layout${editing ? " is-editing" : ""}`}>
+        {arrangeHomeItems({
+          items: sectionItems,
+          list: sectionList,
+          editing,
+          group: "home-sections",
+          onChange: (next) => homeLayout.saveList("sections", next),
+          t,
+        })}
       </div>
-      <DeferredDashboard section="recurring" pending={sectionPending?.("recurring") ?? null} request={onRequestSection}>
-        <DashboardRecurring
-          ledger={ledger}
-          month={month}
-          concealed={concealed}
-          busy={busy}
-          onOpenRecurring={onOpenRecurring}
-          onConfirm={onConfirmOccurrence}
-        />
-      </DeferredDashboard>
-      <DeferredDashboard section="goals" pending={sectionPending?.("goals") ?? null} request={onRequestSection}>
-        <DashboardGoals
-          ledger={ledger}
-          concealed={concealed}
-          onOpenGoals={() => onNavigate("Goals")}
-          onAddGoal={onAddGoal}
-          onContributeGoal={onContributeGoal}
-        />
-      </DeferredDashboard>
-      <DeferredDashboard section="netWorth" pending={sectionPending?.("netWorth") ?? null} request={onRequestSection}>
-        <DashboardNetWorth
-          ledger={statsLedger ?? ledger}
-          accountLedger={ledger}
-          concealed={concealed}
-          onOpenNetWorth={() => onNavigate("Net Worth")}
-        />
-      </DeferredDashboard>
     </>
   );
 }

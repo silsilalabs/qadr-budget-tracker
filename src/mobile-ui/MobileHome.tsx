@@ -8,6 +8,7 @@ import {
   Eye,
   EyeOff,
   Globe2,
+  LayoutGrid,
   MessageSquareText,
   Plus,
   Pencil,
@@ -27,6 +28,13 @@ import { translateText as uiText, useLocale } from "../i18n";
 import { HomeNetWorthChart } from "../HomeNetWorthChart";
 import { homeNetWorthSeries } from "../homeNetWorth";
 import { HomeAccountPicker, useHomeAccountPicks } from "../HomeAccountPicker";
+import {
+  arrangeHomeItems,
+  HomeEditBar,
+  useHomeEditing,
+  useHomeLayout,
+  type HomeItem,
+} from "../HomeLayout";
 import type { SpendingItem } from "../OverviewPage";
 import { buildDailyCumulativeSeries } from "./mobileAnalytics";
 import { formatMonthShort, MobileTxCard } from "./MobileTxRow";
@@ -51,6 +59,7 @@ export function MobileHome({
   onToggleHidden,
   onChangeMonth,
   onOpenActivity,
+  onOpenActivityKind,
   onOpenInsights,
   onOpenAccounts,
   onAddAccount,
@@ -80,6 +89,8 @@ export function MobileHome({
   onToggleHidden: () => void;
   onChangeMonth: (nextMonth: string) => void;
   onOpenActivity: () => void;
+  /** Opens Activity for this month, showing only income or only expenses. */
+  onOpenActivityKind: (kind: "income" | "expense") => void;
   onOpenInsights: () => void;
   onOpenAccounts: () => void;
   onAddAccount?: () => void;
@@ -95,6 +106,9 @@ export function MobileHome({
   const editingAccounts = editingAccountsFor === homeScopeKey;
   const accountPicks = useHomeAccountPicks(sortByBudget(ledger.accounts), homeScopeKey);
   const repCurr = reportingCurrency(ledger);
+  const homeEdit = useHomeEditing(homeScopeKey);
+  const editing = homeEdit.editing;
+  const homeLayout = useHomeLayout("mobile", homeScopeKey);
   const accountsById = useMemo(
     () => new Map(ledger.accounts.map((a) => [a.id, a])),
     [ledger.accounts],
@@ -165,386 +179,318 @@ export function MobileHome({
 
   const isOverPace = series.budgetTarget > 0 && series.deltaVsPace < 0;
 
-  return (
-    <div className="m-page">
-      <div className="m-period-tools">
-        <div
-          className="m-month-pill"
-          data-tour="apk-period-picker"
-          role="group"
-          aria-label={uiText("Month")}
+  const sectionItems: HomeItem[] = [
+    {
+      id: "overview",
+      label: t("home.overviewCard"),
+      node: (
+        <section
+          className="m-card m-arc-hero"
+          data-tour="apk-home-hero"
+          aria-label={uiText("Spending and balance overview")}
         >
-          <button
-            type="button"
-            aria-label={uiText("Previous month")}
-            onClick={() => onChangeMonth(shiftMonth(month, -1))}
-          >
-            <ChevronLeft size={14} className="rtl-flip" />
-          </button>
-          <span className="m-num">{formatMonthShort(month)}</span>
-          <button
-            type="button"
-            aria-label={uiText("Next month")}
-            onClick={() => onChangeMonth(shiftMonth(month, 1))}
-          >
-            <ChevronRight size={14} className="rtl-flip" />
-          </button>
-        </div>
-
-          <button
-            type="button"
-            className="m-icon-circle"
-            aria-label={hidden ? uiText("Show balances") : uiText("Hide balances")}
-            onClick={onToggleHidden}
-          >
-            {hidden ? <EyeOff size={15} /> : <Eye size={15} />}
-          </button>
-        {demo && (
-          <button type="button" className="m-pill-btn is-soft" onClick={onExitDemo}>
-            {uiText("Demo · Sign in")}
-          </button>
-        )}
-      </div>
-
-      {topBanner}
-
-      {!online && !demo && (
-        <div className="m-alert-box is-error" style={{ display: "flex", alignItems: "center", gap: 8 }}>
-          <WifiOff size={14} />
-          <span>{uiText("Offline — viewing cached ledger")}</span>
-        </div>
-      )}
-
-      {error && (
-        <div
-          className="m-alert-box is-error"
-          style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}
-        >
-          <span role="alert">{error}</span>
-          <button type="button" className="m-link-btn" style={{ color: "inherit" }} onClick={onRetry}>
-            {uiText("Retry")}
-          </button>
-        </div>
-      )}
-
-      {/* Arc-Style Hero Card with Live Spending Pace / Balance Curve */}
-      <section
-        className="m-card m-arc-hero"
-        data-tour="apk-home-hero"
-        aria-label={uiText("Spending and balance overview")}
-      >
-        <div className="m-arc-hero-head" style={{ alignItems: "center" }}>
-          <div className="m-arc-hero-eyebrow" style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-            {heroTab === "spend"
-              ? `${uiText("Spent in")} ${formatMonthShort(month).split(" ")[0]} (${repCurr})`
-              : t("home.budgetNetWorth")}
-          </div>
-
-          <div className="m-seg-pill" role="tablist" style={{ flexShrink: 0 }}>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={heroTab === "spend"}
-              className={heroTab === "spend" ? "is-active" : ""}
-              onClick={() => setHeroTab("spend")}
-            >
-              {uiText("Spend")}
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={heroTab === "balance"}
-              className={heroTab === "balance" ? "is-active" : ""}
-              onClick={() => setHeroTab("balance")}
-            >
-              {uiText("Balance")}
-            </button>
-          </div>
-        </div>
-
-        <div key={heroTab} className="m-view-stage" style={{ marginTop: 2 }}>
-          <div className="m-arc-hero-amt m-num">
-            {heroTab === "spend" ? fmt(summary.expense) : hidden
-              ? fmt(0)
-              : latestBalance ? `${latestBalance.estimated && !latestBalance.unavailable ? "≈ " : ""}${fmt(latestBalance.amount)}` : "—"}
-          </div>
-          <div
-            className={`m-arc-hero-delta m-num ${
-              heroTab === "spend" && isOverPace ? "is-over" : ""
-            }`}
-          >
-            {heroTab === "spend" ? (
-              series.budgetTarget > 0 ? (
-                isOverPace ? (
-                  `${fmt(Math.abs(series.deltaVsPace))} ${uiText("over budget pace")}`
-                ) : (
-                  `${fmt(series.deltaVsPace)} ${uiText("under budget pace")}`
-                )
-              ) : (
-                `${ledger.accounts.length} ${ledger.accounts.length === 1 ? uiText("account") : uiText("accounts")}`
-              )
-            ) : (
-              latestBalance?.unavailable ? t("home.partialFx") : formatMonthShort(month)
-            )}
-          </div>
-        </div>
-
-        {!hidden && (heroTab === "balance" ? (
-          latestBalance ? <HomeNetWorthChart key={`${homeScopeKey}|${month}`} points={balanceSeries} formatAmount={fmt} />
-            : <p>{t("home.noWorthHistory")}</p>
-        ) : (
-          <div key={`${heroTab}-${month}`} className="m-arc-graph-wrap m-chart-reveal">
-            <svg
-              viewBox={`0 0 ${W} ${H + 14}`}
-              style={{ width: "100%", height: 92, display: "block", overflow: "visible" }}
-              aria-hidden="true"
-            >
-              <defs>
-                <linearGradient id="mHeroGradSpend" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="var(--m-accent)" stopOpacity="0.28" />
-                  <stop offset="100%" stopColor="var(--m-accent)" stopOpacity="0" />
-                </linearGradient>
-              </defs>
-
-              <line x1="0" y1="18" x2={W} y2="18" stroke="var(--m-grid-line)" strokeWidth="1" />
-              <line x1="0" y1="50" x2={W} y2="50" stroke="var(--m-grid-line)" strokeWidth="1" />
-              <line x1="0" y1={H} x2={W} y2={H} stroke="var(--m-grid-line)" strokeWidth="1" />
-
-              {budgetEndY !== null && (
-                <>
-                  <line
-                    x1="0"
-                    y1={H - 4}
-                    x2={W}
-                    y2={budgetEndY}
-                    stroke="var(--m-muted)"
-                    strokeWidth="1.2"
-                    strokeDasharray="4 4"
-                    opacity="0.55"
-                  />
-                  <text
-                    x={W}
-                    y={Math.max(10, budgetEndY - 4)}
-                    textAnchor="end"
-                    fill="var(--m-muted)"
-                    fontSize="9.5"
-                    fontWeight="600"
-                  >
-                    {uiText("Budget")} {hidden ? "••" : money(series.budgetTarget, repCurr)}
-                  </text>
-                </>
-              )}
-              {spendAreaPath && (
-                <path d={spendAreaPath} fill="url(#mHeroGradSpend)" />
-              )}
-              {spendLinePath && (
-                <path
-                  d={spendLinePath}
-                  fill="none"
-                  stroke={isOverPace ? "var(--m-exp)" : "var(--m-accent)"}
-                  strokeWidth="2.4"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              )}
-              <circle
-                cx={lastSpendPt.x}
-                cy={lastSpendPt.y}
-                r="4.2"
-                fill={isOverPace ? "var(--m-exp)" : "var(--m-accent)"}
-                stroke="var(--m-surface)"
-                strokeWidth="2"
-              />
-              <text x="0" y={H + 12} fill="var(--m-muted)" fontSize="9.5">
-                1
-              </text>
-              <text x={W / 2} y={H + 12} textAnchor="middle" fill="var(--m-muted)" fontSize="9.5">
-                15
-              </text>
-              <text x={W} y={H + 12} textAnchor="end" fill="var(--m-muted)" fontSize="9.5">
-                {series.daysInMonth}
-              </text>
-            </svg>
-          </div>
-        ))}
-
-        <div className="m-cashflow-strip">
-          <div>
-            <div className="m-cf-label">{uiText("Income")}</div>
-            <div className="m-cf-val m-num" style={{ color: "var(--m-accent)" }}>
-              {hidden ? "••••" : `+${money(summary.income, repCurr)}`}
+          <div className="m-arc-hero-head" style={{ alignItems: "center" }}>
+            <div className="m-arc-hero-eyebrow" style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+              {heroTab === "spend"
+                ? `${uiText("Spent in")} ${formatMonthShort(month).split(" ")[0]} (${repCurr})`
+                : t("home.budgetNetWorth")}
             </div>
-          </div>
-          <div>
-            <div className="m-cf-label">{uiText("Spent")}</div>
-            <div className="m-cf-val m-num" style={{ color: "var(--m-exp)" }}>
-              {hidden ? "••••" : `−${money(summary.expense, repCurr)}`}
-            </div>
-          </div>
-          <div style={{ textAlign: "end" }}>
-            <div className="m-cf-label">{uiText("Saved")}</div>
-            <div className="m-cf-val m-num">
-              {summary.income > 0 ? `${savingsRatePct}%` : "—"}
-            </div>
-          </div>
-        </div>
-      </section>
 
-      <section className="home-accounts" aria-label={uiText("Accounts")}>
-          <div className="m-section-head">
-            <span className="m-section-title">{uiText("Accounts")}</span>
-            <div className="home-account-actions">
-              <button type="button" className="m-link-btn" onClick={onOpenAccounts}>{uiText("Manage")}</button>
-              {onAddAccount && <button type="button" className="m-pill-btn is-soft" aria-label={t("home.addAccount")} onClick={onAddAccount}>
-                <Plus size={14} aria-hidden /> {t("home.add")}
-              </button>}
-              <button type="button" className="m-pill-btn is-soft" aria-label={t("home.editAccounts")}
-                aria-expanded={editingAccounts} disabled={!ledger.accounts.length}
-                onClick={() => setEditingAccountsFor(editingAccounts ? null : homeScopeKey)}>
-                <Pencil size={14} aria-hidden /> {t("home.edit")}
+            <div className="m-seg-pill" role="tablist" style={{ flexShrink: 0 }}>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={heroTab === "spend"}
+                className={heroTab === "spend" ? "is-active" : ""}
+                onClick={() => setHeroTab("spend")}
+              >
+                {uiText("Spend")}
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={heroTab === "balance"}
+                className={heroTab === "balance" ? "is-active" : ""}
+                onClick={() => setHeroTab("balance")}
+              >
+                {uiText("Balance")}
               </button>
             </div>
           </div>
-          {editingAccounts && <HomeAccountPicker key={homeScopeKey} accounts={sortByBudget(ledger.accounts)}
-            initial={accountPicks.ids} onCancel={() => setEditingAccountsFor(null)}
-            onSave={(ids) => { accountPicks.save(ids); setEditingAccountsFor(null); }} />}
-          {!accountPicks.picked.length && <p>{t("home.noPinnedAccounts")}</p>}
-          <div className="m-hscroll">
-            {accountPicks.picked.map((acc) => {
-              const bal = balance(acc, ledger.transactions);
-              const accCurr = accountCurrency(acc);
-              return (
-                <button
-                  key={acc.id}
-                  type="button"
-                  className="m-card m-mini-acc-card"
-                  onClick={onOpenAccounts}
-                >
-                  <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                    <span
-                      style={{
-                        width: 7,
-                        height: 7,
-                        borderRadius: 999,
-                        background: acc.color || "var(--m-accent)",
-                        flexShrink: 0,
-                      }}
-                    />
-                    <span
-                      style={{
-                        fontSize: 11,
-                        fontWeight: 700,
-                        color: "var(--m-text-2)",
-                        overflow: "hidden",
-                        textOverflow: "ellipsis",
-                        whiteSpace: "nowrap",
-                      }}
-                    >
-                      {acc.name}
-                    </span>
-                  </div>
-                  <div className="m-num" style={{ fontSize: 14, fontWeight: 800 }}>
-                    {fmt(bal, accCurr)}
-                  </div>
-                </button>
-              );
-            })}
-          </div>
-      </section>
 
-      {/* Confirm Estimated FX Amounts Strip */}
-      {estimatedCount > 0 && onOpenConfirmAmounts && (
-        <button
-          type="button"
-          className="m-sms-strip"
-          style={{ background: "var(--m-trf-soft)", borderColor: "rgba(124, 152, 255, 0.24)" }}
-          onClick={onOpenConfirmAmounts}
-        >
-          <div style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0 }}>
-            <div className="m-sms-strip-icon" style={{ color: "var(--m-trf)" }} aria-hidden>
-              <Globe2 size={16} />
+          <div key={heroTab} className="m-view-stage" style={{ marginTop: 2 }}>
+            <div className="m-arc-hero-amt m-num">
+              {heroTab === "spend" ? fmt(summary.expense) : hidden
+                ? fmt(0)
+                : latestBalance ? `${latestBalance.estimated && !latestBalance.unavailable ? "≈ " : ""}${fmt(latestBalance.amount)}` : "—"}
             </div>
-            <div style={{ minWidth: 0 }}>
-              <div style={{ fontSize: 12.5, fontWeight: 800, color: "var(--m-text)" }}>
-                {estimatedCount === 1
-                  ? uiText("1 foreign amount to confirm")
-                  : `${estimatedCount} ${uiText("foreign amounts to confirm")}`}
-              </div>
-              <div style={{ fontSize: 11, color: "var(--m-text-2)" }}>
-                {uiText("Tap to enter real charged amount")}
-              </div>
-            </div>
-          </div>
-          <span style={{ fontSize: 12, fontWeight: 800, color: "var(--m-trf)", flexShrink: 0 }}>
-            {uiText("Confirm")} →
-          </span>
-        </button>
-      )}
-
-      {/* Actionable 1-line SMS Review Strip */}
-      <button type="button" className="m-sms-strip" onClick={onOpenSmsReview}>
-          <div style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0 }}>
-            <div className="m-sms-strip-icon" aria-hidden>
-              <MessageSquareText size={16} />
-            </div>
-            <div style={{ minWidth: 0 }}>
-              <div style={{ fontSize: 12.5, fontWeight: 800, color: "var(--m-text)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-                {queueSummary.totalNeedsReview > 0 ? capturedAlertQueueLabel(queueSummary.totalNeedsReview, uiText) : uiText("SMS Inbox & Auto-Capture")}
-              </div>
-              {pendingAlertPreview && (
-                <div style={{ fontSize: 11, color: "var(--m-text-2)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-                  {pendingAlertPreview}
-                </div>
+            <div
+              className={`m-arc-hero-delta m-num ${
+                heroTab === "spend" && isOverPace ? "is-over" : ""
+              }`}
+            >
+              {heroTab === "spend" ? (
+                series.budgetTarget > 0 ? (
+                  isOverPace ? (
+                    `${fmt(Math.abs(series.deltaVsPace))} ${uiText("over budget pace")}`
+                  ) : (
+                    `${fmt(series.deltaVsPace)} ${uiText("under budget pace")}`
+                  )
+                ) : (
+                  `${ledger.accounts.length} ${ledger.accounts.length === 1 ? uiText("account") : uiText("accounts")}`
+                )
+              ) : (
+                latestBalance?.unavailable ? t("home.partialFx") : formatMonthShort(month)
               )}
             </div>
           </div>
-          <span style={{ fontSize: 12, fontWeight: 800, color: "var(--m-warn)", flexShrink: 0 }}>
-            {uiText("Review")} →
-          </span>
-        </button>
 
-      {/* Recent Activity */}
-      <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-        <div className="m-section-head">
-          <span className="m-section-title">{uiText("Recent Activity")}</span>
-          <button type="button" className="m-link-btn" onClick={onOpenActivity}>
-            {uiText("See all")}
+          {!hidden && (heroTab === "balance" ? (
+            latestBalance ? <HomeNetWorthChart key={`${homeScopeKey}|${month}`} points={balanceSeries} formatAmount={fmt} />
+              : <p>{t("home.noWorthHistory")}</p>
+          ) : (
+            <div key={`${heroTab}-${month}`} className="m-arc-graph-wrap m-chart-reveal">
+              <svg
+                viewBox={`0 0 ${W} ${H + 14}`}
+                style={{ width: "100%", height: 92, display: "block", overflow: "visible" }}
+                aria-hidden="true"
+              >
+                <defs>
+                  <linearGradient id="mHeroGradSpend" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="var(--m-accent)" stopOpacity="0.28" />
+                    <stop offset="100%" stopColor="var(--m-accent)" stopOpacity="0" />
+                  </linearGradient>
+                </defs>
+
+                <line x1="0" y1="18" x2={W} y2="18" stroke="var(--m-grid-line)" strokeWidth="1" />
+                <line x1="0" y1="50" x2={W} y2="50" stroke="var(--m-grid-line)" strokeWidth="1" />
+                <line x1="0" y1={H} x2={W} y2={H} stroke="var(--m-grid-line)" strokeWidth="1" />
+
+                {budgetEndY !== null && (
+                  <>
+                    <line
+                      x1="0"
+                      y1={H - 4}
+                      x2={W}
+                      y2={budgetEndY}
+                      stroke="var(--m-muted)"
+                      strokeWidth="1.2"
+                      strokeDasharray="4 4"
+                      opacity="0.55"
+                    />
+                    <text
+                      x={W}
+                      y={Math.max(10, budgetEndY - 4)}
+                      textAnchor="end"
+                      fill="var(--m-muted)"
+                      fontSize="9.5"
+                      fontWeight="600"
+                    >
+                      {uiText("Budget")} {hidden ? "••" : money(series.budgetTarget, repCurr)}
+                    </text>
+                  </>
+                )}
+                {spendAreaPath && (
+                  <path d={spendAreaPath} fill="url(#mHeroGradSpend)" />
+                )}
+                {spendLinePath && (
+                  <path
+                    d={spendLinePath}
+                    fill="none"
+                    stroke={isOverPace ? "var(--m-exp)" : "var(--m-accent)"}
+                    strokeWidth="2.4"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                )}
+                <circle
+                  cx={lastSpendPt.x}
+                  cy={lastSpendPt.y}
+                  r="4.2"
+                  fill={isOverPace ? "var(--m-exp)" : "var(--m-accent)"}
+                  stroke="var(--m-surface)"
+                  strokeWidth="2"
+                />
+                <text x="0" y={H + 12} fill="var(--m-muted)" fontSize="9.5">
+                  1
+                </text>
+                <text x={W / 2} y={H + 12} textAnchor="middle" fill="var(--m-muted)" fontSize="9.5">
+                  15
+                </text>
+                <text x={W} y={H + 12} textAnchor="end" fill="var(--m-muted)" fontSize="9.5">
+                  {series.daysInMonth}
+                </text>
+              </svg>
+            </div>
+          ))}
+
+          <div className="m-cashflow-strip">
+            <button type="button" className="m-cf-open" title={t("home.openIncome")}
+              onClick={() => onOpenActivityKind("income")}>
+              <div className="m-cf-label">{uiText("Income")}</div>
+              <div className="m-cf-val m-num" style={{ color: "var(--m-accent)" }}>
+                {hidden ? "••••" : `+${money(summary.income, repCurr)}`}
+              </div>
+            </button>
+            <button type="button" className="m-cf-open" title={t("home.openExpenses")}
+              onClick={() => onOpenActivityKind("expense")}>
+              <div className="m-cf-label">{uiText("Spent")}</div>
+              <div className="m-cf-val m-num" style={{ color: "var(--m-exp)" }}>
+                {hidden ? "••••" : `−${money(summary.expense, repCurr)}`}
+              </div>
+            </button>
+            <div style={{ textAlign: "end" }}>
+              <div className="m-cf-label">{uiText("Saved")}</div>
+              <div className="m-cf-val m-num">
+                {summary.income > 0 ? `${savingsRatePct}%` : "—"}
+              </div>
+            </div>
+          </div>
+        </section>
+      ),
+    },
+    {
+      id: "accounts",
+      label: t("overview.yourAccounts"),
+      node: (
+        <section className="home-accounts" aria-label={uiText("Accounts")}>
+            <div className="m-section-head">
+              <span className="m-section-title">{uiText("Accounts")}</span>
+              <div className="home-account-actions">
+                <button type="button" className="m-link-btn" onClick={onOpenAccounts}>{uiText("Manage")}</button>
+                {onAddAccount && <button type="button" className="m-pill-btn is-soft" aria-label={t("home.addAccount")} onClick={onAddAccount}>
+                  <Plus size={14} aria-hidden /> {t("home.add")}
+                </button>}
+                <button type="button" className="m-pill-btn is-soft" aria-label={t("home.editAccounts")}
+                  aria-expanded={editingAccounts} disabled={!ledger.accounts.length}
+                  onClick={() => setEditingAccountsFor(editingAccounts ? null : homeScopeKey)}>
+                  <Pencil size={14} aria-hidden /> {t("home.edit")}
+                </button>
+              </div>
+            </div>
+            {editingAccounts && <HomeAccountPicker key={homeScopeKey} accounts={sortByBudget(ledger.accounts)}
+              initial={accountPicks.ids} onCancel={() => setEditingAccountsFor(null)}
+              onSave={(ids) => { accountPicks.save(ids); setEditingAccountsFor(null); }} />}
+            {!accountPicks.picked.length && <p>{t("home.noPinnedAccounts")}</p>}
+            <div className="m-hscroll">
+              {accountPicks.picked.map((acc) => {
+                const bal = balance(acc, ledger.transactions);
+                const accCurr = accountCurrency(acc);
+                return (
+                  <button
+                    key={acc.id}
+                    type="button"
+                    className="m-card m-mini-acc-card"
+                    onClick={onOpenAccounts}
+                  >
+                    <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                      <span
+                        style={{
+                          width: 7,
+                          height: 7,
+                          borderRadius: 999,
+                          background: acc.color || "var(--m-accent)",
+                          flexShrink: 0,
+                        }}
+                      />
+                      <span
+                        style={{
+                          fontSize: 11,
+                          fontWeight: 700,
+                          color: "var(--m-text-2)",
+                          overflow: "hidden",
+                          textOverflow: "ellipsis",
+                          whiteSpace: "nowrap",
+                        }}
+                      >
+                        {acc.name}
+                      </span>
+                    </div>
+                    <div className="m-num" style={{ fontSize: 14, fontWeight: 800 }}>
+                      {fmt(bal, accCurr)}
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+        </section>
+      ),
+    },
+    {
+      id: "bankMessages",
+      label: t("home.bankMessages"),
+      node: (
+        <button type="button" className="m-sms-strip" onClick={onOpenSmsReview}>
+            <div style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0 }}>
+              <div className="m-sms-strip-icon" aria-hidden>
+                <MessageSquareText size={16} />
+              </div>
+              <div style={{ minWidth: 0 }}>
+                <div style={{ fontSize: 12.5, fontWeight: 800, color: "var(--m-text)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                  {queueSummary.totalNeedsReview > 0 ? capturedAlertQueueLabel(queueSummary.totalNeedsReview, uiText) : uiText("SMS Inbox & Auto-Capture")}
+                </div>
+                {pendingAlertPreview && (
+                  <div style={{ fontSize: 11, color: "var(--m-text-2)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                    {pendingAlertPreview}
+                  </div>
+                )}
+              </div>
+            </div>
+            <span style={{ fontSize: 12, fontWeight: 800, color: "var(--m-warn)", flexShrink: 0 }}>
+              {uiText("Review")} →
+            </span>
           </button>
-        </div>
+      ),
+    },
+    {
+      id: "recent",
+      label: t("overview.recentActivity"),
+      node: (
+        <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+          <div className="m-section-head">
+            <span className="m-section-title">{uiText("Recent Activity")}</span>
+            <button type="button" className="m-link-btn" onClick={onOpenActivity}>
+              {uiText("See all")}
+            </button>
+          </div>
 
-        {recentTx.length === 0 ? (
-          <div className="m-empty">
-            <div style={{ fontSize: 13.5, fontWeight: 700, color: "var(--m-text)" }}>
-              {uiText("No activity this month yet")}
+          {recentTx.length === 0 ? (
+            <div className="m-empty">
+              <div style={{ fontSize: 13.5, fontWeight: 700, color: "var(--m-text)" }}>
+                {uiText("No activity this month yet")}
+              </div>
+              <div style={{ fontSize: 12 }}>
+                {uiText("Tap the + button to log an expense or income.")}
+              </div>
             </div>
-            <div style={{ fontSize: 12 }}>
-              {uiText("Tap the + button to log an expense or income.")}
+          ) : (
+            <div className="m-list-card">
+              {recentTx.map((tx) => (
+                <MobileTxCard
+                  key={tx.id}
+                  tx={tx}
+                  category={
+                    tx.category_id ? categoriesById.get(tx.category_id) : undefined
+                  }
+                  account={accountsById.get(tx.account_id)}
+                  toAccount={
+                    tx.to_account_id
+                      ? accountsById.get(tx.to_account_id)
+                      : undefined
+                  }
+                  hidden={hidden}
+                  onSelect={onSelectTransaction}
+                />
+              ))}
             </div>
-          </div>
-        ) : (
-          <div className="m-list-card">
-            {recentTx.map((tx) => (
-              <MobileTxCard
-                key={tx.id}
-                tx={tx}
-                category={
-                  tx.category_id ? categoriesById.get(tx.category_id) : undefined
-                }
-                account={accountsById.get(tx.account_id)}
-                toAccount={
-                  tx.to_account_id
-                    ? accountsById.get(tx.to_account_id)
-                    : undefined
-                }
-                hidden={hidden}
-                onSelect={onSelectTransaction}
-              />
-            ))}
-          </div>
-        )}
-      </div>
-      {/* Top Categories Segmented Bar */}
-      {totalSpending > 0 && (
+          )}
+        </div>
+      ),
+    },
+    {
+      id: "categories",
+      label: t("home.topCategories"),
+      node: totalSpending > 0 ? (
         <button
           type="button"
           className="m-card"
@@ -596,7 +542,131 @@ export function MobileHome({
             ))}
           </div>
         </button>
+      ) : null,
+    },
+  ];
+  const sectionList = homeLayout.list("sections", sectionItems.map((item) => item.id));
+
+  return (
+    <div className="m-page">
+      <div className="m-period-tools">
+        <div
+          className="m-month-pill"
+          data-tour="apk-period-picker"
+          role="group"
+          aria-label={uiText("Month")}
+        >
+          <button
+            type="button"
+            aria-label={uiText("Previous month")}
+            onClick={() => onChangeMonth(shiftMonth(month, -1))}
+          >
+            <ChevronLeft size={14} className="rtl-flip" />
+          </button>
+          <span className="m-num">{formatMonthShort(month)}</span>
+          <button
+            type="button"
+            aria-label={uiText("Next month")}
+            onClick={() => onChangeMonth(shiftMonth(month, 1))}
+          >
+            <ChevronRight size={14} className="rtl-flip" />
+          </button>
+        </div>
+
+          <button
+            type="button"
+            className="m-icon-circle"
+            aria-label={hidden ? uiText("Show balances") : uiText("Hide balances")}
+            onClick={onToggleHidden}
+          >
+            {hidden ? <EyeOff size={15} /> : <Eye size={15} />}
+          </button>
+          {!editing && (
+            <button
+              type="button"
+              className="m-icon-circle"
+              aria-label={t("home.customize")}
+              onClick={homeEdit.start}
+            >
+              <LayoutGrid size={15} aria-hidden />
+            </button>
+          )}
+        {demo && (
+          <button type="button" className="m-pill-btn is-soft" onClick={onExitDemo}>
+            {uiText("Demo · Sign in")}
+          </button>
+        )}
+      </div>
+
+      {topBanner}
+
+      {!online && !demo && (
+        <div className="m-alert-box is-error" style={{ display: "flex", alignItems: "center", gap: 8 }}>
+          <WifiOff size={14} />
+          <span>{uiText("Offline — viewing cached ledger")}</span>
+        </div>
       )}
+
+      {error && (
+        <div
+          className="m-alert-box is-error"
+          style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}
+        >
+          <span role="alert">{error}</span>
+          <button type="button" className="m-link-btn" style={{ color: "inherit" }} onClick={onRetry}>
+            {uiText("Retry")}
+          </button>
+        </div>
+      )}
+
+      {/* Confirm Estimated FX Amounts Strip */}
+      {estimatedCount > 0 && onOpenConfirmAmounts && (
+        <button
+          type="button"
+          className="m-sms-strip"
+          style={{ background: "var(--m-trf-soft)", borderColor: "rgba(124, 152, 255, 0.24)" }}
+          onClick={onOpenConfirmAmounts}
+        >
+          <div style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0 }}>
+            <div className="m-sms-strip-icon" style={{ color: "var(--m-trf)" }} aria-hidden>
+              <Globe2 size={16} />
+            </div>
+            <div style={{ minWidth: 0 }}>
+              <div style={{ fontSize: 12.5, fontWeight: 800, color: "var(--m-text)" }}>
+                {estimatedCount === 1
+                  ? uiText("1 foreign amount to confirm")
+                  : `${estimatedCount} ${uiText("foreign amounts to confirm")}`}
+              </div>
+              <div style={{ fontSize: 11, color: "var(--m-text-2)" }}>
+                {uiText("Tap to enter real charged amount")}
+              </div>
+            </div>
+          </div>
+          <span style={{ fontSize: 12, fontWeight: 800, color: "var(--m-trf)", flexShrink: 0 }}>
+            {uiText("Confirm")} →
+          </span>
+        </button>
+      )}
+
+      <HomeEditBar
+        editing={editing}
+        customized={homeLayout.customized}
+        onStart={homeEdit.start}
+        onDone={homeEdit.stop}
+        onReset={homeLayout.reset}
+        compact
+      />
+
+      {arrangeHomeItems({
+        items: sectionItems,
+        list: sectionList,
+        editing,
+        group: "m-home-sections",
+        wrap: false,
+        onChange: (next) => homeLayout.saveList("sections", next),
+        t,
+      })}
+
 
 
 

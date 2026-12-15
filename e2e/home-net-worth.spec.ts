@@ -9,7 +9,7 @@ async function openDemo(page: Page, native = false) {
   ).toBeVisible();
 }
 
-test("Home shows a dated net-worth chart, conceals it when hidden and remembers up to four account picks", async ({
+test("Home shows a dated net-worth chart, conceals it when hidden and remembers up to eight account picks", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 1000 });
@@ -50,7 +50,7 @@ test("Home shows a dated net-worth chart, conceals it when hidden and remembers 
   });
   const first = picker.getByRole("checkbox").first();
   const fifth = picker.getByRole("checkbox").nth(4);
-  await expect(fifth).toBeDisabled();
+  await expect(fifth).toBeEnabled();
   await first.uncheck();
   await fifth.check();
   const expected = await picker

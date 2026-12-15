@@ -4869,7 +4869,11 @@ function App() {
               topBanner={renderHomePrompts(tour)}
               onOpenConfirmAmounts={openConfirmAmounts}
               onNavigate={setPage}
-              onSelectAccount={setAccountFilter}
+              onOpenActivity={({ kind, accountId }) => {
+                navigatePage("Transactions");
+                setKindFilter(kind ?? "");
+                setAccountFilter(accountId ?? "");
+              }}
               onAddAccount={canAddScopedAccount ? openScopedAccount : undefined}
               onOpenModal={setModal}
               onOpenRecurring={(tab = "schedules", filter = "all") => {

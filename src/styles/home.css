@@ -142,3 +142,189 @@
 .review-next-copy p { margin-block: var(--sl-space-1) 0; }
 .review-next-actions { display: flex; align-items: center; gap: var(--sl-space-2); flex-wrap: wrap; }
 .web-home-first:has(> :only-child) { grid-template-columns: minmax(0, 1fr); }
+
+/* Customizable Home (src/HomeLayout.tsx) */
+.home-customize-row {
+  display: flex;
+  justify-content: flex-end;
+  margin-block-end: var(--sl-space-2);
+}
+.home-customize-row .text-button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sl-space-1);
+  min-block-size: 36px;
+}
+.home-edit-bar {
+  position: sticky;
+  inset-block-start: var(--sl-space-2);
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--sl-space-2) var(--sl-space-3);
+  margin-block-end: var(--sl-space-4);
+  padding: var(--sl-space-3) var(--sl-space-4);
+  border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
+  border-radius: var(--sl-radius-card);
+  background: color-mix(in srgb, var(--accent) 8%, var(--surface));
+  color: var(--text);
+}
+.home-edit-bar p {
+  flex: 1 1 18rem;
+  margin: 0;
+  font-weight: 600;
+}
+.home-edit-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sl-space-2);
+}
+.home-edit-actions button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sl-space-1);
+  min-block-size: 40px;
+}
+
+/* Sections share rows: a full-width section takes its own row, and two
+   half-width sections sit side by side, or one alone fills the row. */
+.home-layout {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--sl-space-4) 15px;
+}
+.home-layout > .home-block {
+  flex: 1 1 100%;
+  min-inline-size: 0;
+}
+.home-layout > .home-block.is-half-wide {
+  flex: 3 1 22rem;
+}
+.home-layout > .home-block.is-half-narrow {
+  flex: 2 1 18rem;
+}
+.home-layout.home-layout > .home-block > *,
+.home-layout.home-layout .home-block-body > * {
+  margin-block: 0;
+}
+.home-block:empty {
+  display: none;
+}
+.home-block.is-editing {
+  padding: var(--sl-space-2);
+  border: 1px dashed var(--sl-control-border);
+  border-radius: var(--sl-radius-card);
+  background: color-mix(in srgb, var(--accent) 4%, transparent);
+}
+.home-block.is-editing.is-hidden {
+  opacity: 0.65;
+}
+.home-block-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--sl-space-2);
+  min-block-size: 36px;
+}
+.home-block.is-editing:not(.is-hidden) > .home-block-bar {
+  margin-block-end: var(--sl-space-2);
+}
+.home-block-label {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--sl-text-sm);
+  font-weight: 650;
+  color: var(--text);
+}
+.home-block-bar .icon-button.reorder-handle {
+  width: 36px;
+  min-width: 36px;
+  height: 36px;
+  opacity: 1;
+  color: var(--accent);
+}
+.home-block-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sl-space-1);
+  min-block-size: 36px;
+  flex-shrink: 0;
+}
+.home-block-body[inert] {
+  user-select: none;
+}
+.home-block.is-card[data-reorder-id].drop-before {
+  box-shadow: -4px 0 0 var(--accent);
+}
+.home-block.is-card[data-reorder-id].drop-after {
+  box-shadow: 4px 0 0 var(--accent);
+}
+[dir="rtl"] .home-block.is-card[data-reorder-id].drop-before {
+  box-shadow: 4px 0 0 var(--accent);
+}
+[dir="rtl"] .home-block.is-card[data-reorder-id].drop-after {
+  box-shadow: -4px 0 0 var(--accent);
+}
+
+/* Card rows that share the width (FitRow): --fit-cols is how many cards
+   share this card's row, so a short row stretches to fill. */
+.fit-row.fit-row {
+  display: flex;
+  flex-wrap: wrap;
+}
+.fit-row > * {
+  flex: 1 1 calc(100% / var(--fit-cols, 1) - 24px);
+  min-inline-size: 0;
+}
+.fit-row > .home-block.is-card {
+  display: flex;
+  flex-direction: column;
+}
+.fit-row > .home-block.is-card > .home-block-body,
+.fit-row > .home-block.is-card > .home-block-body > * {
+  flex: 1 1 auto;
+}
+.fit-row > .home-block.is-card > .home-block-body {
+  display: flex;
+  flex-direction: column;
+}
+
+/* A summary card that opens Activity: the whole card is the button, and
+   the balance toggle sits above it. */
+.stat.is-openable {
+  cursor: pointer;
+}
+.stat.is-openable:hover {
+  border-color: var(--sl-control-border);
+}
+.stat-open {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  appearance: none;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  cursor: pointer;
+}
+.stat-open:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+/* The label, amount and footer sit above the overlay in base.css, so let
+   clicks on them fall through to it. The balance toggle stays clickable. */
+.stat.is-openable :is(.stat-label, h2, small) {
+  pointer-events: none;
+}
+.stat.is-openable .stat-label .icon-button {
+  position: relative;
+  z-index: 2;
+  pointer-events: auto;
+}
