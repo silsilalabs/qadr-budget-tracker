@@ -1,4 +1,5 @@
 import {
+  accountCurrency,
   defaultRecurringPreferences,
   today,
   type Ledger,
@@ -754,15 +755,14 @@ export function detectRecurringPatterns(
 
       const resumeDraft = (): Omit<RecurringSchedule, "id"> => {
         const old = resume!.schedule;
-        const newCurrency = ledger.accounts.find((a) => a.id === lastAccount)?.currency;
+        const newCurrency = accountCurrency(ledger.accounts.find((a) => a.id === lastAccount));
         return {
           name: old.name,
           type: old.type,
           amount: estimatedAmount,
           amount_type: amountType,
-          ...(old.currency && old.currency === (newCurrency ?? old.currency)
-            ? { currency: old.currency }
-            : {}),
+          // Always named, so updating the ended row replaces any old currency.
+          currency: newCurrency,
           account_id: lastAccount,
           category_id: old.category_id ?? categoryId,
           frequency: old.frequency,

@@ -106,3 +106,35 @@ test("a charge stays with the schedule on its own account when one exists", () =
   assert.equal(recon.autoLinks[0].schedule.id, "rec_stream_new");
   assert.equal(recon.reviewCandidates.filter((c) => c.schedule.id === "rec_stream").length, 0);
 });
+
+test("a charge on an account in another currency is never auto-linked", () => {
+  const l = ledger();
+  l.accounts[1] = { ...l.accounts[1], currency: "USD" };
+  l.recurring = [{ ...endedSchedule, end_date: null, status: "active", start_date: "2026-10-07" }];
+  l.transactions = [{ id: "tx_usd", type: "expense", amount: 2500, account_id: "acc_new", to_account_id: null, category_id: "cat_sub", date: "2026-10-07", payee: "Streamly", notes: "" }];
+  const recon = reconcileTransactions(l, { asOfDate: "2026-10-10" });
+  assert.equal(recon.autoLinks.length, 0);
+});
+
+test("a clearly better match on another account beats a weak one on the payment's own account", () => {
+  const l = ledger();
+  const base = { ...endedSchedule, end_date: null, status: "active" as const, start_date: "2026-10-07" };
+  l.recurring = [base, { ...base, id: "rec_stream_premium", account_id: "acc_new", amount: 10000 }];
+  l.transactions = [{ id: "tx_new", type: "expense", amount: 2500, account_id: "acc_new", to_account_id: null, category_id: "cat_sub", date: "2026-10-07", payee: "Streamly", notes: "" }];
+  const recon = reconcileTransactions(l, { asOfDate: "2026-10-10" });
+  assert.equal(recon.autoLinks.length, 1);
+  assert.equal(recon.autoLinks[0].schedule.id, "rec_stream");
+});
+
+test("resuming on an account in another currency names the new currency", () => {
+  const l = ledger();
+  l.accounts[1] = { ...l.accounts[1], currency: "USD" };
+  l.recurring = [{ ...endedSchedule, currency: "AED" }];
+  l.transactions = [
+    ...monthly("old", "acc_old", 2025, 1, 6, "STREAMLY.COM"),
+    ...monthly("new", "acc_new", 2025, 7, 12, "Streamly subscription"),
+  ];
+  const resume = detectRecurringPatterns(l, { asOfDate: "2026-07-01" }).find((p) => p.resumesScheduleId === "rec_stream");
+  assert.ok(resume);
+  assert.equal(resume.draftSchedule.currency, "USD");
+});

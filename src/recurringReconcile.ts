@@ -1,4 +1,5 @@
 import {
+  accountCurrency,
   defaultRecurringPreferences,
   today,
   type AutoMatchSetting,
@@ -154,8 +155,14 @@ export function reconcileTransactions(
     safeAmountForAuto: boolean;
   })[] = [];
 
+  const accountById = new Map(ledger.accounts.map((a) => [a.id, a]));
+  const currencyOfAccount = (id: string | null | undefined) =>
+    accountCurrency(id ? accountById.get(id) : undefined);
+
   for (const schedule of activeSchedules) {
     const window = MATCH_WINDOW_BY_FREQ[schedule.frequency];
+    const scheduleCurrency =
+      schedule.currency ?? currencyOfAccount(schedule.account_id);
     const fromWindow = addDays(minTxDate, -window.lateDays);
     const toWindow = addDays(
       maxTxDate > asOfDate ? maxTxDate : asOfDate,
@@ -246,6 +253,10 @@ export function reconcileTransactions(
         // rule: a card change or a one-off payment from another account still
         // matches. Without a payee match, only the usual account counts.
         const sameAccount = tx.account_id === schedule.account_id;
+        // Amounts on an account in another currency aren't comparable, so
+        // such a payment can only be offered for review.
+        if (!sameAccount && currencyOfAccount(tx.account_id) !== scheduleCurrency)
+          safeAmountForAuto = false;
         const sameCategory =
           Boolean(schedule.category_id) &&
           tx.category_id === schedule.category_id;
@@ -313,14 +324,20 @@ export function reconcileTransactions(
     }
   }
 
-  // A payment that fits a schedule on its own account belongs there, so the
-  // same merchant on two accounts (two plans, two cards) stays apart.
-  const txOnOwnAccount = new Set(
-    allScored.filter((c) => c.sameAccount).map((c) => c.transaction.id),
-  );
+  // A payment that fits a schedule on its own account about as well belongs
+  // there, so the same merchant on two accounts (two plans, two cards) stays
+  // apart. A clearly stronger match on another account still wins.
+  const bestOwnForTx = new Map<string, number>();
+  for (const c of allScored) {
+    if (!c.sameAccount) continue;
+    const prev = bestOwnForTx.get(c.transaction.id) ?? 0;
+    if (c.confidence > prev) bestOwnForTx.set(c.transaction.id, c.confidence);
+  }
   for (let i = allScored.length - 1; i >= 0; i--) {
     const c = allScored[i];
-    if (!c.sameAccount && txOnOwnAccount.has(c.transaction.id)) allScored.splice(i, 1);
+    const own = bestOwnForTx.get(c.transaction.id);
+    if (!c.sameAccount && own !== undefined && own >= c.confidence - AMBIGUITY_MARGIN)
+      allScored.splice(i, 1);
   }
 
   // Sort by highest confidence, then smallest date offset
