@@ -12,7 +12,7 @@ on:
       speed:
         description: "Playback speed of the video (1 keeps the emulator's real speed)"
         type: string
-        default: "1.25"
+        default: "1.3"
   pull_request:
     paths:
       - "scripts/store/sms-demo/**"
@@ -89,7 +89,7 @@ jobs:
         env:
           REVIEWER_EMAIL: ${{ secrets.REVIEWER_EMAIL }}
           REVIEWER_PASSWORD: ${{ secrets.REVIEWER_PASSWORD }}
-          SPEED: ${{ inputs.speed || '1.25' }}
+          SPEED: ${{ inputs.speed || '1.3' }}
         with:
           api-level: 35
           target: google_apis

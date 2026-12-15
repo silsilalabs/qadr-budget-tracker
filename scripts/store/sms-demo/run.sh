@@ -36,7 +36,7 @@ node scripts/store/sms-demo/record.mjs scenes || status=$?
 
 adb pull /sdcard/sms-demo.mp4 "$OUT/raw.mp4" >/dev/null || echo "No recording on the emulator"
 # The emulator is slower than a phone, so play it back a little faster (SPEED=1 keeps it as is).
-SPEED="${SPEED:-1.25}"
+SPEED="${SPEED:-1.3}"
 if [ -f "$OUT/raw.mp4" ] && ! command -v ffmpeg >/dev/null; then
   echo "ffmpeg not found, keeping the video at real speed"
   mv "$OUT/raw.mp4" "$OUT/sifr-sms-declaration.mp4"
