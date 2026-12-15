@@ -113,12 +113,23 @@ function webviewNode() {
 }
 
 // Real taps through adb, so the touch dots show in the video.
+// Waits for screen transitions to finish so the tap lands where the element ends up.
+async function stableBox(el) {
+  let last = await el.boundingBox();
+  for (let i = 0; i < 20; i += 1) {
+    await sleep(120);
+    const box = await el.boundingBox();
+    if (box && last && Math.abs(box.x - last.x) < 1 && Math.abs(box.y - last.y) < 1) return box;
+    last = box;
+  }
+  return last;
+}
+
 async function tap(page, locator, label) {
   const el = locator.first();
   await el.waitFor({ state: "visible" });
   await el.evaluate((node) => node.scrollIntoView({ block: "nearest" }));
-  await sleep(150);
-  const box = await el.boundingBox();
+  const box = await stableBox(el);
   const view = webviewNode();
   const width = await page.evaluate(() => window.innerWidth);
   if (box && view) {
@@ -158,6 +169,16 @@ async function caption(page, text) {
 async function describe(page, label) {
   const text = await page.evaluate(() => document.body.innerText.replace(/\s+/g, " ").slice(0, 300)).catch(() => "");
   log(`${label}: ${text}`);
+}
+
+async function openTab(page, name) {
+  const tab = page.getByRole("tab", { name });
+  await tap(page, tab, `${name} tab`);
+  if ((await tab.first().getAttribute("aria-selected")) !== "true") {
+    log(`${name} tab did not open from the tap, clicking it`);
+    await tab.first().click();
+    await sleep(500);
+  }
 }
 
 async function openMore(page) {
@@ -238,7 +259,7 @@ async function scenes() {
   await caption(page, "SMS capture is off until the user turns it on.");
   await openMore(page);
   await tap(page, page.getByText("SMS Inbox & Auto-Capture", { exact: true }), "SMS Inbox");
-  await tap(page, page.getByRole("tab", { name: /Bank Links/ }), "Bank Links tab");
+  await openTab(page, /Bank Links/);
   await screenshot("bank-links");
 
   // 3. Disclosure before any permission prompt.
@@ -294,7 +315,7 @@ async function scenes() {
 
   // 7. It shows up as a transaction to review.
   await caption(page, "Sifr turns it into a transaction: amount, merchant and account.");
-  await tap(page, page.getByRole("tab", { name: /Review/ }), "Review tab");
+  await openTab(page, /Review/);
   const card = page.getByText(/EXAMPLE CAFE|Example Cafe/i).first();
   if (!(await card.waitFor({ timeout: 4000 }).then(() => true, () => false))) {
     log("alert not in the review queue, opening Activity");
@@ -319,7 +340,7 @@ async function scenes() {
   await sleep(800);
   await openMore(page);
   await tap(page, page.getByText("SMS Inbox & Auto-Capture", { exact: true }), "SMS Inbox");
-  await tap(page, page.getByRole("tab", { name: /Bank Links/ }), "Bank Links tab");
+  await openTab(page, /Bank Links/);
   await tap(page, page.getByRole("button", { name: "Remove", exact: true }), "Remove");
   await tap(page, page.getByRole("button", { name: "Remove link", exact: true }), "Remove link");
   await sleep(1500);
