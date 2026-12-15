@@ -15,7 +15,7 @@ route works in both builds and is the fallback if the declaration isn't approved
 
 ## Order of steps
 
-1. Publish the updated privacy policy (`store/privacy-policy.md`).
+1. Check the privacy policy page at `/privacy` on the web app shows the SMS and notification section.
 2. Record the demo video below and upload it (an unlisted YouTube link works).
 3. Update the Data safety form with the changes listed at the end of this file.
 4. Build a Play bundle with SMS (the default: **Actions → Android APK Release**, with

@@ -13,7 +13,7 @@ redrawn after a rename. The app's name, logo and colours come from `brand/` (see
 | App icon, 512x512 | `store/out/icon-512.png` | same |
 | Signed Play bundle (AAB) | `android-play-release-aab` artifact of the **Android APK Release** workflow | run it with operation `candidate` on main |
 | Answers for Play Console forms | `store/play-console-answers.md` | by hand |
-| Privacy policy and account deletion page (drafts) | `store/privacy-policy.md`, `store/account-deletion.md` | by hand, then publish |
+| Privacy policy and account deletion pages, public at `/privacy` and `/delete-account` on the web app | `store/privacy-policy.md`, `store/account-deletion.md` | edit the Markdown; every web build publishes it (`scripts/store/legalPages.ts`) |
 
 ## Redrawing the images
 
@@ -63,7 +63,7 @@ Done in this repo:
 - [x] Phone screenshots, feature graphic and 512 icon from demo mode
 - [x] Signed AAB build for the `play` flavor; the `play` flavor has no SMS permissions
 - [x] Target API 36 (required for new apps since 31 August 2026)
-- [x] Drafts: form answers, privacy policy, account deletion page
+- [x] Form answers drafted; privacy policy and account deletion page published with the web app
 
 Decisions before the first upload:
 

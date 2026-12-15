@@ -20,6 +20,8 @@ export interface Brand {
   siteUrl: string;
   logo: string;
   logoMaskable: string;
+  /** Shown on the public privacy policy page. Optional: the Contact section is left out without it. */
+  contactEmail?: string;
 }
 
 export interface ThemeColors {

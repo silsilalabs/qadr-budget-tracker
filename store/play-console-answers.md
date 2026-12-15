@@ -16,8 +16,9 @@ on a choice that hasn't been made yet, it says so.
 
 ## Privacy policy
 
-A public URL is required. Draft: `store/privacy-policy.md`. It needs your contact email
-and must be published before you submit (for example as a page on the website).
+Use the web app's `/privacy` page (for example `https://sifr.silsilalabs.com/privacy`). It is
+built from `store/privacy-policy.md` on every web deploy and needs no sign-in. Set
+`contactEmail` in `brand/brand.config.json` to add the Contact section.
 
 ## App access
 
@@ -112,7 +113,7 @@ Not a news app.
 
 - **Can users create an account?** Yes
 - **Delete account URL:** a public page that explains how to delete the account and data
-  without the app. Draft: `store/account-deletion.md`. Publish it next to the privacy policy.
+  without the app. Use the web app's `/delete-account` page, built from `store/account-deletion.md`.
 - **Can users ask for some data to be deleted without deleting the account?** Yes: every
   transaction, account, category, budget and goal can be deleted in the app.
 

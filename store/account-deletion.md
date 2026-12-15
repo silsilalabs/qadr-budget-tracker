@@ -1,8 +1,5 @@
 # Delete your {app} account
 
-_Draft for the public "account deletion" page that Google Play requires. Fill in the parts in
-[brackets], replace {app} with the app's name, and publish it at a stable URL._
-
 You can delete your {app} account and all of its data at any time.
 
 ## In the app
@@ -13,18 +10,19 @@ You can delete your {app} account and all of its data at any time.
 
 ## Without the app
 
-Email [contact email] from the address you signed up with and ask us to delete your account.
-We'll confirm by email and delete it within [number] days.
+1. Open [the web app](/) in any browser and sign in with the same account.
+2. Go to **Settings**.
+3. Choose **Delete my account**, type the confirmation word, and confirm.
 
 ## What is deleted
 
 Your account and everything in it: accounts, categories, transactions, recurring schedules,
 budgets, goals, net worth items, receipts, import presets, captured bank alerts, learning
-examples and notification settings. If you are in a household, you leave it. The household
-carries on for its other members [check: what they still see of expenses you shared], and it
-is deleted once nobody is left in it.
+examples and notification settings. If you are in a household, you leave it. Entries you
+made on the household's joint accounts stay with the household, because they are part of its
+shared records; everything else of yours is deleted.
 
-Server backups that may still contain your data are overwritten within [number] days.
+Your data is deleted from our database straight away.
 
 ## Deleting some data only
 
