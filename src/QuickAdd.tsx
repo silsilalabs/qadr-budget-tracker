@@ -1,3 +1,4 @@
+import { Banner, Button, Fab } from "@silsilalabs/ui";
 import { AccountOptions } from "./AccountOptions";
 import { isReadOnlyAccount } from "./accountOptionGroups";
 import { translateText as uiText } from "./i18n";
@@ -961,17 +962,15 @@ export function QuickAddFab({
   onClick: () => void;
 }) {
   return (
-    <button
-      type="button"
+    <Fab
+      icon={Plus}
       className="quick-add-fab"
       data-tour="quick-add"
-      aria-label={uiText("Quick add transaction")}
+      ariaLabel={uiText("Quick add transaction")}
       title={uiText("Quick add transaction (N)")}
       disabled={disabled}
       onClick={onClick}
-    >
-      <Plus size={22} />
-    </button>
+    />
   );
 }
 
@@ -991,27 +990,31 @@ export function PwaBanners({
   return (
     <div className="pwa-banners">
       {!online && (
-        <div className="pwa-banner pwa-banner-offline" role="status">
-          <span>
-            <WifiOff size={15} />
-            {demo
-              ? uiText("You're offline. Demo workspace changes stay in memory.")
-              : uiText(
-                  "You're offline. Viewing cached app shell — saving changes is paused until you reconnect.",
-                )}
-          </span>
-        </div>
+        <Banner
+          tone="warning"
+          icon={WifiOff}
+          className="pwa-banner pwa-banner-offline"
+        >
+          {demo
+            ? uiText("You're offline. Demo workspace changes stay in memory.")
+            : uiText(
+                "You're offline. Viewing cached app shell — saving changes is paused until you reconnect.",
+              )}
+        </Banner>
       )}
       {updateAvailable && (
-        <div className="pwa-banner pwa-banner-update" role="status">
-          <span>
-            <RefreshCw size={15} />{" "}
-            {uiText("A new version of {app} is ready.")}{" "}
-          </span>
-          <button type="button" onClick={onApplyUpdate}>
-            {uiText("Update now")}
-          </button>
-        </div>
+        <Banner
+          tone="info"
+          icon={RefreshCw}
+          className="pwa-banner pwa-banner-update"
+          action={
+            <Button variant="secondary" size="sm" onClick={onApplyUpdate}>
+              {uiText("Update now")}
+            </Button>
+          }
+        >
+          {uiText("A new version of {app} is ready.")}
+        </Banner>
       )}
     </div>
   );

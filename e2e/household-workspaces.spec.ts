@@ -240,7 +240,7 @@ async function mountHouseholdWorkspaceApp(
   });
 
   await page.goto("http://127.0.0.1:4184/");
-  await expect(page.getByRole("group", { name: /Show money for|عرض الأموال/ })).toBeVisible();
+  await expect(page.getByRole("radiogroup", { name: /Show money for|عرض الأموال/ })).toBeVisible();
 }
 
 test("full household workspace flow: ownership separation, personal-card attribution, no double-count, card breakdown & drill-down, reclassify & remove", async ({
@@ -250,16 +250,16 @@ test("full household workspace flow: ownership separation, personal-card attribu
   await mountHouseholdWorkspaceApp(page, { role: "owner", initialAttributed: false });
 
   const nav = page.getByRole("navigation", { name: "Workspace navigation" });
-  const scopeGroup = page.getByRole("group", { name: "Show money for" });
+  const scopeGroup = page.getByRole("radiogroup", { name: "Show money for" });
   await expect(page.locator(".workspace-switch-label")).toHaveText("Workspace");
-  await expect(scopeGroup.getByRole("button", { name: "Me", exact: true })).toBeVisible();
-  await expect(scopeGroup.getByRole("button", { name: "Home", exact: true })).toBeVisible();
-  await expect(scopeGroup.getByRole("button", { name: "Second Home", exact: true })).toBeVisible();
-  await expect(scopeGroup.getByRole("button", { name: "Everything", exact: true })).toBeVisible();
+  await expect(scopeGroup.getByRole("radio", { name: "Me", exact: true })).toBeVisible();
+  await expect(scopeGroup.getByRole("radio", { name: "Home", exact: true })).toBeVisible();
+  await expect(scopeGroup.getByRole("radio", { name: "Second Home", exact: true })).toBeVisible();
+  await expect(scopeGroup.getByRole("radio", { name: "Everything", exact: true })).toBeVisible();
 
   // 1. Home workspace Accounts: owned primary + shared-from-personal secondary.
   await nav.getByRole("button", { name: "Accounts", exact: true }).click();
-  await scopeGroup.getByRole("button", { name: "Home", exact: true }).click();
+  await scopeGroup.getByRole("radio", { name: "Home", exact: true }).click();
   await expect(page.getByRole("region", { name: "Owned by this household" })).toContainText("Home Joint Account");
   await expect(page.getByRole("region", { name: "Shared from a personal workspace" })).toContainText("Member Shared Wallet");
 
@@ -282,7 +282,7 @@ test("full household workspace flow: ownership separation, personal-card attribu
 
   // 3. Record a personal-card expense attributed to Home's owned "Groceries" category.
   await nav.getByRole("button", { name: "Activity", exact: true }).click();
-  await scopeGroup.getByRole("button", { name: "Me", exact: true }).click();
+  await scopeGroup.getByRole("radio", { name: "Me", exact: true }).click();
   const editor = await openFullEditor(page);
   await editor.locator('select[name="account_id"]').selectOption("card-personal");
   await editor.getByLabel("Amount (AED)").fill("120");
@@ -311,27 +311,27 @@ test("full household workspace flow: ownership separation, personal-card attribu
   await nav.getByRole("button", { name: "Home", exact: true }).click();
   const spentCard = page.locator("article").filter({ hasText: "Expenses" }).first();
 
-  await scopeGroup.getByRole("button", { name: "Me", exact: true }).click();
+  await scopeGroup.getByRole("radio", { name: "Me", exact: true }).click();
   await expect(spentCard).toContainText(/AED\s*30\.00/);
 
-  await scopeGroup.getByRole("button", { name: "Home", exact: true }).click();
+  await scopeGroup.getByRole("radio", { name: "Home", exact: true }).click();
   await expect(spentCard).toContainText(/AED\s*120\.00/);
 
-  await scopeGroup.getByRole("button", { name: "Second Home", exact: true }).click();
+  await scopeGroup.getByRole("radio", { name: "Second Home", exact: true }).click();
   await expect(spentCard).toContainText(/AED\s*0\.00/);
 
-  await scopeGroup.getByRole("button", { name: "Everything", exact: true }).click();
+  await scopeGroup.getByRole("radio", { name: "Everything", exact: true }).click();
   await expect(spentCard).toContainText(/AED\s*150\.00/);
 
   // 5. Home Budgets counts the personal-card expense once under Home's Groceries budget.
   await nav.getByRole("button", { name: "Budgets", exact: true }).click();
-  await scopeGroup.getByRole("button", { name: "Home", exact: true }).click();
+  await scopeGroup.getByRole("radio", { name: "Home", exact: true }).click();
   const ownedBudgets = page.getByRole("region", { name: "Home household-owned budgets" });
   await expect(ownedBudgets).toContainText("AED 120.00 of AED 500.00");
 
   // 6. Personal card detail/settings screen shows Personal / Household / Total + drill-down.
   await nav.getByRole("button", { name: "Accounts", exact: true }).click();
-  await scopeGroup.getByRole("button", { name: "Me", exact: true }).click();
+  await scopeGroup.getByRole("radio", { name: "Me", exact: true }).click();
   await page.getByRole("button", { name: "Edit Everyday Card" }).click();
   const accModal = page.locator(".record-editor-modal");
   const breakdown = accModal.locator(".account-spending-breakdown");
@@ -355,13 +355,13 @@ test("full household workspace flow: ownership separation, personal-card attribu
   await expect(editTx).toHaveCount(0);
 
   await nav.getByRole("button", { name: "Budgets", exact: true }).click();
-  await scopeGroup.getByRole("button", { name: "Home", exact: true }).click();
+  await scopeGroup.getByRole("radio", { name: "Home", exact: true }).click();
   await expect(ownedBudgets).toContainText("AED 0.00 of AED 500.00");
   await expect(ownedBudgets).toContainText("AED 120.00 unbudgeted");
 
   // 8. Remove household attribution back to personal workspace without duplicating.
   await nav.getByRole("button", { name: "Activity", exact: true }).click();
-  await scopeGroup.getByRole("button", { name: "Everything", exact: true }).click();
+  await scopeGroup.getByRole("radio", { name: "Everything", exact: true }).click();
   await page.getByRole("button", { name: "Edit Fresh Market" }).click();
   const removeModal = page.locator(".record-editor-modal");
   await removeModal.locator('select[name="category_id"]').selectOption("cat-personal-groceries");
@@ -371,11 +371,11 @@ test("full household workspace flow: ownership separation, personal-card attribu
 
   // Verify Home spending is back to 0, Me is 150, Everything is still 150, and still only 2 rows.
   await nav.getByRole("button", { name: "Home", exact: true }).click();
-  await scopeGroup.getByRole("button", { name: "Home", exact: true }).click();
+  await scopeGroup.getByRole("radio", { name: "Home", exact: true }).click();
   await expect(spentCard).toContainText(/AED\s*0\.00/);
-  await scopeGroup.getByRole("button", { name: "Me", exact: true }).click();
+  await scopeGroup.getByRole("radio", { name: "Me", exact: true }).click();
   await expect(spentCard).toContainText(/AED\s*150\.00/);
-  await scopeGroup.getByRole("button", { name: "Everything", exact: true }).click();
+  await scopeGroup.getByRole("radio", { name: "Everything", exact: true }).click();
   await expect(spentCard).toContainText(/AED\s*150\.00/);
 });
 
@@ -386,9 +386,9 @@ test("viewer member sees shared Home expense and budget but never personal card,
   await mountHouseholdWorkspaceApp(page, { role: "viewer", initialAttributed: true });
 
   const nav = page.getByRole("navigation", { name: "Workspace navigation" });
-  const scopeGroup = page.getByRole("group", { name: "Show money for" });
+  const scopeGroup = page.getByRole("radiogroup", { name: "Show money for" });
 
-  await scopeGroup.getByRole("button", { name: "Home", exact: true }).click();
+  await scopeGroup.getByRole("radio", { name: "Home", exact: true }).click();
   // Viewer sees AED 120 in Home Overview and Home Budgets.
   await expect(page.locator("article").filter({ hasText: "Expenses" }).first()).toContainText(/AED\s*120\.00/);
   // Never sees personal card or private transactions.
@@ -416,9 +416,9 @@ test("visual layout check: narrow phone & desktop, light & dark, English & Arabi
   await page.setViewportSize({ width: 1440, height: 1000 });
   await mountHouseholdWorkspaceApp(page, { role: "owner", initialAttributed: true, lang: "en", theme: "light" });
   const nav = page.getByRole("navigation", { name: "Workspace navigation" });
-  const scopeGroup = page.getByRole("group", { name: "Show money for" });
+  const scopeGroup = page.getByRole("radiogroup", { name: "Show money for" });
   await nav.getByRole("button", { name: "Budgets", exact: true }).click();
-  await scopeGroup.getByRole("button", { name: "Home", exact: true }).click();
+  await scopeGroup.getByRole("radio", { name: "Home", exact: true }).click();
   await expect(page.getByRole("region", { name: "Home household-owned budgets" })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(1440);
   if (screenshotDir) {
@@ -427,7 +427,7 @@ test("visual layout check: narrow phone & desktop, light & dark, English & Arabi
 
   // Open attribution preview on Desktop Light.
   await nav.getByRole("button", { name: "Activity", exact: true }).click();
-  await scopeGroup.getByRole("button", { name: "Everything", exact: true }).click();
+  await scopeGroup.getByRole("radio", { name: "Everything", exact: true }).click();
   await page.getByRole("button", { name: "Edit Fresh Market" }).click();
   await expect(page.locator(".attribution-preview")).toBeVisible();
   if (screenshotDir) {
@@ -438,7 +438,7 @@ test("visual layout check: narrow phone & desktop, light & dark, English & Arabi
   // Desktop Dark — toggle dark mode and open Card breakdown modal.
   await page.getByRole("button", { name: "Switch to dark mode" }).click();
   await nav.getByRole("button", { name: "Accounts", exact: true }).click();
-  await scopeGroup.getByRole("button", { name: "Me", exact: true }).click();
+  await scopeGroup.getByRole("radio", { name: "Me", exact: true }).click();
   await page.getByRole("button", { name: "Edit Everyday Card" }).click();
   await expect(page.locator(".account-spending-breakdown")).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(1440);
@@ -450,7 +450,7 @@ test("visual layout check: narrow phone & desktop, light & dark, English & Arabi
   // Narrow Phone Dark (390x844) — stays in dark mode on Home overview.
   await page.setViewportSize({ width: 390, height: 844 });
   await page.getByRole("button", { name: "Home", exact: true }).first().click();
-  await page.getByRole("group", { name: "Show money for" }).getByRole("button", { name: "Home", exact: true }).click();
+  await page.getByRole("radiogroup", { name: "Show money for" }).getByRole("radio", { name: "Home", exact: true }).click();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   if (screenshotDir) {
     await page.screenshot({ path: `${screenshotDir}/phone-dark-home-overview.png` });
