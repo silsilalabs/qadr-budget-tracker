@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useSyncExternalStore } from "react";
+import { Button, Icon as UiIcon } from "@silsilalabs/ui";
 import { AlertTriangle, HelpCircle } from "lucide-react";
 import { currentConfirm, settleConfirm, subscribeConfirm } from "./dialogStore";
 
@@ -31,7 +32,7 @@ function ConfirmModal({
   }, [danger]);
 
   const answer = (ok: boolean) => settleConfirm(request.id, ok);
-  const Icon = danger ? AlertTriangle : HelpCircle;
+  const IconComp = danger ? AlertTriangle : HelpCircle;
 
   return (
     <dialog
@@ -51,29 +52,27 @@ function ConfirmModal({
       }}
     >
       <span className="confirm-icon" aria-hidden="true">
-        <Icon size={24} />
+        <UiIcon icon={IconComp} size="lg" />
       </span>
       <h2 id={`confirm-title-${request.id}`}>{request.title}</h2>
       {request.message && (
         <p id={`confirm-message-${request.id}`}>{request.message}</p>
       )}
       <div className="confirm-actions">
-        <button
+        <Button
           ref={cancelButton}
-          type="button"
-          className="secondary"
+          variant="secondary"
           onClick={() => answer(false)}
         >
           {request.cancelLabel}
-        </button>
-        <button
+        </Button>
+        <Button
           ref={confirmButton}
-          type="button"
-          className={`primary${danger ? " danger" : ""}`}
+          variant={danger ? "danger" : "primary"}
           onClick={() => answer(true)}
         >
           {request.confirmLabel}
-        </button>
+        </Button>
       </div>
     </dialog>
   );

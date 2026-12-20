@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { Alert, Button, ColorSwatchPicker } from "@silsilalabs/ui";
 import {
   ArrowLeft,
   Camera,
@@ -155,16 +156,11 @@ export function ProfilePage({
 
   const content = (
     <div className={`profile-page ${mobile ? "is-mobile" : ""}`}>
-      {error && (
-        <div className="error" role="alert">
-          {error}
-        </div>
-      )}
+      {error && <Alert tone="danger">{error}</Alert>}
       {notice && (
-        <div className="notice profile-notice" role="status">
-          <CheckCircle2 size={15} />
-          <span>{notice}</span>
-        </div>
+        <Alert tone="success" className="profile-notice">
+          {notice}
+        </Alert>
       )}
 
       <div className="profile-grid">
@@ -244,25 +240,12 @@ export function ProfilePage({
           </div>
 
           <div className="profile-accent-row">
-            <span className="profile-field-label">
-              {uiText("Monogram accent")}
-            </span>
-            <div className="profile-swatches" role="radiogroup" aria-label={uiText("Monogram accent")}>
-              {AVATAR_ACCENTS.map((hex) => (
-                <button
-                  key={hex}
-                  type="button"
-                  role="radio"
-                  aria-checked={avatarAccent === hex}
-                  aria-label={hex}
-                  className={`profile-swatch ${avatarAccent === hex ? "is-active" : ""}`}
-                  style={{ background: hex }}
-                  onClick={() => setAvatarAccent(hex)}
-                >
-                  {avatarAccent === hex && <Check size={12} color="#ffffff" />}
-                </button>
-              ))}
-            </div>
+            <ColorSwatchPicker
+              label={uiText("Monogram accent")}
+              colors={AVATAR_ACCENTS.map((hex) => ({ value: hex, label: hex }))}
+              value={avatarAccent}
+              onChange={setAvatarAccent}
+            />
           </div>
 
           <div className="profile-fields">
@@ -304,18 +287,18 @@ export function ProfilePage({
           </div>
 
           <div className="profile-form-footer">
-            <button
+            <Button
               type="submit"
-              className="primary"
-              disabled={busy || uploading || !isDirty}
+              variant="primary"
+              leadingIcon={Check}
+              loading={busy}
+              disabled={uploading || !isDirty}
             >
-              <Check size={16} />
               {busy ? uiText("Saving…") : uiText("Save profile")}
-            </button>
+            </Button>
             {isDirty && (
-              <button
-                type="button"
-                className="secondary"
+              <Button
+                variant="secondary"
                 disabled={busy}
                 onClick={() => {
                   setDisplayName(profile.display_name);
@@ -327,7 +310,7 @@ export function ProfilePage({
                 }}
               >
                 {uiText("Reset")}
-              </button>
+              </Button>
             )}
           </div>
         </form>

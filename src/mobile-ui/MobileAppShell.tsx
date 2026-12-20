@@ -1,3 +1,4 @@
+import { Button, IconButton } from "@silsilalabs/ui";
 import { summarizeCapturedAlertQueue } from "../triageInbox";
 import { WorkspacePlaceholder, type WorkspacePending } from "../WorkspacePlaceholder";
 import React, { useEffect } from "react";
@@ -477,27 +478,30 @@ export function MobileAppShell({
         <>
           <div className="m-subpage-bar" data-tour="apk-subpage-bar">
             <div className="m-subpage-left">
-              <button
-                type="button"
+              <IconButton
+                icon={ArrowLeft}
+                label={uiText("Back")}
+                variant="secondary"
+                size="sm"
+                flipInRtl
                 className="m-icon-circle"
-                aria-label={uiText("Back")}
                 onClick={onBack}
-              >
-                <ArrowLeft size={16} className="rtl-flip" />
-              </button>
+              />
               <h1 className="m-page-title" style={{ fontSize: 18 }}>
                 {uiText(page)}
               </h1>
             </div>
             {showPrimarySubpageAction && page !== "Reports" && page !== "Help" && page !== "Household" && (
-              <button
-                type="button"
+              <Button
+                variant="primary"
+                size="sm"
+                leadingIcon={Plus}
                 className="m-pill-btn is-brand"
                 disabled={busy}
                 onClick={onPrimarySubpageAction}
               >
-                <Plus size={14} /> {uiText("Add")}
-              </button>
+                {uiText("Add")}
+              </Button>
             )}
           </div>
           {scopePicker}
