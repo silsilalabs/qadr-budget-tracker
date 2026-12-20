@@ -243,19 +243,19 @@ test("Me / Home / Everything changes what Activity lists in the demo", async ({ 
     .getByRole("button", { name: "All", exact: true })
     .click();
 
-  const scope = page.getByRole("group", { name: "Show money for" });
+  const scope = page.getByRole("radiogroup", { name: "Show money for" });
   const personal = page.getByText("Spinneys", { exact: true });
   const joint = page.getByText("Monthly rent", { exact: true });
 
-  await scope.getByRole("button", { name: "Me", exact: true }).click();
+  await scope.getByRole("radio", { name: "Me", exact: true }).click();
   await expect(personal.first()).toBeVisible();
   await expect(joint).toHaveCount(0);
 
-  await scope.getByRole("button", { name: HOME, exact: true }).click();
+  await scope.getByRole("radio", { name: HOME, exact: true }).click();
   await expect(joint.first()).toBeVisible();
   await expect(personal).toHaveCount(0);
 
-  await scope.getByRole("button", { name: "Everything", exact: true }).click();
+  await scope.getByRole("radio", { name: "Everything", exact: true }).click();
   await expect(personal.first()).toBeVisible();
   await expect(joint.first()).toBeVisible();
 });
