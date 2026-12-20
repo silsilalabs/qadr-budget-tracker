@@ -127,6 +127,12 @@ export type Allowlist = Record<string, string>;
 export function findUnstyledClasses(root: string, allowlist: Allowlist) {
   const src = join(root, "src");
   const defined = new Set<string>();
+  const uiCss = join(root, "node_modules/@silsilalabs/ui/dist/styles.css");
+  try {
+    for (const c of cssClassSelectors(readFileSync(uiCss, "utf8"))) defined.add(c);
+  } catch {
+    // @silsilalabs/ui stylesheet is optional in isolated fixtures
+  }
   for (const file of walk(src, ".css")) {
     for (const c of cssClassSelectors(readFileSync(file, "utf8"))) defined.add(c);
   }

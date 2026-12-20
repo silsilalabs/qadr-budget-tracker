@@ -7,10 +7,10 @@ import { resolve } from "node:path";
 const brand = JSON.parse(readFileSync(resolve(process.cwd(), "brand/brand.config.json"), "utf8")) as {
   fullName: string;
 };
-const theme = readFileSync(resolve(process.cwd(), "brand/theme.css"), "utf8");
-const lightStart = theme.indexOf(":root {");
-const lightTheme = theme.slice(lightStart, theme.indexOf("}", lightStart));
-const canvas = lightTheme.match(/--sl-canvas:\s*(#[0-9a-fA-F]{6})/)?.[1] ?? "#FBF7F1";
+const tokens = JSON.parse(
+  readFileSync(resolve(process.cwd(), "node_modules/@silsilalabs/tokens/tokens.json"), "utf8"),
+) as { modes?: { light?: { canvas?: string } } };
+const canvas = tokens.modes?.light?.canvas ?? "#FBF7F1";
 
 const config: CapacitorConfig = {
   // The Android package id is neutral so it fits whatever the app is called. Once the app is

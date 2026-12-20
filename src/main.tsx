@@ -254,6 +254,10 @@ import {
   saveLocalOnboarding,
   type OnboardingState,
 } from "./onboarding/onboardingState";
+import "@silsilalabs/ui/styles.css";
+import { ThemeProvider } from "@silsilalabs/ui";
+import { BRAND } from "./brand";
+import { useThemeMode } from "./mobile-ui/useThemeMode";
 import "./style.css";
 import {
   isPeriodSpan,
@@ -5091,11 +5095,31 @@ function App() {
     </ItemActionsContext.Provider>
   );
 }
+function SifrThemeBridge({ children }: { children: React.ReactNode }) {
+  const { locale } = useLocale();
+  const { theme } = useThemeMode();
+  return (
+    <ThemeProvider
+      brand="sifr"
+      theme={theme}
+      locale={locale}
+      messages={{
+        app: locale === "ar" ? BRAND.nameAr : BRAND.name,
+        appFull: locale === "ar" ? BRAND.fullNameAr : BRAND.fullName,
+      }}
+    >
+      {children}
+    </ThemeProvider>
+  );
+}
+
 createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
     <LocaleProvider>
-      <App />
-      <ConfirmHost />
+      <SifrThemeBridge>
+        <App />
+        <ConfirmHost />
+      </SifrThemeBridge>
     </LocaleProvider>
   </React.StrictMode>,
 );
