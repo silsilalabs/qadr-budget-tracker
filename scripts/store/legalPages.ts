@@ -102,10 +102,28 @@ export function fillLegalMarkdown(markdown: string, brand: Brand): string {
 }
 
 /** The theme's light colours, plus its dark colours for devices set to dark mode. */
-export function legalPageTheme(themeCss: string): string {
-  const light = themeCss.match(/:root\s*\{[\s\S]*?\}/)?.[0] ?? "";
-  const darkBody = themeCss.match(/:root\[data-theme="dark"\]\s*\{([\s\S]*?)\}/)?.[1] ?? "";
-  return `${light}\n@media (prefers-color-scheme: dark) {\n  :root {${darkBody}}\n}`;
+export function legalPageTheme(themeCss = "", root = ROOT): string {
+  const tokens = JSON.parse(
+    readFileSync(join(root, "node_modules/@silsilalabs/tokens/tokens.json"), "utf8"),
+  ) as {
+    shared: Record<string, string>;
+    modes: { light: Record<string, string>; dark: Record<string, string> };
+    brands: { sifr: { light: Record<string, string>; dark: Record<string, string> } };
+  };
+  const lightTokens = { ...tokens.modes.light, ...tokens.brands.sifr.light };
+  const darkTokens = { ...tokens.modes.dark, ...tokens.brands.sifr.dark };
+  const lightVars = [
+    `  --sl-font-ui: ${tokens.shared["font-ui"]};`,
+    `  --sl-radius-control: ${tokens.shared["radius-control"]};`,
+    `  --sl-radius-card: ${tokens.shared["radius-card"]};`,
+    ...Object.entries(lightTokens).map(([k, v]) => `  --sl-${k}: ${v};`),
+  ].join("\n");
+  const darkVars = Object.entries(darkTokens)
+    .map(([k, v]) => `    --sl-${k}: ${v};`)
+    .join("\n");
+  const extraLight = themeCss.match(/:root\s*\{([\s\S]*?)\}/)?.[1] ?? "";
+  const extraDark = themeCss.match(/:root\[data-theme="dark"\]\s*\{([\s\S]*?)\}/)?.[1] ?? "";
+  return `:root {\n${lightVars}${extraLight ? `\n${extraLight}` : ""}\n}\n@media (prefers-color-scheme: dark) {\n  :root {\n${darkVars}${extraDark ? `\n${extraDark}` : ""}\n  }\n}`;
 }
 
 const PAGE_CSS = `

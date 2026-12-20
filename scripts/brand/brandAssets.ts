@@ -62,32 +62,37 @@ export function readBrand(root = ROOT): Brand {
   return brand;
 }
 
-function block(css: string, selector: string): string {
-  const start = css.indexOf(`${selector} {`);
-  if (start < 0) throw new Error(`brand/theme.css has no "${selector} {" block.`);
-  return css.slice(start, css.indexOf("}", start));
+interface TokensJson {
+  modes: {
+    light: Record<string, string>;
+    dark: Record<string, string>;
+  };
+  brands: {
+    sifr: {
+      light: Record<string, string>;
+      dark: Record<string, string>;
+    };
+  };
 }
 
-function hex(cssBlock: string, token: string): string {
-  const match = cssBlock.match(new RegExp(`${token}:\\s*(#[0-9a-fA-F]{6})\\b`));
-  if (!match) {
-    throw new Error(`brand/theme.css must set ${token} to a #RRGGBB colour (needed for the app icon and browser colours).`);
-  }
-  return match[1].toUpperCase();
+function readTokensJson(root = ROOT): TokensJson {
+  return JSON.parse(
+    readFileSync(join(root, "node_modules/@silsilalabs/tokens/tokens.json"), "utf8"),
+  ) as TokensJson;
 }
 
 export function readThemeColors(root = ROOT): ThemeColors {
-  const css = readFileSync(join(root, "brand/theme.css"), "utf8");
-  const light = block(css, ":root");
-  const dark = block(css, ':root[data-theme="dark"]');
+  const tokens = readTokensJson(root);
+  const light = { ...tokens.modes.light, ...tokens.brands.sifr.light };
+  const dark = { ...tokens.modes.dark, ...tokens.brands.sifr.dark };
   return {
-    primary: hex(light, "--sl-primary"),
-    iconBg: hex(light, "--sl-icon-bg"),
-    canvas: hex(light, "--sl-canvas"),
-    canvasDark: hex(dark, "--sl-canvas"),
-    text: hex(light, "--sl-text"),
-    muted: hex(light, "--sl-muted"),
-    onPrimary: hex(light, "--sl-on-primary"),
+    primary: light.primary.toUpperCase(),
+    iconBg: light["icon-bg"].toUpperCase(),
+    canvas: light.canvas.toUpperCase(),
+    canvasDark: dark.canvas.toUpperCase(),
+    text: light.text.toUpperCase(),
+    muted: light.muted.toUpperCase(),
+    onPrimary: light["on-primary"].toUpperCase(),
   };
 }
 
