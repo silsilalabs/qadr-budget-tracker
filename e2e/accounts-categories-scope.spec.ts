@@ -34,15 +34,15 @@ async function openFixture(page: Page, native = false) {
     await route.fulfill({ response, body });
   });
   await page.goto("http://127.0.0.1:4184/" + (native ? "?apk=1" : ""));
-  await expect(page.getByRole("group", { name: "Show money for" })).toBeVisible();
+  await expect(page.getByRole("radiogroup", { name: "Show money for" })).toBeVisible();
 }
 
 test("scoped accounts retain the full transfer legs and editor choices", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1000 });
   await openFixture(page);
   const nav = page.getByRole("navigation", { name: "Workspace navigation" });
-  const scope = page.getByRole("group", { name: "Show money for" });
-  await scope.getByRole("button", { name: "Test Home" }).click();
+  const scope = page.getByRole("radiogroup", { name: "Show money for" });
+  await scope.getByRole("radio", { name: "Test Home" }).click();
   const homePreview = page.getByRole("region", { name: /your accounts/i });
   await expect(homePreview.getByText("Joint checking", { exact: true })).toBeVisible();
   await expect(homePreview.getByText("Private checking", { exact: true })).toHaveCount(0);
@@ -53,12 +53,12 @@ test("scoped accounts retain the full transfer legs and editor choices", async (
   const summary = page.locator(".accounts-summary");
   await nav.getByRole("button", { name: "Accounts", exact: true }).click();
 
-  await scope.getByRole("button", { name: "Me", exact: true }).click();
+  await scope.getByRole("radio", { name: "Me", exact: true }).click();
   await expect(summary).toContainText(/AED\s*75\.00/);
   await expect(page.getByText("Private checking", { exact: true })).toBeVisible();
   await expect(page.locator(".compact-name").filter({ hasText: "Joint checking" })).toHaveCount(0);
 
-  await scope.getByRole("button", { name: "Test Home" }).click();
+  await scope.getByRole("radio", { name: "Test Home" }).click();
   await expect(summary).toContainText(/AED\s*125\.00/);
   await expect(page.getByText("Private checking", { exact: true })).toHaveCount(0);
   await expect(page.locator(".compact-name").filter({ hasText: "Joint checking" })).toBeVisible();
@@ -79,16 +79,16 @@ test("phone web categories group ownership links and reset bulk selection when s
   await page.getByRole("navigation", { name: "Workspace navigation" })
     .getByRole("button", { name: "Categories", exact: true }).click();
   await page.setViewportSize({ width: 390, height: 844 });
-  const scope = page.getByRole("group", { name: "Show money for" });
+  const scope = page.getByRole("radiogroup", { name: "Show money for" });
   await expect(page.getByRole("region", { name: "Personal categories" })).toContainText("Personal groceries");
   await expect(page.getByRole("region", { name: "Shared from a personal workspace" })).toContainText("Shared groceries");
   await page.getByRole("checkbox", { name: "Select Personal groceries" }).check();
 
-  await scope.getByRole("button", { name: "Test Home" }).click();
+  await scope.getByRole("radio", { name: "Test Home" }).click();
   await expect(page.getByText("Personal groceries")).toHaveCount(0);
   await expect(page.getByText("Shared groceries")).toBeVisible();
   await expect(page.getByRole("button", { name: "Delete selected" })).toBeDisabled();
-  await scope.getByRole("button", { name: "Me", exact: true }).click();
+  await scope.getByRole("radio", { name: "Me", exact: true }).click();
   await expect(page.getByText("Shared groceries")).toHaveCount(0);
   await expect(page.getByRole("checkbox", { name: "Select Personal groceries" })).not.toBeChecked();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
@@ -99,8 +99,8 @@ test("native shell scopes account totals and activity but preserves cross-scope 
   await page.setViewportSize({ width: 390, height: 844 });
   await openFixture(page, true);
   const dock = page.getByRole("navigation", { name: "Primary navigation" });
-  const scope = page.getByRole("group", { name: "Show money for" });
-  await scope.getByRole("button", { name: "Test Home" }).click();
+  const scope = page.getByRole("radiogroup", { name: "Show money for" });
+  await scope.getByRole("radio", { name: "Test Home" }).click();
   const homePreview = page.getByRole("region", { name: "Accounts", exact: true });
   await expect(homePreview.getByText("Joint checking", { exact: true })).toBeVisible();
   await expect(homePreview.getByText("Private checking", { exact: true })).toHaveCount(0);
@@ -108,7 +108,7 @@ test("native shell scopes account totals and activity but preserves cross-scope 
   await expect(page.locator(".record-editor-modal")).toContainText("Test Home");
   await page.getByRole("button", { name: "Close dialog" }).click();
   await dock.getByRole("button", { name: "Accounts" }).click();
-  await expect(scope.getByRole("button", { name: "Test Home" })).toHaveAttribute("aria-pressed", "true");
+  await expect(scope.getByRole("radio", { name: "Test Home" })).toHaveAttribute("aria-checked", "true");
   await expect(page.locator(".m-page-head")).toContainText(/AED\s*125\.00/);
   await expect(page.getByText("Joint checking", { exact: true })).toBeVisible();
   await expect(page.getByText("Private checking", { exact: true })).toHaveCount(0);
@@ -124,7 +124,7 @@ test("native shell scopes account totals and activity but preserves cross-scope 
   await expect(editor.getByRole("button", { name: "Private checking", exact: true }).first()).toHaveAttribute("aria-pressed", "true");
   await expect(editor.getByRole("button", { name: "Joint checking", exact: true }).last()).toHaveAttribute("aria-pressed", "true");
   await editor.getByRole("button", { name: "Close" }).click();
-  await scope.getByRole("button", { name: "Me", exact: true }).click();
+  await scope.getByRole("radio", { name: "Me", exact: true }).click();
   await expect(page.getByText("Private coffee", { exact: true })).toBeVisible();
 });
 
@@ -132,8 +132,8 @@ test("native household scope covers insights and category subpages without touch
   await page.setViewportSize({ width: 390, height: 844 });
   await openFixture(page, true);
   const dock = page.getByRole("navigation", { name: "Primary navigation" });
-  const scope = page.getByRole("group", { name: "Show money for" });
-  await scope.getByRole("button", { name: "Test Home" }).click();
+  const scope = page.getByRole("radiogroup", { name: "Show money for" });
+  await scope.getByRole("radio", { name: "Test Home" }).click();
 
   await dock.getByRole("button", { name: "Insights" }).click();
   await expect(scope).toBeVisible();
@@ -148,7 +148,7 @@ test("native household scope covers insights and category subpages without touch
   await page.getByRole("button", { name: "Net Worth & Assets" }).click();
   await expect(scope).toBeVisible();
   await expect(page.getByText("Private collection", { exact: true })).toHaveCount(0);
-  await scope.getByRole("button", { name: "Me", exact: true }).click();
+  await scope.getByRole("radio", { name: "Me", exact: true }).click();
   await expect(page.getByText("Private collection", { exact: true })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 });
