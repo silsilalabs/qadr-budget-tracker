@@ -12,11 +12,11 @@ Tracks the incremental migration of Sifr (`silsilalabs/sifr-budget-tracker`) ont
 - [x] Add `.github/dependabot.yml` for `@silsilalabs/*` updates
 
 ## Step 2 — Low-Level Controls, Containers & Banners
-- [ ] Wrap `src/ui/Card.tsx` (`Panel`, `Card`, `PanelHeading`, `PanelBody`, `PanelFooter`, `PanelInset`, `PanelBleed`) on `@silsilalabs/ui`
-- [ ] Migrate `src/SchemaBanner.tsx`, `src/LoadProgress.tsx`, `src/WorkspacePlaceholder.tsx`, `src/LedgerScopeSwitch.tsx`, and `src/QuickAdd.tsx` (`QuickAddFab`, offline banner) to `@silsilalabs/ui`
-- [ ] Migrate `src/ConfirmHost.tsx` and `src/ui/ItemMenu.tsx` controls to `@silsilalabs/ui`
-- [ ] Migrate `src/mobile-ui/` core shell primitives (`MobileBottomNav`, `MobileAppShell` banners/FAB) onto `@silsilalabs/ui`
-- [ ] Remove superseded CSS rules and keep `tests/fixtures/class-allowlist.json` clean
+- [x] Wrap `src/ui/Card.tsx` (`Panel`, `Card`, `PanelHeading`, `PanelBody`, `PanelFooter`, `PanelInset`, `PanelBleed`) on `@silsilalabs/ui`
+- [x] Migrate `src/SchemaBanner.tsx`, `src/WorkspacePlaceholder.tsx`, `src/LedgerScopeSwitch.tsx`, `src/ProfilePage.tsx` (`ColorSwatchPicker`, `Alert`, `Button`), and `src/QuickAdd.tsx` (`QuickAddFab`, `PwaBanners`) to `@silsilalabs/ui`
+- [x] Migrate `src/ConfirmHost.tsx` buttons and icons to `@silsilalabs/ui`
+- [x] Migrate `src/mobile-ui/MobileAppShell.tsx` subpage controls onto `@silsilalabs/ui` (`IconButton`, `Button`)
+- [ ] Migrate remaining `src/ui/ItemMenu.tsx`, `src/mobile-ui/MobileBottomNav.tsx`, and remove superseded CSS rules as callers finish migrating
 
 ## Step 3 — Overlays, Navigation Shell & Mobile Views
 - [ ] Migrate remaining modals and sheets (`EditorModal`, `BulkAddModal`, `MobileQuickAddSheet`, `MobileTxDetailSheet`) onto `@silsilalabs/ui` `Dialog` / `Sheet`

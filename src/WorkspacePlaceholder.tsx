@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { Button, ErrorState, ProgressBar } from "@silsilalabs/ui";
 import { translateText as uiText, useLocale } from "./i18n";
 import { loadedCountLabel, loadStageLabel, useLoadProgress } from "./LoadProgress";
 
@@ -21,17 +22,18 @@ export function WorkspacePlaceholder({
   const progress = useLoadProgress();
   if (state.kind === "error") {
     return (
-      <section className="workspace-load-error" role="alert">
-        <h2>{t("common.workspaceLoadError")}</h2>
-        <p>{state.message}</p>
-        <button type="button" className="secondary" onClick={onRetry}>
-          {t("common.retry")}
-        </button>
-      </section>
+      <ErrorState
+        className="workspace-load-error"
+        title={t("common.workspaceLoadError")}
+        description={state.message}
+        onRetry={onRetry}
+        retryLabel={t("common.retry")}
+      />
     );
   }
   const home = page === "Overview";
   const cards = home || page === "Accounts";
+  const percent = progress ? Math.round(progress.fraction * 100) : 0;
   return (
     <section className="workspace-loading">
       {announceLoading && (
@@ -43,15 +45,10 @@ export function WorkspacePlaceholder({
             <span>{loadStageLabel(progress.stage)}</span>
             <span className="workspace-progress-count">
               {progress.transactions ? `${loadedCountLabel(progress.transactions)} · ` : ""}
-              {Math.round(progress.fraction * 100)}%
+              {percent}%
             </span>
           </div>
-          <div className="workspace-progress-track">
-            <span
-              className="workspace-progress-fill"
-              style={{ inlineSize: `${Math.round(progress.fraction * 100)}%` }}
-            />
-          </div>
+          <ProgressBar value={percent} />
         </div>
       )}
       <div className="workspace-skeleton" aria-hidden="true">
@@ -104,9 +101,9 @@ export function WorkspaceDependencyDialog({
       onCancel={(e) => { e.preventDefault(); onClose(); }}
     >
       <WorkspacePlaceholder page={page} state={state} onRetry={onRetry} />
-      <button type="button" className="secondary" onClick={onClose}>
+      <Button variant="secondary" onClick={onClose}>
         {uiText("Cancel")}
-      </button>
+      </Button>
     </dialog>
   );
 }
