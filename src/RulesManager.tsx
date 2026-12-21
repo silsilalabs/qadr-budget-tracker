@@ -17,7 +17,7 @@ import { CategoryOptions } from "./CategoryOptions";
 import { CATEGORY_EMPTY_LABELS } from "./categoryOptions";
 import { confirmDialog } from "./dialogStore";
 import { formatCurrencyInput, parseCurrencyMinor } from "./currency";
-import { Button, IconButton } from "@silsilalabs/ui";
+import { Button, IconButton, TextField } from "@silsilalabs/ui";
 
 type RuleDraft = Omit<TransactionRule, "id">;
 
@@ -210,29 +210,23 @@ export function RulesManagerModal({
       {editingId ? (
         <form className="rules-form" onSubmit={handleSave}>
           <div className="form-row">
-            <label>
-              {" "}
-              {uiText("Rule name")}{" "}
-              <input
-                required
-                autoFocus
-                maxLength={80}
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder={uiText("e.g. Carrefour groceries")}
-              />
-            </label>
-            <label>
-              {" "}
-              {uiText("Priority")}{" "}
-              <input
-                type="number"
-                min={0}
-                max={10000}
-                value={priority}
-                onChange={(e) => setPriority(e.target.value)}
-              />
-            </label>
+            <TextField
+              label={uiText("Rule name")}
+              required
+              autoFocus
+              maxLength={80}
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder={uiText("e.g. Carrefour groceries")}
+            />
+            <TextField
+              label={uiText("Priority")}
+              type="number"
+              min={0}
+              max={10000}
+              value={priority}
+              onChange={(e) => setPriority(e.target.value)}
+            />
           </div>
 
           <div className="form-row">
@@ -267,45 +261,36 @@ export function RulesManagerModal({
             </label>
           </div>
 
-          <label>
-            {" "}
-            {uiText("Pattern")}{" "}
-            <input
-              required
-              maxLength={200}
-              value={pattern}
-              onChange={(e) => setPattern(e.target.value)}
-              placeholder={
-                matchType === "regex"
-                  ? "e.g. ^carrefour|spinneys"
-                  : "e.g. carrefour"
-              }
-            />
-          </label>
+          <TextField
+            label={uiText("Pattern")}
+            required
+            maxLength={200}
+            value={pattern}
+            onChange={(e) => setPattern(e.target.value)}
+            placeholder={
+              matchType === "regex"
+                ? "e.g. ^carrefour|spinneys"
+                : "e.g. carrefour"
+            }
+          />
 
           <div className="form-row">
-            <label>
-              {" "}
-              {uiText("Min amount")} ({limitCurrency}){" "}
-              <span className="muted">{uiText("Optional")}</span>
-              <input
-                inputMode="decimal"
-                value={minAmount}
-                onChange={(e) => setMinAmount(e.target.value)}
-                placeholder={formatCurrencyInput(0, limitCurrency)}
-              />
-            </label>
-            <label>
-              {" "}
-              {uiText("Max amount")} ({limitCurrency}){" "}
-              <span className="muted">{uiText("Optional")}</span>
-              <input
-                inputMode="decimal"
-                value={maxAmount}
-                onChange={(e) => setMaxAmount(e.target.value)}
-                placeholder={uiText("No limit")}
-              />
-            </label>
+            <TextField
+              label={<>{uiText("Min amount")} ({limitCurrency})</>}
+              optional
+              inputMode="decimal"
+              value={minAmount}
+              onChange={(e) => setMinAmount(e.target.value)}
+              placeholder={formatCurrencyInput(0, limitCurrency)}
+            />
+            <TextField
+              label={<>{uiText("Max amount")} ({limitCurrency})</>}
+              optional
+              inputMode="decimal"
+              value={maxAmount}
+              onChange={(e) => setMaxAmount(e.target.value)}
+              placeholder={uiText("No limit")}
+            />
           </div>
 
           <div className="form-row">
@@ -321,17 +306,14 @@ export function RulesManagerModal({
                 <CategoryOptions categories={ledger.categories} />
               </select>
             </label>
-            <label>
-              {" "}
-              {uiText("Set payee")}{" "}
-              <span className="muted">{uiText("Optional")}</span>
-              <input
-                maxLength={160}
-                value={setPayee}
-                onChange={(e) => setSetPayee(e.target.value)}
-                placeholder={uiText("Clean merchant name")}
-              />
-            </label>
+            <TextField
+              label={uiText("Set payee")}
+              optional
+              maxLength={160}
+              value={setPayee}
+              onChange={(e) => setSetPayee(e.target.value)}
+              placeholder={uiText("Clean merchant name")}
+            />
           </div>
 
           <div className="field-block">

@@ -35,7 +35,7 @@ import {
   type LoanPayoffPlanDraft,
   type LoanRateType,
 } from "./loanPayoff";
-import { Button, IconButton, SegmentedControl } from "@silsilalabs/ui";
+import { Button, IconButton, SegmentedControl, TextArea, TextField } from "@silsilalabs/ui";
 
 function formatMonthLong(month: string): string {
   return new Date(`${month}-15T12:00:00Z`).toLocaleDateString("en-GB", {
@@ -718,15 +718,13 @@ export function LoanPayoffPlanModal({
         </div>
 
         {rateType === "fixed_apr" && (
-          <label>
-            {uiText("Annual interest rate (APR %)")}
-            <input
-              inputMode="decimal"
-              placeholder="e.g. 4.5"
-              value={aprInput}
-              onChange={(e) => setAprInput(e.target.value)}
-            />
-          </label>
+          <TextField
+            label={uiText("Annual interest rate (APR %)")}
+            inputMode="decimal"
+            placeholder="e.g. 4.5"
+            value={aprInput}
+            onChange={(e) => setAprInput(e.target.value)}
+          />
         )}
 
         <div>
@@ -780,26 +778,22 @@ export function LoanPayoffPlanModal({
                 ))}
               </select>
             </label>
-            <label>
-              {uiText("Schedule name")}
-              <input
-                required
-                maxLength={160}
-                value={transferName}
-                onChange={(e) => setTransferName(e.target.value)}
-              />
-            </label>
+            <TextField
+              label={uiText("Schedule name")}
+              required
+              maxLength={160}
+              value={transferName}
+              onChange={(e) => setTransferName(e.target.value)}
+            />
             <div className="form-row">
-              <label>
-                {uiText("Payment amount")} ({curr})
-                <input
-                  required
-                  inputMode="decimal"
-                  placeholder={formatCurrencyInput(0, curr)}
-                  value={paymentInput}
-                  onChange={(e) => setPaymentInput(e.target.value)}
-                />
-              </label>
+              <TextField
+                label={<>{uiText("Payment amount")} ({curr})</>}
+                required
+                inputMode="decimal"
+                placeholder={formatCurrencyInput(0, curr)}
+                value={paymentInput}
+                onChange={(e) => setPaymentInput(e.target.value)}
+              />
               <label>
                 {uiText("Frequency")}
                 <select
@@ -816,30 +810,26 @@ export function LoanPayoffPlanModal({
                 </select>
               </label>
             </div>
-            <label>
-              {uiText("First scheduled date")}
-              <input
-                type="date"
-                required
-                value={transferStartDate}
-                onChange={(e) => setTransferStartDate(e.target.value)}
-              />
-            </label>
+            <TextField
+              label={uiText("First scheduled date")}
+              type="date"
+              required
+              value={transferStartDate}
+              onChange={(e) => setTransferStartDate(e.target.value)}
+            />
           </>
         )}
 
         {paymentMode === "planned_only" && (
           <>
             <div className="form-row">
-              <label>
-                {uiText("Planned payment")} ({curr})
-                <input
-                  inputMode="decimal"
-                  placeholder={formatCurrencyInput(0, curr)}
-                  value={paymentInput}
-                  onChange={(e) => setPaymentInput(e.target.value)}
-                />
-              </label>
+              <TextField
+                label={<>{uiText("Planned payment")} ({curr})</>}
+                inputMode="decimal"
+                placeholder={formatCurrencyInput(0, curr)}
+                value={paymentInput}
+                onChange={(e) => setPaymentInput(e.target.value)}
+              />
               <label>
                 {uiText("Frequency")}
                 <select
@@ -915,16 +905,14 @@ export function LoanPayoffPlanModal({
           </small>
         </div>
 
-        <label>
-          {uiText("Notes")}
-          <textarea
-            rows={2}
-            maxLength={500}
-            placeholder={uiText("Optional loan notes or lender reference")}
-            value={notes}
-            onChange={(e) => setNotes(e.target.value)}
-          />
-        </label>
+        <TextArea
+          label={uiText("Notes")}
+          rows={2}
+          maxLength={500}
+          placeholder={uiText("Optional loan notes or lender reference")}
+          value={notes}
+          onChange={(e) => setNotes(e.target.value)}
+        />
 
         <div className="modal-actions">
           <Button variant="secondary" type="button" onClick={onClose}>

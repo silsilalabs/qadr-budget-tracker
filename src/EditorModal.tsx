@@ -18,7 +18,7 @@ import {
   Wand2,
   X,
 } from "lucide-react";
-import { Alert, Button, IconButton, SegmentedControl } from "@silsilalabs/ui";
+import { Alert, Button, IconButton, SegmentedControl, TextArea, TextField } from "@silsilalabs/ui";
 import { ColorPicker, EmojiField } from "./Appearance";
 import {
   computeImpliedRate,
@@ -1148,53 +1148,49 @@ export function Editor({
             />
             {kind === "transfer" ? (
               <div className="form-row">
-                <label>
-                  {uiText("Amount")} ({accCurr})
-                  <input
-                    name="amount"
-                    autoFocus
-                    required
-                    inputMode="decimal"
-                    placeholder={formatCurrencyInput(0, accCurr)}
-                    value={amountText}
-                    onChange={(e) => {
-                      const next = e.target.value;
-                      setAmountText(next);
-                      setOriginalAmountText(next);
-                      if (isCrossCurrencyTransfer && !userEditedToAmount) {
-                        const r = Number(fxRateText);
-                        if (next.trim() && Number.isFinite(r) && r > 0) {
-                          try {
-                            const fromM = parseCurrencyMinor(next, accCurr);
-                            setToAmountText(
-                              formatCurrencyInput(
-                                convertMinor(fromM, accCurr, toAccCurr, r),
-                                toAccCurr,
-                              ),
-                            );
-                          } catch {
-                            // Ignore partial input.
-                          }
+                <TextField
+                  label={<>{uiText("Amount")} ({accCurr})</>}
+                  name="amount"
+                  autoFocus
+                  required
+                  inputMode="decimal"
+                  placeholder={formatCurrencyInput(0, accCurr)}
+                  value={amountText}
+                  onChange={(e) => {
+                    const next = e.target.value;
+                    setAmountText(next);
+                    setOriginalAmountText(next);
+                    if (isCrossCurrencyTransfer && !userEditedToAmount) {
+                      const r = Number(fxRateText);
+                      if (next.trim() && Number.isFinite(r) && r > 0) {
+                        try {
+                          const fromM = parseCurrencyMinor(next, accCurr);
+                          setToAmountText(
+                            formatCurrencyInput(
+                              convertMinor(fromM, accCurr, toAccCurr, r),
+                              toAccCurr,
+                            ),
+                          );
+                        } catch {
+                          // Ignore partial input.
                         }
                       }
+                    }
+                  }}
+                />
+                {isCrossCurrencyTransfer && (
+                  <TextField
+                    label={<>{uiText("Receiving amount")} ({toAccCurr})</>}
+                    name="to_amount"
+                    required
+                    inputMode="decimal"
+                    placeholder={formatCurrencyInput(0, toAccCurr)}
+                    value={toAmountText}
+                    onChange={(e) => {
+                      setToAmountText(e.target.value);
+                      setUserEditedToAmount(true);
                     }}
                   />
-                </label>
-                {isCrossCurrencyTransfer && (
-                  <label>
-                    {uiText("Receiving amount")} ({toAccCurr})
-                    <input
-                      name="to_amount"
-                      required
-                      inputMode="decimal"
-                      placeholder={formatCurrencyInput(0, toAccCurr)}
-                      value={toAmountText}
-                      onChange={(e) => {
-                        setToAmountText(e.target.value);
-                        setUserEditedToAmount(true);
-                      }}
-                    />
-                  </label>
                 )}
               </div>
             ) : (
@@ -1275,56 +1271,52 @@ export function Editor({
                   </span>
                 </div>
                 <div className="form-row">
-                  <label>
-                    {accCurr} {uiText("Amount")}
-                    <input
-                      name="amount"
-                      inputMode="decimal"
-                      placeholder={formatCurrencyInput(0, accCurr)}
-                      value={amountText}
-                      disabled={busy}
-                      onChange={(e) => {
-                        const nextAmt = e.target.value;
-                        setAmountText(nextAmt);
-                        setUserEditedAccountAmount(true);
-                        try {
-                          const origM = parseCurrencyMinor(originalAmountText, txCurrency);
-                          const accM = parseCurrencyMinor(nextAmt, accCurr);
-                          if (origM > 0 && accM > 0) {
-                            setFxRateText(
-                              formatFxRate(
-                                computeImpliedRate(origM, txCurrency, accM, accCurr),
-                              ),
-                            );
-                            setFxSource("user_confirmed");
-                            setFxStatus("exact");
-                          }
-                        } catch {
-                          // Ignore partial input.
+                  <TextField
+                    label={<>{accCurr} {uiText("Amount")}</>}
+                    name="amount"
+                    inputMode="decimal"
+                    placeholder={formatCurrencyInput(0, accCurr)}
+                    value={amountText}
+                    disabled={busy}
+                    onChange={(e) => {
+                      const nextAmt = e.target.value;
+                      setAmountText(nextAmt);
+                      setUserEditedAccountAmount(true);
+                      try {
+                        const origM = parseCurrencyMinor(originalAmountText, txCurrency);
+                        const accM = parseCurrencyMinor(nextAmt, accCurr);
+                        if (origM > 0 && accM > 0) {
+                          setFxRateText(
+                            formatFxRate(
+                              computeImpliedRate(origM, txCurrency, accM, accCurr),
+                            ),
+                          );
+                          setFxSource("user_confirmed");
+                          setFxStatus("exact");
                         }
-                      }}
-                    />
-                  </label>
-                  <label>
-                    1 {txCurrency} = {accCurr}
-                    <input
-                      name="fx_rate"
-                      inputMode="decimal"
-                      value={fxRateText}
-                      disabled={busy}
-                      onChange={(e) => {
-                        const nextRate = e.target.value;
-                        setFxRateText(nextRate);
-                        setUserEditedAccountAmount(false);
-                        setFxSource("manual_rate");
-                        syncAccountFromOriginal(
-                          originalAmountText,
-                          txCurrency,
-                          nextRate,
-                        );
-                      }}
-                    />
-                  </label>
+                      } catch {
+                        // Ignore partial input.
+                      }
+                    }}
+                  />
+                  <TextField
+                    label={<>1 {txCurrency} = {accCurr}</>}
+                    name="fx_rate"
+                    inputMode="decimal"
+                    value={fxRateText}
+                    disabled={busy}
+                    onChange={(e) => {
+                      const nextRate = e.target.value;
+                      setFxRateText(nextRate);
+                      setUserEditedAccountAmount(false);
+                      setFxSource("manual_rate");
+                      syncAccountFromOriginal(
+                        originalAmountText,
+                        txCurrency,
+                        nextRate,
+                      );
+                    }}
+                  />
                 </div>
                 <div
                   style={{
@@ -1461,34 +1453,28 @@ export function Editor({
                 </p>
               </div>
             )}
-            <label>
-              {uiText("Date")}
-              <input
-                required
-                name="date"
-                type="date"
-                value={dateValue}
-                onChange={(e) => setDateValue(e.target.value)}
-              />
-            </label>
-            <label>
-              {kind === "transfer"
-                ? uiText("Description")
-                : uiText("Payee / description")}
-              <input
-                name="payee"
-                maxLength={160}
-                value={payee}
-                onChange={(e) => setPayee(e.target.value)}
-                placeholder={
-                  kind === "income"
-                    ? "e.g. Monthly salary"
-                    : kind === "transfer"
-                      ? "e.g. Moving to savings"
-                      : "e.g. Spinneys"
-                }
-              />
-            </label>
+            <TextField
+              label={uiText("Date")}
+              required
+              name="date"
+              type="date"
+              value={dateValue}
+              onChange={(e) => setDateValue(e.target.value)}
+            />
+            <TextField
+              label={kind === "transfer" ? uiText("Description") : uiText("Payee / description")}
+              name="payee"
+              maxLength={160}
+              value={payee}
+              onChange={(e) => setPayee(e.target.value)}
+              placeholder={
+                kind === "income"
+                  ? "e.g. Monthly salary"
+                  : kind === "transfer"
+                    ? "e.g. Moving to savings"
+                    : "e.g. Spinneys"
+              }
+            />
             {kind === "expense" && shareHomes.length > 0 && (
               <div className="field-block">
                 <span className="field-label">{uiText("Share with household")}</span>
@@ -1543,18 +1529,15 @@ export function Editor({
                 )}
               </div>
             )}
-            <label>
-              {" "}
-              {uiText("Notes")}{" "}
-              <span className="muted">{uiText("Optional")}</span>
-              <textarea
-                name="notes"
-                maxLength={1000}
-                value={notes}
-                onChange={(e) => setNotes(e.target.value)}
-                placeholder={uiText("Anything you’d like to remember")}
-              />
-            </label>
+            <TextArea
+              label={uiText("Notes")}
+              optional
+              name="notes"
+              maxLength={1000}
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+              placeholder={uiText("Anything you’d like to remember")}
+            />
             {kind !== "transfer" && (ledger.rules?.length ?? 0) > 0 && (
               <div className="enrichment-rule-bar">
                 <Button
@@ -1857,18 +1840,15 @@ export function Editor({
           </>
         ) : modal.kind === "account" ? (
           <>
-            <label>
-              {" "}
-              {uiText("Account name")}{" "}
-              <input
-                required
-                autoFocus
-                name="name"
-                maxLength={80}
-                defaultValue={modal.item?.name}
-                placeholder={uiText("e.g. My everyday account")}
-              />
-            </label>
+            <TextField
+              label={uiText("Account name")}
+              required
+              autoFocus
+              name="name"
+              maxLength={80}
+              defaultValue={modal.item?.name}
+              placeholder={uiText("e.g. My everyday account")}
+            />
             <div className="form-row">
               <label>
                 {uiText("Account type")}
@@ -1901,35 +1881,31 @@ export function Editor({
               Dashboard totals and reports convert into your main currency.
             </p>
             <div className="form-row">
-              <label>
-                {uiText("Balance")} ({accountFormCurrency}){" "}
-                <span className="muted">{uiText("Optional")}</span>
-                <input
-                  inputMode="decimal"
-                  name="balance"
-                  placeholder={formatCurrencyInput(0, accountFormCurrency)}
-                  defaultValue={
-                    modal.item && hasBalanceAnchor(modal.item)
-                      ? formatCurrencyInput(
-                          modal.item.opening_balance,
-                          accountFormCurrency,
-                        )
-                      : ""
-                  }
-                />
-              </label>
-              <label>
-                {uiText("As of end of")}
-                <input
-                  name="balance_as_of"
-                  type="date"
-                  defaultValue={
-                    modal.item && hasBalanceAnchor(modal.item)
-                      ? balanceAsOfDate(modal.item)
-                      : today()
-                  }
-                />
-              </label>
+              <TextField
+                label={<>{uiText("Balance")} ({accountFormCurrency})</>}
+                optional
+                inputMode="decimal"
+                name="balance"
+                placeholder={formatCurrencyInput(0, accountFormCurrency)}
+                defaultValue={
+                  modal.item && hasBalanceAnchor(modal.item)
+                    ? formatCurrencyInput(
+                        modal.item.opening_balance,
+                        accountFormCurrency,
+                      )
+                    : ""
+                }
+              />
+              <TextField
+                label={uiText("As of end of")}
+                name="balance_as_of"
+                type="date"
+                defaultValue={
+                  modal.item && hasBalanceAnchor(modal.item)
+                    ? balanceAsOfDate(modal.item)
+                    : today()
+                }
+              />
             </div>
             <p className="form-hint">
               {uiText(
@@ -2136,78 +2112,65 @@ export function Editor({
                   </span>
                 </div>
                 <div className="form-row">
-                  <label>
-                    {uiText("Credit limit")} ({accountFormCurrency})
-                    <input
-                      inputMode="decimal"
-                      name="credit_limit"
-                      placeholder={formatCurrencyInput(0, accountFormCurrency)}
-                      defaultValue={
-                        modal.item?.credit_limit
-                          ? formatCurrencyInput(
-                              modal.item.credit_limit,
-                              accountFormCurrency,
-                            )
-                          : ""
-                      }
-                    />
-                  </label>
-                  <label>
-                    {uiText("Minimum payment")} ({accountFormCurrency})
-                    <input
-                      inputMode="decimal"
-                      name="minimum_payment"
-                      placeholder={formatCurrencyInput(0, accountFormCurrency)}
-                      defaultValue={
-                        modal.item?.minimum_payment
-                          ? formatCurrencyInput(
-                              modal.item.minimum_payment,
-                              accountFormCurrency,
-                            )
-                          : ""
-                      }
-                    />
-                  </label>
+                  <TextField
+                    label={<>{uiText("Credit limit")} ({accountFormCurrency})</>}
+                    inputMode="decimal"
+                    name="credit_limit"
+                    placeholder={formatCurrencyInput(0, accountFormCurrency)}
+                    defaultValue={
+                      modal.item?.credit_limit
+                        ? formatCurrencyInput(
+                            modal.item.credit_limit,
+                            accountFormCurrency,
+                          )
+                        : ""
+                    }
+                  />
+                  <TextField
+                    label={<>{uiText("Minimum payment")} ({accountFormCurrency})</>}
+                    inputMode="decimal"
+                    name="minimum_payment"
+                    placeholder={formatCurrencyInput(0, accountFormCurrency)}
+                    defaultValue={
+                      modal.item?.minimum_payment
+                        ? formatCurrencyInput(
+                            modal.item.minimum_payment,
+                            accountFormCurrency,
+                          )
+                        : ""
+                    }
+                  />
                 </div>
                 <div className="form-row">
-                  <label>
-                    {" "}
-                    {uiText("Statement day (1–31)")}{" "}
-                    <input
-                      type="number"
-                      min={1}
-                      max={31}
-                      name="statement_day"
-                      placeholder={uiText("e.g. 20")}
-                      defaultValue={modal.item?.statement_day || ""}
-                    />
-                  </label>
-                  <label>
-                    {" "}
-                    {uiText("Payment due day (1–31)")}{" "}
-                    <input
-                      type="number"
-                      min={1}
-                      max={31}
-                      name="payment_due_day"
-                      placeholder={uiText("e.g. 10")}
-                      defaultValue={modal.item?.payment_due_day || ""}
-                    />
-                  </label>
-                  <label>
-                    {" "}
-                    {uiText("APR (%)")}{" "}
-                    <input
-                      inputMode="decimal"
-                      name="apr_pct"
-                      placeholder={uiText("e.g. 29.99")}
-                      defaultValue={
-                        modal.item?.apr_bps
-                          ? (modal.item.apr_bps / 100).toFixed(2)
-                          : ""
-                      }
-                    />
-                  </label>
+                  <TextField
+                    label={uiText("Statement day (1–31)")}
+                    type="number"
+                    min={1}
+                    max={31}
+                    name="statement_day"
+                    placeholder={uiText("e.g. 20")}
+                    defaultValue={modal.item?.statement_day || ""}
+                  />
+                  <TextField
+                    label={uiText("Payment due day (1–31)")}
+                    type="number"
+                    min={1}
+                    max={31}
+                    name="payment_due_day"
+                    placeholder={uiText("e.g. 10")}
+                    defaultValue={modal.item?.payment_due_day || ""}
+                  />
+                  <TextField
+                    label={uiText("APR (%)")}
+                    inputMode="decimal"
+                    name="apr_pct"
+                    placeholder={uiText("e.g. 29.99")}
+                    defaultValue={
+                      modal.item?.apr_bps
+                        ? (modal.item.apr_bps / 100).toFixed(2)
+                        : ""
+                    }
+                  />
                 </div>
               </div>
             )}
@@ -2221,33 +2184,27 @@ export function Editor({
           </>
         ) : (
           <>
-            <label>
-              {" "}
-              {uiText("Category name")}{" "}
-              <input
-                autoFocus
-                required
-                name="name"
-                maxLength={80}
-                defaultValue={modal.item?.name}
-                placeholder={uiText("e.g. Coffee & cafés")}
-              />
-            </label>
+            <TextField
+              label={uiText("Category name")}
+              autoFocus
+              required
+              name="name"
+              maxLength={80}
+              defaultValue={modal.item?.name}
+              placeholder={uiText("e.g. Coffee & cafés")}
+            />
             <p className="form-hint">
               {" "}
               {uiText("Use this category for both income and expenses.")}{" "}
             </p>
-            <label>
-              {" "}
-              {uiText("Description")}{" "}
-              <span className="muted">{uiText("Optional")}</span>
-              <textarea
-                name="description"
-                maxLength={500}
-                defaultValue={modal.item?.description}
-                placeholder={uiText("What belongs in this category?")}
-              />
-            </label>
+            <TextArea
+              label={uiText("Description")}
+              optional
+              name="description"
+              maxLength={500}
+              defaultValue={modal.item?.description}
+              placeholder={uiText("What belongs in this category?")}
+            />
             <EmojiField defaultValue={modal.item?.emoji} />
             <ColorPicker
               defaultValue={
@@ -2275,14 +2232,12 @@ export function Editor({
                 />
                 {catShareHome && (
                   <>
-                    <label>
-                      {uiText("Share (%)")}
-                      <input
-                        inputMode="numeric"
-                        value={catSharePercent}
-                        onChange={(e) => setCatSharePercent(e.target.value)}
-                      />
-                    </label>
+                    <TextField
+                      label={uiText("Share (%)")}
+                      inputMode="numeric"
+                      value={catSharePercent}
+                      onChange={(e) => setCatSharePercent(e.target.value)}
+                    />
                     <span className="field-label">
                       {uiText("Only on these accounts")}{" "}
                       <span className="muted">{uiText("Optional")}</span>

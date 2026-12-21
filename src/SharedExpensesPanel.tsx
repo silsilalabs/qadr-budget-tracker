@@ -26,7 +26,7 @@ import {
   type HouseholdBalances,
   type ReimburseBalance,
 } from "./sharedExpenses";
-import { Button, SegmentedControl } from "@silsilalabs/ui";
+import { Button, SegmentedControl, TextField } from "@silsilalabs/ui";
 
 /**
  * Shared expenses for one household: who owes whom (by paying account when
@@ -474,16 +474,14 @@ export function SharedExpensesPanel({
 
       {settling && (
         <div className="household-leave-panel">
-          <label>
-            {uiText("Amount")} ({settling.currency})
-            <input
-              inputMode="decimal"
-              value={settling.amountText}
-              onChange={(e) =>
-                setSettling({ ...settling, amountText: e.target.value })
-              }
-            />
-          </label>
+          <TextField
+            label={<>{uiText("Amount")} ({settling.currency})</>}
+            inputMode="decimal"
+            value={settling.amountText}
+            onChange={(e) =>
+              setSettling({ ...settling, amountText: e.target.value })
+            }
+          />
           {mode === "reimburse" ? (
             <>
               <label>

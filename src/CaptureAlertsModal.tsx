@@ -51,7 +51,7 @@ import { CategoryOptions } from "./CategoryOptions";
 import { CATEGORY_EMPTY_LABELS } from "./categoryOptions";
 import { currencyForAccount } from "./amountCurrency";
 import { formatCurrencyInput, parseCurrencyMinor } from "./currency";
-import { Button, IconButton, Chip } from "@silsilalabs/ui";
+import { Button, IconButton, Chip, TextField } from "@silsilalabs/ui";
 
 interface RowDraft {
   account_id?: string;
@@ -770,44 +770,35 @@ export function CaptureAlertsModal({
                         </select>
                       </label>
                     )}
-                    <label>
-                      {" "}
-                      {uiText("Date")}{" "}
-                      <input
-                        type="date"
-                        value={date}
-                        disabled={isBusy}
-                        onChange={(e) =>
-                          setDraft(alert.id, { date: e.target.value })
-                        }
-                      />
-                    </label>
-                    <label>
-                      {" "}
-                      {uiText("Amount")} ({amountCurrency}){" "}
-                      <input
-                        type="text"
-                        inputMode="decimal"
-                        value={amountText}
-                        disabled={isBusy}
-                        onChange={(e) =>
-                          setDraft(alert.id, { amountText: e.target.value })
-                        }
-                      />
-                    </label>
-                    <label>
-                      {" "}
-                      {uiText("Payee")}{" "}
-                      <input
-                        type="text"
-                        maxLength={120}
-                        value={payee}
-                        disabled={isBusy}
-                        onChange={(e) =>
-                          setDraft(alert.id, { payee: e.target.value })
-                        }
-                      />
-                    </label>
+                    <TextField
+                      label={uiText("Date")}
+                      type="date"
+                      value={date}
+                      disabled={isBusy}
+                      onChange={(e) =>
+                        setDraft(alert.id, { date: e.target.value })
+                      }
+                    />
+                    <TextField
+                      label={<>{uiText("Amount")} ({amountCurrency})</>}
+                      type="text"
+                      inputMode="decimal"
+                      value={amountText}
+                      disabled={isBusy}
+                      onChange={(e) =>
+                        setDraft(alert.id, { amountText: e.target.value })
+                      }
+                    />
+                    <TextField
+                      label={uiText("Payee")}
+                      type="text"
+                      maxLength={120}
+                      value={payee}
+                      disabled={isBusy}
+                      onChange={(e) =>
+                        setDraft(alert.id, { payee: e.target.value })
+                      }
+                    />
                     {type !== "transfer" && (
                       <label>
                         {" "}

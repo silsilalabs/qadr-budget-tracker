@@ -26,7 +26,7 @@ import {
 import { ALL_SMS_BANKS as BANK_NAMES } from "./sms/bankTemplates";
 import { CategoryOptions } from "./CategoryOptions";
 import { CATEGORY_EMPTY_LABELS } from "./categoryOptions";
-import { Button } from "@silsilalabs/ui";
+import { Button, TextField } from "@silsilalabs/ui";
 
 type Edit = Partial<Pick<ImportTransaction, "date" | "payee" | "category_id">>;
 
@@ -434,15 +434,12 @@ export function SmsImport({
                 ))}
               </select>
             </label>
-            <label>
-              {" "}
-              {uiText("Date when the SMS has none")}{" "}
-              <input
-                type="date"
-                value={fallbackDate}
-                onChange={(e) => setFallbackDate(e.target.value || uaeToday())}
-              />
-            </label>
+            <TextField
+              label={uiText("Date when the SMS has none")}
+              type="date"
+              value={fallbackDate}
+              onChange={(e) => setFallbackDate(e.target.value || uaeToday())}
+            />
           </div>
           <div
             style={{

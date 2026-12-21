@@ -16,7 +16,7 @@ import {
   type AppLockConfig,
   type StorageLike,
 } from "./appLockState";
-import { Button } from "@silsilalabs/ui";
+import { Button, TextField } from "@silsilalabs/ui";
 
 export function SecuritySettings({
   session,
@@ -533,21 +533,18 @@ export function SecuritySettings({
                     {totpEnrollment.secret}
                   </code>
                 </div>
-                <label>
-                  {" "}
-                  {uiText("6-digit verification code")}{" "}
-                  <input
-                    required
-                    autoComplete="one-time-code"
-                    inputMode="numeric"
-                    maxLength={6}
-                    value={totpCode}
-                    onChange={(e) =>
-                      setTotpCode(e.target.value.replace(/\D/g, ""))
-                    }
-                    placeholder="000000"
-                  />
-                </label>
+                <TextField
+                  label={uiText("6-digit verification code")}
+                  required
+                  autoComplete="one-time-code"
+                  inputMode="numeric"
+                  maxLength={6}
+                  value={totpCode}
+                  onChange={(e) =>
+                    setTotpCode(e.target.value.replace(/\D/g, ""))
+                  }
+                  placeholder="000000"
+                />
               </div>
             </div>
             <div className="security-actions">
@@ -656,40 +653,34 @@ export function SecuritySettings({
         {pinFormOpen && (
           <form onSubmit={savePin} className="security-sub-form">
             <div className="security-grid">
-              <label>
-                {" "}
-                {uiText("New PIN (4–8 digits)")}{" "}
-                <input
-                  required
-                  type="password"
-                  inputMode="numeric"
-                  pattern="[0-9]*"
-                  minLength={4}
-                  maxLength={8}
-                  autoComplete="off"
-                  value={pin}
-                  onChange={(e) => setPin(e.target.value.replace(/\D/g, ""))}
-                  placeholder={uiText("4–8 digits")}
-                />
-              </label>
-              <label>
-                {" "}
-                {uiText("Confirm PIN")}{" "}
-                <input
-                  required
-                  type="password"
-                  inputMode="numeric"
-                  pattern="[0-9]*"
-                  minLength={4}
-                  maxLength={8}
-                  autoComplete="off"
-                  value={pinConfirm}
-                  onChange={(e) =>
-                    setPinConfirm(e.target.value.replace(/\D/g, ""))
-                  }
-                  placeholder={uiText("Repeat PIN")}
-                />
-              </label>
+              <TextField
+                label={uiText("New PIN (4–8 digits)")}
+                required
+                type="password"
+                inputMode="numeric"
+                pattern="[0-9]*"
+                minLength={4}
+                maxLength={8}
+                autoComplete="off"
+                value={pin}
+                onChange={(e) => setPin(e.target.value.replace(/\D/g, ""))}
+                placeholder={uiText("4–8 digits")}
+              />
+              <TextField
+                label={uiText("Confirm PIN")}
+                required
+                type="password"
+                inputMode="numeric"
+                pattern="[0-9]*"
+                minLength={4}
+                maxLength={8}
+                autoComplete="off"
+                value={pinConfirm}
+                onChange={(e) =>
+                  setPinConfirm(e.target.value.replace(/\D/g, ""))
+                }
+                placeholder={uiText("Repeat PIN")}
+              />
             </div>
             <div className="security-actions">
               <Button variant="primary" type="submit" disabled={busy}>
@@ -746,43 +737,34 @@ export function SecuritySettings({
 
         {pwOpen && (
           <form onSubmit={submitPasswordChange} className="security-sub-form">
-            <label>
-              {" "}
-              {uiText("Current password")}{" "}
-              <input
+            <TextField
+              label={uiText("Current password")}
+              required
+              type="password"
+              autoComplete="current-password"
+              value={oldPassword}
+              onChange={(e) => setOldPassword(e.target.value)}
+            />
+            <div className="security-grid">
+              <TextField
+                label={uiText("New password")}
                 required
                 type="password"
-                autoComplete="current-password"
-                value={oldPassword}
-                onChange={(e) => setOldPassword(e.target.value)}
+                minLength={8}
+                autoComplete="new-password"
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+                placeholder={uiText("At least 8 characters")}
               />
-            </label>
-            <div className="security-grid">
-              <label>
-                {" "}
-                {uiText("New password")}{" "}
-                <input
-                  required
-                  type="password"
-                  minLength={8}
-                  autoComplete="new-password"
-                  value={newPassword}
-                  onChange={(e) => setNewPassword(e.target.value)}
-                  placeholder={uiText("At least 8 characters")}
-                />
-              </label>
-              <label>
-                {" "}
-                {uiText("Confirm new password")}{" "}
-                <input
-                  required
-                  type="password"
-                  minLength={8}
-                  autoComplete="new-password"
-                  value={newPasswordConfirm}
-                  onChange={(e) => setNewPasswordConfirm(e.target.value)}
-                />
-              </label>
+              <TextField
+                label={uiText("Confirm new password")}
+                required
+                type="password"
+                minLength={8}
+                autoComplete="new-password"
+                value={newPasswordConfirm}
+                onChange={(e) => setNewPasswordConfirm(e.target.value)}
+              />
             </div>
             <div className="security-actions">
               <Button variant="primary" type="submit" disabled={busy}>
@@ -823,28 +805,22 @@ export function SecuritySettings({
                 )}{" "}
               </p>
               <div className="security-grid">
-                <label>
-                  {" "}
-                  {uiText("Email change token")}{" "}
-                  <input
-                    required
-                    value={emailToken}
-                    onChange={(e) => setEmailToken(e.target.value)}
-                    placeholder={uiText("Token from email")}
-                  />
-                </label>
+                <TextField
+                  label={uiText("Email change token")}
+                  required
+                  value={emailToken}
+                  onChange={(e) => setEmailToken(e.target.value)}
+                  placeholder={uiText("Token from email")}
+                />
                 {!isSupabase && (
-                  <label>
-                    {" "}
-                    {uiText("Current password")}{" "}
-                    <input
-                      required
-                      type="password"
-                      autoComplete="current-password"
-                      value={emailConfirmPassword}
-                      onChange={(e) => setEmailConfirmPassword(e.target.value)}
-                    />
-                  </label>
+                  <TextField
+                    label={uiText("Current password")}
+                    required
+                    type="password"
+                    autoComplete="current-password"
+                    value={emailConfirmPassword}
+                    onChange={(e) => setEmailConfirmPassword(e.target.value)}
+                  />
                 )}
               </div>
               <Button variant="secondary" type="submit" disabled={busy}>

@@ -1,4 +1,4 @@
-import { Alert, Button, IconButton } from "@silsilalabs/ui";
+import { Alert, Button, IconButton, TextField } from "@silsilalabs/ui";
 import { translateText as uiText } from "./i18n";
 import React, { useEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
@@ -73,17 +73,14 @@ export function DeleteAccountDialog({
             "and everything in it: accounts, categories, transactions, recurring schedules, budgets, CSV presets and AI suggestion data. It can't be undone.",
           )}
         </Alert>
-        <label>
-          {" "}
-          {uiText("Type")} {CONFIRM_WORD} {uiText("to confirm")}{" "}
-          <input
-            autoFocus
-            autoComplete="off"
-            value={typed}
-            disabled={busy}
-            onChange={(e) => setTyped(e.target.value)}
-          />
-        </label>
+        <TextField
+          label={<>{uiText("Type")} {CONFIRM_WORD} {uiText("to confirm")}</>}
+          autoFocus
+          autoComplete="off"
+          value={typed}
+          disabled={busy}
+          onChange={(e) => setTyped(e.target.value)}
+        />
         {step && <p className="form-hint">{step}</p>}
         {error && <Alert tone="danger">{error}</Alert>}
         <div className="modal-actions">

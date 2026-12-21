@@ -1,4 +1,4 @@
-import { Banner, Button, Fab, IconButton } from "@silsilalabs/ui";
+import { Banner, Button, Fab, IconButton, TextField } from "@silsilalabs/ui";
 import { AccountOptions } from "./AccountOptions";
 import { isReadOnlyAccount } from "./accountOptionGroups";
 import { translateText as uiText } from "./i18n";
@@ -670,56 +670,52 @@ export function QuickAddModal({
                 </span>
               </div>
               <div className="form-row">
-                <label>
-                  {accCurr} {uiText("Amount")}
-                  <input
-                    inputMode="decimal"
-                    placeholder={formatCurrencyInput(0, accCurr)}
-                    value={accountAmountText}
-                    disabled={busy}
-                    onChange={(e) => {
-                      const next = e.target.value;
-                      setAccountAmountText(next);
-                      setUserEditedAccountAmount(true);
-                      try {
-                        const origM = parseCurrencyMinor(
-                          enteredAmount,
-                          txCurrency,
-                        );
-                        const accM = parseCurrencyMinor(next, accCurr);
-                        if (origM > 0 && accM > 0) {
-                          setFxRateText(
-                            formatFxRate(
-                              computeImpliedRate(
-                                origM,
-                                txCurrency,
-                                accM,
-                                accCurr,
-                              ),
+                <TextField
+                  label={<>{accCurr} {uiText("Amount")}</>}
+                  inputMode="decimal"
+                  placeholder={formatCurrencyInput(0, accCurr)}
+                  value={accountAmountText}
+                  disabled={busy}
+                  onChange={(e) => {
+                    const next = e.target.value;
+                    setAccountAmountText(next);
+                    setUserEditedAccountAmount(true);
+                    try {
+                      const origM = parseCurrencyMinor(
+                        enteredAmount,
+                        txCurrency,
+                      );
+                      const accM = parseCurrencyMinor(next, accCurr);
+                      if (origM > 0 && accM > 0) {
+                        setFxRateText(
+                          formatFxRate(
+                            computeImpliedRate(
+                              origM,
+                              txCurrency,
+                              accM,
+                              accCurr,
                             ),
-                          );
-                          setFxSource("user_confirmed");
-                          setFxStatus("exact");
-                        }
-                      } catch {
-                        // Ignore partial typing.
+                          ),
+                        );
+                        setFxSource("user_confirmed");
+                        setFxStatus("exact");
                       }
-                    }}
-                  />
-                </label>
-                <label>
-                  1 {txCurrency} = {accCurr}
-                  <input
-                    inputMode="decimal"
-                    value={fxRateText}
-                    disabled={busy}
-                    onChange={(e) => {
-                      setFxRateText(e.target.value);
-                      setUserEditedAccountAmount(false);
-                      setFxSource("manual_rate");
-                    }}
-                  />
-                </label>
+                    } catch {
+                      // Ignore partial typing.
+                    }
+                  }}
+                />
+                <TextField
+                  label={<>1 {txCurrency} = {accCurr}</>}
+                  inputMode="decimal"
+                  value={fxRateText}
+                  disabled={busy}
+                  onChange={(e) => {
+                    setFxRateText(e.target.value);
+                    setUserEditedAccountAmount(false);
+                    setFxSource("manual_rate");
+                  }}
+                />
               </div>
               <p className="form-hint">
                 {fxStatus === "estimated"
@@ -812,21 +808,19 @@ export function QuickAddModal({
 
           {crossCurrencyTransfer && (
             <div className="form-row">
-              <label>
-                {uiText("Amount received")} ({toCurr})
-                <input
-                  required
-                  inputMode="decimal"
-                  name="to_amount"
-                  placeholder={formatCurrencyInput(0, toCurr)}
-                  value={toAmountText}
-                  disabled={busy}
-                  onChange={(e) => {
-                    setToAmountText(e.target.value);
-                    setUserEditedToAmount(true);
-                  }}
-                />
-              </label>
+              <TextField
+                label={<>{uiText("Amount received")} ({toCurr})</>}
+                required
+                inputMode="decimal"
+                name="to_amount"
+                placeholder={formatCurrencyInput(0, toCurr)}
+                value={toAmountText}
+                disabled={busy}
+                onChange={(e) => {
+                  setToAmountText(e.target.value);
+                  setUserEditedToAmount(true);
+                }}
+              />
             </div>
           )}
           {isTransfer && (
@@ -842,27 +836,23 @@ export function QuickAddModal({
           )}
 
           <div className="form-row">
-            <label>
-              {uiText("Payee")}{" "}
-              <span className="muted">{uiText("Optional")}</span>
-              <input
-                name="payee"
-                maxLength={120}
-                placeholder={uiText("e.g. Sample Store, Cafe")}
-                value={payee}
-                onChange={(e) => setPayee(e.target.value)}
-              />
-            </label>
-            <label>
-              {uiText("Date")}
-              <input
-                required
-                type="date"
-                name="date"
-                value={date}
-                onChange={(e) => setDate(e.target.value)}
-              />
-            </label>
+            <TextField
+              label={uiText("Payee")}
+              optional
+              name="payee"
+              maxLength={120}
+              placeholder={uiText("e.g. Sample Store, Cafe")}
+              value={payee}
+              onChange={(e) => setPayee(e.target.value)}
+            />
+            <TextField
+              label={uiText("Date")}
+              required
+              type="date"
+              name="date"
+              value={date}
+              onChange={(e) => setDate(e.target.value)}
+            />
           </div>
 
           <div className="field-block">

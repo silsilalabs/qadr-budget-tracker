@@ -1,4 +1,4 @@
-import { Alert, Button, IconButton, Chip } from "@silsilalabs/ui";
+import { Alert, Button, IconButton, Chip, TextField } from "@silsilalabs/ui";
 import { sortByBudget } from "../offBudget";
 import { isReadOnlyAccount } from "../accountOptionGroups";
 import type { AttributedPersonalExpenseSave } from "../EditorModal";
@@ -623,10 +623,9 @@ export function MobileQuickAddSheet({
           </div>
         )}
         <div className="m-qa-meta-row">
-          <label>{type === "transfer" ? uiText("Note") : uiText("Payee")}
-          <input
+          <TextField
+            label={type === "transfer" ? uiText("Note") : uiText("Payee")}
             type="text"
-            className="m-qa-payee-input"
             placeholder={
               type === "transfer"
                 ? uiText("Transfer note (optional)")
@@ -635,16 +634,13 @@ export function MobileQuickAddSheet({
             value={payee}
             onChange={(e) => setPayee(e.target.value)}
           />
-          </label>
-          <label>{uiText("Date")}
-          <input
+          <TextField
+            label={uiText("Date")}
             type="date"
-            className="m-qa-date-input m-num"
-            aria-label={uiText("Date")}
+            tabular
             value={date}
             onChange={(e) => setDate(e.target.value)}
           />
-          </label>
         </div>
       </div>
 

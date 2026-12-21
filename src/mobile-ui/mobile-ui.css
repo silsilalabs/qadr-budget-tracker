@@ -1413,34 +1413,7 @@ body.is-apk-mode dialog.modal .modal-actions {
   margin-top: 8px;
 }
 
-.m-qa-payee-input {
-  flex: 1 1 auto;
-  min-width: 0;
-  width: auto;
-  height: 38px;
-  padding: 0 13px;
-  border-radius: 13px;
-  border: 1px solid var(--m-border);
-  background: var(--m-surface);
-  color: var(--m-text);
-  font-size: 13px;
-  font-weight: 600;
-  outline: none;
-}
 
-.m-qa-date-input {
-  flex: 0 0 auto;
-  width: auto !important;
-  height: 38px;
-  padding: 0 10px;
-  border-radius: 13px;
-  border: 1px solid var(--m-border);
-  background: var(--m-surface-2);
-  color: var(--m-text-2);
-  font-size: 12px;
-  font-weight: 700;
-  outline: none;
-}
 
 .m-qa-pick-label {
   font-size: 10.5px;
@@ -1817,7 +1790,7 @@ body.is-apk-mode dialog.modal .modal-actions {
 .m-app .m-empty { background: var(--m-surface); padding: 16px; text-align: start; }
 .m-app :focus-visible { outline: 2px solid var(--m-accent); outline-offset: -2px; }
 .m-app .m-qa-meta-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(135px, 100%), 1fr)); align-items: start; }
-.m-qa-meta-row label { display: grid; gap: 4px; color: var(--m-text-2); font-size: .8125rem; font-weight: 650; }
+.m-qa-meta-row :is(label:not([class*="sl-"]), .sl-field) { display: grid; gap: 4px; color: var(--m-text-2); font-size: .8125rem; font-weight: 650; }
 .m-qa-meta-row input { min-height: 48px; width: 100% !important; min-width: 0; }
 .m-app .m-qa-top { flex-wrap: wrap; }
 .m-qa-title { margin: 0; font-size: 1.25rem; }

@@ -21,7 +21,7 @@ import {
   Trash2,
   Wand2,
 } from "lucide-react";
-import { Button, IconButton } from "@silsilalabs/ui";
+import { Button, IconButton, TextField } from "@silsilalabs/ui";
 import { errorMessage, plural, type Category, type Ledger } from "./domain";
 import { standardItemMenu, stepMoves, useItemActions } from "./itemActions";
 import { itemMenuProps } from "./ui/ItemMenu";
@@ -431,16 +431,14 @@ export function CategoriesPage({
                     }
                   }}
                 >
-                  <label>
-                    {uiText("Category name")}{" "}
-                    <input
-                      name="name"
-                      autoFocus
-                      maxLength={80}
-                      required
-                      defaultValue={editingThisHome === "new" ? "" : editingThisHome.name}
-                    />
-                  </label>
+                  <TextField
+                    label={uiText("Category name")}
+                    name="name"
+                    autoFocus
+                    maxLength={80}
+                    required
+                    defaultValue={editingThisHome === "new" ? "" : editingThisHome.name}
+                  />
                   {ownedError && (
                     <p className="error-text small" role="alert">
                       {ownedError}

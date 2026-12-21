@@ -38,7 +38,7 @@ import { formatCurrencyInput, parseCurrencyMinor } from "./currency";
 import { convertAmountToReporting } from "./multiCurrency";
 import { CategoryOptions } from "./CategoryOptions";
 import { CATEGORY_EMPTY_LABELS } from "./categoryOptions";
-import { Button, IconButton, SegmentedControl } from "@silsilalabs/ui";
+import { Button, IconButton, SegmentedControl, TextArea, TextField } from "@silsilalabs/ui";
 
 export type GoalDraft = Omit<SavingsGoal, "id">;
 
@@ -824,47 +824,38 @@ export function GoalEditorModal({
         </div>
 
         <div className="form-row">
-          <label>
-            {" "}
-            {uiText("Target amount")} <span className="muted">{goalCurrency}</span>
-            <input
-              name="target_amount"
-              required
-              inputMode="decimal"
-              placeholder={formatCurrencyInput(1_000_000, goalCurrency)}
-              defaultValue={
-                item ? formatCurrencyInput(item.target_amount, goalCurrency) : ""
-              }
-            />
-          </label>
-          <label>
-            {" "}
-            {uiText("Current saved")} <span className="muted">{goalCurrency}</span>
-            <input
-              name="current_amount"
-              inputMode="decimal"
-              placeholder={formatCurrencyInput(0, goalCurrency)}
-              defaultValue={formatCurrencyInput(
-                item ? item.current_amount : 0,
-                goalCurrency,
-              )}
-            />
-          </label>
+          <TextField
+            label={<>{uiText("Target amount")} <span className="muted">{goalCurrency}</span></>}
+            name="target_amount"
+            required
+            inputMode="decimal"
+            placeholder={formatCurrencyInput(1_000_000, goalCurrency)}
+            defaultValue={
+              item ? formatCurrencyInput(item.target_amount, goalCurrency) : ""
+            }
+          />
+          <TextField
+            label={<>{uiText("Current saved")} <span className="muted">{goalCurrency}</span></>}
+            name="current_amount"
+            inputMode="decimal"
+            placeholder={formatCurrencyInput(0, goalCurrency)}
+            defaultValue={formatCurrencyInput(
+              item ? item.current_amount : 0,
+              goalCurrency,
+            )}
+          />
         </div>
 
         <div className="form-row">
-          <label>
-            {" "}
-            {uiText("Target date")}{" "}
-            <span className="muted">{uiText("Optional")}</span>
-            <input
-              name="target_date"
-              type="date"
-              min="1970-01-01"
-              max="2100-12-31"
-              defaultValue={item?.target_date ?? ""}
-            />
-          </label>
+          <TextField
+            label={uiText("Target date")}
+            optional
+            name="target_date"
+            type="date"
+            min="1970-01-01"
+            max="2100-12-31"
+            defaultValue={item?.target_date ?? ""}
+          />
           <label>
             {" "}
             {uiText("Linked account")}{" "}
@@ -919,17 +910,15 @@ export function GoalEditorModal({
           </div>
         </label>
 
-        <label>
-          {" "}
-          {uiText("Notes")} <span className="muted">{uiText("Optional")}</span>
-          <textarea
-            name="notes"
-            rows={2}
-            maxLength={500}
-            placeholder={uiText("What is this goal for?")}
-            defaultValue={item?.notes ?? ""}
-          />
-        </label>
+        <TextArea
+          label={uiText("Notes")}
+          optional
+          name="notes"
+          rows={2}
+          maxLength={500}
+          placeholder={uiText("What is this goal for?")}
+          defaultValue={item?.notes ?? ""}
+        />
 
         {error && (
           <div className="error" role="alert">
@@ -1131,44 +1120,36 @@ export function GoalContributeModal({
         />
 
         <div className="form-row">
-          <label>
-            {" "}
-            {uiText("Amount")} <span className="muted">{goalCurrency}</span>
-            <input
-              name="amount"
-              required
-              autoFocus
-              inputMode="decimal"
-              placeholder={formatCurrencyInput(0, goalCurrency)}
-            />
-          </label>
-          <label>
-            {" "}
-            {uiText("Date")}{" "}
-            <input
-              name="date"
-              type="date"
-              required
-              defaultValue={today()}
-              min="1970-01-01"
-              max="2100-12-31"
-            />
-          </label>
+          <TextField
+            label={<>{uiText("Amount")} <span className="muted">{goalCurrency}</span></>}
+            name="amount"
+            required
+            autoFocus
+            inputMode="decimal"
+            placeholder={formatCurrencyInput(0, goalCurrency)}
+          />
+          <TextField
+            label={uiText("Date")}
+            name="date"
+            type="date"
+            required
+            defaultValue={today()}
+            min="1970-01-01"
+            max="2100-12-31"
+          />
         </div>
 
-        <label>
-          {" "}
-          {uiText("Notes")} <span className="muted">{uiText("Optional")}</span>
-          <input
-            name="notes"
-            maxLength={500}
-            placeholder={
-              direction === "contribute"
-                ? uiText("Monthly savings top-up")
-                : uiText("Used for planned expense")
-            }
-          />
-        </label>
+        <TextField
+          label={uiText("Notes")}
+          optional
+          name="notes"
+          maxLength={500}
+          placeholder={
+            direction === "contribute"
+              ? uiText("Monthly savings top-up")
+              : uiText("Used for planned expense")
+          }
+        />
 
         {ledger.accounts.length > 0 && (
           <label className="budget-check" style={{ marginTop: 8 }}>

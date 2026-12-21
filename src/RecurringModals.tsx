@@ -55,7 +55,7 @@ import { formatFullDate } from "./RecurringView";
 import { CategoryOptions } from "./CategoryOptions";
 import { CATEGORY_EMPTY_LABELS } from "./categoryOptions";
 import { currencyForAccount } from "./amountCurrency.ts";
-import { Button, IconButton, SegmentedControl } from "@silsilalabs/ui";
+import { Button, IconButton, SegmentedControl, TextArea, TextField } from "@silsilalabs/ui";
 
 export function RecurringEditorModal({
   item,
@@ -201,43 +201,35 @@ export function RecurringEditorModal({
           }))}
         />
 
-        <label>
-          {" "}
-          {uiText("Name")}{" "}
-          <input
-            name="name"
-            required
-            autoFocus
-            maxLength={160}
-            defaultValue={item?.name ?? initialDraft?.name ?? ""}
-            placeholder={
-              kind === "income"
-                ? "e.g. Monthly salary, Rental income"
-                : "e.g. DEWA, du Fibre, Netflix, Rent"
-            }
-          />
-        </label>
+        <TextField
+          label={uiText("Name")}
+          name="name"
+          required
+          autoFocus
+          maxLength={160}
+          defaultValue={item?.name ?? initialDraft?.name ?? ""}
+          placeholder={
+            kind === "income"
+              ? "e.g. Monthly salary, Rental income"
+              : "e.g. DEWA, du Fibre, Netflix, Rent"
+          }
+        />
 
         <div className="form-row">
-          <label>
-            {kind !== "transfer" && amountType === "variable"
-              ? uiText("Expected amount")
-              : uiText("Amount")}{" "}
-            <span className="muted">{entryCurrency}</span>
-            <input
-              name="amount"
-              required
-              inputMode="decimal"
-              placeholder={formatCurrencyInput(0, entryCurrency)}
-              defaultValue={
-                item
-                  ? formatCurrencyInput(item.amount, entryCurrency)
-                  : initialDraft?.amount !== undefined
-                    ? formatCurrencyInput(initialDraft.amount, entryCurrency)
-                    : ""
-              }
-            />
-          </label>
+          <TextField
+            label={<>{kind !== "transfer" && amountType === "variable" ? uiText("Expected amount") : uiText("Amount")} <span className="muted">{entryCurrency}</span></>}
+            name="amount"
+            required
+            inputMode="decimal"
+            placeholder={formatCurrencyInput(0, entryCurrency)}
+            defaultValue={
+              item
+                ? formatCurrencyInput(item.amount, entryCurrency)
+                : initialDraft?.amount !== undefined
+                  ? formatCurrencyInput(initialDraft.amount, entryCurrency)
+                  : ""
+            }
+          />
           {kind !== "transfer" && <><div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
             <span className="field-label">{uiText("Currency")}</span>
             <CurrencyPicker
@@ -334,44 +326,36 @@ export function RecurringEditorModal({
         </div>
 
         <div className="form-row">
-          <label>
-            {" "}
-            {uiText("Start date")}{" "}
-            <input
-              name="start_date"
-              type="date"
-              required
-              min={MIN_RECURRING_DATE}
-              max={MAX_RECURRING_DATE}
-              defaultValue={
-                item?.start_date ?? initialDraft?.start_date ?? today()
-              }
-            />
-          </label>
-          <label>
-            {" "}
-            {uiText("End date")}{" "}
-            <span className="muted">{uiText("Optional")}</span>
-            <input
-              name="end_date"
-              type="date"
-              min={MIN_RECURRING_DATE}
-              max={MAX_RECURRING_DATE}
-              defaultValue={item?.end_date ?? initialDraft?.end_date ?? ""}
-            />
-          </label>
+          <TextField
+            label={uiText("Start date")}
+            name="start_date"
+            type="date"
+            required
+            min={MIN_RECURRING_DATE}
+            max={MAX_RECURRING_DATE}
+            defaultValue={
+              item?.start_date ?? initialDraft?.start_date ?? today()
+            }
+          />
+          <TextField
+            label={uiText("End date")}
+            optional
+            name="end_date"
+            type="date"
+            min={MIN_RECURRING_DATE}
+            max={MAX_RECURRING_DATE}
+            defaultValue={item?.end_date ?? initialDraft?.end_date ?? ""}
+          />
         </div>
 
-        <label>
-          {" "}
-          {uiText("Notes")} <span className="muted">{uiText("Optional")}</span>
-          <textarea
-            name="notes"
-            maxLength={1000}
-            defaultValue={item?.notes ?? initialDraft?.notes ?? ""}
-            placeholder={uiText("Contract details, billing day or reminders")}
-          />
-        </label>
+        <TextArea
+          label={uiText("Notes")}
+          optional
+          name="notes"
+          maxLength={1000}
+          defaultValue={item?.notes ?? initialDraft?.notes ?? ""}
+          placeholder={uiText("Contract details, billing day or reminders")}
+        />
 
         {hasConfirmed && (
           <div className="link-existing-box">
@@ -741,27 +725,23 @@ export function ConfirmOccurrenceModal({
                 {uiText("amount below.")}{" "}
               </div>
             )}
-            <label>
-              {" "}
-              {uiText("Actual amount")}{" "}
-              <span className="muted">{confirmCurrency}</span>
-              <input
-                name="amount"
-                required
-                autoFocus
-                inputMode="decimal"
-                placeholder={
-                  schedule.amount_type === "variable"
-                    ? `Expected ${(schedule.amount / 100).toFixed(2)}`
-                    : "0.00"
-                }
-                defaultValue={
-                  schedule.amount_type === "fixed"
-                    ? (schedule.amount / 100).toFixed(2)
-                    : ""
-                }
-              />
-            </label>
+            <TextField
+              label={<>{uiText("Actual amount")} <span className="muted">{confirmCurrency}</span></>}
+              name="amount"
+              required
+              autoFocus
+              inputMode="decimal"
+              placeholder={
+                schedule.amount_type === "variable"
+                  ? `Expected ${(schedule.amount / 100).toFixed(2)}`
+                  : "0.00"
+              }
+              defaultValue={
+                schedule.amount_type === "fixed"
+                  ? (schedule.amount / 100).toFixed(2)
+                  : ""
+              }
+            />
             <div className="form-row">
               <label>
                 {" "}
@@ -788,36 +768,27 @@ export function ConfirmOccurrenceModal({
               </label>
             </div>
             <div className="form-row">
-              <label>
-                {" "}
-                {uiText("Transaction date")}{" "}
-                <input
-                  name="date"
-                  type="date"
-                  required
-                  defaultValue={defaultTxDate}
-                />
-              </label>
-              <label>
-                {" "}
-                {uiText("Payee / description")}{" "}
-                <input
-                  name="payee"
-                  maxLength={160}
-                  defaultValue={schedule.name}
-                />
-              </label>
-            </div>
-            <label>
-              {" "}
-              {uiText("Notes")}{" "}
-              <span className="muted">{uiText("Optional")}</span>
-              <textarea
-                name="notes"
-                maxLength={1000}
-                defaultValue={schedule.notes}
+              <TextField
+                label={uiText("Transaction date")}
+                name="date"
+                type="date"
+                required
+                defaultValue={defaultTxDate}
               />
-            </label>
+              <TextField
+                label={uiText("Payee / description")}
+                name="payee"
+                maxLength={160}
+                defaultValue={schedule.name}
+              />
+            </div>
+            <TextArea
+              label={uiText("Notes")}
+              optional
+              name="notes"
+              maxLength={1000}
+              defaultValue={schedule.notes}
+            />
           </>
         ) : mode === "history" ? (
           <div className="link-existing-box">

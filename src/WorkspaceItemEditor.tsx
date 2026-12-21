@@ -15,7 +15,7 @@ import { formatLocalizedDate, formatLocalizedNumber, translateText as uiText } f
 import type { ScopeHousehold } from "./scope";
 import { CategoryOptions } from "./CategoryOptions";
 import { CATEGORY_EMPTY_LABELS } from "./categoryOptions";
-import { Button, IconButton } from "@silsilalabs/ui";
+import { Button, IconButton, TextField } from "@silsilalabs/ui";
 
 export type CategoryBatchEdit = {
   id: string;
@@ -406,14 +406,12 @@ export function WorkspaceItemEditor(
               />
               {uiText("Replace description for all selected")}
             </label>
-            <label>
-              {uiText("Description")}
-              <input
-                name="description"
-                disabled={saving || !replaceDescription}
-                maxLength={500}
-              />
-            </label>
+            <TextField
+              label={uiText("Description")}
+              name="description"
+              disabled={saving || !replaceDescription}
+              maxLength={500}
+            />
             <label className="selection-label">
               <input
                 type="checkbox"
