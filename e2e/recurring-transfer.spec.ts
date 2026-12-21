@@ -31,7 +31,7 @@ test("link a scheduled contribution to an existing joint transfer without duplic
   await page
     .getByRole("button", { name: "Edit Spinneys", exact: true })
     .click();
-  await transactionEditor.getByRole("button", { name: /^transfer$/i }).click();
+  await transactionEditor.getByRole("radio", { name: /^transfer$/i }).click();
   await transactionEditor
     .locator('select[name="to_account_id"]')
     .selectOption({ label: "Test joint account (AED)" });

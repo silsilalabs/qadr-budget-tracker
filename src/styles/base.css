@@ -867,3 +867,9 @@ progress:not([class*="sl-"])::-moz-progress-bar {
   display: flex;
   margin-left: auto;
 }
+
+/* Text buttons sit inline with copy (See all, Open, Learn more): let long labels wrap on narrow phones. */
+.sl-button--text {
+  white-space: normal;
+  max-inline-size: 100%;
+}

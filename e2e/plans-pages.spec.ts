@@ -153,7 +153,7 @@ test.describe("Recurring page", () => {
     await expect(
       dialog.getByRole("heading", { name: "Add recurring" }),
     ).toBeVisible();
-    await dialog.getByRole("button", { name: /^income$/i }).click();
+    await dialog.getByRole("radio", { name: /^income$/i }).click();
     await dialog.locator('input[name="name"]').fill("E2E Freelance retainer");
     await dialog.locator('input[name="amount"]').fill("1234.50");
     await dialog

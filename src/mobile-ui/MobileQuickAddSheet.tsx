@@ -441,6 +441,7 @@ export function MobileQuickAddSheet({
     return (
       <Chip
         key={cat.id}
+        selected={selected}
         style={
           selected
             ? {
@@ -659,6 +660,7 @@ export function MobileQuickAddSheet({
               return (
                 <Chip
                   key={acc.id}
+                  selected={selected}
                   style={
                     selected
                       ? {
@@ -692,6 +694,7 @@ export function MobileQuickAddSheet({
                   return (
                     <Chip
                       key={acc.id}
+                      selected={selected}
                       style={
                         selected
                           ? {

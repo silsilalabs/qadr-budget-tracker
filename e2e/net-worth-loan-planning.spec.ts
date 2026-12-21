@@ -60,7 +60,7 @@ test("Net Worth explains itself, opts in tracking-only accounts without making t
   await navTo(page, "Net Worth");
   await page.getByRole("button", { name: "Add asset or liability" }).click();
   const addDialog = page.getByRole("dialog", { name: "Add asset or liability" });
-  await addDialog.getByRole("button", { name: "Existing account balance" }).click();
+  await addDialog.getByRole("radio", { name: "Existing account balance" }).click();
   await addDialog.getByLabel("Account").selectOption({ label: "Rainy day fund (AED · Off budget)" });
   await expect(addDialog).toContainText("Already counted once in Net Worth");
   await expect(addDialog).toContainText("No duplicate entry is needed");
