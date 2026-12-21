@@ -46,6 +46,8 @@ import {
   TextField,
   Checkbox,
 } from "@silsilalabs/ui";
+import { SelectField } from "./ui/SelectField";
+import { isBackdropClick } from "./ui/backdropClick";
 
 export type GoalDraft = Omit<SavingsGoal, "id">;
 
@@ -486,7 +488,7 @@ export function GoalsPage({
           ]}
         />
         <div className="goals-kind-filter">
-          <select
+          <SelectField
             aria-label={uiText("Filter by goal type")}
             value={kindFilter}
             onChange={(e) => setKindFilter(e.target.value as "all" | GoalKind)}
@@ -494,7 +496,7 @@ export function GoalsPage({
             <option value="all">{uiText("All types")}</option>
             <option value="savings">{uiText("Savings goals")}</option>
             <option value="sinking_fund">{uiText("Sinking funds")}</option>
-          </select>
+          </SelectField>
         </div>
       </div>
 
@@ -756,7 +758,7 @@ export function GoalEditorModal({
         onClose();
       }}
       onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
+        if (isBackdropClick(e)) onClose();
       }}
       aria-labelledby="goal-modal-title"
     >
@@ -803,29 +805,23 @@ export function GoalEditorModal({
         </div>
 
         <div className="form-row">
-          <label>
-            {" "}
-            {uiText("Goal type")}{" "}
-            <select
-              value={kind}
-              onChange={(e) => setKind(e.target.value as GoalKind)}
-            >
-              <option value="savings">{uiText("Savings goal")}</option>
-              <option value="sinking_fund">{uiText("Sinking fund")}</option>
-            </select>
-          </label>
-          <label>
-            {" "}
-            {uiText("Status")}{" "}
-            <select
-              value={status}
-              onChange={(e) => setStatus(e.target.value as GoalStatus)}
-            >
-              <option value="active">{uiText("Active")}</option>
-              <option value="paused">{uiText("Paused")}</option>
-              <option value="completed">{uiText("Completed")}</option>
-            </select>
-          </label>
+          <SelectField
+            label={uiText("Goal type")}
+            value={kind}
+            onChange={(e) => setKind(e.target.value as GoalKind)}
+          >
+            <option value="savings">{uiText("Savings goal")}</option>
+            <option value="sinking_fund">{uiText("Sinking fund")}</option>
+          </SelectField>
+          <SelectField
+            label={uiText("Status")}
+            value={status}
+            onChange={(e) => setStatus(e.target.value as GoalStatus)}
+          >
+            <option value="active">{uiText("Active")}</option>
+            <option value="paused">{uiText("Paused")}</option>
+            <option value="completed">{uiText("Completed")}</option>
+          </SelectField>
         </div>
 
         <div className="form-row">
@@ -861,40 +857,31 @@ export function GoalEditorModal({
             max="2100-12-31"
             defaultValue={item?.target_date ?? ""}
           />
-          <label>
-            {" "}
-            {uiText("Linked account")}{" "}
-            <span className="muted">{uiText("Optional")}</span>
-            <select name="account_id" defaultValue={item?.account_id ?? ""}>
-              <option value="">{uiText("None")}</option>
-              <AccountOptions accounts={ledger.accounts} />
-            </select>
-          </label>
+          <SelectField
+            label={<>{uiText("Linked account")} <span className="muted">{uiText("Optional")}</span></>}
+            name="account_id"
+            defaultValue={item?.account_id ?? ""}
+          >
+            <option value="">{uiText("None")}</option>
+            <AccountOptions accounts={ledger.accounts} />
+          </SelectField>
         </div>
 
         {fundingSchedules.length > 0 && (
-          <label>
-            {" "}
-            {uiText("Funded by recurring transfer")}{" "}
-            <span className="muted">{uiText("Optional")}</span>
-            <select
-              name="recurring_schedule_id"
-              defaultValue={item?.recurring_schedule_id ?? ""}
-            >
-              <option value="">{uiText("None")}</option>
-              {fundingSchedules.map((r) => (
-                <option key={r.id} value={r.id}>
-                  {r.name}
-                  {r.status === "paused" ? ` (${uiText("Paused")})` : ""}
-                </option>
-              ))}
-            </select>
-            <small className="muted">
-              {uiText(
-                "Planning only. {app} shows whether your expected surplus covers this goal; it never moves money.",
-              )}
-            </small>
-          </label>
+          <SelectField
+            label={<>{uiText("Funded by recurring transfer")} <span className="muted">{uiText("Optional")}</span></>}
+            hint={uiText("Planning only. {app} shows whether your expected surplus covers this goal; it never moves money.")}
+            name="recurring_schedule_id"
+            defaultValue={item?.recurring_schedule_id ?? ""}
+          >
+            <option value="">{uiText("None")}</option>
+            {fundingSchedules.map((r) => (
+              <option key={r.id} value={r.id}>
+                {r.name}
+                {r.status === "paused" ? ` (${uiText("Paused")})` : ""}
+              </option>
+            ))}
+          </SelectField>
         )}
 
         <label>
@@ -1091,7 +1078,7 @@ export function GoalContributeModal({
         onClose();
       }}
       onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
+        if (isBackdropClick(e)) onClose();
       }}
       aria-labelledby="goal-contrib-title"
     >
@@ -1169,54 +1156,43 @@ export function GoalContributeModal({
         {recordTx && (
           <div className="goal-tx-box">
             <div className="form-row">
-              <label>
-                {" "}
-                {uiText("Transaction type")}{" "}
-                <select
-                  value={txType}
-                  onChange={(e) =>
-                    setTxType(e.target.value as "transfer" | "expense")
-                  }
-                >
-                  <option value="transfer">
-                    {uiText("Transfer between accounts")}
-                  </option>
-                  <option value="expense">{uiText("Expense")}</option>
-                </select>
-              </label>
-              <label>
-                {txType === "transfer"
-                  ? uiText("From account")
-                  : uiText("Account")}
-                <select
-                  value={sourceAccountId}
-                  onChange={(e) => setSourceAccountId(e.target.value)}
-                >
-                  <AccountOptions accounts={ledger.accounts} />
-                </select>
-              </label>
+              <SelectField
+                label={uiText("Transaction type")}
+                value={txType}
+                onChange={(e) =>
+                  setTxType(e.target.value as "transfer" | "expense")
+                }
+              >
+                <option value="transfer">
+                  {uiText("Transfer between accounts")}
+                </option>
+                <option value="expense">{uiText("Expense")}</option>
+              </SelectField>
+              <SelectField
+                label={txType === "transfer" ? uiText("From account") : uiText("Account")}
+                value={sourceAccountId}
+                onChange={(e) => setSourceAccountId(e.target.value)}
+              >
+                <AccountOptions accounts={ledger.accounts} />
+              </SelectField>
             </div>
             {txType === "transfer" ? (
-              <label>
-                {" "}
-                {uiText("To account")}{" "}
-                <select
-                  value={destAccountId}
-                  onChange={(e) => setDestAccountId(e.target.value)}
-                >
-                  <AccountOptions accounts={ledger.accounts} />
-                </select>
-              </label>
+              <SelectField
+                label={uiText("To account")}
+                value={destAccountId}
+                onChange={(e) => setDestAccountId(e.target.value)}
+              >
+                <AccountOptions accounts={ledger.accounts} />
+              </SelectField>
             ) : (
-              <label>
-                {" "}
-                {uiText("Category")}{" "}
-                <span className="muted">{uiText("Optional")}</span>
-                <select name="category_id" defaultValue="">
-                  <option value="">{uiText(CATEGORY_EMPTY_LABELS.none)}</option>
-                  <CategoryOptions categories={ledger.categories} />
-                </select>
-              </label>
+              <SelectField
+                label={<>{uiText("Category")} <span className="muted">{uiText("Optional")}</span></>}
+                name="category_id"
+                defaultValue=""
+              >
+                <option value="">{uiText(CATEGORY_EMPTY_LABELS.none)}</option>
+                <CategoryOptions categories={ledger.categories} />
+              </SelectField>
             )}
           </div>
         )}

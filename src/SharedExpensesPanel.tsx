@@ -27,6 +27,7 @@ import {
   type ReimburseBalance,
 } from "./sharedExpenses";
 import { Button, SegmentedControl, TextField } from "@silsilalabs/ui";
+import { SelectField } from "./ui/SelectField";
 
 /**
  * Shared expenses for one household: who owes whom (by paying account when
@@ -484,59 +485,53 @@ export function SharedExpensesPanel({
           />
           {mode === "reimburse" ? (
             <>
-              <label>
-                {uiText("Paid from")}
-                <select
-                  value={settling.fromAccountId}
+              <SelectField
+                label={uiText("Paid from")}
+                value={settling.fromAccountId}
+                onChange={(e) =>
+                  setSettling({ ...settling, fromAccountId: e.target.value })
+                }
+              >
+                <option value="">
+                  {uiText("No transfer, just record it")}
+                </option>
+                <AccountOptions accounts={inCurrency(homeAccounts, settling.currency)} />
+              </SelectField>
+              {settling.fromAccountId && (
+                <SelectField
+                  label={uiText("Into")}
+                  value={settling.toAccountId}
                   onChange={(e) =>
-                    setSettling({ ...settling, fromAccountId: e.target.value })
+                    setSettling({ ...settling, toAccountId: e.target.value })
                   }
                 >
-                  <option value="">
-                    {uiText("No transfer, just record it")}
-                  </option>
-                  <AccountOptions accounts={inCurrency(homeAccounts, settling.currency)} />
-                </select>
-              </label>
-              {settling.fromAccountId && (
-                <label>
-                  {uiText("Into")}
-                  <select
-                    value={settling.toAccountId}
-                    onChange={(e) =>
-                      setSettling({ ...settling, toAccountId: e.target.value })
-                    }
-                  >
-                    <AccountOptions accounts={inCurrency(myAccounts, settling.currency)} />
-                  </select>
-                </label>
+                  <AccountOptions accounts={inCurrency(myAccounts, settling.currency)} />
+                </SelectField>
               )}
             </>
           ) : (
-            <label>
-              {uiText("Paid to")}
-              <select
-                value={settling.toUser}
-                onChange={(e) =>
-                  setSettling({ ...settling, toUser: e.target.value })
-                }
-              >
-                <option value="">{uiText("Choose a member")}</option>
-                {[
-                  ...new Set([
-                    ...memberIds,
-                    // Former members you still owe can be paid too.
-                    ...debts.filter((d) => d.from === userId).map((d) => d.to),
-                  ]),
-                ]
-                  .filter((id) => id !== userId)
-                  .map((id) => (
-                    <option key={id} value={id}>
-                      {memberLabel(id)}
-                    </option>
-                  ))}
-              </select>
-            </label>
+            <SelectField
+              label={uiText("Paid to")}
+              value={settling.toUser}
+              onChange={(e) =>
+                setSettling({ ...settling, toUser: e.target.value })
+              }
+            >
+              <option value="">{uiText("Choose a member")}</option>
+              {[
+                ...new Set([
+                  ...memberIds,
+                  // Former members you still owe can be paid too.
+                  ...debts.filter((d) => d.from === userId).map((d) => d.to),
+                ]),
+              ]
+                .filter((id) => id !== userId)
+                .map((id) => (
+                  <option key={id} value={id}>
+                    {memberLabel(id)}
+                  </option>
+                ))}
+            </SelectField>
           )}
           <p className="muted small">
             {uiText(

@@ -3,6 +3,7 @@ import { translateText as uiText } from "./i18n";
 import React, { useEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
 import { errorMessage } from "./domain";
+import { isBackdropClick } from "./ui/backdropClick";
 
 const CONFIRM_WORD = "DELETE";
 
@@ -48,7 +49,7 @@ export function DeleteAccountDialog({
         close();
       }}
       onClick={(e) => {
-        if (e.target === e.currentTarget) close();
+        if (isBackdropClick(e)) close();
       }}
       aria-labelledby="delete-account-title"
     >

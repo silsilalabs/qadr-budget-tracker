@@ -32,7 +32,8 @@ test("owned and same-name personal budgets count split parts once and keep close
   // "Set budget" on the not-budgeted row opens the household form for that category.
   await owned.getByRole("button", { name: /Set budget/ }).click();
   const add = page.getByRole("dialog", { name: "Add household budget" });
-  await expect(add.locator("select option")).toHaveCount(1);
+  // The hidden select behind the dropdown adds a blank first option.
+  await expect(add.locator("select option")).toHaveCount(2);
   await add.locator("input[name=amount]").fill("80");
   await add.getByRole("button", { name: "Save budget" }).click();
   await expect(add).toHaveCount(0);

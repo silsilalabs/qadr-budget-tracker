@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { selectField } from "./selectField";
 
 const fixture = "http://127.0.0.1:4184/e2e/fixtures/workspace-item-moves.html";
 
@@ -25,7 +26,7 @@ test("edit multiple category names, then move a used category with its transacti
   await page.getByRole("checkbox", { name: "Select Travel" }).check();
   await page.getByRole("checkbox", { name: "Select Used category" }).check();
   await page.getByRole("button", { name: "Edit or move selected" }).click();
-  await dialog.getByLabel("Destination workspace").selectOption("h1");
+  await selectField(dialog, "Destination workspace").selectOption("h1");
   await expect(
     dialog.getByText("1 transaction will move to Home with these categories."),
   ).toBeVisible();
@@ -62,7 +63,7 @@ test("move an unused category without a warning", async ({ page }) => {
   await page.getByRole("checkbox", { name: "Select Transport" }).check();
   await page.getByRole("button", { name: "Edit or move selected" }).click();
   const dialog = page.getByRole("dialog", { name: "Edit selected categories" });
-  await dialog.getByLabel("Destination workspace").selectOption("h1");
+  await selectField(dialog, "Destination workspace").selectOption("h1");
   await expect(dialog.getByLabel("Category name: Transport")).not.toBeEditable();
   await expect(
     dialog.getByRole("list", { name: "Transactions that will move" }),
@@ -90,8 +91,8 @@ test("move a budget to a named category in another workspace at phone width", as
   await expect(
     dialog.getByRole("button", { name: "Move to workspace" }),
   ).toHaveCount(0);
-  await dialog.getByLabel("Destination workspace").selectOption("h1");
-  await dialog.getByLabel("Destination category").selectOption("h");
+  await selectField(dialog, "Destination workspace").selectOption("h1");
+  await selectField(dialog, "Destination category").selectOption("h");
   await dialog.getByRole("button", { name: "Move to workspace" }).click();
   await expect(dialog).toBeHidden();
   const destination = page.getByRole("region", {

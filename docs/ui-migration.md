@@ -31,6 +31,9 @@ Tracks the incremental migration of Sifr (`silsilalabs/sifr-budget-tracker`) ont
 - [x] Migrate labelled text fields and text areas onto `TextField` / `TextArea` (required fields add a visually hidden "required" to the label, so e2e finds them by role and a name regex)
 - [x] Migrate checkboxes onto `Checkbox`, on/off toggles onto `Switch`, list searches onto `SearchField`, and bare inputs (with icon wrappers) onto `TextField` `leading` / `trailing`, `PasswordField` and `TextArea`
 - [ ] Still native on purpose: checkboxes with shift-click range selection or a ref-driven indeterminate state, radio rows that are whole cards, file, colour and range inputs, and the mobile sign-in password box with its own show/hide button
-- [ ] Decide on native `<select>` vs `Select` (native keeps the Android picker and 100+ e2e `selectOption` calls), native `<dialog className="modal">` vs `Dialog`, and the custom tables vs `Table`
+- [x] Move dropdowns onto the library `Select` through `src/ui/SelectField.tsx`, which takes the same `<option>` / `<optgroup>` / `CategoryOptions` / `AccountOptions` children, shows option groups as each option's description, hands native-style change events to existing handlers, and opens its list inside modal `<dialog>`s (`UNSAFE_PortalProvider` from `react-aria`)
+- [x] Dialogs close only on a real backdrop click (`src/ui/backdropClick.ts`), since an open list makes the rest of a dialog inert
+- [ ] Still native on purpose: the inline Categorize picker in the transactions table (it opens focused and closes on blur, which the library `Select` has no props for)
+- [ ] Decide on native `<dialog className="modal">` vs `Dialog`, and the custom tables vs `Table`
 
 Kept on purpose for now: the Household section tabs (`nav.segmented`, real navigation with `aria-current`), Recurring view tabs (real tabs with counts), quick-add kind picker (its disabled Transfer option explains itself with a tooltip the library control can't show), drag handles (`reorder-handle`), and domain rows/cards that happen to be buttons (`m-pref-row`, `mobile-sheet-row`, `account-card`, `tour-choice-card`, period picker parts).

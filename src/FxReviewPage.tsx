@@ -18,6 +18,7 @@ import {
 import { formatLocalizedDate, translateText as uiText } from "./i18n";
 import { Panel, PanelBody, PanelHeading } from "./ui/Card";
 import { Button, SegmentedControl, TextField } from "@silsilalabs/ui";
+import { SelectField } from "./ui/SelectField";
 
 const QUALITY_LABEL: Record<FxQuality, [string, string]> = {
   unavailable: ["Unavailable", "overdue"],
@@ -127,7 +128,7 @@ export function FxReviewPage({
             { value: "all", label: uiText("All") },
           ]}
         />
-        <select
+        <SelectField
           aria-label={uiText("Currency")}
           value={filters.currency}
           onChange={(e) => set({ currency: e.target.value })}
@@ -136,8 +137,8 @@ export function FxReviewPage({
           {currencies.map((c) => (
             <option key={c} value={c}>{c}</option>
           ))}
-        </select>
-        <select
+        </SelectField>
+        <SelectField
           aria-label={uiText("Source")}
           value={filters.source}
           onChange={(e) => set({ source: e.target.value as FxSource | "" })}
@@ -146,7 +147,7 @@ export function FxReviewPage({
           {SOURCES.map(([value, label]) => (
             <option key={value} value={value}>{uiText(label)}</option>
           ))}
-        </select>
+        </SelectField>
         <TextField
           type="date"
           aria-label={uiText("From")}

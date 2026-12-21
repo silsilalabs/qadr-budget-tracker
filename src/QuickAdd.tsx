@@ -55,6 +55,8 @@ import {
 import type { AttributedPersonalExpenseSave } from "./EditorModal";
 import { CategoryOptions } from "./CategoryOptions";
 import { CATEGORY_EMPTY_LABELS } from "./categoryOptions";
+import { SelectField } from "./ui/SelectField";
+import { isBackdropClick } from "./ui/backdropClick";
 
 export function QuickAddModal({
   ledger,
@@ -523,7 +525,7 @@ export function QuickAddModal({
         onClose();
       }}
       onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
+        if (isBackdropClick(e)) onClose();
       }}
     >
       <div className="modal-head">
@@ -726,64 +728,58 @@ export function QuickAddModal({
           )}
 
           <div className="form-row">
-            <label>
-              {isTransfer ? uiText("From account") : uiText("Account")}
-              <select
-                name="account_id"
-                value={accountId}
-                onChange={(e) => {
-                  const nextId = e.target.value;
-                  if (nextId === toAccountId) {
-                    setToAccountId(
-                      pickTransferDestination(ledger.accounts, nextId),
-                    );
-                  }
-                  const prevAccCurr = accCurr;
-                  setAccountId(nextId);
-                  const nextAccCurr = accountCurrency(
-                    ledger.accounts.find((a) => a.id === nextId),
+            <SelectField
+              label={isTransfer ? uiText("From account") : uiText("Account")}
+              name="account_id"
+              value={accountId}
+              onChange={(e) => {
+                const nextId = e.target.value;
+                if (nextId === toAccountId) {
+                  setToAccountId(
+                    pickTransferDestination(ledger.accounts, nextId),
                   );
-                  if (txCurrency === prevAccCurr) {
-                    setTxCurrency(nextAccCurr);
-                  }
-                  setUserEditedAccountAmount(false);
+                }
+                const prevAccCurr = accCurr;
+                setAccountId(nextId);
+                const nextAccCurr = accountCurrency(
+                  ledger.accounts.find((a) => a.id === nextId),
+                );
+                if (txCurrency === prevAccCurr) {
+                  setTxCurrency(nextAccCurr);
+                }
+                setUserEditedAccountAmount(false);
+              }}
+            >
+              <AccountOptions
+                accounts={ledger.accounts}
+              />
+            </SelectField>
+            {isTransfer ? (
+              <SelectField
+                label={uiText("To account")}
+                name="to_account_id"
+                value={toAccountId}
+                onChange={(e) => {
+                  setToAccountId(e.target.value);
+                  setUserEditedToAmount(false);
                 }}
               >
-                <AccountOptions
-                  accounts={ledger.accounts}
-                />
-              </select>
-            </label>
-            {isTransfer ? (
-              <label>
-                {uiText("To account")}
-                <select
-                  name="to_account_id"
-                  value={toAccountId}
-                  onChange={(e) => {
-                    setToAccountId(e.target.value);
-                    setUserEditedToAmount(false);
-                  }}
-                >
-                  <AccountOptions accounts={ledger.accounts} exclude={accountId} />
-                </select>
-              </label>
+                <AccountOptions accounts={ledger.accounts} exclude={accountId} />
+              </SelectField>
             ) : (
-              <label>
-                {uiText("Category")}
-                <select
-                  name="category_id"
-                  value={categoryId}
-                  onChange={(e) => setCategoryId(e.target.value)}
-                >
-                  <option value="">{uiText(CATEGORY_EMPTY_LABELS.none)}</option>
-                  {categoryGroups.length ? (
-                    <CategoryOptions groups={categoryGroups} />
-                  ) : (
-                    <CategoryOptions categories={ledger.categories} />
-                  )}
-                </select>
-              </label>
+              <SelectField
+                label={uiText("Category")}
+                name="category_id"
+                value={categoryId}
+                onChange={(e) => setCategoryId(e.target.value)}
+              >
+                <option value="">{uiText(CATEGORY_EMPTY_LABELS.none)}</option>
+                {categoryGroups.length ? (
+                  <CategoryOptions groups={categoryGroups} />
+                ) : (
+                  <CategoryOptions categories={ledger.categories} />
+                )}
+              </SelectField>
             )}
           </div>
 

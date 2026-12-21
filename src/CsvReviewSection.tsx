@@ -16,6 +16,7 @@ import {
 } from "./csv";
 import type { TransferDecision, TransferMatch } from "./transferMatch";
 import { Button, Checkbox } from "@silsilalabs/ui";
+import { SelectField } from "./ui/SelectField";
 
 type CsvPreviewRow = ReturnType<typeof previewCsv>[number];
 
@@ -308,46 +309,43 @@ export function CsvReviewSection({
               className="csv-check"
             />
           ))}
-          <label>
-            {" "}
-            {uiText("Show rows")}{" "}
-            <select
-              value={filter}
-              onChange={(e) => onSetFilter(e.target.value)}
-            >
-              <option value="all">
-                {uiText("All rows (")}
-                {preview.length})
+          <SelectField
+            label={uiText("Show rows")}
+            value={filter}
+            onChange={(e) => onSetFilter(e.target.value)}
+          >
+            <option value="all">
+              {uiText("All rows (")}
+              {preview.length})
+            </option>
+            <option value="invalid">
+              {uiText("Invalid fields (")}
+              {invalidCount})
+            </option>
+            <option value="duplicates">
+              {" "}
+              {uiText("Possible duplicates (")}
+              {duplicateCount})
+            </option>
+            {presentKinds.map((kind) => (
+              <option key={kind} value={`duplicates:${kind}`}>
+                {"  · "}
+                {uiText(DUPLICATE_LABELS[kind].option)} (
+                {duplicateCounts[kind]})
               </option>
-              <option value="invalid">
-                {uiText("Invalid fields (")}
-                {invalidCount})
-              </option>
-              <option value="duplicates">
+            ))}
+            <option value="selected">
+              {uiText("Selected (")}
+              {selected.length})
+            </option>
+            {matches.length > 0 && (
+              <option value="transfers">
                 {" "}
-                {uiText("Possible duplicates (")}
-                {duplicateCount})
+                {uiText("Transfers found (")}
+                {matches.length})
               </option>
-              {presentKinds.map((kind) => (
-                <option key={kind} value={`duplicates:${kind}`}>
-                  {"  · "}
-                  {uiText(DUPLICATE_LABELS[kind].option)} (
-                  {duplicateCounts[kind]})
-                </option>
-              ))}
-              <option value="selected">
-                {uiText("Selected (")}
-                {selected.length})
-              </option>
-              {matches.length > 0 && (
-                <option value="transfers">
-                  {" "}
-                  {uiText("Transfers found (")}
-                  {matches.length})
-                </option>
-              )}
-            </select>
-          </label>
+            )}
+          </SelectField>
           <div className="csv-table">
             <table>
               <thead>
@@ -413,7 +411,7 @@ export function CsvReviewSection({
                         : "—"}
                     </td>
                     <td>
-                      <select
+                      <SelectField
                         aria-label={`Transfer account for row ${r.index + skip + (header ? 2 : 1)}`}
                         disabled={busy || done}
                         value={transfers[r.index] ?? ""}
@@ -432,7 +430,7 @@ export function CsvReviewSection({
                               {uiText("Transfer ·")} {accountOptionLabel(a)}
                             </option>
                           )} />
-                      </select>
+                      </SelectField>
                       {r.transaction?.type === "transfer" && (
                         <small>
                           {accountById.get(r.transaction.account_id)?.name} →{" "}

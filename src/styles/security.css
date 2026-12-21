@@ -58,9 +58,10 @@
   color: var(--muted);
 }
 
-.security-select-row select {
-  width: auto;
+.security-select-row .sifr-select {
+
   min-width: 150px;
+
 }
 
 .security-lock-prefs {

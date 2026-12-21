@@ -86,6 +86,7 @@ import { HelpContextButton } from "./help/ContextualHelp";
 import { CategoryOptions } from "./CategoryOptions";
 import { CATEGORY_EMPTY_LABELS } from "./categoryOptions";
 import { Button, IconButton, Chip, Checkbox, TextField } from "@silsilalabs/ui";
+import { SelectField } from "./ui/SelectField";
 
 type ModalView = "overview" | "link_form" | "backfill";
 
@@ -1287,15 +1288,13 @@ export function SmsAutoCaptureModal({
 
         {view === "link_form" && (
           <div className="sms-form">
-            <label>
-              {uiText("{app} account")}
-              <select
-                value={accountId}
-                onChange={(e) => setAccountId(e.target.value)}
-              >
-                <AccountOptions accounts={ledger.accounts} />
-              </select>
-            </label>
+            <SelectField
+              label={<>{uiText("{app} account")}</>}
+              value={accountId}
+              onChange={(e) => setAccountId(e.target.value)}
+            >
+              <AccountOptions accounts={ledger.accounts} />
+            </SelectField>
 
             <div className="sms-sender-picker">
               <div className="sms-section-head">
@@ -1426,37 +1425,33 @@ export function SmsAutoCaptureModal({
                 )}
               </div>
 
-              <label>
-                {uiText("Bank SMS template")}
-                <select
-                  value={bankTemplate}
-                  onChange={(e) => setBankTemplate(e.target.value)}
-                >
-                  <option value="">{uiText("Auto-detect from sender/text")}</option>
-                  {SUPPORTED_BANKS.map((b) => (
-                    <option key={b} value={b}>
-                      {b}
-                    </option>
-                  ))}
-                </select>
-              </label>
+              <SelectField
+                label={uiText("Bank SMS template")}
+                value={bankTemplate}
+                onChange={(e) => setBankTemplate(e.target.value)}
+              >
+                <option value="">{uiText("Auto-detect from sender/text")}</option>
+                {SUPPORTED_BANKS.map((b) => (
+                  <option key={b} value={b}>
+                    {b}
+                  </option>
+                ))}
+              </SelectField>
 
-              <label>
-                {uiText("When a new SMS arrives")}
-                <select
-                  value={autoAddMode}
-                  onChange={(e) =>
-                    setAutoAddMode(e.target.value as SmsAutoAddMode)
-                  }
-                >
-                  <option value="auto_high_confidence">
-                    {uiText("Auto-add high confidence, ask when unsure")}
-                  </option>
-                  <option value="always_review">
-                    {uiText("Always ask me before adding")}
-                  </option>
-                </select>
-              </label>
+              <SelectField
+                label={uiText("When a new SMS arrives")}
+                value={autoAddMode}
+                onChange={(e) =>
+                  setAutoAddMode(e.target.value as SmsAutoAddMode)
+                }
+              >
+                <option value="auto_high_confidence">
+                  {uiText("Auto-add high confidence, ask when unsure")}
+                </option>
+                <option value="always_review">
+                  {uiText("Always ask me before adding")}
+                </option>
+              </SelectField>
 
               {autoAddMode === "auto_high_confidence" && (
                 <label>
@@ -1724,7 +1719,8 @@ export function SmsAutoCaptureModal({
                                   {money(-g.totalFils, accountCurrency(backfillAccount))} · Latest {g.sampleDate}
                                 </small>
                               </div>
-                              <select
+                              <SelectField
+                                aria-label={`${uiText("Category for")} ${g.merchantDisplay}`}
                                 value={selectedCat}
                                 onChange={(e) =>
                                   setGroupCategories((prev) => ({
@@ -1737,7 +1733,7 @@ export function SmsAutoCaptureModal({
                                   {uiText(CATEGORY_EMPTY_LABELS.none)}
                                 </option>
                                 <CategoryOptions categories={ledger.categories} />
-                              </select>
+                              </SelectField>
                             </div>
                             {g.topSuggestions.length > 0 && (
                               <div className="sms-quick-chips">

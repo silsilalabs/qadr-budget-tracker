@@ -20,6 +20,8 @@ import { extractCardLast4, matchSmsToLink, type SmsAccountLink } from "./mobile/
 import { parseSmsV1 } from "./sms/parse";
 import { accountCurrency, money, type Account } from "./domain";
 import { Button, IconButton } from "@silsilalabs/ui";
+import { SelectField } from "./ui/SelectField";
+import { isBackdropClick } from "./ui/backdropClick";
 
 export interface TeachSmsTarget {
   samples?: TeachSmsTarget[];
@@ -252,7 +254,7 @@ export function TeachSmsModal({
         if (!saving && !busy) onClose();
       }}
       onClick={(e) => {
-        if (e.target === e.currentTarget && !saving && !busy) onClose();
+        if (isBackdropClick(e) && !saving && !busy) onClose();
       }}
     >
       <div className="modal-head">
@@ -280,13 +282,15 @@ export function TeachSmsModal({
           )}
         </p>
 
-        {!target.accountId && accounts.length > 1 && <label>
-          Linked account
-          <select value={chosenId} onChange={e => setChosenId(e.target.value)} disabled={saving}>
-            <option value="">Select an account</option>
-            <AccountOptions accounts={accounts} />
-          </select>
-        </label>}
+        {!target.accountId && accounts.length > 1 && <SelectField
+          label="Linked account"
+          value={chosenId}
+          onChange={e => setChosenId(e.target.value)}
+          disabled={saving}
+        >
+          <option value="">Select an account</option>
+          <AccountOptions accounts={accounts} />
+        </SelectField>}
         {/* Active role selector tabs */}
         <div style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>
           {(["amount", "merchant", "date", "balance"] as RoleKey[]).map((role) => {
@@ -462,21 +466,18 @@ export function TeachSmsModal({
             </div>
           </div>
 
-          <label style={{ display: "grid", gap: "6px", margin: 0 }}>
-            <span className="muted" style={{ fontSize: "0.78rem" }}>
-              {uiText("Transaction type")}
-            </span>
-            <select
-              value={txnType}
-              onChange={(e) => setTxnType(e.target.value as SmsTxnType)}
-            >
-              {TXN_TYPE_OPTIONS.map((opt) => (
-                <option key={opt.value} value={opt.value}>
-                  {uiText(opt.label)}
-                </option>
-              ))}
-            </select>
-          </label>
+          <SelectField
+            label={<><span className="muted" style={{ fontSize: "0.78rem" }}>{uiText("Transaction type")}</span></>}
+            style={{ display: "grid", gap: "6px", margin: 0 }}
+            value={txnType}
+            onChange={(e) => setTxnType(e.target.value as SmsTxnType)}
+          >
+            {TXN_TYPE_OPTIONS.map((opt) => (
+              <option key={opt.value} value={opt.value}>
+                {uiText(opt.label)}
+              </option>
+            ))}
+          </SelectField>
         </div>
 
         <p className="muted"><ShieldCheck size={14} /> {uiText("New formats are saved only on this device.")}</p>

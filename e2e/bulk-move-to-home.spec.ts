@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { selectField } from "./selectField";
 
 const fixture = "http://127.0.0.1:4184/e2e/fixtures/bulk-move-to-home.html";
 
@@ -14,7 +15,7 @@ test("move personal-card expenses to a household after a preview", async ({ page
   await expect(list).toContainText("Market");
   await expect(list).not.toContainText("Cinema");
 
-  await dialog.getByLabel("Household category").selectOption({ label: "Bills" });
+  await selectField(dialog, "Household category").selectOption({ label: "Bills" });
   await expect(dialog).toContainText("3 expenses will move to Home.");
   const move = dialog.getByRole("button", { name: "Move 3 expenses" });
   await expect(move).toBeDisabled();

@@ -72,6 +72,7 @@ import { brandFilePrefix } from "./brand";
 import { CategoryOptions } from "./CategoryOptions";
 import { CATEGORY_EMPTY_LABELS } from "./categoryOptions";
 import { settlementsByTransaction, transferSettleUpBadge } from "./transferSettleUp";
+import { SelectField } from "./ui/SelectField";
 
 const DEFAULT_PAGE_SIZE = 100;
 const PAGE_SIZE_OPTIONS = [50, 100, 250] as const;
@@ -551,20 +552,18 @@ export function TransactionsPanel({
         {" "}
         {uiText("Showing")} {startIdx + 1}–{endIdx} {uiText("of")} {rows.length}
       </span>
-      <label className="tx-page-size">
-        <span className="muted small">{uiText("Rows")}</span>
-        <select
-          aria-label={uiText("Rows per page")}
-          value={pageSize}
-          onChange={(e) => setPageSize(Number(e.target.value))}
-        >
-          {PAGE_SIZE_OPTIONS.map((opt) => (
-            <option key={opt} value={opt}>
-              {opt}
-            </option>
-          ))}
-        </select>
-      </label>
+      <SelectField
+        label={uiText("Rows")}
+        className="tx-page-size"
+        value={pageSize}
+        onChange={(e) => setPageSize(Number(e.target.value))}
+      >
+        {PAGE_SIZE_OPTIONS.map((opt) => (
+          <option key={opt} value={opt}>
+            {opt}
+          </option>
+        ))}
+      </SelectField>
       {totalPages > 1 && (
         <div className="tx-page-nav">
           <Button
@@ -759,24 +758,21 @@ export function TransactionsPanel({
   const relaxedView = (
     <div className="panel-inset tx-relaxed">
       <div className="tx-relaxed-sort">
-        <label>
-          <span className="muted small">{uiText("Sort by")}</span>
-          <select
-            aria-label={uiText("Sort transactions by")}
-            value={sort.key}
-            onChange={(ev) => toggleSort(ev.target.value as SortKey)}
-          >
-            {(Object.keys(sortLabels) as SortKey[])
-              .filter((k) => k !== "account" || showAccount)
-              .map((k) => (
-                <option key={k} value={k}>
-                  {k === "balance" && !account
-                    ? uiText("Total balance")
-                    : sortLabels[k]}
-                </option>
-              ))}
-          </select>
-        </label>
+        <SelectField
+          label={uiText("Sort by")}
+          value={sort.key}
+          onChange={(ev) => toggleSort(ev.target.value as SortKey)}
+        >
+          {(Object.keys(sortLabels) as SortKey[])
+            .filter((k) => k !== "account" || showAccount)
+            .map((k) => (
+              <option key={k} value={k}>
+                {k === "balance" && !account
+                  ? uiText("Total balance")
+                  : sortLabels[k]}
+              </option>
+            ))}
+        </SelectField>
         <IconButton
           icon={sort.dir === "asc" ? ArrowUp : ArrowDown}
           variant="ghost"
@@ -912,15 +908,15 @@ export function TransactionsPanel({
           value={search}
           onChange={(value) => onSearch(value)}
         />
-        <select
+        <SelectField
           aria-label={uiText("Filter account")}
           value={accountFilter}
           onChange={(e) => onAccountFilter(e.target.value)}
         >
           <option value="">{tr("tx.allAccounts")}</option>
           <AccountOptions accounts={ledger.accounts} includeReadOnly />
-        </select>
-        <select
+        </SelectField>
+        <SelectField
           aria-label={uiText("Filter type")}
           value={kindFilter}
           onChange={(e) => onKindFilter(e.target.value)}
@@ -929,8 +925,8 @@ export function TransactionsPanel({
           <option value="expense">{tr("tx.expense")}</option>
           <option value="income">{tr("tx.income")}</option>
           <option value="transfer">{tr("tx.transfer")}</option>
-        </select>
-        <select
+        </SelectField>
+        <SelectField
           aria-label={uiText("Filter category")}
           value={categoryFilter}
           onChange={(e) => setCategoryFilter(e.target.value)}
@@ -942,9 +938,9 @@ export function TransactionsPanel({
             households={households}
             includeOwned
           />
-        </select>
+        </SelectField>
         {ledgerTags.length > 0 && (
-          <select
+          <SelectField
             aria-label={uiText("Filter tag")}
             value={tagFilter}
             onChange={(e) => setTagFilter(e.target.value)}
@@ -955,7 +951,7 @@ export function TransactionsPanel({
                 #{tag}
               </option>
             ))}
-          </select>
+          </SelectField>
         )}
         <span className="muted small">
           {visibleIds.length} {uiText("transaction")}

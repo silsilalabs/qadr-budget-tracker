@@ -2,6 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { deleteSampleHousehold, openHouseholdTab } from "./householdTabs";
 import { BRAND } from "./brand";
 import { openFullEditor } from "./demoHelpers";
+import { selectField } from "./selectField";
 
 async function enterDemo(page: Page) {
   await page.goto("/");
@@ -150,10 +151,9 @@ test.describe("Demo E2E critical flows", () => {
       buffer: Buffer.from(csvContent, "utf-8"),
     });
 
-    await dialog.getByLabel("Date *").selectOption({ label: "Date (1)" });
-    await dialog.getByLabel("Amount *").selectOption({ label: "Amount (3)" });
-    await dialog
-      .getByLabel("Payee / description")
+    await selectField(dialog, "Date *").selectOption({ label: "Date (1)" });
+    await selectField(dialog, "Amount *").selectOption({ label: "Amount (3)" });
+    await selectField(dialog, "Payee / description")
       .selectOption({ label: "Description (2)" });
 
     await expect(dialog.getByText("E2E CSV Bakery")).toBeVisible();
@@ -180,9 +180,9 @@ test.describe("Demo E2E critical flows", () => {
         "utf-8",
       ),
     });
-    await expect(dialog.getByLabel("Date *")).toHaveValue("0");
-    await expect(dialog.getByLabel("Payee / description")).toHaveValue("1");
-    await expect(dialog.getByLabel("Amount *")).toHaveValue("3");
+    await expect(selectField(dialog, "Date *")).toHaveValue("0");
+    await expect(selectField(dialog, "Payee / description")).toHaveValue("1");
+    await expect(selectField(dialog, "Amount *")).toHaveValue("3");
     await expect(dialog.getByText("E2E Auto Mapped")).toBeVisible();
   });
 
@@ -260,8 +260,7 @@ test.describe("Demo E2E critical flows", () => {
     const txDialog = page.getByRole("dialog");
     await txDialog.getByLabel("Amount").fill("500");
     await txDialog.getByLabel("Payee").fill("E2E Big Expense");
-    await txDialog
-      .getByLabel("Category")
+    await selectField(txDialog, "Category")
       .selectOption({ label: "E2E Budget Cat" });
     await txDialog.getByRole("button", { name: "Add expense" }).click();
     await expect(txDialog).toBeHidden();
@@ -269,8 +268,7 @@ test.describe("Demo E2E critical flows", () => {
     await navTo(page, "Budgets");
     await page.getByRole("button", { name: "Add budget" }).click();
     const bDialog = page.getByRole("dialog");
-    await bDialog
-      .getByLabel("Category")
+    await selectField(bDialog, "Category")
       .selectOption({ label: "E2E Budget Cat" });
     await bDialog.getByLabel(/Monthly limit|Amount/i).fill("100");
     await bDialog.getByRole("button", { name: /save|create|add/i }).click();
@@ -489,7 +487,7 @@ test.describe("Review regression browser flows", () => {
     await main
       .getByRole("button", { name: "Create household", exact: true })
       .click();
-    await main.getByLabel("Invite role", { exact: true }).selectOption("owner");
+    await selectField(main, "Invite role").selectOption("owner");
     await main
       .getByLabel("Only this email can use the invite", { exact: true })
       .fill("partner@example.test");

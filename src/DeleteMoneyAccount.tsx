@@ -8,6 +8,7 @@ import {
   deleteAccountPhrase,
   type AccountDeletionPlan,
 } from "./accountDeletion";
+import { isBackdropClick } from "./ui/backdropClick";
 
 const DELETE_COUNTDOWN_SECONDS = 5;
 
@@ -81,7 +82,7 @@ export function DeleteMoneyAccountDialog({
         close();
       }}
       onClick={(e) => {
-        if (e.target === e.currentTarget) close();
+        if (isBackdropClick(e)) close();
       }}
       aria-labelledby="delete-money-account-title"
       aria-describedby="delete-money-account-message"

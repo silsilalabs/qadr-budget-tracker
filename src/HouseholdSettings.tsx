@@ -59,6 +59,7 @@ import {
   seedDemoHousehold,
 } from "./demoHousehold";
 import { Button, IconButton, TextField, Checkbox } from "@silsilalabs/ui";
+import { SelectField } from "./ui/SelectField";
 
 // The demo has no server: its households live in one shared store.
 const demoStore = demoHouseholdStore;
@@ -1163,7 +1164,7 @@ export function HouseholdSettings({
                       "You're the only owner. The household, its members and everything shared by others stay. Accounts and budgets you shared become private again.",
                     )}
                   </p>
-                  <select
+                  <SelectField
                     aria-label={uiText("New owner")}
                     value={successorId}
                     disabled={disabled}
@@ -1175,7 +1176,7 @@ export function HouseholdSettings({
                         {uiText(HOUSEHOLD_ROLE_LABELS[m.role])}
                       </option>
                     ))}
-                  </select>
+                  </SelectField>
                   <div className="household-card-actions">
                     <Button
                       variant="primary"
@@ -1217,7 +1218,7 @@ export function HouseholdSettings({
                         </div>
                         <div className="household-member-actions">
                           {isOwner && canSetRoles && (
-                            <select
+                            <SelectField
                               className="household-role-select"
                               aria-label={`${uiText("Role for")} ${memberLabel(m)}`}
                               value={m.role}
@@ -1232,7 +1233,7 @@ export function HouseholdSettings({
                               <option value="owner">{uiText("Owner")}</option>
                               <option value="editor">{uiText("Editor")}</option>
                               <option value="viewer">{uiText("Viewer")}</option>
-                            </select>
+                            </SelectField>
                           )}
                           {isOwner && m.user_id !== effectiveUserId && (
                             <IconButton
@@ -1298,7 +1299,7 @@ export function HouseholdSettings({
 
               {show("members") && isOwner && (
                 <div className="household-inline-form">
-                  <select
+                  <SelectField
                     aria-label={uiText("Invite role")}
                     value={inviteRole}
                     disabled={disabled}
@@ -1317,7 +1318,7 @@ export function HouseholdSettings({
                     <option value="viewer">
                       {uiText("Viewer (read-only)")}
                     </option>
-                  </select>
+                  </SelectField>
                   {(demo || canSetRoles) && (
                     <TextField
                       type="email"

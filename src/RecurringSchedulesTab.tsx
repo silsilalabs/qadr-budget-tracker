@@ -17,6 +17,7 @@ import { describeScheduleStatus } from "./recurring.ts";
 import type { IntelligentForecast } from "./recurringAutomation.ts";
 import { formatFullDate, frequencyLabels, statusLabels } from "./RecurringView";
 import { Button, IconButton, SegmentedControl, SearchField } from "@silsilalabs/ui";
+import { SelectField } from "./ui/SelectField";
 
 export function RecurringSchedulesTab({
   ledger,
@@ -170,15 +171,15 @@ export function RecurringSchedulesTab({
           value={search}
           onChange={(value) => setSearch(value)}
         />
-        <select
+        <SelectField
           aria-label={uiText("Filter recurring account")}
           value={accountFilter}
           onChange={(e) => setAccountFilter(e.target.value)}
         >
           <option value="">{uiText("All accounts")}</option>
           <AccountOptions accounts={ledger.accounts} includeReadOnly />
-        </select>
-        <select
+        </SelectField>
+        <SelectField
           aria-label={uiText("Filter recurring type")}
           value={kindFilter}
           onChange={(e) => setKindFilter(e.target.value as "" | RecurringKind)}
@@ -187,7 +188,7 @@ export function RecurringSchedulesTab({
           <option value="expense">{uiText("Expenses")}</option>
           <option value="income">{uiText("Income")}</option>
           <option value="transfer">{uiText("Transfer")}</option>
-        </select>
+        </SelectField>
       </div>
 
       {filteredSchedules.length ? (

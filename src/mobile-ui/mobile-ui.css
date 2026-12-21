@@ -306,6 +306,14 @@ body.is-apk-mode dialog.modal .modal-actions {
   background: var(--m-surface);
 }
 
+.m-field .sl-select-trigger {
+  min-block-size: 40px;
+  border-radius: 14px;
+  border-color: var(--m-border);
+  background: var(--m-surface);
+  font-size: 13px;
+}
+
 .m-field-head {
   display: flex;
   align-items: center;

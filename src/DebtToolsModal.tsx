@@ -12,6 +12,7 @@ import {
 import { reportingCurrency, type Ledger } from "./domain";
 import { formatCurrencyInput, parseCurrencyMinor } from "./currency";
 import { Button, IconButton, SegmentedControl, TextField } from "@silsilalabs/ui";
+import { isBackdropClick } from "./ui/backdropClick";
 
 type EditableDebtRow = DebtPlannerRow;
 
@@ -133,7 +134,7 @@ export function DebtToolsModal({
         onClose();
       }}
       onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
+        if (isBackdropClick(e)) onClose();
       }}
       aria-labelledby="debt-planner-title"
     >

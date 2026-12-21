@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { BRAND } from "./brand";
 import { enterDemo, navTo, topDialog } from "./demoHelpers";
+import { selectField } from "./selectField";
 
 /*
  * Web Inbox (triage) page and FX review page, in demo mode.
@@ -114,7 +115,7 @@ test.describe("Inbox (triage) page", () => {
 
   test("account filter narrows the staged groups and can be cleared", async ({ page }) => {
     await openInbox(page);
-    const filter = page.getByLabel("Filter by account");
+    const filter = selectField(page, "Filter by account");
     await expect(filter).toHaveValue("");
 
     await filter.selectOption({ label: "Everyday credit card (AED)" });
@@ -174,21 +175,21 @@ test.describe("Inbox (triage) page", () => {
 
   test("type select switches a group between expense, income and transfer controls", async ({ page }) => {
     await openInbox(page);
-    const type = page.getByLabel(`Type for ${COFFEE}`);
+    const type = selectField(page, `Type for ${COFFEE}`);
     await expect(type).toHaveValue("expense");
-    await expect(page.getByLabel(`Category for ${COFFEE}`)).toBeVisible();
+    await expect(selectField(page, `Category for ${COFFEE}`)).toBeVisible();
 
     // Income can take a category too, but doesn't inherit the spending suggestion.
     await type.selectOption("income");
-    const incomeCategory = page.getByLabel(`Category for ${COFFEE}`);
+    const incomeCategory = selectField(page, `Category for ${COFFEE}`);
     await expect(incomeCategory).toBeVisible();
     await expect(incomeCategory).toHaveValue("");
     await incomeCategory.selectOption({ label: "Salary" });
     await expect(incomeCategory).toHaveValue(/.+/);
 
     await type.selectOption("transfer");
-    const from = page.getByLabel(`From account for ${COFFEE}`);
-    const to = page.getByLabel(`To account for ${COFFEE}`);
+    const from = selectField(page, `From account for ${COFFEE}`);
+    const to = selectField(page, `To account for ${COFFEE}`);
     await expect(from).toHaveValue("current");
     await expect(to).toHaveValue("savings");
     await expect(
@@ -196,15 +197,15 @@ test.describe("Inbox (triage) page", () => {
     ).toBeEnabled();
 
     await type.selectOption("expense");
-    await expect(page.getByLabel(`Category for ${COFFEE}`)).toBeVisible();
+    await expect(selectField(page, `Category for ${COFFEE}`)).toBeVisible();
     await expect(from).toHaveCount(0);
   });
 
   test("changing a group's category before approving imports it with that category", async ({ page }) => {
     await openInbox(page);
     const card = stagedCard(page, TALABAT);
-    await page.getByLabel(`Category for ${TALABAT}`).selectOption({ label: "Groceries" });
-    await expect(page.getByLabel(`Category for ${TALABAT}`)).toHaveValue("groceries");
+    await selectField(page, `Category for ${TALABAT}`).selectOption({ label: "Groceries" });
+    await expect(selectField(page, `Category for ${TALABAT}`)).toHaveValue("groceries");
     await card.getByLabel("Remember as rule").check();
     await card.getByRole("button", { name: /Approve \(3\)/ }).click();
 
@@ -227,7 +228,7 @@ test.describe("Inbox (triage) page", () => {
 
   test("approving a single-merchant group with its suggested category", async ({ page }) => {
     await openInbox(page);
-    await page.getByLabel(`Category for ${CARREFOUR}`).selectOption({ label: "Groceries" });
+    await selectField(page, `Category for ${CARREFOUR}`).selectOption({ label: "Groceries" });
     await stagedCard(page, CARREFOUR).getByRole("button", { name: /Approve \(1\)/ }).click();
     await expect(page.getByText(`Approved 1 transaction for ${CARREFOUR}.`)).toBeVisible();
     await expect(merchantName(page, CARREFOUR)).toHaveCount(0);
@@ -237,10 +238,10 @@ test.describe("Inbox (triage) page", () => {
   test("transfer pairing From and To selects guard against the same account", async ({ page }) => {
     await openInbox(page);
     const card = stagedCard(page, CARD_PAYMENT);
-    await expect(page.getByLabel(`Type for ${CARD_PAYMENT}`)).toHaveValue("transfer");
+    await expect(selectField(page, `Type for ${CARD_PAYMENT}`)).toHaveValue("transfer");
 
-    const from = page.getByLabel(`From account for ${CARD_PAYMENT}`);
-    const to = page.getByLabel(`To account for ${CARD_PAYMENT}`);
+    const from = selectField(page, `From account for ${CARD_PAYMENT}`);
+    const to = selectField(page, `To account for ${CARD_PAYMENT}`);
     await expect(from).toHaveValue("current");
     await expect(to).toHaveValue("card");
     await expect(from.locator("option", { hasText: "From: Everyday account" })).toHaveCount(1);
@@ -330,7 +331,7 @@ test.describe("Inbox (triage) page", () => {
     }
 
     // Account filter on this tab.
-    const filter = page.getByLabel("Filter by account");
+    const filter = selectField(page, "Filter by account");
     await filter.selectOption({ label: "Everyday credit card (AED)" });
     await expect(merchantName(page, TALABAT)).toBeVisible();
     await expect(merchantName(page, CARD_PAYMENT)).toBeVisible();
@@ -340,7 +341,7 @@ test.describe("Inbox (triage) page", () => {
 
     // Categorise a group.
     const coffee = uncatCard(page, COFFEE);
-    await expect(page.getByLabel(`Action for ${COFFEE}`)).toHaveValue("category");
+    await expect(selectField(page, `Action for ${COFFEE}`)).toHaveValue("category");
     await coffee
       .locator("select")
       .filter({ has: page.locator("option", { hasText: "Choose a category…" }) })
@@ -352,9 +353,9 @@ test.describe("Inbox (triage) page", () => {
 
     // Convert the card repayment to a transfer with the From / To selects.
     const payment = uncatCard(page, CARD_PAYMENT);
-    await expect(page.getByLabel(`Action for ${CARD_PAYMENT}`)).toHaveValue("transfer");
-    const from = page.getByLabel(`From account for ${CARD_PAYMENT}`);
-    const to = page.getByLabel(`To account for ${CARD_PAYMENT}`);
+    await expect(selectField(page, `Action for ${CARD_PAYMENT}`)).toHaveValue("transfer");
+    const from = selectField(page, `From account for ${CARD_PAYMENT}`);
+    const to = selectField(page, `To account for ${CARD_PAYMENT}`);
     await expect(from).toHaveValue("current");
     await expect(to).toHaveValue("card");
     const convert = payment.getByRole("button", { name: /Convert to transfer \(1\)/ });
@@ -380,7 +381,7 @@ test.describe("Inbox (triage) page", () => {
 
     await expect(page.getByRole("heading", { name: "Staged inbox is clear" })).toBeVisible();
     await expect(page.getByRole("radio", { name: /Staged Inbox \(0\)/ })).toBeVisible();
-    await expect(page.getByLabel("Filter by account")).toHaveCount(0);
+    await expect(selectField(page, "Filter by account")).toHaveCount(0);
     // Only the 3 unparsed formats are left to review.
     await expect(page.locator("aside nav .web-nav-badge")).toHaveText("3");
     await expect(
@@ -534,8 +535,8 @@ test.describe("FX review page", () => {
 
   test("currency, source and date filters narrow the list", async ({ page }) => {
     await openFxReview(page);
-    const currency = page.getByLabel("Currency", { exact: true });
-    const source = page.getByLabel("Source", { exact: true });
+    const currency = selectField(page, "Currency");
+    const source = selectField(page, "Source");
 
     await currency.selectOption("GBP");
     await expect(fxRow(page, "Sample Store London")).toBeVisible();

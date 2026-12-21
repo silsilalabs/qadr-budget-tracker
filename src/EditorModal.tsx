@@ -88,6 +88,8 @@ import {
 import { CategoryOptions } from "./CategoryOptions";
 import { CATEGORY_EMPTY_LABELS } from "./categoryOptions";
 import { TransferSettleUp } from "./TransferSettleUp";
+import { SelectField } from "./ui/SelectField";
+import { isBackdropClick } from "./ui/backdropClick";
 
 export const ACCOUNT_TYPES: Record<AccountType, string> = {
   current: "Current",
@@ -1091,7 +1093,7 @@ export function Editor({
         onClose();
       }}
       onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
+        if (isBackdropClick(e)) onClose();
       }}
       aria-labelledby="modal-title"
     >
@@ -1358,83 +1360,75 @@ export function Editor({
               </div>
             )}
             <div className="form-row">
-              <label>
-                {kind === "transfer"
-                  ? uiText("From account")
-                  : uiText("Account")}
-                <select
-                  name="account_id"
+              <SelectField
+                label={kind === "transfer" ? uiText("From account") : uiText("Account")}
+                name="account_id"
+                required
+                value={accountId}
+                onChange={(e) => {
+                  const nextId = e.target.value;
+                  const prevAccCurr = accCurr;
+                  setAccountId(nextId);
+                  const acc = ledger.accounts.find((a) => a.id === nextId);
+                  const nextAccCurr = accountCurrency(acc);
+                  if (isNewTx && txCurrency === prevAccCurr) {
+                    setTxCurrency(nextAccCurr);
+                  }
+                  setUserEditedAccountAmount(false);
+                }}
+              >
+                <AccountOptions accounts={ledger.accounts} keep={txItem ? accountId : null} />
+              </SelectField>
+              {kind === "transfer" ? (
+                <SelectField
+                  label={uiText("To account")}
+                  name="to_account_id"
                   required
-                  value={accountId}
+                  value={toAccountId}
                   onChange={(e) => {
-                    const nextId = e.target.value;
-                    const prevAccCurr = accCurr;
-                    setAccountId(nextId);
-                    const acc = ledger.accounts.find((a) => a.id === nextId);
-                    const nextAccCurr = accountCurrency(acc);
-                    if (isNewTx && txCurrency === prevAccCurr) {
-                      setTxCurrency(nextAccCurr);
-                    }
-                    setUserEditedAccountAmount(false);
+                    setToAccountId(e.target.value);
+                    setUserEditedToAmount(false);
                   }}
                 >
-                  <AccountOptions accounts={ledger.accounts} keep={txItem ? accountId : null} />
-                </select>
-              </label>
-              {kind === "transfer" ? (
-                <label>
-                  {uiText("To account")}
-                  <select
-                    name="to_account_id"
-                    required
-                    value={toAccountId}
-                    onChange={(e) => {
-                      setToAccountId(e.target.value);
-                      setUserEditedToAmount(false);
-                    }}
-                  >
-                    <option value="" disabled>
-                      {uiText("Choose account")}
-                    </option>
-                    <AccountOptions accounts={ledger.accounts} keep={txItem ? toAccountId : null} />
-                  </select>
-                </label>
+                  <option value="" disabled>
+                    {uiText("Choose account")}
+                  </option>
+                  <AccountOptions accounts={ledger.accounts} keep={txItem ? toAccountId : null} />
+                </SelectField>
               ) : (
-                <label>
-                  {uiText("Category")}
-                  <select
-                    key={kind}
-                    name="category_id"
-                    value={categoryId}
-                    disabled={
-                      splits.length > 0 ||
-                      (selectedAccount?.household_owned === true &&
-                        ledger.categories.some((c) => c.id === categoryId && c.household_owned))
-                    }
-                    onChange={(e) => {
-                      const nextId = e.target.value;
-                      const prevOwned = findOwnedCategory(categoryId, ownedByHome, ledger.categories);
-                      const nextOwned = findOwnedCategory(nextId, ownedByHome, ledger.categories);
-                      setCategoryId(nextId);
-                      if (selectedAccount && !selectedAccount.household_owned) {
-                        if (nextOwned?.household_id) {
-                          setShareHousehold(nextOwned.household_id);
-                          setShareAutoPercent(null);
-                        } else if (prevOwned) {
-                          setShareHousehold("");
-                          setShareAutoPercent(null);
-                        }
+                <SelectField
+                  label={uiText("Category")}
+                  key={kind}
+                  name="category_id"
+                  value={categoryId}
+                  disabled={
+                    splits.length > 0 ||
+                    (selectedAccount?.household_owned === true &&
+                      ledger.categories.some((c) => c.id === categoryId && c.household_owned))
+                  }
+                  onChange={(e) => {
+                    const nextId = e.target.value;
+                    const prevOwned = findOwnedCategory(categoryId, ownedByHome, ledger.categories);
+                    const nextOwned = findOwnedCategory(nextId, ownedByHome, ledger.categories);
+                    setCategoryId(nextId);
+                    if (selectedAccount && !selectedAccount.household_owned) {
+                      if (nextOwned?.household_id) {
+                        setShareHousehold(nextOwned.household_id);
+                        setShareAutoPercent(null);
+                      } else if (prevOwned) {
+                        setShareHousehold("");
+                        setShareAutoPercent(null);
                       }
-                    }}
-                  >
-                    <option value="">
-                      {splits.length > 0
-                        ? uiText("Split across categories")
-                        : uiText(CATEGORY_EMPTY_LABELS.none)}
-                    </option>
-                    <CategoryOptions groups={categoryGroups} />
-                  </select>
-                </label>
+                    }
+                  }}
+                >
+                  <option value="">
+                    {splits.length > 0
+                      ? uiText("Split across categories")
+                      : uiText(CATEGORY_EMPTY_LABELS.none)}
+                  </option>
+                  <CategoryOptions groups={categoryGroups} />
+                </SelectField>
               )}
             </div>
             {attributionPreview && (
@@ -1638,7 +1632,7 @@ export function Editor({
                   <div className="splits-list">
                     {splits.map((row, idx) => (
                       <div className="split-row" key={idx}>
-                        <select
+                        <SelectField
                           aria-label={`Split ${idx + 1} category`}
                           value={row.category_id}
                           onChange={(e) =>
@@ -1653,7 +1647,7 @@ export function Editor({
                         >
                           <option value="">{uiText(CATEGORY_EMPTY_LABELS.none)}</option>
                           <CategoryOptions categories={ledger.categories} />
-                        </select>
+                        </SelectField>
                         <TextField
                           aria-label={`Split ${idx + 1} amount`}
                           inputMode="decimal"
@@ -1858,22 +1852,20 @@ export function Editor({
               placeholder={uiText("e.g. My everyday account")}
             />
             <div className="form-row">
-              <label>
-                {uiText("Account type")}
-                <select
-                  name="type"
-                  value={accountType}
-                  onChange={(e) =>
-                    setAccountType(e.target.value as AccountType)
-                  }
-                >
-                  {Object.entries(ACCOUNT_TYPES).map(([value, label]) => (
-                    <option value={value} key={value}>
-                      {uiText(label)}
-                    </option>
-                  ))}
-                </select>
-              </label>
+              <SelectField
+                label={uiText("Account type")}
+                name="type"
+                value={accountType}
+                onChange={(e) =>
+                  setAccountType(e.target.value as AccountType)
+                }
+              >
+                {Object.entries(ACCOUNT_TYPES).map(([value, label]) => (
+                  <option value={value} key={value}>
+                    {uiText(label)}
+                  </option>
+                ))}
+              </SelectField>
               <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
                 <span className="field-label">{uiText("Currency")}</span>
                 <CurrencyPicker

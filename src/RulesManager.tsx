@@ -18,6 +18,8 @@ import { CATEGORY_EMPTY_LABELS } from "./categoryOptions";
 import { confirmDialog } from "./dialogStore";
 import { formatCurrencyInput, parseCurrencyMinor } from "./currency";
 import { Button, IconButton, TextField, Checkbox } from "@silsilalabs/ui";
+import { SelectField } from "./ui/SelectField";
+import { isBackdropClick } from "./ui/backdropClick";
 
 type RuleDraft = Omit<TransactionRule, "id">;
 
@@ -181,7 +183,7 @@ export function RulesManagerModal({
         onClose();
       }}
       onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
+        if (isBackdropClick(e)) onClose();
       }}
     >
       <div className="modal-head">
@@ -230,35 +232,29 @@ export function RulesManagerModal({
           </div>
 
           <div className="form-row">
-            <label>
-              {" "}
-              {uiText("Match field")}{" "}
-              <select
-                value={matchField}
-                onChange={(e) =>
-                  setMatchField(e.target.value as RuleMatchField)
-                }
-              >
-                <option value="either">{uiText("Payee or notes")}</option>
-                <option value="payee">{uiText("Payee only")}</option>
-                <option value="notes">{uiText("Notes only")}</option>
-              </select>
-            </label>
-            <label>
-              {" "}
-              {uiText("Match type")}{" "}
-              <select
-                value={matchType}
-                onChange={(e) => setMatchType(e.target.value as RuleMatchType)}
-              >
-                <option value="contains">{uiText("Contains")}</option>
-                <option value="starts_with">{uiText("Starts with")}</option>
-                <option value="exact">{uiText("Exact match")}</option>
-                <option value="regex">
-                  {uiText("Regex (case-insensitive)")}
-                </option>
-              </select>
-            </label>
+            <SelectField
+              label={uiText("Match field")}
+              value={matchField}
+              onChange={(e) =>
+                setMatchField(e.target.value as RuleMatchField)
+              }
+            >
+              <option value="either">{uiText("Payee or notes")}</option>
+              <option value="payee">{uiText("Payee only")}</option>
+              <option value="notes">{uiText("Notes only")}</option>
+            </SelectField>
+            <SelectField
+              label={uiText("Match type")}
+              value={matchType}
+              onChange={(e) => setMatchType(e.target.value as RuleMatchType)}
+            >
+              <option value="contains">{uiText("Contains")}</option>
+              <option value="starts_with">{uiText("Starts with")}</option>
+              <option value="exact">{uiText("Exact match")}</option>
+              <option value="regex">
+                {uiText("Regex (case-insensitive)")}
+              </option>
+            </SelectField>
           </div>
 
           <TextField
@@ -294,18 +290,14 @@ export function RulesManagerModal({
           </div>
 
           <div className="form-row">
-            <label>
-              {" "}
-              {uiText("Set category")}{" "}
-              <span className="muted">{uiText("Optional")}</span>
-              <select
-                value={setCategoryId}
-                onChange={(e) => setSetCategoryId(e.target.value)}
-              >
-                <option value="">{uiText(CATEGORY_EMPTY_LABELS.dontChange)}</option>
-                <CategoryOptions categories={ledger.categories} />
-              </select>
-            </label>
+            <SelectField
+              label={<>{uiText("Set category")} <span className="muted">{uiText("Optional")}</span></>}
+              value={setCategoryId}
+              onChange={(e) => setSetCategoryId(e.target.value)}
+            >
+              <option value="">{uiText(CATEGORY_EMPTY_LABELS.dontChange)}</option>
+              <CategoryOptions categories={ledger.categories} />
+            </SelectField>
             <TextField
               label={uiText("Set payee")}
               optional

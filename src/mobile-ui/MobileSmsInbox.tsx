@@ -55,6 +55,7 @@ import { buildCategoryChoiceGroups, CATEGORY_EMPTY_LABELS, flattenPickerGroups, 
 import { currencyForAccount } from "../amountCurrency";
 import { formatCurrencyInput, parseCurrencyMinor } from "../currency";
 import { Button, Chip, TextArea, TextField } from "@silsilalabs/ui";
+import { SelectField } from "../ui/SelectField";
 
 interface AlertEditState {
   account_id?: string;
@@ -624,32 +625,26 @@ export function MobileSmsInbox({
                       paddingTop: 4,
                     }}
                   >
-                    <label className="m-field">
-                      <span className="m-field-label">{uiText("From account")}</span>
-                      <select
-                        className="m-input"
-                        style={{ height: 40, fontSize: 13 }}
-                        value={currentResolved.accountId}
-                        onChange={(e) =>
-                          patchEdit(current.id, { account_id: e.target.value })
-                        }
-                      >
-                        <AccountOptions accounts={ledger.accounts} />
-                      </select>
-                    </label>
-                    <label className="m-field">
-                      <span className="m-field-label">{uiText("To account")}</span>
-                      <select
-                        className="m-input"
-                        style={{ height: 40, fontSize: 13 }}
-                        value={currentResolved.toAccountId}
-                        onChange={(e) =>
-                          patchEdit(current.id, { to_account_id: e.target.value })
-                        }
-                      >
-                        <AccountOptions accounts={ledger.accounts} />
-                      </select>
-                    </label>
+                    <SelectField
+                      label={uiText("From account")}
+                      className="m-field"
+                      value={currentResolved.accountId}
+                      onChange={(e) =>
+                        patchEdit(current.id, { account_id: e.target.value })
+                      }
+                    >
+                      <AccountOptions accounts={ledger.accounts} />
+                    </SelectField>
+                    <SelectField
+                      label={uiText("To account")}
+                      className="m-field"
+                      value={currentResolved.toAccountId}
+                      onChange={(e) =>
+                        patchEdit(current.id, { to_account_id: e.target.value })
+                      }
+                    >
+                      <AccountOptions accounts={ledger.accounts} />
+                    </SelectField>
                   </div>
                 )}
 
@@ -700,19 +695,16 @@ export function MobileSmsInbox({
                     />
 
                     {currentResolved.type !== "transfer" && (
-                      <label className="m-field">
-                        <span className="m-field-label">{uiText("Account")}</span>
-                        <select
-                          className="m-input"
-                          style={{ height: 40, fontSize: 13 }}
-                          value={currentResolved.accountId}
-                          onChange={(e) =>
-                            patchEdit(current.id, { account_id: e.target.value })
-                          }
-                        >
-                          <AccountOptions accounts={ledger.accounts} />
-                        </select>
-                      </label>
+                      <SelectField
+                        label={uiText("Account")}
+                        className="m-field"
+                        value={currentResolved.accountId}
+                        onChange={(e) =>
+                          patchEdit(current.id, { account_id: e.target.value })
+                        }
+                      >
+                        <AccountOptions accounts={ledger.accounts} />
+                      </SelectField>
                     )}
                   </div>
                 )}

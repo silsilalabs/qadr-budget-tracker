@@ -6,6 +6,7 @@ import {
   loanPaymentHistoryFixture,
 } from "../tests/fixtures/loanPaymentHistory";
 import { startWithoutSampleHousehold } from "./householdTabs";
+import { selectField } from "./selectField";
 
 async function downloadBackup(page: Page): Promise<QadrBackup> {
   const dialog = page.getByRole("dialog");
@@ -152,8 +153,7 @@ test("bulk links 42 past expenses only after attaching the schedule to a loan pl
     .filter({ hasText: "Fixture loan" });
   await loan.getByRole("button", { name: "Add payoff plan" }).click();
   const plan = page.getByRole("dialog", { name: "Add loan payoff plan" });
-  await plan
-    .getByLabel("Recurring payment schedule")
+  await selectField(plan, "Recurring payment schedule")
     .selectOption(
       before.data.recurring.find((item) => item.name === "Fixture Bank Loan")!
         .id,

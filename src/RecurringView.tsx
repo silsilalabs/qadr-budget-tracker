@@ -44,6 +44,7 @@ import { RecurringHistoryTab } from "./RecurringHistoryTab";
 import { RecurringInsightsTab } from "./RecurringInsightsTab";
 import { buildCashFlowCommitments } from "./cashFlowCommitments";
 import { Button, IconButton } from "@silsilalabs/ui";
+import { SelectField } from "./ui/SelectField";
 export {
   ConfirmOccurrenceModal,
   RecurringEditorModal,
@@ -698,17 +699,11 @@ export function RecurringPage({
 
           <div className="settings-grid">
             <div className="setting-item">
-              <label htmlFor="pref-auto-detect">
-                <b>{uiText("Automatic pattern detection")}</b>
-                <span className="muted">
-                  {" "}
-                  {uiText(
-                    "Discovers recurring subscriptions, bills and salaries from your history",
-                  )}{" "}
-                </span>
-              </label>
-              <select
-                id="pref-auto-detect"
+              <SelectField
+                label={uiText("Automatic pattern detection")}
+                hint={uiText(
+                  "Discovers recurring subscriptions, bills and salaries from your history",
+                )}
                 value={prefs.auto_detect}
                 disabled={busy}
                 onChange={(e) =>
@@ -723,21 +718,15 @@ export function RecurringPage({
                 <option value="off">
                   {uiText("Off · do not detect patterns")}
                 </option>
-              </select>
+              </SelectField>
             </div>
 
             <div className="setting-item">
-              <label htmlFor="pref-auto-match">
-                <b>{uiText("Transaction reconciliation mode")}</b>
-                <span className="muted">
-                  {" "}
-                  {uiText(
-                    "How bank transactions and CSV imports match active schedules",
-                  )}{" "}
-                </span>
-              </label>
-              <select
-                id="pref-auto-match"
+              <SelectField
+                label={uiText("Transaction reconciliation mode")}
+                hint={uiText(
+                  "How bank transactions and CSV imports match active schedules",
+                )}
                 value={prefs.auto_match}
                 disabled={busy}
                 onChange={(e) =>
@@ -757,7 +746,7 @@ export function RecurringPage({
                 <option value="off">
                   {uiText("Off · disable reconciliation")}
                 </option>
-              </select>
+              </SelectField>
             </div>
           </div>
 

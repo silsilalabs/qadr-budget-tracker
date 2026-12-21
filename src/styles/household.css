@@ -230,17 +230,19 @@ label.household-share-item > span {
   flex-wrap: wrap;
 }
 
-.household-role-select {
-  font-size: var(--sl-text-sm);
+.household-role-select .sl-select-trigger {
+  min-block-size: 28px;
   padding-block: 2px;
   padding-inline-start: var(--sl-space-2, 8px);
-  min-height: 28px;
+  font-size: var(--sl-text-sm);
 }
 
 @media (max-width: 780px), (pointer: coarse) {
   .household-role-select {
-    min-block-size: 44px;
     max-inline-size: 100%;
+  }
+  .household-role-select .sl-select-trigger {
+    min-block-size: 44px;
     font-size: 16px; /* 16px stops iOS zooming in on focus */
   }
 }

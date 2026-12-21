@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { selectField } from "./selectField";
 
 async function openActivity(page: Page, mode: "off" | "viewer" | "editor") {
   await page.setViewportSize({ width: 1440, height: 1000 });
@@ -85,8 +86,9 @@ test("editor assigns and unlinks only an eligible expense using the scoped metho
   await expect(page.getByRole("button", { name: /Change household category/ })).toHaveCount(1);
   await action.click();
   const dialog = page.getByRole("dialog", { name: "Household category" });
-  const select = dialog.getByRole("combobox", { name: "Choose a household category" });
-  await expect(select.locator("option")).toHaveCount(2);
+  const select = selectField(dialog, "Choose a household category");
+  // Two choices plus the blank option the hidden select adds.
+  await expect(select.locator("option")).toHaveCount(3);
   await select.selectOption("owned-cat");
   await dialog.getByRole("button", { name: "Save category" }).click();
   await expect(action).toHaveText("Home groceries");

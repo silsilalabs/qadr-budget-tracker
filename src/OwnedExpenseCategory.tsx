@@ -4,6 +4,7 @@ import { translateText as uiText } from "./i18n";
 import { CategoryOptions } from "./CategoryOptions";
 import { CATEGORY_EMPTY_LABELS } from "./categoryOptions";
 import { Button } from "@silsilalabs/ui";
+import { SelectField } from "./ui/SelectField";
 
 export function ownedExpenseHome(tx: Transaction, account?: Account): string | null {
   return tx.id && (tx.type === "expense" || tx.type === "income") && tx.account_id === account?.id &&
@@ -45,12 +46,15 @@ export function OwnedExpenseCategoryDialog({ transaction, categories, save, clos
         }
       }}>
         <p className="muted small">{uiText("Only the category changes. The amount, account and history stay the same.")}</p>
-        <label>{uiText("Choose a household category")}
-          <select value={selected} disabled={busy} onChange={(ev) => setSelected(ev.target.value)}>
-            <option value="" disabled={!current}>{uiText(current ? "Remove household category" : CATEGORY_EMPTY_LABELS.choose)}</option>
-            <CategoryOptions categories={categories} includeOwned />
-          </select>
-        </label>
+        <SelectField
+          label={uiText("Choose a household category")}
+          value={selected}
+          disabled={busy}
+          onChange={(ev) => setSelected(ev.target.value)}
+        >
+          <option value="" disabled={!current}>{uiText(current ? "Remove household category" : CATEGORY_EMPTY_LABELS.choose)}</option>
+          <CategoryOptions categories={categories} includeOwned />
+        </SelectField>
         {error && <p role="alert">{error}</p>}
         <div className="modal-actions">
           <Button variant="secondary" type="button" disabled={busy} onClick={close}>{uiText("Cancel")}</Button>

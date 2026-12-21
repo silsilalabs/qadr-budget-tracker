@@ -25,6 +25,7 @@ import {
 } from "./mobile/platformBridge";
 import "./styles/notifications.css";
 import { Button, Checkbox, Switch, TextField } from "@silsilalabs/ui";
+import { SelectField } from "./ui/SelectField";
 
 const DIGEST_DAYS: { value: DigestDay; label: string }[] = [
   { value: "sun", label: "Sunday" },
@@ -562,7 +563,7 @@ export function NotificationSettings({
             label={uiText("Weekly summary digest")}
           />
           <span className="notifications-inline-input">
-            <select
+            <SelectField
               aria-label={uiText("Weekly digest day")}
               value={prefs.digest_day}
               disabled={
@@ -577,14 +578,14 @@ export function NotificationSettings({
                   {d.label}
                 </option>
               ))}
-            </select>
+            </SelectField>
           </span>
         </div>
 
         <div className="notifications-row">
           <span className="muted small">{uiText("Timezone")}</span>
           <span className="notifications-inline-input">
-            <select
+            <SelectField
               aria-label={uiText("Notification timezone")}
               value={
                 TIMEZONES.includes(prefs.timezone)
@@ -599,7 +600,7 @@ export function NotificationSettings({
                   {tz}
                 </option>
               ))}
-            </select>
+            </SelectField>
           </span>
         </div>
       </div>

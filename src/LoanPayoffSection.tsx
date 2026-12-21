@@ -36,6 +36,8 @@ import {
   type LoanRateType,
 } from "./loanPayoff";
 import { Button, IconButton, SegmentedControl, TextArea, TextField } from "@silsilalabs/ui";
+import { SelectField } from "./ui/SelectField";
+import { isBackdropClick } from "./ui/backdropClick";
 
 function formatMonthLong(month: string): string {
   return new Date(`${month}-15T12:00:00Z`).toLocaleDateString("en-GB", {
@@ -672,7 +674,7 @@ export function LoanPayoffPlanModal({
         if (!busy) onClose();
       }}
       onClick={(e) => {
-        if (e.target === e.currentTarget && !busy) onClose();
+        if (isBackdropClick(e) && !busy) onClose();
       }}
     >
       <div className="modal-head">
@@ -744,40 +746,36 @@ export function LoanPayoffPlanModal({
         </div>
 
         {paymentMode === "link_existing" && (
-          <label>
-            {uiText("Recurring payment schedule")}
-            <select
-              value={scheduleId}
-              onChange={(e) => setScheduleId(e.target.value)}
-            >
-              <option value="">{uiText("None selected")}</option>
-              {eligibleSchedules.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.name} ({concealed(s.amount, curr)} · {s.frequency}
-                  {s.status === "paused" ? ` · ${uiText("Paused")}` : ""})
-                </option>
-              ))}
-            </select>
-          </label>
+          <SelectField
+            label={uiText("Recurring payment schedule")}
+            value={scheduleId}
+            onChange={(e) => setScheduleId(e.target.value)}
+          >
+            <option value="">{uiText("None selected")}</option>
+            {eligibleSchedules.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.name} ({concealed(s.amount, curr)} · {s.frequency}
+                {s.status === "paused" ? ` · ${uiText("Paused")}` : ""})
+              </option>
+            ))}
+          </SelectField>
         )}
 
         {paymentMode === "create_transfer" && (
           <>
-            <label>
-              {uiText("Pay from account")}
-              <select
-                required
-                value={sourceAccountId}
-                onChange={(e) => setSourceAccountId(e.target.value)}
-              >
-                <option value="">{uiText("Choose account")}</option>
-                {eligibleSources.map((acc) => (
-                  <option key={acc.id} value={acc.id}>
-                    {acc.name} ({accountCurrency(acc)})
-                  </option>
-                ))}
-              </select>
-            </label>
+            <SelectField
+              label={uiText("Pay from account")}
+              required
+              value={sourceAccountId}
+              onChange={(e) => setSourceAccountId(e.target.value)}
+            >
+              <option value="">{uiText("Choose account")}</option>
+              {eligibleSources.map((acc) => (
+                <option key={acc.id} value={acc.id}>
+                  {acc.name} ({accountCurrency(acc)})
+                </option>
+              ))}
+            </SelectField>
             <TextField
               label={uiText("Schedule name")}
               required
@@ -794,21 +792,19 @@ export function LoanPayoffPlanModal({
                 value={paymentInput}
                 onChange={(e) => setPaymentInput(e.target.value)}
               />
-              <label>
-                {uiText("Frequency")}
-                <select
-                  value={frequency}
-                  onChange={(e) =>
-                    setFrequency(e.target.value as LoanPaymentFrequency)
-                  }
-                >
-                  {LOAN_PAYMENT_FREQUENCIES.map((f) => (
-                    <option key={f} value={f}>
-                      {uiText(FREQUENCY_LABEL[f])}
-                    </option>
-                  ))}
-                </select>
-              </label>
+              <SelectField
+                label={uiText("Frequency")}
+                value={frequency}
+                onChange={(e) =>
+                  setFrequency(e.target.value as LoanPaymentFrequency)
+                }
+              >
+                {LOAN_PAYMENT_FREQUENCIES.map((f) => (
+                  <option key={f} value={f}>
+                    {uiText(FREQUENCY_LABEL[f])}
+                  </option>
+                ))}
+              </SelectField>
             </div>
             <TextField
               label={uiText("First scheduled date")}
@@ -830,37 +826,33 @@ export function LoanPayoffPlanModal({
                 value={paymentInput}
                 onChange={(e) => setPaymentInput(e.target.value)}
               />
-              <label>
-                {uiText("Frequency")}
-                <select
-                  value={frequency}
-                  onChange={(e) =>
-                    setFrequency(e.target.value as LoanPaymentFrequency)
-                  }
-                >
-                  {LOAN_PAYMENT_FREQUENCIES.map((f) => (
-                    <option key={f} value={f}>
-                      {uiText(FREQUENCY_LABEL[f])}
-                    </option>
-                  ))}
-                </select>
-              </label>
+              <SelectField
+                label={uiText("Frequency")}
+                value={frequency}
+                onChange={(e) =>
+                  setFrequency(e.target.value as LoanPaymentFrequency)
+                }
+              >
+                {LOAN_PAYMENT_FREQUENCIES.map((f) => (
+                  <option key={f} value={f}>
+                    {uiText(FREQUENCY_LABEL[f])}
+                  </option>
+                ))}
+              </SelectField>
             </div>
             {eligibleSources.length > 0 && (
-              <label>
-                {uiText("Pay from account (optional)")}
-                <select
-                  value={sourceAccountId}
-                  onChange={(e) => setSourceAccountId(e.target.value)}
-                >
-                  <option value="">{uiText("Not specified")}</option>
-                  {eligibleSources.map((acc) => (
-                    <option key={acc.id} value={acc.id}>
-                      {acc.name} ({accountCurrency(acc)})
-                    </option>
-                  ))}
-                </select>
-              </label>
+              <SelectField
+                label={uiText("Pay from account (optional)")}
+                value={sourceAccountId}
+                onChange={(e) => setSourceAccountId(e.target.value)}
+              >
+                <option value="">{uiText("Not specified")}</option>
+                {eligibleSources.map((acc) => (
+                  <option key={acc.id} value={acc.id}>
+                    {acc.name} ({accountCurrency(acc)})
+                  </option>
+                ))}
+              </SelectField>
             )}
           </>
         )}

@@ -39,6 +39,7 @@ import { CsvMissingCategories } from "./CsvMissingCategories";
 import { findEstimatedStatementMatches } from "./multiCurrency";
 import { HelpContextButton } from "./help/ContextualHelp";
 import { Button, TextField, Checkbox } from "@silsilalabs/ui";
+import { SelectField } from "./ui/SelectField";
 
 export function CsvImport({
   ledger,
@@ -579,20 +580,18 @@ export function CsvImport({
     label: string,
   ) {
     return (
-      <label>
-        {label}
-        <select
-          value={options[key] ?? -1}
-          onChange={(e) => change(key, Number(e.target.value))}
-        >
-          <option value={-1}>{uiText("Choose column…")}</option>
-          {columns.map((c, i) => (
-            <option key={i} value={i}>
-              {c}
-            </option>
-          ))}
-        </select>
-      </label>
+      <SelectField
+        label={label}
+        value={options[key] ?? -1}
+        onChange={(e) => change(key, Number(e.target.value))}
+      >
+        <option value={-1}>{uiText("Choose column…")}</option>
+        {columns.map((c, i) => (
+          <option key={i} value={i}>
+            {c}
+          </option>
+        ))}
+      </SelectField>
     );
   }
   async function upload(file?: File) {
@@ -810,36 +809,30 @@ export function CsvImport({
             </p>
           )}
           <div className="csv-grid">
-            <label>
-              {" "}
-              {uiText("Import into account")}{" "}
-              <select
-                value={options.account}
-                onChange={(e) => change("account", e.target.value)}
-              >
-                <option value="">{uiText("Choose account…")}</option>
-                <AccountOptions
-                  accounts={ledger.accounts}
-                />
-              </select>
-            </label>
-            <label>
-              {" "}
-              {uiText("Delimiter")}{" "}
-              <select
-                value={delimiter}
-                onChange={(e) => {
-                  setDelimiter(e.target.value);
-                  setOptions((o) => ({ ...o, transfers: {} }));
-                  resetRowChoices();
-                }}
-              >
-                <option value=",">{uiText("Comma")}</option>
-                <option value=";">{uiText("Semicolon")}</option>
-                <option value={"\t"}>{uiText("Tab")}</option>
-                <option value="|">{uiText("Pipe")}</option>
-              </select>
-            </label>
+            <SelectField
+              label={uiText("Import into account")}
+              value={options.account}
+              onChange={(e) => change("account", e.target.value)}
+            >
+              <option value="">{uiText("Choose account…")}</option>
+              <AccountOptions
+                accounts={ledger.accounts}
+              />
+            </SelectField>
+            <SelectField
+              label={uiText("Delimiter")}
+              value={delimiter}
+              onChange={(e) => {
+                setDelimiter(e.target.value);
+                setOptions((o) => ({ ...o, transfers: {} }));
+                resetRowChoices();
+              }}
+            >
+              <option value=",">{uiText("Comma")}</option>
+              <option value=";">{uiText("Semicolon")}</option>
+              <option value={"\t"}>{uiText("Tab")}</option>
+              <option value="|">{uiText("Pipe")}</option>
+            </SelectField>
             <TextField
               label={uiText("Skip leading rows")}
               type="number"
@@ -852,34 +845,28 @@ export function CsvImport({
                 resetRowChoices();
               }}
             />
-            <label>
-              {" "}
-              {uiText("Date format")}{" "}
-              <select
-                value={options.dateFormat}
-                onChange={(e) =>
-                  change(
-                    "dateFormat",
-                    e.target.value as CsvOptions["dateFormat"],
-                  )
-                }
-              >
-                <option value="DMY">DD/MM/YYYY</option>
-                <option value="MDY">MM/DD/YYYY</option>
-                <option value="YMD">YYYY-MM-DD</option>
-              </select>
-            </label>
-            <label>
-              {" "}
-              {uiText("Decimal separator")}{" "}
-              <select
-                value={options.decimal}
-                onChange={(e) => change("decimal", e.target.value as "." | ",")}
-              >
-                <option value=".">{uiText("Dot · 1,234.56")}</option>
-                <option value=",">{uiText("Comma · 1.234,56")}</option>
-              </select>
-            </label>
+            <SelectField
+              label={uiText("Date format")}
+              value={options.dateFormat}
+              onChange={(e) =>
+                change(
+                  "dateFormat",
+                  e.target.value as CsvOptions["dateFormat"],
+                )
+              }
+            >
+              <option value="DMY">DD/MM/YYYY</option>
+              <option value="MDY">MM/DD/YYYY</option>
+              <option value="YMD">YYYY-MM-DD</option>
+            </SelectField>
+            <SelectField
+              label={uiText("Decimal separator")}
+              value={options.decimal}
+              onChange={(e) => change("decimal", e.target.value as "." | ",")}
+            >
+              <option value=".">{uiText("Dot · 1,234.56")}</option>
+              <option value=",">{uiText("Comma · 1.234,56")}</option>
+            </SelectField>
           </div>
           <Checkbox
             isSelected={header}

@@ -29,6 +29,7 @@ import {
 import { CategoryOptions } from "./CategoryOptions";
 import { CATEGORY_EMPTY_LABELS } from "./categoryOptions";
 import { Button, TextField, Checkbox } from "@silsilalabs/ui";
+import { SelectField } from "./ui/SelectField";
 
 type Edit = Partial<
   Pick<ImportTransaction, "date" | "payee" | "category_id" | "type">
@@ -347,54 +348,45 @@ export function PdfImport({
             </p>
           )}
           <div className="csv-grid">
-            <label>
-              {" "}
-              {uiText("Import into account")}{" "}
-              <select
-                value={account}
-                onChange={(e) => {
-                  setAccount(e.target.value);
-                  resetChoices();
-                }}
-              >
-                <option value="">{uiText("Choose account…")}</option>
-                <AccountOptions
-                  accounts={ledger.accounts}
-                />
-              </select>
-            </label>
-            <label>
-              {" "}
-              {uiText("Bank format")}{" "}
-              <select
-                value={bankOverride}
-                onChange={(e) => {
-                  setBankOverride(e.target.value as PdfBank | "");
-                  resetChoices();
-                }}
-              >
-                <option value="">{uiText("Detect automatically")}</option>
-                {PDF_BANKS.map((b) => (
-                  <option key={b} value={b}>
-                    {b}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              {" "}
-              {uiText("Date format")}{" "}
-              <select
-                value={dateFormat}
-                onChange={(e) => {
-                  setDateFormat(e.target.value as "DMY" | "MDY");
-                  resetChoices();
-                }}
-              >
-                <option value="DMY">DD/MM/YYYY</option>
-                <option value="MDY">MM/DD/YYYY</option>
-              </select>
-            </label>
+            <SelectField
+              label={uiText("Import into account")}
+              value={account}
+              onChange={(e) => {
+                setAccount(e.target.value);
+                resetChoices();
+              }}
+            >
+              <option value="">{uiText("Choose account…")}</option>
+              <AccountOptions
+                accounts={ledger.accounts}
+              />
+            </SelectField>
+            <SelectField
+              label={uiText("Bank format")}
+              value={bankOverride}
+              onChange={(e) => {
+                setBankOverride(e.target.value as PdfBank | "");
+                resetChoices();
+              }}
+            >
+              <option value="">{uiText("Detect automatically")}</option>
+              {PDF_BANKS.map((b) => (
+                <option key={b} value={b}>
+                  {b}
+                </option>
+              ))}
+            </SelectField>
+            <SelectField
+              label={uiText("Date format")}
+              value={dateFormat}
+              onChange={(e) => {
+                setDateFormat(e.target.value as "DMY" | "MDY");
+                resetChoices();
+              }}
+            >
+              <option value="DMY">DD/MM/YYYY</option>
+              <option value="MDY">MM/DD/YYYY</option>
+            </SelectField>
           </div>
         </fieldset>
 
@@ -542,7 +534,7 @@ export function PdfImport({
                           </td>
                           <td>
                             {t && t.type !== "transfer" ? (
-                              <select
+                              <SelectField
                                 aria-label={`Type for row ${r.index + 1}`}
                                 value={t.type}
                                 disabled={busy}
@@ -563,7 +555,7 @@ export function PdfImport({
                                 <option value="income">
                                   {uiText("Income")}
                                 </option>
-                              </select>
+                              </SelectField>
                             ) : (
                               <span>{t?.type ?? "—"}</span>
                             )}
@@ -580,7 +572,7 @@ export function PdfImport({
                           </td>
                           <td>
                             {t && t.type !== "transfer" ? (
-                              <select
+                              <SelectField
                                 aria-label={`Category for row ${r.index + 1}`}
                                 value={t.category_id ?? ""}
                                 disabled={busy}
@@ -598,7 +590,7 @@ export function PdfImport({
                                   {uiText(CATEGORY_EMPTY_LABELS.none)}
                                 </option>
                                 <CategoryOptions categories={ledger.categories} />
-                              </select>
+                              </SelectField>
                             ) : t ? (
                               uiText("Transfer")
                             ) : (

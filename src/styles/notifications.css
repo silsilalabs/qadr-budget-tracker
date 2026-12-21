@@ -75,9 +75,12 @@
   padding-block: 0;
 }
 
-.notifications-inline-input select {
-  padding: 4px 8px;
-  font-size: var(--sl-text-base);
+.notifications-inline-input .sl-select-trigger {
+
+  min-block-size: 32px;
+
+  padding-block: 2px;
+
 }
 
 .notifications-actions {

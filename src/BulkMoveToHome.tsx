@@ -21,6 +21,7 @@ import { ImportProgress } from "./ImportProgress";
 import type { ScopeHousehold } from "./scope";
 import { CategoryOptions } from "./CategoryOptions";
 import { Button, Checkbox } from "@silsilalabs/ui";
+import { SelectField } from "./ui/SelectField";
 
 const MATCH = "__match__";
 const PAGE = 100;
@@ -174,26 +175,28 @@ export function BulkMoveToHome({
       <fieldset disabled={busy} className="bulk-fields">
         <div className="form-row">
           {homes.length > 1 && (
-            <label>
-              {uiText("Household")}
-              <select value={homeId} onChange={(e) => change(() => setHomeId(e.target.value))}>
-                {homes.map((h) => (
-                  <option key={h.id} value={h.id}>
-                    {h.name}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <SelectField
+              label={uiText("Household")}
+              value={homeId}
+              onChange={(e) => change(() => setHomeId(e.target.value))}
+            >
+              {homes.map((h) => (
+                <option key={h.id} value={h.id}>
+                  {h.name}
+                </option>
+              ))}
+            </SelectField>
           )}
-          <label>
-            {uiText("Household category")}
-            <select value={category} onChange={(e) => change(() => setCategory(e.target.value))}>
-              <option value={MATCH}>{uiText("Same name as now")}</option>
-              <optgroup label={uiText("Put them all in")}>
-                <CategoryOptions categories={ownedCategories} includeOwned />
-              </optgroup>
-            </select>
-          </label>
+          <SelectField
+            label={uiText("Household category")}
+            value={category}
+            onChange={(e) => change(() => setCategory(e.target.value))}
+          >
+            <option value={MATCH}>{uiText("Same name as now")}</option>
+            <optgroup label={uiText("Put them all in")}>
+              <CategoryOptions categories={ownedCategories} includeOwned />
+            </optgroup>
+          </SelectField>
         </div>
         <div className="notice move-preview">
           <p className="move-preview-lead">

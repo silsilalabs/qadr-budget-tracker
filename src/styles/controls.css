@@ -143,3 +143,21 @@ input[type="radio"]:not([class*="sl-"], .sl-choice input):disabled {
   cursor: inherit;
   z-index: 1;
 }
+
+/* The library Select keeps a hidden native <select> for forms. Keep it (and
+   its label) at 1px inside the field so page-wide select and label rules
+   cannot widen it past the viewport. */
+.sifr-select {
+  position: relative;
+}
+
+.sifr-select [data-testid="hidden-select-container"] :is(label, select) {
+  display: block !important;
+  width: 1px !important;
+  min-width: 0 !important;
+  height: 1px !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+}

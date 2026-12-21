@@ -20,6 +20,7 @@ import {
   type EncryptedClusterPayload,
 } from "./sms/e2eCrypto";
 import { Button, IconButton, TextField } from "@silsilalabs/ui";
+import { isBackdropClick } from "./ui/backdropClick";
 
 export function UnparsedSmsModal({
   items,
@@ -113,7 +114,7 @@ export function UnparsedSmsModal({
         if (!busy && !uploading) onClose();
       }}
       onClick={(e) => {
-        if (e.target === e.currentTarget && !busy && !uploading) onClose();
+        if (isBackdropClick(e) && !busy && !uploading) onClose();
       }}
     >
       <div className="modal-head">

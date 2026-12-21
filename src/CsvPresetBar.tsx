@@ -6,6 +6,7 @@ import {
   type MissingPresetColumn,
 } from "./csvPresets";
 import { Button, TextField } from "@silsilalabs/ui";
+import { SelectField } from "./ui/SelectField";
 
 function PresetNameRow({
   label,
@@ -132,25 +133,22 @@ export function CsvPresetBar({
           </div>
         )}
         <div className="csv-preset-row">
-          <label>
-            {" "}
-            {uiText("Mapping preset")}{" "}
-            <select
-              value={activePreset?.name ?? ""}
-              onChange={(e) => onSelectPreset(e.target.value)}
-            >
-              <option value="">
-                {presetsState === "loading"
-                  ? uiText("Loading presets…")
-                  : uiText("No preset")}
+          <SelectField
+            label={uiText("Mapping preset")}
+            value={activePreset?.name ?? ""}
+            onChange={(e) => onSelectPreset(e.target.value)}
+          >
+            <option value="">
+              {presetsState === "loading"
+                ? uiText("Loading presets…")
+                : uiText("No preset")}
+            </option>
+            {presets.map((p) => (
+              <option key={p.name} value={p.name}>
+                {p.name}
               </option>
-              {presets.map((p) => (
-                <option key={p.name} value={p.name}>
-                  {p.name}
-                </option>
-              ))}
-            </select>
-          </label>
+            ))}
+          </SelectField>
           {activePreset && !renaming && (
             <>
               <Button variant="secondary" type="button" onClick={onStartRename}>

@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { enterDemo, navTo, openFullEditor, topDialog } from "./demoHelpers";
 import { startWithoutSampleHousehold } from "./householdTabs";
+import { selectField } from "./selectField";
 
 /**
  * Every control on the web Activity page (src/TransactionTable.tsx), plus the
@@ -76,10 +77,7 @@ test.describe("Activity page", () => {
     page,
   }) => {
     await openActivity(page);
-    const accountFilter = page.getByRole("combobox", {
-      name: "Filter account",
-      exact: true,
-    });
+    const accountFilter = selectField(page, "Filter account");
     await expect(accountFilter).toHaveValue("");
     // Every account shows in the account column, and the last column is a running total.
     await expect(
@@ -111,10 +109,7 @@ test.describe("Activity page", () => {
     await expect(rowFor(page, "Monthly salary")).toHaveCount(1);
     await expect(rowFor(page, "Spinneys")).toHaveCount(1);
 
-    const typeFilter = page.getByRole("combobox", {
-      name: "Filter type",
-      exact: true,
-    });
+    const typeFilter = selectField(page, "Filter type");
     await typeFilter.selectOption({ label: "Income" });
     await expect(rowFor(page, "Monthly salary")).toHaveCount(1);
     await expect(rowFor(page, "Spinneys")).toHaveCount(0);
@@ -129,10 +124,7 @@ test.describe("Activity page", () => {
     page,
   }) => {
     await openActivity(page);
-    const categoryFilter = page.getByRole("combobox", {
-      name: "Filter category",
-      exact: true,
-    });
+    const categoryFilter = selectField(page, "Filter category");
     await expect(categoryFilter).toHaveValue("");
 
     await categoryFilter.selectOption({ label: "Groceries" });
@@ -251,20 +243,16 @@ test.describe("Activity page", () => {
       mimeType: "text/csv",
       buffer: Buffer.from(lines.join("\n"), "utf-8"),
     });
-    await dialog.getByLabel("Date *").selectOption({ label: "Date (1)" });
-    await dialog.getByLabel("Amount *").selectOption({ label: "Amount (3)" });
-    await dialog
-      .getByLabel("Payee / description")
+    await selectField(dialog, "Date *").selectOption({ label: "Date (1)" });
+    await selectField(dialog, "Amount *").selectOption({ label: "Amount (3)" });
+    await selectField(dialog, "Payee / description")
       .selectOption({ label: "Description (2)" });
     await dialog
       .getByRole("button", { name: /^Import \d+ transactions$/ })
       .click();
     await expect(dialog).toBeHidden();
 
-    const rowsPerPage = page.getByRole("combobox", {
-      name: "Rows per page",
-      exact: true,
-    });
+    const rowsPerPage = selectField(page, "Rows");
     await expect(rowsPerPage).toHaveValue("100");
     await expect(page.getByRole("button", { name: "Next page" })).toHaveCount(0);
 
@@ -317,20 +305,14 @@ test.describe("Activity page", () => {
     const payee = "Test uncategorized cafe";
     await addUncategorized(page, payee);
 
-    const categoryFilter = page.getByRole("combobox", {
-      name: "Filter category",
-      exact: true,
-    });
+    const categoryFilter = selectField(page, "Filter category");
     await categoryFilter.selectOption({ label: "Uncategorized" });
     await expect(rowFor(page, payee)).toHaveCount(1);
     await expect(rowFor(page, "Spinneys")).toHaveCount(0);
 
     const row = rowFor(page, payee);
     const categorize = row.getByRole("button", { name: "Categorize", exact: true });
-    const picker = page.getByRole("combobox", {
-      name: `Category for ${payee}`,
-      exact: true,
-    });
+    const picker = page.getByRole("combobox", { name: `Category for ${payee}` });
 
     // Escape closes the picker without changing anything, and opens no editor.
     await categorize.click();
@@ -412,7 +394,7 @@ test.describe("Activity page", () => {
     const bulk = page.getByRole("dialog", { name: "Edit 2 transactions" });
     const amountLabel = bulk.locator(".bulk-label").filter({ hasText: "Amount" }).first();
     await expect(amountLabel).toContainText("AED");
-    await bulk.getByRole("combobox", { name: /^\s*Account/ }).selectOption({
+    await selectField(bulk, "Account").selectOption({
       label: "USD Travel & Savings (USD)",
     });
     await expect(amountLabel).toContainText("USD");
@@ -440,7 +422,7 @@ test.describe("Activity page", () => {
     await editSelected.click();
     const bulk = page.getByRole("dialog", { name: "Edit 2 transactions" });
     await expect(bulk).toBeVisible();
-    const category = bulk.getByLabel("Category");
+    const category = selectField(bulk, "Category");
     // The two rows have different categories, so each keeps its own until one is picked.
     await expect(category.locator("option:checked")).toHaveText("Keep each category");
     const save = bulk.getByRole("button", { name: "Save changes", exact: true });
@@ -467,7 +449,7 @@ test.describe("Activity page", () => {
     await rowCheckbox(page, "ENOC").check();
     await page.getByRole("button", { name: "Edit selected", exact: true }).click();
     let bulk = page.getByRole("dialog", { name: "Edit 2 transactions" });
-    await bulk.getByLabel("Category").selectOption({ label: "Salary" });
+    await selectField(bulk, "Category").selectOption({ label: "Salary" });
     await bulk.getByRole("button", { name: "Cancel", exact: true }).click();
     await expect(bulk).toBeHidden();
     await expect(rowFor(page, "Spinneys").locator(".tx-category")).toHaveText("Groceries");
@@ -521,10 +503,7 @@ test.describe("Activity page", () => {
     await rowCheckbox(page, "ENOC").check();
     await expect(page.getByText(/^2 selected · 2 on this page/)).toBeVisible();
 
-    const categoryFilter = page.getByRole("combobox", {
-      name: "Filter category",
-      exact: true,
-    });
+    const categoryFilter = selectField(page, "Filter category");
     await categoryFilter.selectOption({ label: "Groceries" });
     await expect(page.getByText(/^0 selected · 0 on this page/)).toBeVisible();
     await expect(
@@ -694,7 +673,7 @@ test.describe("Activity page", () => {
 
     // 1. The category filter.
     const filter = await categoryOptionTexts(
-      page.getByRole("combobox", { name: "Filter category", exact: true }),
+      selectField(page, "Filter category"),
     );
     expect(filter).toEqual(
       expect.arrayContaining([
@@ -717,7 +696,7 @@ test.describe("Activity page", () => {
       .getByRole("button", { name: "Split across categories", exact: true })
       .click();
     const splitOptions = await categoryOptionTexts(
-      editor.getByRole("combobox", { name: "Split 1 category", exact: true }),
+      selectField(editor, "Split 1 category"),
     );
     await editor.getByRole("button", { name: "Close dialog", exact: true }).click();
     await expect(page.getByRole("dialog")).toHaveCount(0);
@@ -726,10 +705,7 @@ test.describe("Activity page", () => {
 
     // 3. The inline Categorize picker.
     await rowFor(page, payee).getByRole("button", { name: "Categorize", exact: true }).click();
-    const picker = page.getByRole("combobox", {
-      name: `Category for ${payee}`,
-      exact: true,
-    });
+    const picker = page.getByRole("combobox", { name: `Category for ${payee}` });
     const inline = await categoryOptionTexts(picker);
     await picker.press("Escape");
     await expect(picker).toHaveCount(0);
@@ -739,7 +715,7 @@ test.describe("Activity page", () => {
     await rowCheckbox(page, "ENOC").check();
     await page.getByRole("button", { name: "Edit selected", exact: true }).click();
     const bulk = page.getByRole("dialog", { name: "Edit 2 transactions" });
-    const bulkOptions = await categoryOptionTexts(bulk.getByLabel("Category"));
+    const bulkOptions = await categoryOptionTexts(selectField(bulk, "Category"));
     await bulk.getByRole("button", { name: "Close dialog", exact: true }).click();
     await expect(bulk).toBeHidden();
 
