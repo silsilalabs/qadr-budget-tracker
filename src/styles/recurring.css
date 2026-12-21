@@ -75,34 +75,7 @@
   flex-wrap: wrap;
   gap: 14px;
 }
-.status-tabs {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  background: var(--soft-surface);
-  padding: 4px;
-  border-radius: 8px;
-  border: 1px solid var(--line);
-  flex-wrap: wrap;
-}
-.status-tabs button {
-  border: 0;
-  background: none;
-  padding: 7px 12px;
-  border-radius: 6px;
-  font-size: var(--sl-text-base);
-  font-weight: 550;
-  color: var(--muted);
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-.status-tabs button.active {
-  background: var(--surface);
-  color: var(--brand);
-  font-weight: 650;
-  box-shadow: 0 1px 3px color-mix(in srgb, var(--sl-shadow) 7%, transparent);
-}
+
 .tab-count {
   font-size: var(--sl-text-xs);
   padding: 1px 6px;
@@ -176,20 +149,11 @@
   margin-left: 12px;
   flex-shrink: 0;
 }
-.compact-btn {
-  padding: 8px 12px;
-  font-size: var(--sl-text-sm);
-  border-radius: 6px;
-  border: 1px solid var(--line);
-  margin-left: 10px;
-}
-.recurring-actions .compact-btn {
+
+.recurring-actions .sl-button--sm {
   margin-left: 0;
 }
-.compact-btn:hover:not(:disabled) {
-  background: var(--hover-surface);
-  border-color: var(--border-strong);
-}
+
 .empty-cta {
   margin-top: 16px;
 }
@@ -374,7 +338,7 @@
     justify-content: flex-end;
     margin-left: 0;
   }
-  .recurring-occ-row > .compact-btn {
+  .recurring-occ-row > .sl-button--sm {
     margin-left: auto;
   }
   .calendar-grid {
@@ -388,7 +352,7 @@
   gap: 12px;
   flex-wrap: wrap;
 }
-.linked-banner .compact-btn {
+.linked-banner .sl-button--sm {
   margin-left: 0;
 }
 .candidate-item.as-row {
@@ -974,7 +938,7 @@
 .recurring-balance-warning p {
   margin-block: 0 var(--sl-space-2);
 }
-.recurring-balance-causes .text-button {
+.recurring-balance-causes .sl-button--text {
   justify-content: start;
   text-align: start;
   white-space: normal;

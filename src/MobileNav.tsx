@@ -158,7 +158,6 @@ export function MobileNav({
                 label={t("common.close")}
                 variant="text"
                 size="sm"
-                className="icon-button"
                 onClick={() => setMoreOpen(false)}
               />
             </div>

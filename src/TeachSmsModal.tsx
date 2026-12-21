@@ -19,6 +19,7 @@ import type { LearnedTemplate, SmsTxnType } from "./sms/types";
 import { extractCardLast4, matchSmsToLink, type SmsAccountLink } from "./mobile/smsLinks";
 import { parseSmsV1 } from "./sms/parse";
 import { accountCurrency, money, type Account } from "./domain";
+import { Button, IconButton } from "@silsilalabs/ui";
 
 export interface TeachSmsTarget {
   samples?: TeachSmsTarget[];
@@ -261,15 +262,15 @@ export function TeachSmsModal({
           </span>
           <h2 id="teach-sms-title">{uiText("Teach this message format")}</h2>
         </div>
-        <button
+        <IconButton
+          icon={X}
+          label={uiText("Close dialog")}
+          variant="text"
+          size="sm"
           type="button"
-          className="icon-button"
-          aria-label={uiText("Close dialog")}
           disabled={saving || busy}
           onClick={onClose}
-        >
-          <X size={21} />
-        </button>
+        />
       </div>
 
       <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: "14px" }}>
@@ -303,7 +304,6 @@ export function TeachSmsModal({
               <button
                 key={role}
                 type="button"
-                className="compact-btn"
                 onClick={() => setActiveRole(role)}
                 style={{
                   border: `1.5px solid ${isActive ? meta.border : "var(--border)"}`,
@@ -340,15 +340,16 @@ export function TeachSmsModal({
               </button>
             );
           })}
-          <button
+          <Button
+            variant="secondary"
+            size="sm"
             type="button"
-            className="secondary compact-btn"
             onClick={handleResetGuesses}
             title={uiText("Reset to auto-detected fields")}
             style={{ marginLeft: "auto" }}
           >
             <RotateCcw size={13} /> {uiText("Reset")}
-          </button>
+          </Button>
         </div>
 
         {/* Tappable SMS chips */}
@@ -432,9 +433,10 @@ export function TeachSmsModal({
               {uiText("Direction")}
             </span>
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "6px" }}>
-              <button
+              <Button
+                variant={direction === "debit" ? "primary" : "secondary"}
+                size="sm"
                 type="button"
-                className={direction === "debit" ? "primary compact-btn" : "secondary compact-btn"}
                 onClick={() => {
                   setDirection("debit");
                   if (txnType === "transfer_in" || txnType === "salary" || txnType === "refund") {
@@ -443,10 +445,11 @@ export function TeachSmsModal({
                 }}
               >
                 {uiText("Money out")}
-              </button>
-              <button
+              </Button>
+              <Button
+                variant={direction === "credit" ? "primary" : "secondary"}
+                size="sm"
                 type="button"
-                className={direction === "credit" ? "primary compact-btn" : "secondary compact-btn"}
                 onClick={() => {
                   setDirection("credit");
                   if (txnType === "purchase" || txnType === "bill_payment" || txnType === "cash_withdrawal") {
@@ -455,7 +458,7 @@ export function TeachSmsModal({
                 }}
               >
                 {uiText("Money in")}
-              </button>
+              </Button>
             </div>
           </div>
 
@@ -487,17 +490,12 @@ export function TeachSmsModal({
         </section>
         {saveError && <p role="alert">{saveError}</p>}
         <div className="modal-actions">
-          <button
-            type="button"
-            className="secondary"
-            disabled={saving || busy}
-            onClick={onClose}
-          >
+          <Button variant="secondary" type="button" disabled={saving || busy} onClick={onClose}>
             {uiText("Cancel")}
-          </button>
-          <button
+          </Button>
+          <Button
+            variant="primary"
             type="button"
-            className="primary"
             disabled={needsAccount || !matches.length || saving || busy}
             onClick={() => void handleSave()}
           >
@@ -509,7 +507,7 @@ export function TeachSmsModal({
                 {uiText("Save format")}
               </>
             )}
-          </button>
+          </Button>
         </div>
       </div>
     </dialog>

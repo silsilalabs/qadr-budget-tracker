@@ -233,31 +233,10 @@ textarea:not([class*="sl-"]) {
   margin: 0 0 18px;
 }
 .type-switch {
-  display: flex;
-  background: var(--soft-surface);
-  padding: 5px;
-  border-radius: 7px;
   margin-bottom: 23px;
-  gap: 4px;
 }
-.type-switch button {
-  border: 0;
-  background: none;
-  flex: 1;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  gap: 5px;
-  padding: 9px;
-  font-size: var(--sl-text-sm);
+.type-switch .sl-segmented__btn {
   text-transform: capitalize;
-  border-radius: 5px;
-  color: var(--muted);
-}
-.type-switch .selected {
-  background: var(--surface);
-  color: var(--brand);
-  box-shadow: 0 2px 4px color-mix(in srgb, var(--sl-shadow) 8%, transparent);
 }
 .modal-actions {
   display: flex;
@@ -370,23 +349,7 @@ textarea:not([class*="sl-"]) {
   line-height: 1.8;
 }
 .auth-tabs {
-  display: flex;
-  gap: 20px;
-  border-bottom: 1px solid var(--line);
   margin: 30px 0 27px;
-}
-.auth-tabs button {
-  border: 0;
-  border-bottom: 2px solid transparent;
-  background: none;
-  color: var(--muted);
-  padding: 0 4px 12px;
-  font-size: var(--sl-text-md);
-}
-.auth-tabs button.selected {
-  color: var(--brand);
-  border-color: var(--brand);
-  font-weight: 650;
 }
 .auth-submit {
   width: 100%;
@@ -522,10 +485,10 @@ textarea:not([class*="sl-"]) {
     width: 39px;
   }
   .sidebar .brand-dot,
-  .workspace-label,
-  .sidebar-note,
-  .profile > div,
-  .profile > :is(.icon-button, .sl-button--icon-only) {
+.workspace-label,
+.sidebar-note,
+.profile > div,
+.profile > .sl-button--icon-only {
     display: none;
   }
   .sidebar nav {

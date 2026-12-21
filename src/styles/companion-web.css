@@ -79,8 +79,10 @@
 .web-auth .auth-form > p { margin-block-start: 6px; }
 .web-auth .auth-form .auth-tabs { margin-block: 16px 10px; }
 .web-auth .auth-form input { border-color: var(--web-control); }
-.web-auth .primary, .web-workspace .primary { box-shadow: none; }
-.web-auth .primary:hover:not(:disabled), .web-workspace .primary:hover:not(:disabled) { box-shadow: none; transform: none; }
+.web-auth .sl-button--primary,
+.web-workspace .sl-button--primary { box-shadow: none; }
+.web-auth .sl-button--primary:hover:not(:disabled),
+.web-workspace .sl-button--primary:hover:not(:disabled) { box-shadow: none; transform: none; }
 .web-workspace { --web-rail-width: 218px; }
 .web-workspace .sidebar {
   width: var(--web-rail-width);
@@ -135,8 +137,8 @@
 .web-workspace :is(.stat, .panel, .account-card):hover { transform: none; box-shadow: none; }
 .web-workspace .stat { padding: 13px 15px; min-width: 0; }
 .web-workspace .stat h2 { font-size: clamp(19px, 2.48vw, 32px); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-.web-workspace .stat.net :is(.stat-label, small, h2, .icon-button, .sl-button--icon-only) { color: var(--text); }
-.web-workspace .stat.net :is(.icon-button, .sl-button--icon-only) { background: var(--hover-surface); }
+.web-workspace .stat.net :is(.stat-label, small, h2, .sl-button--icon-only) { color: var(--text); }
+.web-workspace .stat.net .sl-button--icon-only { background: var(--hover-surface); }
 .web-workspace .stat small { color: var(--web-muted); }
 .web-workspace .overview-bottom { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); align-items: start; gap: 15px; }
 .web-workspace .panel { min-inline-size: 0; }
@@ -193,7 +195,7 @@
 }
 .public-qadr-hero .eyebrow { color: var(--accent); margin-block-end: 11px; }
 .public-qadr-hero > div > p { color: var(--web-muted); margin-block: 16px 21px; max-inline-size: 46ch; line-height: 1.55; }
-.public-qadr-hero .text-button { margin-block-start: 13px; }
+.public-qadr-hero .sl-button--text { margin-block-start: 13px; }
 .public-qadr-preview { background: var(--surface); border: 1px solid var(--web-line); border-radius: var(--sl-radius-card); padding: 22px; min-width: 0; }
 .public-qadr-preview h2 { font-size: 25px; }
 .public-qadr-example { margin-block-start: 15px; padding-block: 13px; border-block: 1px solid var(--web-line); }

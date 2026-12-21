@@ -64,7 +64,6 @@ export function AppTopbar({
           label={t("common.settings")}
           variant="text"
           size="sm"
-          className="icon-button"
           title={t("common.settings")}
           onClick={onOpenSettings}
         />
@@ -177,7 +176,6 @@ export function AppPageHeader({
           <Button
             variant="primary"
             leadingIcon={Plus}
-            className="primary"
             data-tour={page === "Accounts" ? "accounts-add" : undefined}
             disabled={loading || busy}
             onClick={onPrimaryAction}

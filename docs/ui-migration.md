@@ -25,4 +25,10 @@ Tracks the incremental migration of Sifr (`silsilalabs/sifr-budget-tracker`) ont
 
 ## Step 4 — Tables, Filters & Forms
 - [x] Migrate `OverviewPage`, `AccountsPage`, `CategoriesPage`, `BudgetsView`, and `TransactionTable` toolbars, row actions, badges, alerts, and empty states onto `@silsilalabs/ui`
-- [ ] Migrate remaining long-tail settings/import modals and form inputs onto `@silsilalabs/ui` form/table primitives and delete superseded legacy CSS rules as callers finish migrating
+- [x] Convert every remaining standard button (`primary`, `secondary`, `text-button`, `icon-button`, `compact-btn`, and the mobile `m-pill-btn`, `m-link-btn`, `m-primary-btn`, `m-icon-circle`) to `Button` / `IconButton`, strip legacy classes left on library buttons, and delete the legacy button CSS (contextual layout rules now target `.sl-button--*`)
+- [x] Replace hand-rolled two- and three-way switches (`.segmented` groups, `.type-switch`, status/horizon/view tabs, payoff strategy, reports toggle, auth tabs, inbox tabs) with `SegmentedControl`; filter pills and pick-one chips (`sms-chip`, `m-chip`, `m-qa-chip`, `tour-chip`, net worth filters) with `Chip`
+- [x] Links that look like buttons use the library classes (`sl-button sl-button--primary`), since the library has no link-style `Button`
+- [ ] Migrate form inputs (`<label>` + `<input>`, checkboxes, textareas) onto `TextField`, `Checkbox`, `TextArea`
+- [ ] Decide on native `<select>` vs `Select` (native keeps the Android picker and 100+ e2e `selectOption` calls), native `<dialog className="modal">` vs `Dialog`, and the custom tables vs `Table`
+
+Kept on purpose for now: the Household section tabs (`nav.segmented`, real navigation with `aria-current`), Recurring view tabs (real tabs with counts), quick-add kind picker (its disabled Transfer option explains itself with a tooltip the library control can't show), drag handles (`reorder-handle`), and domain rows/cards that happen to be buttons (`m-pref-row`, `mobile-sheet-row`, `account-card`, `tour-choice-card`, period picker parts).

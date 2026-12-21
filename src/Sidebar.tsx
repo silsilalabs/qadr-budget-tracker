@@ -150,7 +150,6 @@ export function Sidebar({
           label={t("common.settings")}
           variant="text"
           size="sm"
-          className="icon-button"
           data-tour="nav-settings"
           title={t("common.settings")}
           onClick={onOpenSettings}
@@ -160,7 +159,6 @@ export function Sidebar({
           label={t("common.signOut")}
           variant="text"
           size="sm"
-          className="icon-button"
           title={t("common.signOut")}
           onClick={async () => {
             if (demo) {

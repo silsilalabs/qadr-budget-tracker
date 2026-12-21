@@ -54,30 +54,6 @@
   gap: 8px;
 }
 
-.reports-toggle {
-  display: inline-flex;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  overflow: hidden;
-  background: var(--soft-surface);
-}
-
-.reports-toggle button {
-  border: 0;
-  background: transparent;
-  padding: 6px 12px;
-  font-size: var(--sl-text-base);
-  font-weight: 550;
-  color: var(--muted);
-  cursor: pointer;
-}
-
-.reports-toggle button.is-active {
-  background: var(--surface);
-  color: var(--text);
-  box-shadow: var(--sl-shadow-sm);
-}
-
 .reports-table-wrap {
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;

@@ -55,6 +55,7 @@ import { formatFullDate } from "./RecurringView";
 import { CategoryOptions } from "./CategoryOptions";
 import { CATEGORY_EMPTY_LABELS } from "./categoryOptions";
 import { currencyForAccount } from "./amountCurrency.ts";
+import { Button, IconButton, SegmentedControl } from "@silsilalabs/ui";
 
 export function RecurringEditorModal({
   item,
@@ -167,15 +168,15 @@ export function RecurringEditorModal({
             {item ? uiText("Edit") : uiText("Add")} {uiText("recurring")}{" "}
           </h2>
         </div>
-        <button
+        <IconButton
+          icon={X}
+          label={uiText("Close dialog")}
+          variant="text"
+          size="sm"
           type="button"
           disabled={busy}
-          className="icon-button"
-          aria-label={uiText("Close dialog")}
           onClick={onClose}
-        >
-          <X size={21} />
-        </button>
+        />
       </div>
       <form onSubmit={submit}>
         {ledger.accounts.length === 0 && (
@@ -186,26 +187,19 @@ export function RecurringEditorModal({
             )}{" "}
           </div>
         )}
-        <div className="type-switch">
-          {(["expense", "income", ...(allowTransfer || item?.type === "transfer" ? ["transfer"] : [])] as RecurringKind[]).map((k) => (
-            <button
-              type="button"
-              key={k}
-              disabled={hasConfirmed && k !== item?.type}
-              className={kind === k ? "selected" : ""}
-              onClick={() => setKind(k)}
-            >
-              {k === "expense" ? (
-                <ArrowUpRight size={16} />
-              ) : k === "income" ? (
-                <ArrowDownLeft size={16} />
-              ) : (
-                <ArrowLeftRight size={16} />
-              )}{" "}
-              {k === "transfer" ? uiText("Transfer") : k}
-            </button>
-          ))}
-        </div>
+        <SegmentedControl
+          fullWidth
+          className="type-switch"
+          aria-label={uiText("Type")}
+          value={kind}
+          onChange={setKind}
+          options={(["expense", "income", ...(allowTransfer || item?.type === "transfer" ? ["transfer"] : [])] as RecurringKind[]).map((k) => ({
+            value: k,
+            label: k === "transfer" ? uiText("Transfer") : k,
+            icon: k === "expense" ? ArrowUpRight : k === "income" ? ArrowDownLeft : ArrowLeftRight,
+            disabled: hasConfirmed && k !== item?.type,
+          }))}
+        />
 
         <label>
           {" "}
@@ -401,14 +395,15 @@ export function RecurringEditorModal({
                           : uiText("Linked transaction")}
                       </small>
                     </span>
-                    <button
+                    <Button
+                      variant="secondary"
+                      size="sm"
                       type="button"
-                      className="secondary compact-btn"
                       disabled={busy}
                       onClick={() => onUnlinkOccurrence(occ.id)}
                     >
                       <Unlink size={13} /> {uiText("Unlink")}{" "}
-                    </button>
+                    </Button>
                   </div>
                 );
               })}
@@ -430,26 +425,18 @@ export function RecurringEditorModal({
         )}
 
         <div className="modal-actions">
-          <button
-            type="button"
-            className="secondary"
-            disabled={busy}
-            onClick={onClose}
-          >
+          <Button variant="secondary" type="button" disabled={busy} onClick={onClose}>
             {" "}
             {uiText("Cancel")}{" "}
-          </button>
-          <button
-            className="primary"
-            disabled={busy || !ledger.accounts.length}
-          >
+          </Button>
+          <Button variant="primary" type="submit" disabled={busy || !ledger.accounts.length}>
             {busy
               ? uiText("Saving…")
               : item
                 ? uiText("Save changes")
                 : uiText("Add recurring")}
             <Check size={16} />
-          </button>
+          </Button>
         </div>
       </form>
     </dialog>
@@ -691,58 +678,48 @@ export function ConfirmOccurrenceModal({
           </span>
           <h2 id="confirm-recurring-title">{schedule.name}</h2>
         </div>
-        <button
+        <IconButton
+          icon={X}
+          label={uiText("Close dialog")}
+          variant="text"
+          size="sm"
           type="button"
           disabled={busy}
-          className="icon-button"
-          aria-label={uiText("Close dialog")}
           onClick={onClose}
-        >
-          <X size={21} />
-        </button>
+        />
       </div>
 
       <form onSubmit={submit}>
-        <div className="type-switch">
-          {!existingConfirmation && schedule.type !== "transfer" && (
-            <button
-              type="button"
-              className={mode === "create" ? "selected" : ""}
-              onClick={() => {
-                setMode("create");
-                setError("");
-              }}
-            >
-              <Plus size={16} /> {uiText("Record new transaction")}{" "}
-            </button>
-          )}
-          <button
-            type="button"
-            className={mode === "link" ? "selected" : ""}
-            onClick={() => {
-              setMode("link");
-              setLinkSearch("");
-              setError("");
-            }}
-          >
-            <Link2 size={16} /> {uiText("Link existing (")}
-            {candidates.length})
-          </button>
-          {canLinkHistory && (
-            <button
-              type="button"
-              className={mode === "history" ? "selected" : ""}
-              aria-pressed={mode === "history"}
-              onClick={() => {
-                setMode("history");
-                setLinkSearch("");
-                setError("");
-              }}
-            >
-              <Link2 size={16} /> {uiText("Link payment history")} ({historyCandidates.length})
-            </button>
-          )}
-        </div>
+        <SegmentedControl
+          fullWidth
+          className="type-switch"
+          aria-label={uiText("How to record it")}
+          value={mode}
+          onChange={(next) => {
+            setMode(next);
+            if (next !== "create") setLinkSearch("");
+            setError("");
+          }}
+          options={[
+            ...(!existingConfirmation && schedule.type !== "transfer"
+              ? [{ value: "create" as const, icon: Plus, label: uiText("Record new transaction") }]
+              : []),
+            {
+              value: "link" as const,
+              icon: Link2,
+              label: `${uiText("Link existing (")}${candidates.length})`,
+            },
+            ...(canLinkHistory
+              ? [
+                  {
+                    value: "history" as const,
+                    icon: Link2,
+                    label: `${uiText("Link payment history")} (${historyCandidates.length})`,
+                  },
+                ]
+              : []),
+          ]}
+        />
 
         {loanHistorySchedule && !existingConfirmation && expenseSupport === false && (
           <p className="form-hint">{uiText("Linking past loan expenses requires the latest database update.")}</p>
@@ -857,22 +834,23 @@ export function ConfirmOccurrenceModal({
               />
             </label>
             <div className="modal-actions">
-              <button
+              <Button
+                variant="secondary"
+                size="sm"
                 type="button"
-                className="secondary compact-btn"
                 disabled={busy || !visibleSafeIds.length || visibleSafeIds.every((id) => selectedHistorySet.has(id))}
                 onClick={selectUnambiguousPayments}
               >
                 {uiText("Select all unambiguous payments")} ({visibleSafeIds.length})
-              </button>
-              <button
+              </Button>
+              <Button
+                variant="text"
                 type="button"
-                className="text-button"
                 disabled={busy || !selectedHistory.length}
                 onClick={() => setSelectedHistoryIds([])}
               >
                 {uiText("Clear selection")}
-              </button>
+              </Button>
             </div>
             {visibleHistory.length ? (
               <div className="candidate-list" aria-label={uiText("Payments to link")}>
@@ -968,17 +946,13 @@ export function ConfirmOccurrenceModal({
         )}
 
         <div className="modal-actions">
-          <button
-            type="button"
-            className="secondary"
-            disabled={busy}
-            onClick={onClose}
-          >
+          <Button variant="secondary" type="button" disabled={busy} onClick={onClose}>
             {" "}
             {uiText("Cancel")}{" "}
-          </button>
-          <button
-            className="primary"
+          </Button>
+          <Button
+            variant="primary"
+            type="submit"
             disabled={
               busy ||
               (mode === "link" && !selectedTxId) ||
@@ -995,7 +969,7 @@ export function ConfirmOccurrenceModal({
                   : uiText("Link transaction")
                 : uiText("Confirm & record")}
             <Check size={16} />
-          </button>
+          </Button>
         </div>
       </form>
     </dialog>

@@ -38,6 +38,7 @@ import { CsvReviewSection } from "./CsvReviewSection";
 import { CsvMissingCategories } from "./CsvMissingCategories";
 import { findEstimatedStatementMatches } from "./multiCurrency";
 import { HelpContextButton } from "./help/ContextualHelp";
+import { Button } from "@silsilalabs/ui";
 
 export function CsvImport({
   ledger,
@@ -739,14 +740,16 @@ export function CsvImport({
               onOpenHelpArticle={onOpenHelpArticle}
             />
           )}
-          <button
-            className="icon-button"
+          <Button
+            variant="text"
+            size="sm"
+            iconOnly
             disabled={busy}
             onClick={onClose}
             aria-label={uiText("Close import")}
           >
             ×
-          </button>
+          </Button>
         </div>
       </div>
       <div className="csv-body">
@@ -1036,12 +1039,12 @@ export function CsvImport({
           </div>
         )}
 
-        <button className="secondary" disabled={busy} onClick={onClose}>
+        <Button variant="secondary" disabled={busy} onClick={onClose}>
           {done ? uiText("Done") : uiText("Cancel")}
-        </button>
+        </Button>
         {!done && (
-          <button
-            className="primary"
+          <Button
+            variant="primary"
             disabled={busy || reading || !!parseError || !selected.length}
             onClick={() => void submit()}
           >
@@ -1050,7 +1053,7 @@ export function CsvImport({
                 ? uiText("Creating categories…")
                 : uiText("Importing…")
               : `Import ${selected.length} transactions`}
-          </button>
+          </Button>
         )}
       </div>
     </dialog>

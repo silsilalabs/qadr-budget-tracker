@@ -83,6 +83,7 @@ import {
 import { zewarPieceCount, type ZewarHolding } from "./zewarLink";
 import { buildIntelligentForecast } from "./recurringForecast";
 import { buildCashFlowCommitments } from "./cashFlowCommitments";
+import { Button, IconButton, SegmentedControl, Chip } from "@silsilalabs/ui";
 
 export type NetWorthItemDraft = Omit<NetWorthItem, "id">;
 
@@ -573,9 +574,9 @@ export function NetWorthPage({
               )}
             </p>
           </div>
-          <button
+          <Button
+            variant="text"
             type="button"
-            className="text-button"
             aria-expanded={showBreakdown}
             onClick={() => setShowBreakdown((prev) => !prev)}
           >
@@ -588,7 +589,7 @@ export function NetWorthPage({
                 <ChevronDown size={15} /> {uiText("Line-by-line breakdown")}
               </>
             )}
-          </button>
+          </Button>
         </div>
         <div className="panel-body nw-formula-grid">
           <div className="nw-formula-box">
@@ -753,74 +754,35 @@ export function NetWorthPage({
               )}{" "}
             </p>
           </div>
-          <div
-            className="nw-range-pills"
-            role="group"
+          <SegmentedControl
             aria-label={uiText("Trend range")}
-          >
-            {([6, 12, 24] as const).map((m) => (
-              <button
-                key={m}
-                type="button"
-                className={months === m ? "active" : ""}
-                onClick={() => setMonths(m)}
-              >
-                {m}M
-              </button>
-            ))}
-          </div>
+            value={String(months)}
+            onChange={(m) => setMonths(Number(m) as 6 | 12 | 24)}
+            options={([6, 12, 24] as const).map((m) => ({ value: String(m), label: `${m}M` }))}
+          />
         </div>
         <NetWorthTrendChart series={series} concealed={concealed} />
       </section>
 
       <div className="nw-toolbar">
-        <div
-          className="nw-filter-pills"
-          role="group"
-          aria-label={uiText("Filter items")}
-        >
-          <button
-            type="button"
-            aria-pressed={kindFilter === "all"}
-            className={kindFilter === "all" ? "active" : ""}
-            onClick={() => setKindFilter("all")}
-          >
-            {" "}
+        <div className="nw-filter-pills" role="group" aria-label={uiText("Filter items")}>
+          <Chip selected={kindFilter === "all"} onPress={() => setKindFilter("all")}>
             {uiText("All (")}
             {items.length + loanAccounts.length})
-          </button>
-          <button
-            type="button"
-            aria-pressed={kindFilter === "asset"}
-            className={kindFilter === "asset" ? "active" : ""}
-            onClick={() => setKindFilter("asset")}
-          >
-            {" "}
+          </Chip>
+          <Chip selected={kindFilter === "asset"} onPress={() => setKindFilter("asset")}>
             {uiText("Assets (")}
             {items.filter((i) => i.kind === "asset").length})
-          </button>
-          <button
-            type="button"
-            aria-pressed={kindFilter === "liability"}
-            className={kindFilter === "liability" ? "active" : ""}
-            onClick={() => setKindFilter("liability")}
-          >
-            {" "}
+          </Chip>
+          <Chip selected={kindFilter === "liability"} onPress={() => setKindFilter("liability")}>
             {uiText("Liabilities (")}
-            {items.filter((i) => i.kind === "liability").length +
-              loanAccounts.length}
-            )
-          </button>
+            {items.filter((i) => i.kind === "liability").length + loanAccounts.length})
+          </Chip>
         </div>
         {onAddItem && (
-          <button
-            type="button"
-            className="primary"
-            disabled={busy}
-            onClick={onAddItem}
-          >
+          <Button variant="primary" type="button" disabled={busy} onClick={onAddItem}>
             <Plus size={16} /> {uiText("Add asset or liability")}{" "}
-          </button>
+          </Button>
         )}
       </div>
 
@@ -838,13 +800,9 @@ export function NetWorthPage({
                 )}
               </p>
             </div>
-            <button
-              type="button"
-              className="text-button"
-              onClick={onNavigateAccounts}
-            >
+            <Button variant="text" type="button" onClick={onNavigateAccounts}>
               {uiText("Manage accounts")} <ArrowRight size={15} />
-            </button>
+            </Button>
           </div>
           <div className="panel-body nw-loan-list">
             {loanAccounts.map((account) => {
@@ -940,14 +898,9 @@ export function NetWorthPage({
               </p>
             )}
             {onAddItem && (
-              <button
-                type="button"
-                className="primary"
-                disabled={busy}
-                onClick={onAddItem}
-              >
+              <Button variant="primary" type="button" disabled={busy} onClick={onAddItem}>
                 <Plus size={16} /> {uiText("Add asset or liability")}{" "}
-              </button>
+              </Button>
             )}
           </div>
         </section>
@@ -1016,20 +969,22 @@ export function NetWorthPage({
                   </div>
                   <div className="nw-card-actions">
                     {!fromZewar && (
-                      <button
+                      <IconButton
+                        icon={Pencil}
+                        label={`Edit ${item.name}`}
+                        variant="text"
+                        size="sm"
                         type="button"
-                        className="icon-button"
-                        aria-label={`Edit ${item.name}`}
                         disabled={busy}
                         onClick={() => onEditItem(item)}
-                      >
-                        <Pencil size={15} />
-                      </button>
+                      />
                     )}
-                    <button
+                    <IconButton
+                      icon={Trash2}
+                      label={`Delete ${item.name}`}
+                      variant="text"
+                      size="sm"
                       type="button"
-                      className="icon-button"
-                      aria-label={`Delete ${item.name}`}
                       disabled={busy}
                       onClick={async () => {
                         const ok = await confirmDialog({
@@ -1042,9 +997,7 @@ export function NetWorthPage({
                         });
                         if (ok) onDeleteItem(item);
                       }}
-                    >
-                      <Trash2 size={15} />
-                    </button>
+                    />
                   </div>
                 </div>
 
@@ -1106,19 +1059,19 @@ export function NetWorthPage({
                     </span>
                   )}
                   {!holding && !fromZewar && (
-                    <button
+                    <Button
+                      variant="secondary"
                       type="button"
-                      className="secondary"
                       disabled={busy}
                       onClick={() => onUpdateValuation(item)}
                     >
                       <RefreshCw size={14} /> {uiText("Update valuation")}{" "}
-                    </button>
+                    </Button>
                   )}
                   {onToggleItemInclusion && (
-                    <button
+                    <Button
+                      variant="text"
                       type="button"
-                      className="text-button"
                       disabled={busy}
                       aria-pressed={!counted}
                       onClick={() => onToggleItemInclusion(item, !counted)}
@@ -1127,17 +1080,17 @@ export function NetWorthPage({
                       {counted
                         ? uiText("Leave out of Net Worth")
                         : uiText("Count in Net Worth")}
-                    </button>
+                    </Button>
                   )}
-                  <button
+                  <Button
+                    variant="text"
                     type="button"
-                    className="text-button"
                     onClick={() => setExpandedId(isExpanded ? null : item.id)}
                   >
                     <History size={14} />
                     {history.length} {uiText("snapshot")}
                     {history.length === 1 ? "" : "s"}
-                  </button>
+                  </Button>
                 </div>
 
                 {isExpanded && (
@@ -1157,15 +1110,15 @@ export function NetWorthPage({
                           </div>
                           <div className="nw-history-row-actions">
                             <span>{concealed(snap.value)}</span>
-                            <button
+                            <IconButton
+                              icon={Trash2}
+                              label={uiText("Delete snapshot")}
+                              variant="text"
+                              size="sm"
                               type="button"
-                              className="icon-button"
-                              aria-label={uiText("Delete snapshot")}
                               disabled={busy}
                               onClick={() => onDeleteSnapshot(snap)}
-                            >
-                              <Trash2 size={13} />
-                            </button>
+                            />
                           </div>
                         </div>
                       ))
@@ -1193,14 +1146,10 @@ export function NetWorthPage({
                 )}{" "}
               </p>
             </div>
-            <button
-              type="button"
-              className="text-button"
-              onClick={onNavigateAccounts}
-            >
+            <Button variant="text" type="button" onClick={onNavigateAccounts}>
               {" "}
               {uiText("Manage accounts")} <ArrowRight size={15} />
-            </button>
+            </Button>
           </div>
           <div className="panel-body nw-accounts-list">
             {includedNonLoanAccounts.map((acc) => {
@@ -1236,14 +1185,15 @@ export function NetWorthPage({
                       {concealed(bal, accountCurrency(acc))}
                     </strong>
                     {optedIn && onToggleAccountInclusion && (
-                      <button
+                      <Button
+                        variant="text"
+                        className="nw-inline-action"
                         type="button"
-                        className="text-button nw-inline-action"
                         disabled={busy}
                         onClick={() => onToggleAccountInclusion(acc, false)}
                       >
                         {uiText("Exclude")}
-                      </button>
+                      </Button>
                     )}
                   </div>
                 </div>
@@ -1285,14 +1235,15 @@ export function NetWorthPage({
                     {concealed(ex.balance, ex.currency)}
                   </strong>
                   {ex.canIncludeInNetWorth && onToggleAccountInclusion && (
-                    <button
+                    <Button
+                      variant="secondary"
+                      className="nw-chip-action"
                       type="button"
-                      className="secondary nw-chip-action"
                       disabled={busy}
                       onClick={() => onToggleAccountInclusion(ex.account, true)}
                     >
                       {uiText("Include in Net Worth")}
-                    </button>
+                    </Button>
                   )}
                 </div>
               </div>
@@ -1316,13 +1267,9 @@ export function NetWorthPage({
               </p>
             </div>
             {onNavigateCashFlow && (
-              <button
-                type="button"
-                className="text-button"
-                onClick={onNavigateCashFlow}
-              >
+              <Button variant="text" type="button" onClick={onNavigateCashFlow}>
                 {uiText("Cash flow forecast")} <ArrowRight size={15} />
-              </button>
+              </Button>
             )}
           </div>
           <div className="panel-body nw-formula-grid">
@@ -1398,10 +1345,10 @@ export function DashboardNetWorth({
           <small>{uiText("Total Liabilities")}</small>
           <strong>{concealed(summary.totalLiabilities)}</strong>
         </div>
-        <button type="button" className="text-button" onClick={onOpenNetWorth}>
+        <Button variant="text" type="button" onClick={onOpenNetWorth}>
           {" "}
           {uiText("Open Net Worth")} <ArrowRight size={15} />
-        </button>
+        </Button>
       </div>
     </section>
   );
@@ -1644,14 +1591,14 @@ export function NetWorthItemEditorModal({
           <h2>
             {item ? uiText("Edit item") : uiText("Add asset or liability")}
           </h2>
-          <button
+          <IconButton
+            icon={X}
+            label={uiText("Close")}
+            variant="text"
+            size="sm"
             type="button"
-            className="icon-button"
-            aria-label={uiText("Close")}
             onClick={onClose}
-          >
-            <X size={18} />
-          </button>
+          />
         </div>
         <form onSubmit={submit} className="form-grid">
           {err && (
@@ -1674,28 +1621,15 @@ export function NetWorthItemEditorModal({
           {!item && kind === "asset" && accounts.length > 0 && (
             <div>
               <span className="field-label">{uiText("Valuation source")}</span>
-              <div
-                className="segmented"
-                role="group"
+              <SegmentedControl
                 aria-label={uiText("Valuation source")}
-              >
-                <button
-                  type="button"
-                  className={`segmented-btn${sourceMode === "separate" ? " active" : ""}`}
-                  aria-pressed={sourceMode === "separate"}
-                  onClick={() => setSourceMode("separate")}
-                >
-                  {uiText("Separate valuation")}
-                </button>
-                <button
-                  type="button"
-                  className={`segmented-btn${sourceMode === "account_balance" ? " active" : ""}`}
-                  aria-pressed={sourceMode === "account_balance"}
-                  onClick={() => setSourceMode("account_balance")}
-                >
-                  {uiText("Existing account balance")}
-                </button>
-              </div>
+                value={sourceMode}
+                onChange={setSourceMode}
+                options={[
+                  { value: "separate", label: uiText("Separate valuation") },
+                  { value: "account_balance", label: uiText("Existing account balance") },
+                ]}
+              />
             </div>
           )}
 
@@ -1755,18 +1689,18 @@ export function NetWorthItemEditorModal({
                 </div>
               )}
               <div className="modal-actions">
-                <button type="button" className="secondary" onClick={onClose}>
+                <Button variant="secondary" type="button" onClick={onClose}>
                   {uiText("Close")}
-                </button>
+                </Button>
                 {selectedBalanceAccount &&
                   !selectedBalanceAccountLink &&
                   !selectedBalanceAlreadyIncluded &&
                   onIncludeAccountInNetWorth && (
-                    <button type="submit" className="primary" disabled={busy}>
+                    <Button variant="primary" type="submit" disabled={busy}>
                       {busy
                         ? uiText("Saving…")
                         : uiText("Include in Net Worth")}
-                    </button>
+                    </Button>
                   )}
               </div>
             </>
@@ -1808,28 +1742,15 @@ export function NetWorthItemEditorModal({
               {kind === "asset" && category === "gold" && (
                 <div>
                   <span className="field-label">{uiText("How to value it")}</span>
-                  <div
-                    className="segmented"
-                    role="group"
+                  <SegmentedControl
                     aria-label={uiText("How to value it")}
-                  >
-                    <button
-                      type="button"
-                      className={`segmented-btn${byWeight ? " active" : ""}`}
-                      aria-pressed={byWeight}
-                      onClick={() => setByWeight(true)}
-                    >
-                      {uiText("By weight, at today's price")}
-                    </button>
-                    <button
-                      type="button"
-                      className={`segmented-btn${!byWeight ? " active" : ""}`}
-                      aria-pressed={!byWeight}
-                      onClick={() => setByWeight(false)}
-                    >
-                      {uiText("Enter a value")}
-                    </button>
-                  </div>
+                    value={byWeight ? "weight" : "value"}
+                    onChange={(v) => setByWeight(v === "weight")}
+                    options={[
+                      { value: "weight", label: uiText("By weight, at today's price") },
+                      { value: "value", label: uiText("Enter a value") },
+                    ]}
+                  />
                 </div>
               )}
               {weighed ? (
@@ -2014,17 +1935,17 @@ export function NetWorthItemEditorModal({
                 </p>
               )}
               <div className="modal-actions">
-                <button type="button" className="secondary" onClick={onClose}>
+                <Button variant="secondary" type="button" onClick={onClose}>
                   {" "}
                   {uiText("Cancel")}{" "}
-                </button>
-                <button type="submit" className="primary" disabled={busy}>
+                </Button>
+                <Button variant="primary" type="submit" disabled={busy}>
                   {busy
                     ? uiText("Saving…")
                     : item
                       ? uiText("Save changes")
                       : uiText("Add item")}
-                </button>
+                </Button>
               </div>
             </>
           )}
@@ -2096,14 +2017,14 @@ export function NetWorthValuationModal({
           <h2>
             {uiText("Update valuation ·")} {item.name}
           </h2>
-          <button
+          <IconButton
+            icon={X}
+            label={uiText("Close")}
+            variant="text"
+            size="sm"
             type="button"
-            className="icon-button"
-            aria-label={uiText("Close")}
             onClick={onClose}
-          >
-            <X size={18} />
-          </button>
+          />
         </div>
         <form onSubmit={submit} className="form-grid">
           {err && (
@@ -2143,13 +2064,13 @@ export function NetWorthValuationModal({
             />
           </label>
           <div className="modal-actions">
-            <button type="button" className="secondary" onClick={onClose}>
+            <Button variant="secondary" type="button" onClick={onClose}>
               {" "}
               {uiText("Cancel")}{" "}
-            </button>
-            <button type="submit" className="primary" disabled={busy}>
+            </Button>
+            <Button variant="primary" type="submit" disabled={busy}>
               {busy ? uiText("Recording…") : uiText("Save valuation")}
-            </button>
+            </Button>
           </div>
         </form>
       </div>

@@ -8,15 +8,12 @@
   margin-left: auto;
   padding: 9px 14px;
 }
-.category-toolbar .text-button + .danger-outline,
-.category-toolbar .danger-outline + .text-button {
+.category-toolbar .sl-button--text + .danger-outline,
+.category-toolbar .danger-outline + .sl-button--text {
   margin-left: 0;
 }
-.secondary.danger-outline:not(:disabled) {
-  color: var(--sl-expense);
-}
-:root[data-theme="dark"] .secondary.danger-outline:not(:disabled) {
-  color: var(--sl-expense);
+.sl-button.danger-outline:not(:disabled) {
+  color: var(--sl-danger-fg);
 }
 .category-toolbar {
   margin-bottom: 18px;
@@ -354,7 +351,7 @@ button.compact-name:hover b {
   display: flex;
   justify-content: flex-end;
 }
-.compact-actions .icon-button {
+.compact-actions .sl-button--icon-only {
   min-width: 28px;
   min-height: 28px;
   padding: 5px;
@@ -448,10 +445,7 @@ button.compact-name:hover b {
   margin: 4px 0 0;
   font-size: var(--sl-text-base);
 }
-.secondary.danger {
-  color: var(--sl-danger-fg);
-  white-space: nowrap;
-}
+
 .tx-relaxed-sort label {
   white-space: nowrap;
 }
@@ -613,7 +607,7 @@ button.small-avatar:hover {
   margin-top: auto;
   padding-top: 4px;
 }
-.suggestion-card .card-actions .compact-btn {
+.suggestion-card .card-actions .sl-button--sm {
   margin-left: 0;
 }
 @media (max-width: 640px) {
@@ -642,8 +636,8 @@ button.small-avatar:hover {
   flex-wrap: wrap;
   gap: 8px;
 }
-.data-backup-actions .secondary,
-.data-backup-restore-actions .primary {
+.data-backup-actions .sl-button--secondary,
+.data-backup-restore-actions .sl-button--primary {
   display: inline-flex;
   align-items: center;
   gap: 6px;

@@ -58,6 +58,7 @@ import {
   notifyDemoHousehold,
   seedDemoHousehold,
 } from "./demoHousehold";
+import { Button, IconButton } from "@silsilalabs/ui";
 
 // The demo has no server: its households live in one shared store.
 const demoStore = demoHouseholdStore;
@@ -1019,23 +1020,24 @@ export function HouseholdSettings({
                 </div>
                 {show("members") && (
                   <div className="household-card-actions">
-                    <button
+                    <Button
+                      variant="secondary"
                       type="button"
-                      className="secondary"
                       disabled={disabled || leavingId === hh.id}
                       onClick={() => startLeave(hh)}
                     >
                       <LogOut size={14} /> {uiText("Leave household")}
-                    </button>
+                    </Button>
                     {isOwner && (demo || onDeleteHousehold) && (
-                      <button
+                      <Button
+                        variant="secondary"
+                        className="danger-outline"
                         type="button"
-                        className="secondary danger"
                         disabled={disabled}
                         onClick={() => handleDeleteHousehold(hh)}
                       >
                         <Trash2 size={14} /> {uiText("Delete household")}
-                      </button>
+                      </Button>
                     )}
                   </div>
                 )}
@@ -1066,14 +1068,14 @@ export function HouseholdSettings({
                           r.household_id === hh.id && r.user_id === effectiveUserId,
                       ) && (
                         <div className="household-card-actions">
-                          <button
+                          <Button
+                            variant="secondary"
                             type="button"
-                            className="secondary"
                             disabled={disabled}
                             onClick={() => void cancelDeleteRequest(hh)}
                           >
                             {uiText("Cancel my request")}
-                          </button>
+                          </Button>
                         </div>
                       )}
                   </div>
@@ -1103,14 +1105,14 @@ export function HouseholdSettings({
                     </p>
                   )}
                   <div className="household-card-actions">
-                    <button
+                    <Button
+                      variant="secondary"
                       type="button"
-                      className="secondary"
                       disabled={disabled || !sharedReady}
                       onClick={() => exportHousehold(hh)}
                     >
                       {uiText("Download a copy first (CSV)")}
-                    </button>
+                    </Button>
                   </div>
                   <label>
                     {uiText("Type the household's name to confirm")}
@@ -1122,9 +1124,9 @@ export function HouseholdSettings({
                     />
                   </label>
                   <div className="household-card-actions">
-                    <button
+                    <Button
+                      variant="danger"
                       type="button"
-                      className="primary danger"
                       disabled={
                         disabled ||
                         deleteName.trim().toLowerCase() !==
@@ -1133,10 +1135,10 @@ export function HouseholdSettings({
                       onClick={() => void finishDeleteHousehold(hh)}
                     >
                       {uiText("Delete household")}
-                    </button>
-                    <button
+                    </Button>
+                    <Button
+                      variant="secondary"
                       type="button"
-                      className="secondary"
                       disabled={working}
                       onClick={() => {
                         setDeletingId(null);
@@ -1144,7 +1146,7 @@ export function HouseholdSettings({
                       }}
                     >
                       {uiText("Cancel")}
-                    </button>
+                    </Button>
                   </div>
                 </div>
               )}
@@ -1177,22 +1179,22 @@ export function HouseholdSettings({
                     ))}
                   </select>
                   <div className="household-card-actions">
-                    <button
+                    <Button
+                      variant="primary"
                       type="button"
-                      className="primary"
                       disabled={disabled || !successorId}
                       onClick={() => leaveWithSuccessor(hh, successorId)}
                     >
                       {uiText("Make owner and leave")}
-                    </button>
-                    <button
+                    </Button>
+                    <Button
+                      variant="secondary"
                       type="button"
-                      className="secondary"
                       disabled={working}
                       onClick={() => setLeavingId(null)}
                     >
                       {uiText("Cancel")}
-                    </button>
+                    </Button>
                   </div>
                 </div>
               )}
@@ -1235,15 +1237,15 @@ export function HouseholdSettings({
                             </select>
                           )}
                           {isOwner && m.user_id !== effectiveUserId && (
-                            <button
+                            <IconButton
+                              icon={Trash2}
+                              label={uiText("Remove member")}
+                              variant="text"
+                              size="sm"
                               type="button"
-                              className="icon-button"
-                              aria-label={uiText("Remove member")}
                               disabled={disabled}
                               onClick={() => handleRemoveMember(m.id)}
-                            >
-                              <Trash2 size={14} />
-                            </button>
+                            />
                           )}
                         </div>
                       </div>
@@ -1262,9 +1264,11 @@ export function HouseholdSettings({
                           {inviteNote(inv)}
                         </div>
                         <div className="household-member-actions">
-                          <button
+                          <Button
+                            variant="text"
+                            size="sm"
+                            iconOnly
                             type="button"
-                            className="icon-button"
                             aria-label={`Copy invite code ${inv.invite_code}`}
                             onClick={() =>
                               handleCopyCode(inv.id, inv.invite_code!)
@@ -1275,17 +1279,17 @@ export function HouseholdSettings({
                             ) : (
                               <Copy size={14} />
                             )}
-                          </button>
+                          </Button>
                           {isOwner && (
-                            <button
+                            <IconButton
+                              icon={Trash2}
+                              label={uiText("Revoke invite")}
+                              variant="text"
+                              size="sm"
                               type="button"
-                              className="icon-button"
-                              aria-label={uiText("Revoke invite")}
                               disabled={disabled}
                               onClick={() => handleRemoveMember(inv.id)}
-                            >
-                              <Trash2 size={14} />
-                            </button>
+                            />
                           )}
                         </div>
                       </div>
@@ -1326,14 +1330,14 @@ export function HouseholdSettings({
                       onChange={(e) => setInviteEmail(e.target.value)}
                     />
                   )}
-                  <button
+                  <Button
+                    variant="secondary"
                     type="button"
-                    className="secondary"
                     disabled={disabled}
                     onClick={() => handleGenerateInvite(hh.id)}
                   >
                     <UserPlus size={14} /> {uiText("Generate invite code")}{" "}
-                  </button>
+                  </Button>
                 </div>
               )}
 
@@ -1500,14 +1504,14 @@ export function HouseholdSettings({
                   </p>
                 )}
               {show("accounts") && canShare && onCreateAccount && (
-                <button
+                <Button
+                  variant="secondary"
                   type="button"
-                  className="secondary"
                   disabled={disabled}
                   onClick={() => onCreateAccount({ id: hh.id, name: hh.name })}
                 >
                   {uiText("Create household account")}
-                </button>
+                </Button>
               )}
               {show("accounts") && canShare && accounts.length > 0 && (
                 <div>
@@ -1555,14 +1559,14 @@ export function HouseholdSettings({
                               {label}
                             </label>
                             {isShared && onGiveAccountToHousehold && (
-                              <button
+                              <Button
+                                variant="text"
                                 type="button"
-                                className="text-button"
                                 disabled={disabled}
                                 onClick={() => giveAccount(a, hh)}
                               >
                                 {uiText("Give to household")}
-                              </button>
+                              </Button>
                             )}
                             {isShared && (
                               <span className="shared-badge">
@@ -1636,13 +1640,9 @@ export function HouseholdSettings({
                     {uiText("The household's own budgets, with what's been spent this month, are on the Budgets page for this household.")}
                   </p>
                   <div className="household-card-actions">
-                    <button
-                      type="button"
-                      className="primary"
-                      onClick={() => onOpenBudgets(hh.id)}
-                    >
+                    <Button variant="primary" type="button" onClick={() => onOpenBudgets(hh.id)}>
                       {uiText("See this household's budgets")}
-                    </button>
+                    </Button>
                   </div>
                 </div>
               )}
@@ -1709,13 +1709,9 @@ export function HouseholdSettings({
                   disabled={disabled}
                   onChange={(e) => setNewName(e.target.value)}
                 />
-                <button
-                  type="submit"
-                  className="secondary"
-                  disabled={disabled || !newName.trim()}
-                >
+                <Button variant="secondary" type="submit" disabled={disabled || !newName.trim()}>
                   <Plus size={14} /> {uiText("Create household")}{" "}
-                </button>
+                </Button>
               </form>
             )}
             {demo && households.length === 0 && (
@@ -1725,14 +1721,14 @@ export function HouseholdSettings({
                     "Or look around a sample household: you and a partner, a joint account and a few shared expenses.",
                   )}
                 </p>
-                <button
+                <Button
+                  variant="secondary"
                   type="button"
-                  className="secondary"
                   disabled={disabled}
                   onClick={loadDemoSample}
                 >
                   <Users size={14} /> {uiText("Try a sample household")}
-                </button>
+                </Button>
               </div>
             )}
             <form
@@ -1748,14 +1744,10 @@ export function HouseholdSettings({
                 disabled={disabled}
                 onChange={(e) => setJoinCode(e.target.value)}
               />
-              <button
-                type="submit"
-                className="secondary"
-                disabled={disabled || !joinCode.trim()}
-              >
+              <Button variant="secondary" type="submit" disabled={disabled || !joinCode.trim()}>
                 {" "}
                 {uiText("Join household")}{" "}
-              </button>
+              </Button>
             </form>
           </div>
         )}

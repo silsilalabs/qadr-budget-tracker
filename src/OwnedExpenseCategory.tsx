@@ -3,6 +3,7 @@ import { errorMessage, type Account, type Category, type Transaction } from "./d
 import { translateText as uiText } from "./i18n";
 import { CategoryOptions } from "./CategoryOptions";
 import { CATEGORY_EMPTY_LABELS } from "./categoryOptions";
+import { Button } from "@silsilalabs/ui";
 
 export function ownedExpenseHome(tx: Transaction, account?: Account): string | null {
   return tx.id && (tx.type === "expense" || tx.type === "income") && tx.account_id === account?.id &&
@@ -52,8 +53,12 @@ export function OwnedExpenseCategoryDialog({ transaction, categories, save, clos
         </label>
         {error && <p role="alert">{error}</p>}
         <div className="modal-actions">
-          <button type="button" className="secondary" disabled={busy} onClick={close}>{uiText("Cancel")}</button>
-          <button className="primary" disabled={busy || selected === (current?.id ?? "")}>{uiText("Save category")}</button>
+          <Button variant="secondary" type="button" disabled={busy} onClick={close}>{uiText("Cancel")}</Button>
+          <Button
+            variant="primary"
+            type="submit"
+            disabled={busy || selected === (current?.id ?? "")}
+          >{uiText("Save category")}</Button>
         </div>
       </form>
     </dialog>

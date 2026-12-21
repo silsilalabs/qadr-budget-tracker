@@ -29,8 +29,8 @@ const recurringTab = (page: Page, name: string) =>
 
 const statusTab = (page: Page, name: string) =>
   page
-    .getByRole("tablist", { name: "Schedule status filter" })
-    .getByRole("tab", { name: new RegExp(`^${name}\\b`) });
+    .getByRole("radiogroup", { name: "Schedule status filter" })
+    .getByRole("radio", { name: new RegExp(`^${name}\\b`) });
 
 /** Adds a fixed expense schedule that starts today, through the page header. */
 async function addExpenseSchedule(page: Page, name: string, amount: string) {
@@ -98,7 +98,7 @@ test.describe("Recurring page", () => {
     // Status tabs
     await statusTab(page, "Paused").click();
     await expect(statusTab(page, "Paused")).toHaveAttribute(
-      "aria-selected",
+      "aria-checked",
       "true",
     );
     await expect(scheduleRow(page, "Fitness membership")).toBeVisible();
@@ -287,27 +287,27 @@ test.describe("Recurring page", () => {
     await recurringTab(page, "Upcoming").click();
 
     // Horizon tabs
-    const horizon = page.getByRole("tablist", { name: "Forecast horizon" });
-    await expect(horizon.getByRole("tab", { name: "30 days" })).toHaveAttribute(
-      "aria-selected",
+    const horizon = page.getByRole("radiogroup", { name: "Forecast horizon" });
+    await expect(horizon.getByRole("radio", { name: "30 days" })).toHaveAttribute(
+      "aria-checked",
       "true",
     );
-    await horizon.getByRole("tab", { name: "90 days" }).click();
-    await expect(horizon.getByRole("tab", { name: "90 days" })).toHaveAttribute(
-      "aria-selected",
+    await horizon.getByRole("radio", { name: "90 days" }).click();
+    await expect(horizon.getByRole("radio", { name: "90 days" })).toHaveAttribute(
+      "aria-checked",
       "true",
     );
-    await expect(horizon.getByRole("tab", { name: "30 days" })).toHaveAttribute(
-      "aria-selected",
+    await expect(horizon.getByRole("radio", { name: "30 days" })).toHaveAttribute(
+      "aria-checked",
       "false",
     );
     await expect(page.getByText(/for the next 90 days/)).toBeVisible();
-    await horizon.getByRole("tab", { name: "60 days" }).click();
+    await horizon.getByRole("radio", { name: "60 days" }).click();
     await expect(page.getByText(/for the next 60 days/)).toBeVisible();
 
     // Calendar view
-    const mode = page.getByRole("tablist", { name: "Upcoming view mode" });
-    await mode.getByRole("tab", { name: "Calendar", exact: true }).click();
+    const mode = page.getByRole("radiogroup", { name: "Upcoming view mode" });
+    await mode.getByRole("radio", { name: "Calendar", exact: true }).click();
     await expect(horizon).toHaveCount(0);
     await expect(page.getByText(/scheduled in month/)).toBeVisible();
 
@@ -349,7 +349,7 @@ test.describe("Recurring page", () => {
       .click();
     await expect(trigger).not.toHaveAttribute("aria-label", initial!);
 
-    await mode.getByRole("tab", { name: "Chronological", exact: true }).click();
+    await mode.getByRole("radio", { name: "Chronological", exact: true }).click();
     await expect(page.locator(".calendar-grid")).toHaveCount(0);
     await expect(occurrenceRow(page, name).first()).toBeVisible();
   });
@@ -431,8 +431,8 @@ const goalCard = (page: Page, name: string) =>
 
 const goalStatusTab = (page: Page, name: string) =>
   page
-    .getByRole("tablist", { name: "Filter goals by status" })
-    .getByRole("tab", { name, exact: true });
+    .getByRole("radiogroup", { name: "Filter goals by status" })
+    .getByRole("radio", { name, exact: true });
 
 /** Adds a savings goal with no saved amount yet. */
 async function addGoal(page: Page, name: string, target: string) {
@@ -498,7 +498,7 @@ test.describe("Goals page", () => {
 
     await goalStatusTab(page, "Completed").click();
     await expect(goalStatusTab(page, "Completed")).toHaveAttribute(
-      "aria-selected",
+      "aria-checked",
       "true",
     );
     await expect(goalCard(page, "Eid getaway")).toBeVisible();
@@ -601,8 +601,8 @@ test.describe("Goals page", () => {
       dialog.getByRole("heading", { name: "Contribute or withdraw" }),
     ).toBeVisible();
     await expect(
-      dialog.getByRole("tab", { name: "Contribute" }),
-    ).toHaveAttribute("aria-selected", "true");
+      dialog.getByRole("radio", { name: "Contribute" }),
+    ).toHaveAttribute("aria-checked", "true");
     await dialog.getByLabel(/^\s*Amount/).fill("250");
     await dialog.getByLabel(/^\s*Notes/).fill("E2E first top-up");
     await dialog
@@ -682,9 +682,9 @@ test.describe("Goals page", () => {
 
     await card.getByRole("button", { name: "Contribute", exact: true }).click();
     const dialog = topDialog(page);
-    await dialog.getByRole("tab", { name: "Withdraw" }).click();
-    await expect(dialog.getByRole("tab", { name: "Withdraw" })).toHaveAttribute(
-      "aria-selected",
+    await dialog.getByRole("radio", { name: "Withdraw" }).click();
+    await expect(dialog.getByRole("radio", { name: "Withdraw" })).toHaveAttribute(
+      "aria-checked",
       "true",
     );
     await dialog.getByLabel(/^\s*Amount/).fill("999999");

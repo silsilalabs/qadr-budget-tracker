@@ -19,6 +19,7 @@ import { errorMessage, plural, today, type Ledger } from "./domain";
 import { downloadBlob, transactionsToCsv } from "./export";
 import { brandFilePrefix } from "./brand";
 import { withoutHouseholdOwned } from "./demoHousehold";
+import { Button } from "@silsilalabs/ui";
 
 export function DataBackup({
   ledger,
@@ -206,24 +207,24 @@ export function DataBackup({
       </div>
 
       <div className="data-backup-actions">
-        <button
+        <Button
+          variant="secondary"
           type="button"
-          className="secondary"
           disabled={disabled || ledger.transactions.length === 0}
           onClick={() => void handleExportCsv()}
         >
           <FileSpreadsheet size={15} />{" "}
           {uiText("Export transactions (CSV)")}{" "}
-        </button>
-        <button
+        </Button>
+        <Button
+          variant="secondary"
           type="button"
-          className="secondary"
           disabled={disabled}
           onClick={() => void handleExportJson()}
         >
           <FileJson size={15} /> <Download size={14} />{" "}
           {uiText("Full backup (JSON)")}{" "}
-        </button>
+        </Button>
       </div>
 
       <div className="data-backup-restore">
@@ -350,18 +351,18 @@ export function DataBackup({
             </label>
 
             <div className="data-backup-restore-actions">
-              <button
+              <Button
+                variant="primary"
                 type="button"
-                className="primary"
                 disabled={disabled || !confirmed}
                 onClick={() => void handleRestore()}
               >
                 <Upload size={15} />{" "}
                 {restoring ? uiText("Restoring…") : uiText("Confirm & restore")}
-              </button>
-              <button
+              </Button>
+              <Button
+                variant="secondary"
                 type="button"
-                className="secondary"
                 disabled={disabled}
                 onClick={() => {
                   setParsed(null);
@@ -373,7 +374,7 @@ export function DataBackup({
               >
                 {" "}
                 {uiText("Cancel")}{" "}
-              </button>
+              </Button>
             </div>
           </div>
         )}

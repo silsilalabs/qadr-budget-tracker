@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { Account } from "./domain";
 import { useLocale } from "./i18n";
+import { Button } from "@silsilalabs/ui";
 
 /** Two full rows of four on a wide screen. */
 export const HOME_ACCOUNT_LIMIT = 8;
@@ -85,12 +86,12 @@ export function HomeAccountPicker({
         ))}
       </div>
       <div className="home-account-actions">
-        <button type="button" className="secondary" onClick={onCancel}>
+        <Button variant="secondary" type="button" onClick={onCancel}>
           {t("home.cancel")}
-        </button>
-        <button type="button" className="primary" onClick={() => onSave(picks)}>
+        </Button>
+        <Button variant="primary" type="button" onClick={() => onSave(picks)}>
           {t("home.save")}
-        </button>
+        </Button>
       </div>
     </fieldset>
   );

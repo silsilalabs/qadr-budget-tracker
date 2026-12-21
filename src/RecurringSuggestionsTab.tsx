@@ -23,6 +23,7 @@ import {
   formatShortDate,
   frequencyLabels,
 } from "./RecurringView";
+import { Button } from "@silsilalabs/ui";
 
 export function RecurringSuggestionsTab({
   ledger,
@@ -124,9 +125,11 @@ export function RecurringSuggestionsTab({
           </div>
 
           <div className="supporting-disclosure">
-            <button
+            <Button
+              variant="text"
+              size="sm"
+              className="disclosure-btn"
               type="button"
-              className="text-button small disclosure-btn"
               onClick={() =>
                 setExpandedPattern(isExpanded ? null : pattern.patternKey)
               }
@@ -140,7 +143,7 @@ export function RecurringSuggestionsTab({
                   transform: isExpanded ? "rotate(180deg)" : "none",
                 }}
               />
-            </button>
+            </Button>
 
             {isExpanded && (
               <div className="supporting-list">
@@ -164,27 +167,30 @@ export function RecurringSuggestionsTab({
         </div>
 
         <div className="card-actions">
-          <button
+          <Button
+            variant="secondary"
+            size="sm"
             type="button"
-            className="secondary compact-btn"
             disabled={busy}
             onClick={() => onDismissPattern?.(pattern.patternKey)}
           >
             {" "}
             {uiText("Dismiss")}{" "}
-          </button>
-          <button
+          </Button>
+          <Button
+            variant="secondary"
+            size="sm"
             type="button"
-            className="secondary compact-btn"
             disabled={busy}
             onClick={() => onEditPattern?.(pattern)}
           >
             <Pencil size={13} />{" "}
             {uiText(pattern.resumesScheduleId ? "Edit & resume" : "Edit & create")}{" "}
-          </button>
-          <button
+          </Button>
+          <Button
+            variant="primary"
+            size="sm"
             type="button"
-            className="primary compact-btn"
             disabled={busy}
             onClick={() => onAcceptPattern?.(pattern)}
           >
@@ -194,7 +200,7 @@ export function RecurringSuggestionsTab({
               : pattern.resumesScheduleId
                 ? uiText("Resume schedule")
                 : uiText("Accept & schedule")}
-          </button>
+          </Button>
         </div>
       </article>
     );
@@ -217,14 +223,15 @@ export function RecurringSuggestionsTab({
           </p>
         </div>
         {onRunReconciliation && (
-          <button
+          <Button
+            variant="secondary"
+            size="sm"
             type="button"
-            className="secondary compact-btn"
             disabled={busy}
             onClick={onRunReconciliation}
           >
             <RefreshCw size={14} /> {uiText("Scan transactions")}{" "}
-          </button>
+          </Button>
         )}
       </div>
 
@@ -310,9 +317,10 @@ export function RecurringSuggestionsTab({
                 </div>
 
                 <div className="card-actions">
-                  <button
+                  <Button
+                    variant="secondary"
+                    size="sm"
                     type="button"
-                    className="secondary compact-btn"
                     disabled={busy}
                     onClick={() =>
                       onDismissMatchCandidate?.(candidate.matchKey)
@@ -320,15 +328,16 @@ export function RecurringSuggestionsTab({
                   >
                     {" "}
                     {uiText("Dismiss")}{" "}
-                  </button>
-                  <button
+                  </Button>
+                  <Button
+                    variant="primary"
+                    size="sm"
                     type="button"
-                    className="primary compact-btn"
                     disabled={busy}
                     onClick={() => onConfirmMatchCandidate?.(candidate)}
                   >
                     <Check size={14} /> {uiText("Confirm match")}{" "}
-                  </button>
+                  </Button>
                 </div>
               </article>
             ))}

@@ -358,15 +358,27 @@ export function MobileHome({
             <div className="m-section-head">
               <span className="m-section-title">{uiText("Accounts")}</span>
               <div className="home-account-actions">
-                <button type="button" className="m-link-btn" onClick={onOpenAccounts}>{uiText("Manage")}</button>
-                {onAddAccount && <button type="button" className="m-pill-btn is-soft" aria-label={t("home.addAccount")} onClick={onAddAccount}>
+                <Button variant="text" size="sm" type="button" onClick={onOpenAccounts}>{uiText("Manage")}</Button>
+                {onAddAccount && <Button
+                  variant="secondary"
+                  size="sm"
+                  type="button"
+                  aria-label={t("home.addAccount")}
+                  onClick={onAddAccount}
+                >
                   <Plus size={14} aria-hidden /> {t("home.add")}
-                </button>}
-                <button type="button" className="m-pill-btn is-soft" aria-label={t("home.editAccounts")}
-                  aria-expanded={editingAccounts} disabled={!ledger.accounts.length}
-                  onClick={() => setEditingAccountsFor(editingAccounts ? null : homeScopeKey)}>
+                </Button>}
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  type="button"
+                  aria-label={t("home.editAccounts")}
+                  aria-expanded={editingAccounts}
+                  disabled={!ledger.accounts.length}
+                  onClick={() => setEditingAccountsFor(editingAccounts ? null : homeScopeKey)}
+                >
                   <Pencil size={14} aria-hidden /> {t("home.edit")}
-                </button>
+                </Button>
               </div>
             </div>
             {editingAccounts && <HomeAccountPicker key={homeScopeKey} accounts={sortByBudget(ledger.accounts)}
@@ -450,9 +462,9 @@ export function MobileHome({
         <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
           <div className="m-section-head">
             <span className="m-section-title">{uiText("Recent Activity")}</span>
-            <button type="button" className="m-link-btn" onClick={onOpenActivity}>
+            <Button variant="text" size="sm" type="button" onClick={onOpenActivity}>
               {uiText("See all")}
-            </button>
+            </Button>
           </div>
 
           {recentTx.length === 0 ? (
@@ -579,7 +591,6 @@ export function MobileHome({
             label={hidden ? uiText("Show balances") : uiText("Hide balances")}
             variant="ghost"
             size="sm"
-            className="m-icon-circle"
             onClick={onToggleHidden}
           />
           {!editing && (
@@ -588,12 +599,11 @@ export function MobileHome({
               label={t("home.customize")}
               variant="ghost"
               size="sm"
-              className="m-icon-circle"
               onClick={homeEdit.start}
             />
           )}
         {demo && (
-          <Button variant="secondary" size="sm" className="m-pill-btn is-soft" onClick={onExitDemo}>
+          <Button variant="secondary" size="sm" onClick={onExitDemo}>
             {uiText("Demo · Sign in")}
           </Button>
         )}

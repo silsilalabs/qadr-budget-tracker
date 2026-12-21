@@ -4,6 +4,7 @@ import { confirmDialog } from "./dialogStore";
 import { translateText as uiText } from "./i18n";
 import type { ZewarLinkState } from "./useZewarLink";
 import { normalizeZewarCode, zewarPieceCount } from "./zewarLink";
+import { Button } from "@silsilalabs/ui";
 
 /** Settings > Connect Zewar: show a Zewar jewellery portfolio in Net Worth. */
 export function ZewarLinkSettings({
@@ -104,17 +105,22 @@ export function ZewarLinkSettings({
             </p>
           )}
           <div className="data-backup-actions">
-            <button
+            <Button
+              variant="secondary"
               type="button"
-              className="secondary"
               disabled={link.busy}
               onClick={() => void link.refresh(true)}
             >
               <RefreshCw size={14} /> {uiText("Update now")}
-            </button>
-            <button type="button" className="secondary" disabled={link.busy} onClick={() => void disconnect()}>
+            </Button>
+            <Button
+              variant="secondary"
+              type="button"
+              disabled={link.busy}
+              onClick={() => void disconnect()}
+            >
               <Unlink size={14} /> {uiText("Disconnect")}
-            </button>
+            </Button>
           </div>
           {movable > 0 &&
             (connected.canImport ? (
@@ -123,9 +129,14 @@ export function ZewarLinkSettings({
                   {uiText("You also have metal holdings here. Move them into Zewar so each piece is counted once.")}
                 </p>
                 <div className="data-backup-actions">
-                  <button type="button" className="primary" disabled={link.busy} onClick={() => void move()}>
+                  <Button
+                    variant="primary"
+                    type="button"
+                    disabled={link.busy}
+                    onClick={() => void move()}
+                  >
                     {uiText("Move to Zewar")} ({movable})
-                  </button>
+                  </Button>
                 </div>
               </div>
             ) : (
@@ -161,9 +172,9 @@ export function ZewarLinkSettings({
               maxLength={30}
               onChange={(e) => setCode(e.target.value)}
             />
-            <button type="submit" className="primary" disabled={link.busy || !code.trim()}>
+            <Button variant="primary" type="submit" disabled={link.busy || !code.trim()}>
               {uiText("Connect")}
-            </button>
+            </Button>
           </form>
           {codeError && <p className="error small">{codeError}</p>}
         </>

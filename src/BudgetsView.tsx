@@ -500,10 +500,14 @@ export function BudgetsPage({
   const [ownedForm, setOwnedForm] = useState<OwnedForm | null>(null);
   const [ownedSaving, setOwnedSaving] = useState(false);
   const moveButton = (budget: Budget, categoryName: string) => workspaceItemOperations && (
-    <button className="text-button" aria-label={`${uiText("Move budget")}: ${categoryName}`} disabled={busy || ownedSaving}
-      onClick={() => setMoving({ budget, categoryName })}>
+    <Button
+      variant="text"
+      aria-label={`${uiText("Move budget")}: ${categoryName}`}
+      disabled={busy || ownedSaving}
+      onClick={() => setMoving({ budget, categoryName })}
+    >
       {uiText("Move")}
-    </button>
+    </Button>
   );
   useEffect(() => {
     let active = true;
@@ -628,22 +632,22 @@ export function BudgetsPage({
       rowActions={(budget, name) => (
         <>
           {moveButton(budget, name)}
-          <button
-            className="icon-button"
-            aria-label={`Edit ${name} budget ${budgetPeriod(budget)}`}
+          <IconButton
+            icon={Pencil}
+            label={`Edit ${name} budget ${budgetPeriod(budget)}`}
+            variant="text"
+            size="sm"
             disabled={busy}
             onClick={() => onEdit(budget)}
-          >
-            <Pencil size={15} />
-          </button>
-          <button
-            className="icon-button"
-            aria-label={`Delete ${name} budget ${budgetPeriod(budget)}`}
+          />
+          <IconButton
+            icon={Trash2}
+            label={`Delete ${name} budget ${budgetPeriod(budget)}`}
+            variant="text"
+            size="sm"
             disabled={busy}
             onClick={() => onDelete(budget)}
-          >
-            <Trash2 size={15} />
-          </button>
+          />
         </>
       )}
       menuFor={(budget, title, moves) => standardItemMenu(actions, "budget", budget, title, moves ?? {})}
@@ -711,32 +715,32 @@ export function BudgetsPage({
           <>
             {moveButton(budget, name)}
             {!budget.end_month && (
-              <button
-                className="text-button"
+              <Button
+                variant="text"
                 aria-label={`${uiText("End budget")}: ${name}`}
                 disabled={busyNow}
                 onClick={() => end(budget)}
               >
                 {uiText("End")}
-              </button>
+              </Button>
             )}
-            <button
-              className="icon-button"
-              aria-label={`Edit ${name} budget ${budgetPeriod(budget)}`}
+            <IconButton
+              icon={Pencil}
+              label={`Edit ${name} budget ${budgetPeriod(budget)}`}
+              variant="text"
+              size="sm"
               disabled={busyNow}
               onClick={() => edit(budget)}
-            >
-              <Pencil size={15} />
-            </button>
+            />
             {canDelete && (
-              <button
-                className="icon-button"
-                aria-label={`Delete ${name} budget ${budgetPeriod(budget)}`}
+              <IconButton
+                icon={Trash2}
+                label={`Delete ${name} budget ${budgetPeriod(budget)}`}
+                variant="text"
+                size="sm"
                 disabled={busyNow}
                 onClick={() => remove(budget, name)}
-              >
-                <Trash2 size={15} />
-              </button>
+              />
             )}
           </>
         )}
@@ -886,10 +890,10 @@ export function BudgetReportPanel({
             {multiMonth && " · budgets add up across the months they cover"}
           </p>
         </div>
-        <button className="text-button" onClick={onManage}>
+        <Button variant="text" onClick={onManage}>
           {" "}
           {uiText("Manage budgets")} <ArrowRight size={15} />
-        </button>
+        </Button>
       </div>
       {report.rows.length > 0 ? (
         <>
@@ -1161,7 +1165,6 @@ export function BudgetEditorModal({
           <Button
             type="submit"
             variant="primary"
-            className="primary"
             loading={busy}
             disabled={busy || !ledger.categories.length}
           >

@@ -107,7 +107,13 @@
 }
 
 /* Drag to reorder (src/ui/reorder.ts) */
-.icon-button.reorder-handle {
+.reorder-handle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: none;
+  border: 0;
+  border-radius: var(--sl-radius-control);
   width: 24px;
   min-width: 24px;
   height: 28px;
@@ -118,9 +124,9 @@
   touch-action: none;
   opacity: 0.55;
 }
-.icon-button.reorder-handle:hover,
-.icon-button.reorder-handle:focus-visible,
-[data-reorder-id]:hover .icon-button.reorder-handle {
+.reorder-handle:hover,
+.reorder-handle:focus-visible,
+[data-reorder-id]:hover .reorder-handle {
   opacity: 1;
 }
 body.is-reordering,

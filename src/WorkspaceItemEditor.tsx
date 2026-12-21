@@ -15,6 +15,7 @@ import { formatLocalizedDate, formatLocalizedNumber, translateText as uiText } f
 import type { ScopeHousehold } from "./scope";
 import { CategoryOptions } from "./CategoryOptions";
 import { CATEGORY_EMPTY_LABELS } from "./categoryOptions";
+import { Button, IconButton } from "@silsilalabs/ui";
 
 export type CategoryBatchEdit = {
   id: string;
@@ -268,15 +269,15 @@ export function WorkspaceItemEditor(
             kind === "budget" ? "Move budget" : "Edit selected categories",
           )}
         </h2>
-        <button
+        <IconButton
+          icon={X}
+          label={uiText("Close dialog")}
+          variant="text"
+          size="sm"
           type="button"
-          className="icon-button"
-          aria-label={uiText("Close dialog")}
           disabled={saving}
           onClick={onClose}
-        >
-          <X size={21} />
-        </button>
+        />
       </div>
       <form onSubmit={submit}>
         <label>
@@ -440,17 +441,12 @@ export function WorkspaceItemEditor(
           </p>
         )}
         <div className="modal-actions">
-          <button
-            type="button"
-            className="secondary"
-            disabled={saving}
-            onClick={onClose}
-          >
+          <Button variant="secondary" type="button" disabled={saving} onClick={onClose}>
             {uiText("Cancel")}
-          </button>
-          <button
+          </Button>
+          <Button
+            variant="primary"
             type="submit"
-            className="primary"
             disabled={
               saving ||
               loading ||
@@ -469,7 +465,7 @@ export function WorkspaceItemEditor(
                     preview.moving_transactions,
                   )
                 : uiText(destination ? "Move to workspace" : "Save changes")}
-          </button>
+          </Button>
         </div>
       </form>
     </dialog>
@@ -584,9 +580,9 @@ function MovePreviewNotice({
         </ul>
       )}
       {listed > rows.length && (
-        <button type="button" className="text-button" onClick={onShowMore}>
+        <Button variant="text" type="button" onClick={onShowMore}>
           {withCount("Show more ({count} left)", listed - rows.length)}
-        </button>
+        </Button>
       )}
       {moving > listed && (
         <p className="muted small">

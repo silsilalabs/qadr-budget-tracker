@@ -188,7 +188,6 @@ export function MobileInsights({
                 variant="secondary"
                 size="sm"
                 leadingIcon={ListPlus}
-                className="m-pill-btn is-soft"
                 onClick={onBulkAddBudgets}
               >
                 {uiText("Several")}
@@ -199,7 +198,6 @@ export function MobileInsights({
                 variant="primary"
                 size="sm"
                 leadingIcon={Plus}
-                className="m-pill-btn is-brand"
                 onClick={() => onAddBudget()}
               >
                 {uiText("Add Budget")}
@@ -509,13 +507,9 @@ export function MobileInsights({
               <div style={{ fontSize: 14, fontWeight: 800, color: "var(--m-text)" }}>
                 {uiText("No budgets set for this month")}
               </div>
-              {onAddBudget && <button
-                type="button"
-                className="m-pill-btn is-brand"
-                onClick={() => onAddBudget()}
-              >
+              {onAddBudget && <Button variant="primary" size="sm" type="button" onClick={() => onAddBudget()}>
                 <Plus size={14} /> {uiText("Create first budget")}
-              </button>}
+              </Button>}
             </div>
           ) : (
             <div className="m-list-card">
@@ -624,13 +618,14 @@ export function MobileInsights({
                         {fmt(actual)} {uiText("spent")}
                       </div>
                     </div>
-                    {onAddBudget && <button
+                    {onAddBudget && <Button
+                      variant="secondary"
+                      size="sm"
                       type="button"
-                      className="m-pill-btn is-soft"
                       onClick={() => onAddBudget(category.id)}
                     >
                       + {uiText("Budget")}
-                    </button>}
+                    </Button>}
                   </div>
                 ))}
               </div>

@@ -2,6 +2,7 @@ import { translateText as uiText } from "./i18n";
 import { useMemo, useState } from "react";
 import { Search, Smile } from "lucide-react";
 import { emojiGroups, searchEmojis } from "./emojiData";
+import { Button } from "@silsilalabs/ui";
 
 const palette = [
   "#1d5b48",
@@ -40,9 +41,9 @@ export function ColorPicker({
           />
         ))}
       </div>
-      <button
+      <Button
+        variant="secondary"
         type="button"
-        className="secondary"
         onClick={() =>
           setChoices(
             Array.from(
@@ -57,7 +58,7 @@ export function ColorPicker({
       >
         {" "}
         {uiText("Shuffle colors")}{" "}
-      </button>
+      </Button>
       <label className="custom-color">
         {" "}
         {uiText("Full color picker")}{" "}
@@ -108,9 +109,9 @@ export function EmojiField({ defaultValue = "" }: { defaultValue?: string }) {
         >
           {emoji || <Smile size={20} />}
         </button>
-        <button
+        <Button
+          variant="secondary"
           type="button"
-          className="secondary"
           aria-expanded={open}
           onClick={() => setOpen((o) => !o)}
         >
@@ -119,16 +120,12 @@ export function EmojiField({ defaultValue = "" }: { defaultValue?: string }) {
             : emoji
               ? uiText("Change")
               : uiText("Pick an emoji")}
-        </button>
+        </Button>
         {emoji && (
-          <button
-            type="button"
-            className="text-button"
-            onClick={() => pick("")}
-          >
+          <Button variant="text" type="button" onClick={() => pick("")}>
             {" "}
             {uiText("Remove")}{" "}
-          </button>
+          </Button>
         )}
       </div>
       {open && (

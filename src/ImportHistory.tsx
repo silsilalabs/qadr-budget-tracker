@@ -10,6 +10,7 @@ import {
   type Transaction,
 } from "./domain";
 import { planImportUndo, type ImportUndoReason } from "./importBatches";
+import { Button } from "@silsilalabs/ui";
 
 const SOURCE_LABEL: Record<ImportBatchSource, string> = {
   csv: "CSV file",
@@ -152,14 +153,14 @@ function BatchRow({
       </ul>
       {!open ? (
         <div className="data-backup-actions">
-          <button
+          <Button
+            variant="secondary"
             type="button"
-            className="secondary"
             disabled={busy || remaining === 0}
             onClick={() => onReview(true)}
           >
             {remaining === 0 ? uiText("Nothing left to undo") : uiText("Review undo")}
-          </button>
+          </Button>
         </div>
       ) : (
         <>
@@ -196,18 +197,18 @@ function BatchRow({
             </>
           )}
           <div className="data-backup-actions">
-            <button
+            <Button
+              variant="danger"
               type="button"
-              className="primary danger"
               disabled={busy || plan.remove.length === 0}
               onClick={() => onUndo(plan.remove.map((t) => t.id))}
             >
               {uiText("Remove")} {plan.remove.length}{" "}
               {uiText(plan.remove.length === 1 ? "transaction" : "transactions")}
-            </button>
-            <button type="button" className="secondary" onClick={() => onReview(false)}>
+            </Button>
+            <Button variant="secondary" type="button" onClick={() => onReview(false)}>
               {uiText("Cancel")}
-            </button>
+            </Button>
           </div>
         </>
       )}

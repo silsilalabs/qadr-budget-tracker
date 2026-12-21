@@ -28,6 +28,7 @@ import {
 } from "./transferMatch";
 import { CategoryOptions } from "./CategoryOptions";
 import { CATEGORY_EMPTY_LABELS } from "./categoryOptions";
+import { Button } from "@silsilalabs/ui";
 
 type Edit = Partial<
   Pick<ImportTransaction, "date" | "payee" | "category_id" | "type">
@@ -286,14 +287,16 @@ export function PdfImport({
           <span className="eyebrow">{uiText("PRIVATE BROWSER PARSING")}</span>
           <h2 id="pdf-title">{uiText("Import PDF statement")}</h2>
         </div>
-        <button
-          className="icon-button"
+        <Button
+          variant="text"
+          size="sm"
+          iconOnly
           disabled={busy}
           onClick={onClose}
           aria-label={uiText("Close PDF import")}
         >
           ×
-        </button>
+        </Button>
       </div>
       <div className="csv-body">
         <p className="muted">
@@ -328,14 +331,14 @@ export function PdfImport({
             />
           </label>
           {chosenFile && !pages && (
-            <button
+            <Button
+              variant="secondary"
               type="button"
-              className="secondary"
               disabled={reading}
               onClick={() => void handleFile(chosenFile)}
             >
               {uiText("Retry with password")}
-            </button>
+            </Button>
           )}
           {filename && parsed && (
             <p className="small">
@@ -612,9 +615,9 @@ export function PdfImport({
                             <span>{status}</span>
                             {match && (
                               <div className="csv-category-actions">
-                                <button
+                                <Button
+                                  variant="secondary"
                                   type="button"
-                                  className="secondary"
                                   onClick={() =>
                                     setDecisions((prev) => {
                                       const next = new Map(prev);
@@ -629,7 +632,7 @@ export function PdfImport({
                                   {appliedMatch
                                     ? uiText("Not a transfer")
                                     : uiText("Mark transfer")}
-                                </button>
+                                </Button>
                               </div>
                             )}
                           </td>
@@ -658,19 +661,19 @@ export function PdfImport({
             total={total}
           />
         )}
-        <button className="secondary" disabled={busy} onClick={onClose}>
+        <Button variant="secondary" disabled={busy} onClick={onClose}>
           {" "}
           {uiText("Cancel")}{" "}
-        </button>
-        <button
-          className="primary"
+        </Button>
+        <Button
+          variant="primary"
           disabled={busy || !selected.length || !account}
           onClick={() => void submit()}
         >
           {busy
             ? uiText("Importing…")
             : `Import ${selected.length} transactions`}
-        </button>
+        </Button>
       </div>
     </dialog>
   );

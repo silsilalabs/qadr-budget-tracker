@@ -7,6 +7,7 @@ import {
   normalizeTag,
   normalizeTags,
 } from "./enrichment";
+import { Button } from "@silsilalabs/ui";
 
 export function TagInput({
   tags,
@@ -84,15 +85,16 @@ export function TagInput({
           }}
         />
         {draft.trim() && (
-          <button
+          <Button
+            variant="secondary"
+            size="sm"
             type="button"
-            className="secondary compact-btn"
             disabled={disabled || tags.length >= MAX_TAGS_PER_TX}
             onClick={() => addRaw(draft)}
           >
             {" "}
             {uiText("Add")}{" "}
-          </button>
+          </Button>
         )}
       </div>
       {unusedSuggestions.length > 0 && (

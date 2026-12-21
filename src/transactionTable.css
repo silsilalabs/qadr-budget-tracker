@@ -170,14 +170,14 @@
 .tx-balance.is-negative {
   color: var(--sl-expense);
 }
-.tx-actions .icon-button {
+.tx-actions .sl-button--icon-only {
   opacity: 0;
   min-width: 28px;
   min-height: 28px;
   padding: 5px;
 }
-.tx-table tr:hover .tx-actions .icon-button,
-.tx-table tr:focus-within .tx-actions .icon-button {
+.tx-table tr:hover .tx-actions .sl-button--icon-only,
+.tx-table tr:focus-within .tx-actions .sl-button--icon-only {
   opacity: 1;
 }
 .tx-more {
@@ -222,7 +222,7 @@
   white-space: nowrap;
 }
 @media (hover: none) {
-  .tx-actions .icon-button {
+  .tx-actions .sl-button--icon-only {
     opacity: 1;
   }
 }
@@ -400,14 +400,14 @@
   gap: 2px;
   flex-shrink: 0;
 }
-.tx-card-actions .icon-button {
+.tx-card-actions .sl-button--icon-only {
   opacity: 0;
   min-width: 30px;
   min-height: 30px;
   padding: 6px;
 }
-.tx-card:hover .tx-card-actions .icon-button,
-.tx-card:focus-within .tx-card-actions .icon-button {
+.tx-card:hover .tx-card-actions .sl-button--icon-only,
+.tx-card:focus-within .tx-card-actions .sl-button--icon-only {
   opacity: 1;
 }
 .tx-relaxed .tx-more {
@@ -415,7 +415,7 @@
   padding-bottom: 0;
 }
 @media (hover: none) {
-  .tx-card-actions .icon-button {
+  .tx-card-actions .sl-button--icon-only {
     opacity: 1;
   }
 }
@@ -472,7 +472,7 @@
     grid-area: actions;
     justify-content: flex-end;
   }
-  .tx-card-actions .icon-button {
+  .tx-card-actions .sl-button--icon-only {
     opacity: 1;
   }
 }

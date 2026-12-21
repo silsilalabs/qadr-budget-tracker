@@ -33,6 +33,7 @@ import { emojiGroups } from "../emojiData";
 import { useLocale, type Locale } from "../i18n";
 import { RecommendedCategoriesChooser } from "../RecommendedCategoriesChooser";
 import { RECOMMENDED_CATEGORY_PALETTE } from "../recommendedCategories";
+import { Button, IconButton, Chip } from "@silsilalabs/ui";
 
 type SetupAccountKind = "current" | "savings" | "credit_card" | "cash";
 
@@ -119,15 +120,13 @@ export function BasicsSetupForm({
         <span className="tour-field-label">{t("tour.basics.language")}</span>
         <div className="tour-seg-row" role="group" aria-label={t("tour.basics.language")}>
           {(["en", "ar"] as Locale[]).map((code) => (
-            <button
+            <Chip
+              selected={locale === code}
               key={code}
-              type="button"
-              className={`tour-chip ${locale === code ? "is-selected" : ""}`}
-              aria-pressed={locale === code}
-              onClick={() => setLocale(code)}
+              onPress={() => setLocale(code)}
             >
               {code === "en" ? t("settings.langEn") : t("settings.langAr")}
-            </button>
+            </Chip>
           ))}
         </div>
       </div>
@@ -135,40 +134,31 @@ export function BasicsSetupForm({
       <div className="tour-field">
         <span className="tour-field-label">{t("tour.basics.theme")}</span>
         <div className="tour-seg-row" role="group" aria-label={t("tour.basics.theme")}>
-          <button
-            type="button"
-            className={`tour-chip ${theme === "light" ? "is-selected" : ""}`}
-            aria-pressed={theme === "light"}
-            onClick={() => {
+          <Chip
+            selected={theme === "light"}
+            onPress={() => {
               setTheme("light");
               applyAppTheme("light");
             }}
           >
             <Sun size={15} aria-hidden /> {t("tour.basics.themeLight")}
-          </button>
-          <button
-            type="button"
-            className={`tour-chip ${theme === "dark" ? "is-selected" : ""}`}
-            aria-pressed={theme === "dark"}
-            onClick={() => {
+          </Chip>
+          <Chip
+            selected={theme === "dark"}
+            onPress={() => {
               setTheme("dark");
               applyAppTheme("dark");
             }}
           >
             <Moon size={15} aria-hidden /> {t("tour.basics.themeDark")}
-          </button>
+          </Chip>
         </div>
       </div>
 
       <div className="tour-form-actions">
-        <button
-          type="button"
-          className="primary"
-          disabled={saving}
-          onClick={() => void handleSave()}
-        >
+        <Button variant="primary" type="button" disabled={saving} onClick={() => void handleSave()}>
           {t("tour.basics.saveContinue")} <ArrowRight size={15} className="rtl-flip" aria-hidden />
-        </button>
+        </Button>
       </div>
     </div>
   );
@@ -366,16 +356,14 @@ export function AccountsSetupForm({
           {kindOptions.map(({ kind, icon: Icon, label }) => {
             const active = selectedKinds.includes(kind);
             return (
-              <button
+              <Chip
+                selected={active}
                 key={kind}
-                type="button"
-                className={`tour-chip ${active ? "is-selected" : ""}`}
-                aria-pressed={active}
                 disabled={saving || busy}
-                onClick={() => toggleKind(kind)}
+                onPress={() => toggleKind(kind)}
               >
                 <Icon size={15} aria-hidden /> {label}
-              </button>
+              </Chip>
             );
           })}
         </div>
@@ -493,17 +481,12 @@ export function AccountsSetupForm({
       )}
 
       <div className="tour-form-actions">
-        <button
-          type="button"
-          className="text-button"
-          disabled={saving || busy}
-          onClick={onAddMyself}
-        >
+        <Button variant="text" type="button" disabled={saving || busy} onClick={onAddMyself}>
           {t("tour.accounts.addMyself")}
-        </button>
-        <button
+        </Button>
+        <Button
+          variant="primary"
           type="button"
-          className="primary"
           disabled={
             saving ||
             busy ||
@@ -517,7 +500,7 @@ export function AccountsSetupForm({
               ? t("tour.accounts.createContinue")
               : t("tour.next")}
           <ArrowRight size={15} className="rtl-flip" aria-hidden />
-        </button>
+        </Button>
       </div>
     </div>
   );
@@ -611,13 +594,14 @@ export function CategoriesSetupForm({
   if (choice === "recommended") {
     return (
       <div className="tour-form-body">
-        <button
+        <Button
+          variant="text"
+          className="tour-back-link"
           type="button"
-          className="text-button tour-back-link"
           onClick={() => setChoice("pick")}
         >
           ← {t("tour.categories.backToChoices")}
-        </button>
+        </Button>
         <RecommendedCategoriesChooser
           compact
           existingCategories={ledger.categories}
@@ -633,13 +617,14 @@ export function CategoriesSetupForm({
   if (choice === "custom") {
     return (
       <div className="tour-form-body">
-        <button
+        <Button
+          variant="text"
+          className="tour-back-link"
           type="button"
-          className="text-button tour-back-link"
           onClick={() => setChoice("pick")}
         >
           ← {t("tour.categories.backToChoices")}
-        </button>
+        </Button>
         <p className="muted small">{t("tour.categories.customHint")}</p>
         <div className="tour-custom-cat-list">
           {customRows.map((row, idx) => (
@@ -695,43 +680,38 @@ export function CategoriesSetupForm({
                 ))}
               </div>
               {customRows.length > 1 && (
-                <button
+                <IconButton
+                  icon={Trash2}
+                  label={t("tour.categories.removeRow")}
+                  variant="text"
+                  size="sm"
                   type="button"
-                  className="icon-button"
-                  aria-label={t("tour.categories.removeRow")}
                   onClick={() =>
                     setCustomRows((prev) => prev.filter((r) => r.id !== row.id))
                   }
-                >
-                  <Trash2 size={14} />
-                </button>
+                />
               )}
             </div>
           ))}
         </div>
-        <button
-          type="button"
-          className="secondary"
-          disabled={saving || busy}
-          onClick={addCustomRow}
-        >
+        <Button variant="secondary" type="button" disabled={saving || busy} onClick={addCustomRow}>
           <Plus size={14} aria-hidden /> {t("tour.categories.addAnother")}
-        </button>
+        </Button>
         {error && (
           <div className="error" role="alert">
             {error}
           </div>
         )}
         <div className="tour-form-actions">
-          <button
+          <Button
+            variant="primary"
             type="button"
-            className="primary"
             disabled={saving || busy}
             onClick={() => void saveCustom()}
           >
             {t("tour.categories.saveCustom")}{" "}
             <ArrowRight size={15} className="rtl-flip" aria-hidden />
-          </button>
+          </Button>
         </div>
       </div>
     );
@@ -948,23 +928,18 @@ export function BudgetsSetupForm({
       )}
 
       <div className="tour-form-actions">
-        <button
-          type="button"
-          className="text-button"
-          disabled={saving || busy}
-          onClick={onContinue}
-        >
+        <Button variant="text" type="button" disabled={saving || busy} onClick={onContinue}>
           {t("tour.budgets.skipForNow")}
-        </button>
-        <button
+        </Button>
+        <Button
+          variant="primary"
           type="button"
-          className="primary"
           disabled={saving || busy}
           onClick={() => void handleSave()}
         >
           {saving ? t("tour.budgets.saving") : t("tour.budgets.saveContinue")}{" "}
           <ArrowRight size={15} className="rtl-flip" aria-hidden />
-        </button>
+        </Button>
       </div>
     </div>
   );
@@ -1016,15 +991,15 @@ export function FinishSummaryForm({
       </div>
 
       <div className="tour-finish-actions">
-        <button type="button" className="primary" onClick={onAddFirstTransaction}>
+        <Button variant="primary" type="button" onClick={onAddFirstTransaction}>
           <Plus size={16} aria-hidden /> {t("tour.finish.addFirstTx")}
-        </button>
-        <button type="button" className="secondary" onClick={onGoOverview}>
+        </Button>
+        <Button variant="secondary" type="button" onClick={onGoOverview}>
           {t("tour.finish.goOverview")}
-        </button>
-        <button type="button" className="text-button" onClick={onOpenHelp}>
+        </Button>
+        <Button variant="text" type="button" onClick={onOpenHelp}>
           {t("tour.finish.openHelp")}
-        </button>
+        </Button>
       </div>
     </div>
   );

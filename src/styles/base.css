@@ -220,22 +220,13 @@ h3,
   display: block;
   margin-top: 5px;
 }
-.profile > :is(.icon-button, .sl-button--icon-only) {
+.profile > .sl-button--icon-only {
   margin-left: auto;
 }
-.profile > :is(.icon-button, .sl-button--icon-only) + :is(.icon-button, .sl-button--icon-only) {
+.profile > .sl-button--icon-only + .sl-button--icon-only {
   margin-left: 0;
 }
-.primary.danger {
-  background: var(--sl-danger-solid);
-  color: var(--sl-on-danger);
-}
-.primary.danger:hover {
-  background: var(--sl-danger-solid-hover);
-}
-.primary.danger:disabled {
-  opacity: 0.5;
-}
+
 main {
   margin-left: 246px;
   flex: 1;
@@ -310,32 +301,7 @@ h1 {
   color: var(--muted);
   font-size: var(--sl-text-md);
 }
-.primary,
-.secondary {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 9px;
-  border: 0;
-  border-radius: var(--sl-radius-control);
-  min-height: var(--sl-control-height);
-  padding: 11px 18px;
-  font-size: var(--sl-text-md);
-  font-weight: 650;
-  white-space: nowrap;
-}
-.primary {
-  color: var(--sl-on-primary);
-  background: var(--sl-primary);
-  box-shadow: var(--sl-shadow-sm);
-}
-.primary:hover {
-  background: color-mix(in srgb, var(--sl-primary) 88%, var(--sl-text));
-}
-.secondary {
-  background: var(--soft-surface);
-  color: var(--sl-on-secondary);
-}
+
 .period-row {
   display: flex;
   justify-content: space-between;
@@ -356,20 +322,7 @@ h1 {
 .period-row > .muted {
   font-size: var(--sl-text-sm);
 }
-.icon-button {
-  background: none;
-  border: 0;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: var(--sl-radius-control);
-  padding: 6px;
-  color: var(--muted);
-}
-.icon-button:hover {
-  color: var(--accent);
-  background: var(--hover-surface);
-}
+
 .stats {
   display: grid;
   grid-template-columns: 1.25fr 1fr 1fr;
@@ -402,7 +355,7 @@ h1 {
 .net .stat-label {
   color: color-mix(in srgb, var(--sl-on-primary) 85%, transparent);
 }
-.net .icon-button {
+.net .sl-button--icon-only {
   color: color-mix(in srgb, var(--sl-on-primary) 78%, transparent);
 }
 .stat h2 {
@@ -493,21 +446,7 @@ h2 {
   height: 20px;
   border-radius: 5px;
 }
-.text-button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  font-size: var(--sl-text-sm);
-  font-weight: 550;
-  color: var(--link);
-  border: 0;
-  background: none;
-  padding: 4px 0;
-}
-.text-button:hover {
-  color: var(--accent-2);
-}
+
 .account-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -676,7 +615,7 @@ h2 {
   margin-block-end: calc(var(--sl-space-4) * -1);
 }
 
-/* Segmented control (filters and two- or three-way switches). */
+/* Segmented navigation (Household section tabs). Switches and filters use the library SegmentedControl. */
 .segmented {
   display: inline-flex;
   /* A <nav> is a column by default (see nav above); a switch is a row. */
@@ -708,19 +647,11 @@ h2 {
   color: var(--sl-text);
   background: var(--hover-surface);
 }
-.segmented-btn.active,
-.segmented-btn[aria-selected="true"],
-.segmented-btn[aria-pressed="true"] {
+.segmented-btn.active {
   background: var(--sl-surface);
   color: var(--sl-text);
   font-weight: 650;
   box-shadow: var(--sl-shadow-sm);
-}
-.segmented.full {
-  display: flex;
-}
-.segmented.full .segmented-btn {
-  flex: 1 1 0;
 }
 
 /* Progress bars: same look as the goal and budget bars. */

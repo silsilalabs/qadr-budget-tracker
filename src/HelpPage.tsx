@@ -25,6 +25,7 @@ import {
 import { TOUR_CHAPTERS } from "./onboarding/tours";
 import type { ShortTourId } from "./onboarding/tourTypes";
 import { RECOMMENDED_CANONICAL_CATEGORIES } from "./recommendedCategories";
+import { Button, IconButton } from "@silsilalabs/ui";
 
 function platformBadgeText(
   article: HelpArticle,
@@ -129,44 +130,40 @@ export function HelpPage({
           </div>
           <div className="help-walkthrough-actions">
             {showContinue && (
-              <button
-                type="button"
-                className="primary"
-                onClick={onContinueWalkthrough}
-              >
+              <Button variant="primary" type="button" onClick={onContinueWalkthrough}>
                 <Play size={14} aria-hidden /> {t("tour.continueWalkthrough")}
-              </button>
+              </Button>
             )}
-            <button
+            <Button
+              variant={showContinue ? "secondary" : "primary"}
               type="button"
-              className={showContinue ? "secondary" : "primary"}
               onClick={onRestartWalkthrough}
             >
               <RotateCcw size={14} aria-hidden /> {t("tour.restart")}
-            </button>
-            <button
+            </Button>
+            <Button
+              variant="secondary"
               type="button"
-              className="secondary"
               aria-expanded={chapterPickerOpen}
               onClick={() => setChapterPickerOpen((v) => !v)}
             >
               <Compass size={14} aria-hidden /> {t("tour.pickChapter")}
-            </button>
+            </Button>
           </div>
           {chapterPickerOpen && (
             <div className="help-chapter-picker">
               {TOUR_CHAPTERS.map((ch) => (
-                <button
+                <Button
+                  variant="secondary"
                   key={ch.id}
                   type="button"
-                  className="secondary"
                   onClick={() => {
                     setChapterPickerOpen(false);
                     onStartChapter(ch.id);
                   }}
                 >
                   {t(ch.titleKey)}
-                </button>
+                </Button>
               ))}
             </div>
           )}
@@ -187,14 +184,14 @@ export function HelpPage({
           }}
         />
         {query && (
-          <button
+          <IconButton
+            icon={X}
+            label={t("help.clearSearch")}
+            variant="text"
+            size="sm"
             type="button"
-            className="icon-button"
-            aria-label={t("help.clearSearch")}
             onClick={() => setQuery("")}
-          >
-            <X size={15} />
-          </button>
+          />
         )}
       </div>
 
@@ -203,14 +200,10 @@ export function HelpPage({
         <article className="panel">
           <div className="panel-inset help-article-view">
             <div>
-              <button
-                type="button"
-                className="text-button"
-                onClick={() => setSelectedId(null)}
-              >
+              <Button variant="text" type="button" onClick={() => setSelectedId(null)}>
                 <ArrowLeft size={14} className="rtl-flip" aria-hidden />{" "}
                 {t("help.backToList")}
-              </button>
+              </Button>
             </div>
 
             <div className="help-article-card-head">
@@ -243,23 +236,19 @@ export function HelpPage({
 
             <div className="help-article-cta-row">
               {selectedArticle.tourId && (
-                <button
+                <Button
+                  variant="primary"
                   type="button"
-                  className="primary"
                   onClick={() => onStartShortTour(selectedArticle.tourId!)}
                 >
                   <Play size={14} aria-hidden /> {t("tour.showMe")}
-                </button>
+                </Button>
               )}
               {selectedArticle.showRecommendedCategories &&
                 onOpenRecommendedCategories && (
-                  <button
-                    type="button"
-                    className="secondary"
-                    onClick={onOpenRecommendedCategories}
-                  >
+                  <Button variant="secondary" type="button" onClick={onOpenRecommendedCategories}>
                     <Sparkles size={14} aria-hidden /> {t("recCat.button")}
-                  </button>
+                  </Button>
                 )}
             </div>
 
@@ -271,14 +260,14 @@ export function HelpPage({
                     const rel = getHelpArticleById(relId);
                     if (!rel) return null;
                     return (
-                      <button
+                      <Button
+                        variant="secondary"
                         key={rel.id}
                         type="button"
-                        className="secondary"
                         onClick={() => setSelectedId(rel.id)}
                       >
                         {t(rel.titleKey)}
-                      </button>
+                      </Button>
                     );
                   })}
                 </div>
@@ -310,9 +299,9 @@ export function HelpPage({
                       data-help-article={article.id}
                     >
                       <div className="help-article-card-head">
-                        <button
+                        <Button
+                          variant="text"
                           type="button"
-                          className="text-button"
                           style={{
                             textAlign: "start",
                             padding: 0,
@@ -322,7 +311,7 @@ export function HelpPage({
                           onClick={() => setSelectedId(article.id)}
                         >
                           {t(article.titleKey)}
-                        </button>
+                        </Button>
                         {badge && (
                           <span className="help-platform-badge">{badge}</span>
                         )}
@@ -337,23 +326,23 @@ export function HelpPage({
                           marginTop: "6px",
                         }}
                       >
-                        <button
+                        <Button
+                          variant="text"
                           type="button"
-                          className="text-button"
                           onClick={() => setSelectedId(article.id)}
                         >
                           {t("nav.Help")}{" "}
                           <ChevronRight size={14} className="rtl-flip" aria-hidden />
-                        </button>
+                        </Button>
                         {article.tourId && (
-                          <button
+                          <Button
+                            variant="secondary"
                             type="button"
-                            className="secondary"
                             style={{ minHeight: "34px", padding: "4px 10px", fontSize: "0.82rem" }}
                             onClick={() => onStartShortTour(article.tourId!)}
                           >
                             <Play size={12} aria-hidden /> {t("tour.showMe")}
-                          </button>
+                          </Button>
                         )}
                       </div>
                     </div>

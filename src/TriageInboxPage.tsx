@@ -75,6 +75,7 @@ import {
 import { HelpContextButton } from "./help/ContextualHelp";
 import { CategoryOptions } from "./CategoryOptions";
 import { CATEGORY_EMPTY_LABELS } from "./categoryOptions";
+import { Button, IconButton, SegmentedControl } from "@silsilalabs/ui";
 
 type TriageTab = "staged" | "uncategorised" | "unparsed";
 
@@ -805,19 +806,21 @@ export function TriageInboxPage({
         ))}
         <div style={{ display: "flex", justifyContent: "flex-end", gap: "8px" }}>
           {onDismissUnparsedItems && (
-            <button
+            <Button
+              variant="secondary"
+              size="sm"
               type="button"
-              className="secondary compact-btn"
               disabled={busy || Boolean(workingKey)}
               onClick={() => void onDismissUnparsedItems(cluster.items)}
             >
               <Trash2 size={14} /> {uiText("Dismiss")} ({cluster.count})
-            </button>
+            </Button>
           )}
           {onTeachSms && first && (
-            <button
+            <Button
+              variant="primary"
+              size="sm"
               type="button"
-              className="primary compact-btn"
               disabled={busy || Boolean(workingKey)}
               onClick={() =>
                 onTeachSms({
@@ -831,7 +834,7 @@ export function TriageInboxPage({
               }
             >
               <GraduationCap size={15} /> {uiText("Teach {app}")}
-            </button>
+            </Button>
           )}
         </div>
       </div>
@@ -874,13 +877,9 @@ export function TriageInboxPage({
         </div>
         <div style={{ display: "flex", gap: "8px", flexWrap: "wrap", alignItems: "center" }}>
           {onOpenSmsAutoCapture && (
-            <button
-              type="button"
-              className="secondary compact-btn"
-              onClick={onOpenSmsAutoCapture}
-            >
+            <Button variant="secondary" size="sm" type="button" onClick={onOpenSmsAutoCapture}>
               {uiText("Scan / Link SMS")}
-            </button>
+            </Button>
           )}
           {onOpenHelpArticle && (
             <HelpContextButton
@@ -904,32 +903,28 @@ export function TriageInboxPage({
           paddingBottom: "10px",
         }}
       >
-        <button
-          type="button"
-          className={tab === "staged" ? "primary compact-btn" : "secondary compact-btn"}
-          onClick={() => setTab("staged")}
-        >
-          <Inbox size={14} /> {uiText("Staged Inbox")} ({totalStagedCount})
-        </button>
-        <button
-          type="button"
-          className={
-            tab === "uncategorised"
-              ? "primary compact-btn"
-              : "secondary compact-btn"
-          }
-          onClick={() => setTab("uncategorised")}
-        >
-          <Tag size={14} /> {uiText("Uncategorised in Ledger")} ({totalUncatCount})
-        </button>
-        <button
-          type="button"
-          className={tab === "unparsed" ? "primary compact-btn" : "secondary compact-btn"}
-          onClick={() => setTab("unparsed")}
-        >
-          <GraduationCap size={14} /> {uiText("Unparsed Formats")} (
-          {totalUnparsedClusterCount})
-        </button>
+        <SegmentedControl
+          aria-label={uiText("Inbox view")}
+          value={tab}
+          onChange={setTab}
+          options={[
+            {
+              value: "staged",
+              icon: Inbox,
+              label: `${uiText("Staged Inbox")} (${totalStagedCount})`,
+            },
+            {
+              value: "uncategorised",
+              icon: Tag,
+              label: `${uiText("Uncategorised in Ledger")} (${totalUncatCount})`,
+            },
+            {
+              value: "unparsed",
+              icon: GraduationCap,
+              label: `${uiText("Unparsed Formats")} (${totalUnparsedClusterCount})`,
+            },
+          ]}
+        />
       </div>
 
       {errorMsg && (
@@ -1024,38 +1019,27 @@ export function TriageInboxPage({
                     <option value="">{uiText("All accounts")}</option>
                     <AccountOptions accounts={ledger.accounts} includeReadOnly />
                   </select>
-                  <div style={{ display: "inline-flex", gap: "4px" }}>
-                    <button
-                      type="button"
-                      className={
-                        viewMode === "grouped"
-                          ? "primary compact-btn"
-                          : "secondary compact-btn"
-                      }
-                      onClick={() => setViewMode("grouped")}
-                    >
-                      <Layers size={14} /> {uiText("By merchant")} (
-                      {filteredStagedGroups.length})
-                    </button>
-                    <button
-                      type="button"
-                      className={
-                        viewMode === "individual"
-                          ? "primary compact-btn"
-                          : "secondary compact-btn"
-                      }
-                      onClick={() => setViewMode("individual")}
-                    >
-                      <List size={14} /> {uiText("Individual")}
-                    </button>
-                  </div>
+                  <SegmentedControl
+                    aria-label={uiText("Group staged messages")}
+                    value={viewMode}
+                    onChange={setViewMode}
+                    options={[
+                      {
+                        value: "grouped",
+                        icon: Layers,
+                        label: `${uiText("By merchant")} (${filteredStagedGroups.length})`,
+                      },
+                      { value: "individual", icon: List, label: uiText("Individual") },
+                    ]}
+                  />
                 </div>
 
                 <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
                   {highConfGroups.length > 0 && (
-                    <button
+                    <Button
+                      variant="primary"
+                      size="sm"
                       type="button"
-                      className="primary compact-btn"
                       disabled={isBusy}
                       onClick={() => void handleApproveHighConfidence()}
                     >
@@ -1063,11 +1047,12 @@ export function TriageInboxPage({
                       {workingKey === "__high_conf__"
                         ? uiText("Approving…")
                         : `${uiText("Approve high-confidence")} (${highConfTxCount})`}
-                    </button>
+                    </Button>
                   )}
-                  <button
+                  <Button
+                    variant="secondary"
+                    size="sm"
                     type="button"
-                    className="secondary compact-btn"
                     disabled={isBusy}
                     onClick={() => void handleImportAllUncategorised()}
                     title={uiText(
@@ -1078,7 +1063,7 @@ export function TriageInboxPage({
                     {workingKey === "__import_uncat__"
                       ? uiText("Importing…")
                       : uiText("Import all as Uncategorised")}
-                  </button>
+                  </Button>
                 </div>
               </div>
 
@@ -1160,9 +1145,11 @@ export function TriageInboxPage({
                               flexWrap: "wrap",
                             }}
                           >
-                            <button
+                            <Button
+                              variant="text"
+                              size="sm"
+                              iconOnly
                               type="button"
-                              className="icon-button"
                               aria-label={uiText("Expand transactions")}
                               onClick={(e) => {
                                 e.stopPropagation();
@@ -1174,7 +1161,7 @@ export function TriageInboxPage({
                               ) : (
                                 <ChevronRight size={16} />
                               )}
-                            </button>
+                            </Button>
                             <strong style={{ fontSize: "0.96rem" }}>
                               {group.label}
                             </strong>
@@ -1410,17 +1397,19 @@ export function TriageInboxPage({
                           </div>
 
                           <div style={{ display: "flex", gap: "8px" }}>
-                            <button
+                            <Button
+                              variant="secondary"
+                              size="sm"
                               type="button"
-                              className="secondary compact-btn"
                               disabled={isBusy}
                               onClick={() => void handleDismissGroup(group)}
                             >
                               <Trash2 size={14} /> {uiText("Dismiss")}
-                            </button>
-                            <button
+                            </Button>
+                            <Button
+                              variant="primary"
+                              size="sm"
                               type="button"
-                              className="primary compact-btn"
                               disabled={isBusy || transferInvalid}
                               onClick={() => void handleApproveGroup(group)}
                             >
@@ -1430,7 +1419,7 @@ export function TriageInboxPage({
                                 : effectiveType === "transfer"
                                   ? `${uiText("Record transfer")} (${group.count})`
                                   : `${uiText("Approve")} (${group.count})`}
-                            </button>
+                            </Button>
                           </div>
                         </div>
 
@@ -1483,17 +1472,17 @@ export function TriageInboxPage({
                                     return money(shown.amount, shown.currency);
                                   })()}
                                 </span>
-                                <button
+                                <IconButton
+                                  icon={Trash2}
+                                  label={uiText("Dismiss single alert")}
+                                  variant="text"
+                                  size="sm"
                                   type="button"
-                                  className="icon-button"
-                                  aria-label={uiText("Dismiss single alert")}
                                   disabled={isBusy}
                                   onClick={() =>
                                     void onDismissStagedAlerts([a.id])
                                   }
-                                >
-                                  <Trash2 size={13} />
-                                </button>
+                                />
                               </div>
                             ))}
                           </div>
@@ -1554,16 +1543,17 @@ export function TriageInboxPage({
                             >
                               {concealed(shown.amount, shown.currency)}
                             </strong>
-                            <button
+                            <Button
+                              variant="secondary"
+                              size="sm"
                               type="button"
-                              className="secondary compact-btn"
                               disabled={isBusy}
                               onClick={() =>
                                 void onDismissStagedAlerts([alert.id])
                               }
                             >
                               <Trash2 size={14} />
-                            </button>
+                            </Button>
                           </div>
                         </div>
                       );
@@ -1845,9 +1835,10 @@ export function TriageInboxPage({
                           )}
                         </div>
 
-                        <button
+                        <Button
+                          variant="primary"
+                          size="sm"
                           type="button"
-                          className="primary compact-btn"
                           disabled={
                             isBusy ||
                             (isTransferMode ? transferInvalid : !chosenCat)
@@ -1860,7 +1851,7 @@ export function TriageInboxPage({
                             : isTransferMode
                               ? `${uiText("Convert to transfer")} (${group.count})`
                               : `${uiText("Apply to all")} (${group.count})`}
-                        </button>
+                        </Button>
                       </div>
                     </div>
                   );
@@ -1967,13 +1958,14 @@ export function TriageInboxPage({
                       }}
                     />
                   </div>
-                  <button
+                  <Button
+                    variant="primary"
+                    size="sm"
                     type="button"
-                    className="primary compact-btn"
                     onClick={() => void handleUnlockEncryptedClusters()}
                   >
                     <Unlock size={14} /> {uiText("Unlock locally")}
-                  </button>
+                  </Button>
                 </div>
               )}
 
@@ -2056,19 +2048,21 @@ export function TriageInboxPage({
                             }}
                           >
                             {onDeleteEncryptedCluster && (
-                              <button
+                              <Button
+                                variant="secondary"
+                                size="sm"
                                 type="button"
-                                className="secondary compact-btn"
                                 disabled={isBusy}
                                 onClick={() => void onDeleteEncryptedCluster(rec.id)}
                               >
                                 <Trash2 size={14} /> {uiText("Delete")}
-                              </button>
+                              </Button>
                             )}
                             {onTeachSms && dec.sample_bodies[0] && (
-                              <button
+                              <Button
+                                variant="primary"
+                                size="sm"
                                 type="button"
-                                className="primary compact-btn"
                                 disabled={isBusy}
                                 onClick={() => {
                                   const samples = encryptedTeachSamples(dec);
@@ -2077,7 +2071,7 @@ export function TriageInboxPage({
                               >
                                 <GraduationCap size={15} />{" "}
                                 {uiText("Teach {app}")}
-                              </button>
+                              </Button>
                             )}
                           </div>
                         </>
@@ -2096,14 +2090,15 @@ export function TriageInboxPage({
                             )}
                           </span>
                           {onDeleteEncryptedCluster && (
-                            <button
+                            <Button
+                              variant="secondary"
+                              size="sm"
                               type="button"
-                              className="secondary compact-btn"
                               disabled={isBusy}
                               onClick={() => void onDeleteEncryptedCluster(rec.id)}
                             >
                               <Trash2 size={14} />
-                            </button>
+                            </Button>
                           )}
                         </div>
                       )}
@@ -2133,13 +2128,14 @@ export function TriageInboxPage({
                   {unparsedItems.length === 1 ? uiText("message") : uiText("messages")})
                 </strong>
                 {onUploadEncryptedClusters && (
-                  <button
+                  <Button
+                    variant="secondary"
+                    size="sm"
                     type="button"
-                    className="secondary compact-btn"
                     onClick={() => setEncryptPanelOpen((v) => !v)}
                   >
                     <Lock size={14} /> {uiText("Encrypt & send to desktop")}
-                  </button>
+                  </Button>
                 )}
               </div>
 
@@ -2169,9 +2165,10 @@ export function TriageInboxPage({
                         fontFamily: "var(--font-mono, ui-monospace, monospace)",
                       }}
                     />
-                    <button
+                    <Button
+                      variant="secondary"
+                      size="sm"
                       type="button"
-                      className="secondary compact-btn"
                       onClick={() => {
                         void navigator.clipboard?.writeText(uploadPassphrase);
                         setCopiedPass(true);
@@ -2180,10 +2177,11 @@ export function TriageInboxPage({
                     >
                       <Copy size={14} />{" "}
                       {copiedPass ? uiText("Copied") : uiText("Copy")}
-                    </button>
-                    <button
+                    </Button>
+                    <Button
+                      variant="primary"
+                      size="sm"
                       type="button"
-                      className="primary compact-btn"
                       disabled={isBusy || uploadPassphrase.trim().length < 6}
                       onClick={() => void handleEncryptAndUploadLocalClusters()}
                     >
@@ -2191,7 +2189,7 @@ export function TriageInboxPage({
                       {workingKey === "__e2e_upload__"
                         ? uiText("Encrypting…")
                         : uiText("Encrypt & sync")}
-                    </button>
+                    </Button>
                   </div>
                 </div>
               )}

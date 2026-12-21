@@ -18,7 +18,7 @@ import {
   Wand2,
   X,
 } from "lucide-react";
-import { Alert, Button, IconButton } from "@silsilalabs/ui";
+import { Alert, Button, IconButton, SegmentedControl } from "@silsilalabs/ui";
 import { ColorPicker, EmojiField } from "./Appearance";
 import {
   computeImpliedRate,
@@ -1122,38 +1122,30 @@ export function Editor({
                   <b>{linkedSchedule?.name ?? "recurring schedule"}</b> (
                   {linkedOccurrence.occurrence_date})
                 </span>
-                <button
+                <Button
+                  variant="secondary"
+                  size="sm"
                   type="button"
-                  className="secondary compact-btn"
                   disabled={busy}
                   onClick={() => onUnlinkOccurrence(linkedOccurrence.id)}
                 >
                   <Unlink size={13} /> {uiText("Unlink")}{" "}
-                </button>
+                </Button>
               </div>
             )}
-            <div className="type-switch">
-              {(["expense", "income", "transfer"] as const).map((k) => (
-                <button
-                  type="button"
-                  disabled={Boolean(
-                    linkedSchedule && k !== linkedSchedule.type,
-                  )}
-                  className={kind === k ? "selected" : ""}
-                  key={k}
-                  onClick={() => setKind(k)}
-                >
-                  {k === "expense" ? (
-                    <ArrowUpRight size={16} />
-                  ) : k === "income" ? (
-                    <ArrowDownLeft size={16} />
-                  ) : (
-                    <ArrowLeftRight size={16} />
-                  )}{" "}
-                  {k}
-                </button>
-              ))}
-            </div>
+            <SegmentedControl
+              fullWidth
+              className="type-switch"
+              aria-label={uiText("Type")}
+              value={kind}
+              onChange={setKind}
+              options={(["expense", "income", "transfer"] as const).map((k) => ({
+                value: k,
+                label: k,
+                icon: k === "expense" ? ArrowUpRight : k === "income" ? ArrowDownLeft : ArrowLeftRight,
+                disabled: Boolean(linkedSchedule && k !== linkedSchedule.type),
+              }))}
+            />
             {kind === "transfer" ? (
               <div className="form-row">
                 <label>
@@ -1349,9 +1341,10 @@ export function Editor({
                       : `Confirmed in ${accCurr}.`}
                   </p>
                   {fxStatus === "estimated" && amountText.trim() && (
-                    <button
+                    <Button
+                      variant="secondary"
+                      size="sm"
                       type="button"
-                      className="secondary compact-btn"
                       onClick={() => {
                         setFxSource("user_confirmed");
                         setFxStatus("exact");
@@ -1359,7 +1352,7 @@ export function Editor({
                       }}
                     >
                       {uiText("Looks right")}
-                    </button>
+                    </Button>
                   )}
                 </div>
               </div>
@@ -1499,58 +1492,34 @@ export function Editor({
             {kind === "expense" && shareHomes.length > 0 && (
               <div className="field-block">
                 <span className="field-label">{uiText("Share with household")}</span>
-                <div
-                  className="segmented full"
-                  role="group"
+                <SegmentedControl
+                  fullWidth
                   aria-label={uiText("Share with household")}
-                >
-                  <button
-                    type="button"
-                    aria-pressed={!shareHousehold}
-                    className={`segmented-btn ${!shareHousehold ? "active" : ""}`}
-                    onClick={() => {
-                      setShareHousehold("");
+                  value={shareHousehold}
+                  onChange={(id) => {
+                    setShareHousehold(id);
+                    if (!id) {
                       if (selectedOwnedCategory) setCategoryId("");
-                    }}
-                  >
-                    {uiText("Just me")}
-                  </button>
-                  {shareHomes.map((h) => (
-                    <button
-                      key={h.id}
-                      type="button"
-                      aria-pressed={shareHousehold === h.id}
-                      className={`segmented-btn ${shareHousehold === h.id ? "active" : ""}`}
-                      onClick={() => {
-                        setShareHousehold(h.id);
-                        if (selectedOwnedCategory && selectedOwnedCategory.household_id !== h.id) {
-                          setCategoryId("");
-                        }
-                      }}
-                    >
-                      {h.name}
-                    </button>
-                  ))}
-                </div>
+                    } else if (selectedOwnedCategory && selectedOwnedCategory.household_id !== id) {
+                      setCategoryId("");
+                    }
+                  }}
+                  options={[
+                    { value: "", label: uiText("Just me") },
+                    ...shareHomes.map((h) => ({ value: h.id, label: h.name })),
+                  ]}
+                />
                 {shareHousehold && (
                   <div className="share-part-row">
-                    <div
-                      className="segmented"
-                      role="group"
+                    <SegmentedControl
                       aria-label={uiText("How much")}
-                    >
-                      {(["all", "half", "custom"] as const).map((part) => (
-                        <button
-                          key={part}
-                          type="button"
-                          aria-pressed={sharePart === part}
-                          className={`segmented-btn ${sharePart === part ? "active" : ""}`}
-                          onClick={() => setSharePart(part)}
-                        >
-                          {uiText(part === "all" ? "All" : part === "half" ? "Half" : "Custom")}
-                        </button>
-                      ))}
-                    </div>
+                      value={sharePart}
+                      onChange={setSharePart}
+                      options={(["all", "half", "custom"] as const).map((part) => ({
+                        value: part,
+                        label: uiText(part === "all" ? "All" : part === "half" ? "Half" : "Custom"),
+                      }))}
+                    />
                     {sharePart === "custom" && (
                       <input
                         aria-label={uiText("Shared amount")}
@@ -1588,14 +1557,15 @@ export function Editor({
             </label>
             {kind !== "transfer" && (ledger.rules?.length ?? 0) > 0 && (
               <div className="enrichment-rule-bar">
-                <button
+                <Button
+                  variant="secondary"
+                  size="sm"
                   type="button"
-                  className="secondary compact-btn"
                   disabled={busy}
                   onClick={handleApplyRules}
                 >
                   <Wand2 size={14} /> {uiText("Apply rules")}{" "}
-                </button>
+                </Button>
                 {ruleNotice && (
                   <span className="muted small">{ruleNotice}</span>
                 )}
@@ -1620,9 +1590,10 @@ export function Editor({
                   <span className="field-label">
                     <Split size={14} /> {uiText("Split transaction")}{" "}
                   </span>
-                  <button
+                  <Button
+                    variant="secondary"
+                    size="sm"
                     type="button"
-                    className="secondary compact-btn"
                     disabled={busy || Boolean(selectedOwnedCategory)}
                     onClick={() => {
                       if (splits.length === 0) {
@@ -1665,7 +1636,7 @@ export function Editor({
                     {splits.length === 0
                       ? uiText("Split across categories")
                       : uiText("Add split")}
-                  </button>
+                  </Button>
                 </div>
                 {selectedOwnedCategory && (
                   <p className="form-hint">
@@ -1720,18 +1691,19 @@ export function Editor({
                             )
                           }
                         />
-                        <button
+                        <IconButton
+                          icon={Trash2}
+                          label={`Remove split ${idx + 1}`}
+                          variant="text"
+                          size="sm"
+                          className="delete"
                           type="button"
-                          className="icon-button delete"
-                          aria-label={`Remove split ${idx + 1}`}
                           onClick={() =>
                             setSplits((rows) =>
                               rows.filter((_, i) => i !== idx),
                             )
                           }
-                        >
-                          <Trash2 size={14} />
-                        </button>
+                        />
                       </div>
                     ))}
                     <div className="splits-footer">
@@ -1743,9 +1715,10 @@ export function Editor({
                           : `Remaining: ${money(remainingFils, accCurr)}`}
                       </span>
                       {remainingFils !== 0 && splits.length > 0 && (
-                        <button
+                        <Button
+                          variant="text"
+                          size="sm"
                           type="button"
-                          className="text-button small"
                           onClick={() => {
                             const lastIdx = splits.length - 1;
                             const currentLast =
@@ -1768,7 +1741,7 @@ export function Editor({
                           }}
                         >
                           {uiText("Fill remainder on last line")}
-                        </button>
+                        </Button>
                       )}
                     </div>
                   </div>
@@ -1830,14 +1803,16 @@ export function Editor({
                         }
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="secondary compact-btn"
+                        className="sl-button sl-button--secondary sl-button--sm"
                       >
                         <Download size={13} /> {uiText("Open / Download")}{" "}
                       </a>
                     )}
-                    <button
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      className="danger-outline"
                       type="button"
-                      className="secondary compact-btn danger-outline"
                       disabled={busy}
                       onClick={() => {
                         setReceiptFile(null);
@@ -1846,7 +1821,7 @@ export function Editor({
                       }}
                     >
                       <Trash2 size={13} /> {uiText("Remove")}{" "}
-                    </button>
+                    </Button>
                   </div>
                   {demo && (
                     <small className="muted">
@@ -2016,36 +1991,38 @@ export function Editor({
                 )}
                 {onDrillDownAccount && (
                   <div className="household-card-actions">
-                    <button
+                    <Button
+                      variant="secondary"
+                      size="sm"
                       type="button"
-                      className="secondary compact-btn"
                       onClick={() => {
                         onClose();
                         onDrillDownAccount(accItem.id, "personal");
                       }}
                     >
                       {uiText("Personal")} ({accountBreakdown.personalCount})
-                    </button>
-                    <button
+                    </Button>
+                    <Button
+                      variant="secondary"
+                      size="sm"
                       type="button"
-                      className="secondary compact-btn"
                       onClick={() => {
                         onClose();
                         onDrillDownAccount(accItem.id, "household");
                       }}
                     >
                       {uiText("Household")} ({accountBreakdown.householdCount})
-                    </button>
-                    <button
+                    </Button>
+                    <Button
+                      variant="text"
                       type="button"
-                      className="text-button"
                       onClick={() => {
                         onClose();
                         onDrillDownAccount(accItem.id, "all");
                       }}
                     >
                       {uiText("All activity")} ({accountBreakdown.totalCount})
-                    </button>
+                    </Button>
                   </div>
                 )}
               </section>
@@ -2056,31 +2033,16 @@ export function Editor({
             {!editId && !fixedHome && accountHomes.length > 0 && (
               <div className="field-block">
                 <span className="field-label">{uiText("Belongs to")}</span>
-                <div
-                  className="segmented full"
-                  role="group"
+                <SegmentedControl
+                  fullWidth
                   aria-label={uiText("Belongs to")}
-                >
-                  <button
-                    type="button"
-                    aria-pressed={!accountHome}
-                    className={`segmented-btn ${!accountHome ? "active" : ""}`}
-                    onClick={() => setAccountHome("")}
-                  >
-                    {uiText("Just me")}
-                  </button>
-                  {accountHomes.map((h) => (
-                    <button
-                      key={h.id}
-                      type="button"
-                      aria-pressed={accountHome === h.id}
-                      className={`segmented-btn ${accountHome === h.id ? "active" : ""}`}
-                      onClick={() => setAccountHome(h.id)}
-                    >
-                      {h.name}
-                    </button>
-                  ))}
-                </div>
+                  value={accountHome}
+                  onChange={setAccountHome}
+                  options={[
+                    { value: "", label: uiText("Just me") },
+                    ...accountHomes.map((h) => ({ value: h.id, label: h.name })),
+                  ]}
+                />
                 <p className="form-hint">
                   {accountHome
                     ? uiText(
@@ -2106,28 +2068,16 @@ export function Editor({
                   <span className="field-label">
                     {uiText("On shared expenses")}
                   </span>
-                  <div
-                    className="segmented full"
-                    role="group"
+                  <SegmentedControl
+                    fullWidth
                     aria-label={uiText("On shared expenses")}
-                  >
-                    <button
-                      type="button"
-                      aria-pressed={!shareName}
-                      className={`segmented-btn ${!shareName ? "active" : ""}`}
-                      onClick={() => setShareName(false)}
-                    >
-                      {uiText("Hide this account")}
-                    </button>
-                    <button
-                      type="button"
-                      aria-pressed={shareName}
-                      className={`segmented-btn ${shareName ? "active" : ""}`}
-                      onClick={() => setShareName(true)}
-                    >
-                      {uiText("Show its name")}
-                    </button>
-                  </div>
+                    value={shareName ? "show" : "hide"}
+                    onChange={(v) => setShareName(v === "show")}
+                    options={[
+                      { value: "hide", label: uiText("Hide this account") },
+                      { value: "show", label: uiText("Show its name") },
+                    ]}
+                  />
                   <p className="form-hint">
                     {shareName
                       ? uiText(
@@ -2141,28 +2091,16 @@ export function Editor({
               )}
             <div className="field-block">
               <span className="field-label">{uiText("Budget")}</span>
-              <div
-                className="segmented full"
-                role="group"
+              <SegmentedControl
+                fullWidth
                 aria-label={uiText("Budget")}
-              >
-                <button
-                  type="button"
-                  aria-pressed={!offBudget}
-                  className={`segmented-btn ${!offBudget ? "active" : ""}`}
-                  onClick={() => setOffBudget(false)}
-                >
-                  {uiText("On budget")}
-                </button>
-                <button
-                  type="button"
-                  aria-pressed={offBudget}
-                  className={`segmented-btn ${offBudget ? "active" : ""}`}
-                  onClick={() => setOffBudget(true)}
-                >
-                  {uiText("Off budget")}
-                </button>
-              </div>
+                value={offBudget ? "off" : "on"}
+                onChange={(v) => setOffBudget(v === "off")}
+                options={[
+                  { value: "on", label: uiText("On budget") },
+                  { value: "off", label: uiText("Off budget") },
+                ]}
+              />
               <p className="form-hint">
                 {offBudget
                   ? uiText(
@@ -2179,14 +2117,14 @@ export function Editor({
                 <p className="form-hint">
                   {uiText("Loan classification saves separately. Other unsaved changes are not applied.")}
                 </p>
-                <button
+                <Button
+                  variant="secondary"
                   type="button"
-                  className="secondary"
                   disabled={busy}
                   onClick={() => void changeLoanClassification()}
                 >
                   {uiText(accItem?.is_loan ? "Move out of Loans" : "Move to Loans")}
-                </button>
+                </Button>
               </div>
             )}
             {accountType === "credit_card" && (
@@ -2322,31 +2260,19 @@ export function Editor({
                 <span className="field-label">
                   {uiText("Share with household")}
                 </span>
-                <div
-                  className="segmented full"
-                  role="group"
+                <SegmentedControl
+                  fullWidth
                   aria-label={uiText("Share with household")}
-                >
-                  <button
-                    type="button"
-                    aria-pressed={!catShareHome}
-                    className={`segmented-btn ${!catShareHome ? "active" : ""}`}
-                    onClick={() => setCatShareHome("")}
-                  >
-                    {uiText("Never")}
-                  </button>
-                  {accountHomes.map((h) => (
-                    <button
-                      key={h.id}
-                      type="button"
-                      aria-pressed={catShareHome === h.id}
-                      className={`segmented-btn ${catShareHome === h.id ? "active" : ""}`}
-                      onClick={() => setCatShareHome(h.id)}
-                    >
-                      {uiText("Always with")} {h.name}
-                    </button>
-                  ))}
-                </div>
+                  value={catShareHome}
+                  onChange={setCatShareHome}
+                  options={[
+                    { value: "", label: uiText("Never") },
+                    ...accountHomes.map((h) => ({
+                      value: h.id,
+                      label: `${uiText("Always with")} ${h.name}`,
+                    })),
+                  ]}
+                />
                 {catShareHome && (
                   <>
                     <label>
@@ -2407,7 +2333,6 @@ export function Editor({
           <Button
             type="submit"
             variant="primary"
-            className="primary"
             trailingIcon={Check}
             loading={busy}
             disabled={

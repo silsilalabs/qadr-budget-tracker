@@ -9,6 +9,7 @@ import {
   type ActivityLine,
   type ActivityTone,
 } from "./householdActivity";
+import { Button } from "@silsilalabs/ui";
 
 /** Rows shown before "Show all". */
 const FIRST_ROWS = 6;
@@ -175,15 +176,16 @@ export function HouseholdActivityFeed({
         </div>
       )}
       {rowCount > FIRST_ROWS && (
-        <button
+        <Button
+          variant="text"
+          className="household-activity-more"
           type="button"
-          className="text-button household-activity-more"
           onClick={() => setShowAll((v) => !v)}
         >
           {showAll
             ? uiText("Show less")
             : uiText("Show all {count}").replace("{count}", String(rowCount))}
-        </button>
+        </Button>
       )}
     </div>
   );

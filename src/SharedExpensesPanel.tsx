@@ -26,6 +26,7 @@ import {
   type HouseholdBalances,
   type ReimburseBalance,
 } from "./sharedExpenses";
+import { Button, SegmentedControl } from "@silsilalabs/ui";
 
 /**
  * Shared expenses for one household: who owes whom (by paying account when
@@ -324,26 +325,16 @@ export function SharedExpensesPanel({
     <div className="shared-expenses">
       <div className="household-section-label">{uiText("Shared expenses")}</div>
       {isOwner && onSetSettleMode && (
-        <div
-          className="segmented"
-          role="group"
+        <SegmentedControl
           aria-label={uiText("How shared expenses are settled")}
-        >
-          {(["reimburse", "split"] as const).map((m) => (
-            <button
-              key={m}
-              type="button"
-              disabled={busy}
-              aria-pressed={mode === m}
-              className={`segmented-btn ${mode === m ? "active" : ""}`}
-              onClick={() => void onSetSettleMode(m)}
-            >
-              {m === "reimburse"
-                ? uiText("Household pays back")
-                : uiText("Split between members")}
-            </button>
-          ))}
-        </div>
+          value={mode}
+          onChange={(m) => void onSetSettleMode(m)}
+          options={(["reimburse", "split"] as const).map((m) => ({
+            value: m,
+            label: m === "reimburse" ? uiText("Household pays back") : uiText("Split between members"),
+            disabled: busy,
+          }))}
+        />
       )}
 
       {mode === "reimburse" ? (
@@ -357,14 +348,14 @@ export function SharedExpensesPanel({
                     b.amount > 0 &&
                     canEdit &&
                     onSettle && (
-                      <button
+                      <Button
+                        variant="secondary"
                         type="button"
-                        className="secondary"
                         disabled={busy}
                         onClick={() => startSettle(b.currency, b.amount)}
                       >
                         {uiText("Settle up")}
-                      </button>
+                      </Button>
                     )}
                 </div>
                 {b.byAccount.length > 1 ||
@@ -380,9 +371,9 @@ export function SharedExpensesPanel({
                           part.accountId &&
                           canEdit &&
                           onSettle && (
-                            <button
+                            <Button
+                              variant="text"
                               type="button"
-                              className="text-button"
                               disabled={busy}
                               onClick={() =>
                                 startSettle(
@@ -393,7 +384,7 @@ export function SharedExpensesPanel({
                               }
                             >
                               {uiText("Settle this")}
-                            </button>
+                            </Button>
                           )}
                       </li>
                     ))}
@@ -418,9 +409,9 @@ export function SharedExpensesPanel({
                   {money(d.amount, d.currency)}
                 </strong>
                 {d.from === userId && canEdit && onSettle && (
-                  <button
+                  <Button
+                    variant="secondary"
                     type="button"
-                    className="secondary"
                     disabled={busy}
                     onClick={() => {
                       startSettle(d.currency, d.amount);
@@ -428,7 +419,7 @@ export function SharedExpensesPanel({
                     }}
                   >
                     {uiText("Settle up")}
-                  </button>
+                  </Button>
                 )}
               </div>
             </div>
@@ -560,22 +551,22 @@ export function SharedExpensesPanel({
             </div>
           )}
           <div className="household-card-actions">
-            <button
+            <Button
+              variant="primary"
               type="button"
-              className="primary"
               disabled={busy}
               onClick={() => void submitSettle()}
             >
               {uiText("Record settle-up")}
-            </button>
-            <button
+            </Button>
+            <Button
+              variant="secondary"
               type="button"
-              className="secondary"
               disabled={working}
               onClick={() => setSettling(null)}
             >
               {uiText("Cancel")}
-            </button>
+            </Button>
           </div>
         </div>
       )}
@@ -594,24 +585,15 @@ export function SharedExpensesPanel({
             {sharing.expense.payee || uiText("Expense")} ·{" "}
             {money(sharing.expense.amount, sharing.expense.currency)}
           </strong>
-          <div
-            className="segmented"
-            role="group"
+          <SegmentedControl
             aria-label={uiText("How this expense is split")}
-          >
-            {[false, true].map((exact) => (
-              <button
-                key={String(exact)}
-                type="button"
-                disabled={busy}
-                aria-pressed={sharing.exact === exact}
-                className={`segmented-btn ${sharing.exact === exact ? "active" : ""}`}
-                onClick={() => setSharing({ ...sharing, exact })}
-              >
-                {exact ? uiText("Exact amounts") : uiText("Split evenly")}
-              </button>
-            ))}
-          </div>
+            value={sharing.exact ? "exact" : "even"}
+            onChange={(v) => setSharing({ ...sharing, exact: v === "exact" })}
+            options={[
+              { value: "even", label: uiText("Split evenly"), disabled: busy },
+              { value: "exact", label: uiText("Exact amounts"), disabled: busy },
+            ]}
+          />
           {sharing.rows.map((r, i) => (
             <label className="household-share-row" key={r.userId}>
               <input
@@ -652,30 +634,30 @@ export function SharedExpensesPanel({
             </div>
           )}
           <div className="household-card-actions">
-            <button
+            <Button
+              variant="primary"
               type="button"
-              className="primary"
               disabled={busy}
               onClick={() => void submitSharing()}
             >
               {uiText("Save changes")}
-            </button>
-            <button
+            </Button>
+            <Button
+              variant="secondary"
               type="button"
-              className="secondary"
               disabled={busy}
               onClick={() => void submitSharing(true)}
             >
               {uiText("Use the usual split")}
-            </button>
-            <button
+            </Button>
+            <Button
+              variant="secondary"
               type="button"
-              className="secondary"
               disabled={working}
               onClick={() => setSharing(null)}
             >
               {uiText("Cancel")}
-            </button>
+            </Button>
           </div>
         </div>
       )}
@@ -718,14 +700,14 @@ export function SharedExpensesPanel({
                   canEdit &&
                   onSetExpenseShares &&
                   (e.paid_by === userId || isOwner) && (
-                    <button
+                    <Button
+                      variant="text"
                       type="button"
-                      className="text-button"
                       disabled={busy}
                       onClick={() => startSharing(e)}
                     >
                       {uiText("Who shares this")}
-                    </button>
+                    </Button>
                   )}
               </div>
             </div>
@@ -760,14 +742,14 @@ export function SharedExpensesPanel({
               <div className="household-member-actions">
                 <span className="num">{money(s.amount, s.currency)}</span>
                 {s.created_by === userId && onDeleteSettlement && (
-                  <button
+                  <Button
+                    variant="text"
                     type="button"
-                    className="text-button"
                     disabled={busy}
                     onClick={() => void undoSettlement(s)}
                   >
                     {s.linked_transfer ? uiText("Unlink") : uiText("Undo")}
-                  </button>
+                  </Button>
                 )}
               </div>
             </div>

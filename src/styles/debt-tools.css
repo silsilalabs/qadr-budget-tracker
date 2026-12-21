@@ -117,34 +117,6 @@
   flex-wrap: wrap;
 }
 
-.debt-strategy-toggle {
-  display: inline-flex;
-  gap: 6px;
-  padding: 4px;
-  border-radius: var(--sl-radius-control);
-  background: var(--sl-sunken);
-  border: 1px solid var(--sl-line);
-}
-
-.debt-strategy-toggle button {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 7px 12px;
-  border-radius: calc(var(--sl-radius-control) - 4px);
-  border: none;
-  background: transparent;
-  color: var(--sl-muted);
-  font-size: var(--sl-text-base);
-  font-weight: 600;
-}
-
-.debt-strategy-toggle button.selected {
-  background: var(--sl-surface);
-  color: var(--sl-text);
-  box-shadow: var(--sl-shadow-sm);
-}
-
 .debt-extra-field {
   display: grid;
   gap: 4px;

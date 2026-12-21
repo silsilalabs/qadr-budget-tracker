@@ -1,6 +1,7 @@
 import { translateText as uiText } from "./i18n";
 import { ColorPicker, EmojiField } from "./Appearance";
 import type { Category } from "./domain";
+import { Button } from "@silsilalabs/ui";
 
 export function CsvMissingCategories({
   missingCategories,
@@ -34,16 +35,12 @@ export function CsvMissingCategories({
         )}{" "}
       </p>
       <div className="csv-category-actions">
-        <button
-          className="primary"
-          disabled={busy || reading}
-          onClick={onCreateAll}
-        >
+        <Button variant="primary" disabled={busy || reading} onClick={onCreateAll}>
           {" "}
           {uiText("Create all missing categories")}{" "}
-        </button>
-        <button
-          className="secondary"
+        </Button>
+        <Button
+          variant="secondary"
           disabled={busy || reading}
           aria-expanded={manualCategories}
           onClick={onToggleManual}
@@ -51,19 +48,19 @@ export function CsvMissingCategories({
           {manualCategories
             ? uiText("Hide individual configuration")
             : uiText("Configure individually")}
-        </button>
+        </Button>
       </div>
       {manualCategories &&
         missingCategories.map((name) => (
           <div key={name}>
-            <button
-              className="secondary"
+            <Button
+              variant="secondary"
               disabled={busy || reading}
               onClick={() => onSetCreating(name)}
             >
               {" "}
               {uiText("Create")} {name}
-            </button>
+            </Button>
             {creating === name && (
               <form
                 onSubmit={async (e) => {
@@ -94,18 +91,14 @@ export function CsvMissingCategories({
                   </label>
                   <EmojiField />
                   <ColorPicker />
-                  <button className="primary" disabled={name.length > 80}>
+                  <Button variant="primary" type="submit" disabled={name.length > 80}>
                     {" "}
                     {uiText("Confirm creation")}{" "}
-                  </button>
-                  <button
-                    type="button"
-                    className="secondary"
-                    onClick={() => onSetCreating(null)}
-                  >
+                  </Button>
+                  <Button variant="secondary" type="button" onClick={() => onSetCreating(null)}>
                     {" "}
                     {uiText("Cancel")}{" "}
-                  </button>
+                  </Button>
                 </fieldset>
               </form>
             )}

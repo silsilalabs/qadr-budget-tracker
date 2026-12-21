@@ -54,6 +54,7 @@ import { NotificationCaptureCard } from "../NotificationCaptureCard";
 import { buildCategoryChoiceGroups, CATEGORY_EMPTY_LABELS, flattenPickerGroups, sortPickerGroups } from "../categoryOptions";
 import { currencyForAccount } from "../amountCurrency";
 import { formatCurrencyInput, parseCurrencyMinor } from "../currency";
+import { Button, Chip } from "@silsilalabs/ui";
 
 interface AlertEditState {
   account_id?: string;
@@ -397,14 +398,16 @@ export function MobileSmsInbox({
       {/* Native Top Bar */}
       <div className="m-sms-topbar">
         <div style={{ display: "flex", alignItems: "center", gap: 9 }}>
-          <button
+          <Button
+            variant="ghost"
+            size="sm"
+            iconOnly
             type="button"
-            className="m-icon-circle"
             aria-label={uiText("Back")}
             onClick={onBack}
           >
             <ArrowLeft size={16} className="rtl-flip" />
-          </button>
+          </Button>
           <div>
             <div style={{ fontSize: 15, fontWeight: 800, lineHeight: 1.15 }}>
               {uiText("SMS Inbox")}
@@ -440,9 +443,9 @@ export function MobileSmsInbox({
       <div className="m-card" style={{ padding: "var(--sl-space-4)", marginInline: "var(--sl-space-4)", marginBlockEnd: "var(--sl-space-3)" }}>
         <p>{capturedAlertQueueDetail(queueSummary, uiText)}</p>
         <p>{capturedAlertQueueSources(queueSummary, uiText)}</p>
-        {queueSummary.unparsedCount > 0 && onOpenUnparsedSms && <button type="button" className="secondary" onClick={onOpenUnparsedSms}>
+        {queueSummary.unparsedCount > 0 && onOpenUnparsedSms && <Button variant="secondary" type="button" onClick={onOpenUnparsedSms}>
           {uiText("Unparsed SMS")} ({queueSummary.unparsedCount})
-        </button>}
+        </Button>}
       </div>
       {tab === "queue" ? (
         current && currentResolved ? (
@@ -555,15 +558,16 @@ export function MobileSmsInbox({
                           : "−"}
                       {currentAmountCurrency} {currentResolved.amountText}
                     </div>
-                    <button
+                    <Button
+                      variant="text"
+                      size="sm"
                       type="button"
-                      className="m-link-btn"
                       style={{ marginTop: 4, display: "inline-flex", alignItems: "center", gap: 4 }}
                       onClick={() => setShowEditFields((v) => !v)}
                     >
                       <Pencil size={11} />
                       {showEditFields ? uiText("Hide edit") : uiText("Edit details")}
-                    </button>
+                    </Button>
                   </div>
                 </div>
 
@@ -816,27 +820,25 @@ export function MobileSmsInbox({
                       <span className="m-section-title">{uiText("All Categories")}</span>
                     </div>
                     <div style={{ display: "flex", flexWrap: "wrap", gap: 7 }}>
-                      <button
-                        type="button"
-                        className={`m-chip ${!currentResolved.categoryId ? "is-active" : ""}`}
-                        onClick={() => patchEdit(current.id, { category_id: null })}
+                      <Chip
+                        selected={!currentResolved.categoryId}
+                        onPress={() => patchEdit(current.id, { category_id: null })}
                       >
                         {uiText(CATEGORY_EMPTY_LABELS.none)}
-                      </button>
+                      </Chip>
                       {pickerCategories.map((c) => {
                         const active = currentResolved.categoryId === c.id;
                         return (
-                          <button
+                          <Chip
+                            selected={active}
                             key={c.id}
-                            type="button"
-                            className={`m-chip ${active ? "is-active" : ""}`}
-                            onClick={() =>
+                            onPress={() =>
                               patchEdit(current.id, { category_id: c.id })
                             }
                           >
                             {c.emoji ? <span>{c.emoji}</span> : null}
                             <span>{c.name}</span>
-                          </button>
+                          </Chip>
                         );
                       })}
                     </div>
@@ -860,15 +862,17 @@ export function MobileSmsInbox({
               >
                 {uiText("Dismiss")}
               </button>
-              <button
+              <Button
+                variant="primary"
+                size="lg"
+                fullWidth
                 type="button"
-                className="m-primary-btn"
                 disabled={busy || ledger.accounts.length === 0}
                 onClick={() => void handleApprove()}
               >
                 <Check size={16} strokeWidth={2.6} />
                 <span>{busy ? uiText("Saving…") : uiText("Approve & Add")}</span>
-              </button>
+              </Button>
             </div>
           </>
         ) : (
@@ -900,20 +904,17 @@ export function MobileSmsInbox({
             </p>
             {notice && <div className="m-alert-box is-notice">{notice}</div>}
             <div style={{ display: "flex", gap: 8, flexWrap: "wrap", justifyContent: "center", marginTop: 6 }}>
-              <button
+              <Button
+                variant="secondary"
+                size="sm"
                 type="button"
-                className="m-pill-btn is-soft"
                 onClick={() => setPasteOpen((v) => !v)}
               >
                 <ClipboardPaste size={14} /> {uiText("Paste SMS manually")}
-              </button>
-              <button
-                type="button"
-                className="m-pill-btn"
-                onClick={() => setTab("links")}
-              >
+              </Button>
+              <Button variant="ghost" size="sm" type="button" onClick={() => setTab("links")}>
                 <SlidersHorizontal size={14} /> {uiText("Bank Links")}
-              </button>
+              </Button>
             </div>
 
             {pasteOpen && (
@@ -927,14 +928,16 @@ export function MobileSmsInbox({
                   onChange={(e) => setPasteText(e.target.value)}
                 />
                 {error && <div className="m-alert-box is-error">{error}</div>}
-                <button
+                <Button
+                  variant="primary"
+                  size="lg"
+                  fullWidth
                   type="button"
-                  className="m-primary-btn"
                   disabled={busy || !pasteText.trim()}
                   onClick={() => void handlePasteSubmit()}
                 >
                   {uiText("Parse & Add to Queue")}
-                </button>
+                </Button>
               </div>
             )}
           </div>
@@ -976,14 +979,15 @@ export function MobileSmsInbox({
               </div>
             </div>
             {perms?.supportsDirectSms && !perms.readSms ? (
-              <button
+              <Button
+                variant="primary"
+                size="sm"
                 type="button"
-                className="m-pill-btn is-brand"
                 disabled={busy}
                 onClick={() => setShowSmsDisclosure(true)}
               >
                 {uiText("Enable")}
-              </button>
+              </Button>
             ) : (
               <span className="m-mini-tag">
                 {perms?.readSms ? uiText("Active") : uiText("Ready")}
@@ -1048,25 +1052,60 @@ export function MobileSmsInbox({
                     </div>
                     <span className="m-mini-tag">{uiText(link.enabled ? "Active" : "Paused")}</span>
                     <div className="m-sms-link-actions">
-                      <button type="button" className="m-pill-btn is-soft" disabled={busy || !(demo || perms?.readSms)}
-                        onClick={() => onLinkAction({ kind: "backfill", link })}>
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        type="button"
+                        disabled={busy || !(demo || perms?.readSms)}
+                        onClick={() => onLinkAction({ kind: "backfill", link })}
+                      >
                         <History size={13} /> {uiText("Backfill")}
-                      </button>
-                      <button type="button" className="m-pill-btn" disabled={busy} onClick={() => void updateLink(link)}>
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        type="button"
+                        disabled={busy}
+                        onClick={() => void updateLink(link)}
+                      >
                         {uiText(link.enabled ? "Pause" : "Resume")}
-                      </button>
-                      <button type="button" className="m-pill-btn" disabled={busy} onClick={() => onLinkAction({ kind: "edit", link })}>
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        type="button"
+                        disabled={busy}
+                        onClick={() => onLinkAction({ kind: "edit", link })}
+                      >
                         {uiText("Edit")}
-                      </button>
-                      <button type="button" className="m-pill-btn" disabled={busy} onClick={() => setRemoveLinkId(link.id)}>
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        type="button"
+                        disabled={busy}
+                        onClick={() => setRemoveLinkId(link.id)}
+                      >
                         {uiText("Remove")}
-                      </button>
+                      </Button>
                     </div>
                     {removeLinkId === link.id && <div className="m-sms-link-confirm" role="group" aria-label={uiText("Confirm removing SMS link")}
                       onKeyDown={event => { if (event.key === "Escape") { event.preventDefault(); setRemoveLinkId(null); } }}>
                       <p>{uiText("Stop monitoring this sender for this account? Existing transactions and inbox drafts are kept.")}</p>
-                      <button type="button" className="m-pill-btn" autoFocus onClick={() => setRemoveLinkId(null)}>{uiText("Cancel")}</button>
-                      <button type="button" className="m-pill-btn is-soft" disabled={busy} onClick={() => void updateLink(link, true)}>{uiText("Remove link")}</button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        type="button"
+                        autoFocus
+                        onClick={() => setRemoveLinkId(null)}
+                      >{uiText("Cancel")}</Button>
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        type="button"
+                        disabled={busy}
+                        onClick={() => void updateLink(link, true)}
+                      >{uiText("Remove link")}</Button>
                     </div>}
                   </section>
                 );
@@ -1074,14 +1113,16 @@ export function MobileSmsInbox({
             </div>
           )}
 
-          <button
+          <Button
+            variant="primary"
+            size="lg"
+            fullWidth
             type="button"
-            className="m-primary-btn"
             disabled={!ledger.accounts.length}
             onClick={() => onLinkAction({ kind: "add" })}
           >
             <Plus size={16} /> {uiText("Link bank sender")}
-          </button>
+          </Button>
 
           {perms?.readSms && smsLinks.some(link => link.enabled) && <button
             type="button" className="m-google-btn" disabled={busy} onClick={() => void scanMissedSms()}

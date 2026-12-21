@@ -74,7 +74,7 @@ test("converts an existing account in place and reverses it", async ({
     exact: true,
   });
   await editLoan.click();
-  await editor.getByRole("button", { name: "Off budget", exact: true }).click();
+  await editor.getByRole("radio", { name: "Off budget", exact: true }).click();
   await editor
     .getByRole("button", { name: "Save changes", exact: true })
     .click();
@@ -86,7 +86,7 @@ test("converts an existing account in place and reverses it", async ({
   await expect(liabilitiesTotal).not.toHaveText(before!);
   await accounts.click();
   await editLoan.click();
-  await editor.getByRole("button", { name: "On budget", exact: true }).click();
+  await editor.getByRole("radio", { name: "On budget", exact: true }).click();
   await editor
     .getByRole("button", { name: "Save changes", exact: true })
     .click();

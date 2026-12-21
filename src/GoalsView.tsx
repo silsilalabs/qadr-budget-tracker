@@ -3,7 +3,6 @@ import { translateText as uiText } from "./i18n";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowRight,
-  Calendar,
   Minus,
   Pencil,
   Plus,
@@ -39,6 +38,7 @@ import { formatCurrencyInput, parseCurrencyMinor } from "./currency";
 import { convertAmountToReporting } from "./multiCurrency";
 import { CategoryOptions } from "./CategoryOptions";
 import { CATEGORY_EMPTY_LABELS } from "./categoryOptions";
+import { Button, IconButton, SegmentedControl } from "@silsilalabs/ui";
 
 export type GoalDraft = Omit<SavingsGoal, "id">;
 
@@ -196,32 +196,33 @@ function GoalCard({
           </div>
         </div>
         <div className="goal-card-actions">
-          <button
+          <Button
+            variant="secondary"
+            className="goal-contrib-btn"
             type="button"
-            className="secondary goal-contrib-btn"
             disabled={busy}
             onClick={() => onContribute(goal)}
           >
             <Plus size={15} /> {uiText("Contribute")}{" "}
-          </button>
-          <button
+          </Button>
+          <IconButton
+            icon={Pencil}
+            label={`Edit ${goal.name}`}
+            variant="text"
+            size="sm"
             type="button"
-            className="icon-button"
-            aria-label={`Edit ${goal.name}`}
             disabled={busy}
             onClick={() => onEdit(goal)}
-          >
-            <Pencil size={16} />
-          </button>
-          <button
+          />
+          <IconButton
+            icon={Trash2}
+            label={`Delete ${goal.name}`}
+            variant="text"
+            size="sm"
             type="button"
-            className="icon-button"
-            aria-label={`Delete ${goal.name}`}
             disabled={busy}
             onClick={() => onDelete(goal)}
-          >
-            <Trash2 size={16} />
-          </button>
+          />
         </div>
       </div>
 
@@ -294,15 +295,16 @@ function GoalCard({
 
       {item.contributions.length > 0 && (
         <div className="goal-history-wrap">
-          <button
+          <Button
+            variant="text"
+            className="goal-history-toggle"
             type="button"
-            className="text-button goal-history-toggle"
             onClick={() => setShowHistory((v) => !v)}
           >
             {showHistory ? uiText("Hide") : uiText("Show")}{" "}
             {uiText("activity (")}
             {item.contributions.length})
-          </button>
+          </Button>
           {showHistory && (
             <ul className="goal-history-list">
               {item.contributions.slice(0, 8).map((c) => (
@@ -320,10 +322,12 @@ function GoalCard({
                       {c.amount >= 0 ? "+" : "−"}
                       {concealed(Math.abs(c.amount))}
                     </b>
-                    <button
+                    <IconButton
+                      icon={X}
+                      label={uiText("Remove contribution entry")}
+                      variant="text"
+                      size="sm"
                       type="button"
-                      className="icon-button"
-                      aria-label={uiText("Remove contribution entry")}
                       disabled={busy}
                       onClick={async () => {
                         const ok = await confirmDialog({
@@ -334,9 +338,7 @@ function GoalCard({
                         });
                         if (ok) await onDeleteContribution(c);
                       }}
-                    >
-                      <X size={14} />
-                    </button>
+                    />
                   </div>
                 </li>
               ))}
@@ -465,31 +467,17 @@ export function GoalsPage({
       </section>
 
       <div className="goals-toolbar">
-        <div
-          className="segmented"
-          role="tablist"
+        <SegmentedControl
           aria-label={uiText("Filter goals by status")}
-        >
-          {(
-            [
-              ["all", "All"],
-              ["active", "Active"],
-              ["completed", "Completed"],
-              ["paused", "Paused"],
-            ] as const
-          ).map(([key, label]) => (
-            <button
-              key={key}
-              type="button"
-              role="tab"
-              aria-selected={statusFilter === key}
-              className={`segmented-btn ${statusFilter === key ? "active" : ""}`}
-              onClick={() => setStatusFilter(key)}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
+          value={statusFilter}
+          onChange={setStatusFilter}
+          options={[
+            { value: "all", label: "All" },
+            { value: "active", label: "Active" },
+            { value: "completed", label: "Completed" },
+            { value: "paused", label: "Paused" },
+          ]}
+        />
         <div className="goals-kind-filter">
           <select
             aria-label={uiText("Filter by goal type")}
@@ -519,14 +507,9 @@ export function GoalsPage({
               : uiText("Try switching the status or type filter above.")}
           </p>
           {goals.length === 0 && (
-            <button
-              type="button"
-              className="primary"
-              disabled={busy}
-              onClick={onAddGoal}
-            >
+            <Button variant="primary" type="button" disabled={busy} onClick={onAddGoal}>
               <Plus size={16} /> {uiText("Create your first goal")}{" "}
-            </button>
+            </Button>
           )}
         </section>
       ) : (
@@ -588,10 +571,10 @@ export function DashboardGoals({
           <span className="count">{goals.length}</span>
         </h2>
         <div className="goal-dashboard-actions">
-          <button type="button" className="text-button" onClick={onOpenGoals}>
+          <Button variant="text" type="button" onClick={onOpenGoals}>
             {" "}
             {uiText("View all goals")} <ArrowRight size={15} />
-          </button>
+          </Button>
         </div>
       </div>
 
@@ -606,9 +589,9 @@ export function DashboardGoals({
               )}{" "}
             </p>
           </div>
-          <button type="button" className="secondary" onClick={onAddGoal}>
+          <Button variant="secondary" type="button" onClick={onAddGoal}>
             <Plus size={15} /> {uiText("Add goal")}{" "}
-          </button>
+          </Button>
         </article>
       ) : (
         <div className="goal-dashboard-grid">
@@ -631,15 +614,15 @@ export function DashboardGoals({
                     {concealed(item.goal.target_amount)}
                   </small>
                 </div>
-                <button
+                <IconButton
+                  icon={Plus}
+                  label={`Contribute to ${item.goal.name}`}
+                  variant="text"
+                  size="sm"
                   type="button"
-                  className="icon-button"
                   title={uiText("Contribute")}
-                  aria-label={`Contribute to ${item.goal.name}`}
                   onClick={() => onContributeGoal(item.goal)}
-                >
-                  <Plus size={16} />
-                </button>
+                />
               </div>
               <div className="goal-bar">
                 <span
@@ -686,9 +669,9 @@ export function DashboardGoals({
                   )}{" "}
                 </p>
               </div>
-              <button type="button" className="secondary" onClick={onAddGoal}>
+              <Button variant="secondary" type="button" onClick={onAddGoal}>
                 <Plus size={15} /> {uiText("Add goal")}{" "}
-              </button>
+              </Button>
             </article>
           )}
         </div>
@@ -777,15 +760,15 @@ export function GoalEditorModal({
             {item ? uiText("Edit") : uiText("New")} {uiText("goal")}
           </h2>
         </div>
-        <button
+        <IconButton
+          icon={X}
+          label={uiText("Close dialog")}
+          variant="text"
+          size="sm"
           type="button"
           disabled={busy}
-          className="icon-button"
-          aria-label={uiText("Close dialog")}
           onClick={onClose}
-        >
-          <X size={21} />
-        </button>
+        />
       </div>
 
       <form onSubmit={submit}>
@@ -955,18 +938,13 @@ export function GoalEditorModal({
         )}
 
         <div className="modal-actions">
-          <button
-            type="button"
-            className="secondary"
-            disabled={busy}
-            onClick={onClose}
-          >
+          <Button variant="secondary" type="button" disabled={busy} onClick={onClose}>
             {" "}
             {uiText("Cancel")}{" "}
-          </button>
-          <button className="primary" disabled={busy}>
+          </Button>
+          <Button variant="primary" type="submit" disabled={busy}>
             {busy ? uiText("Saving…") : uiText("Save goal")}
-          </button>
+          </Button>
         </div>
       </form>
     </dialog>
@@ -1128,38 +1106,29 @@ export function GoalContributeModal({
           <span className="eyebrow">{goal.name.toUpperCase()}</span>
           <h2 id="goal-contrib-title">{uiText("Contribute or withdraw")}</h2>
         </div>
-        <button
+        <IconButton
+          icon={X}
+          label={uiText("Close dialog")}
+          variant="text"
+          size="sm"
           type="button"
           disabled={busy}
-          className="icon-button"
-          aria-label={uiText("Close dialog")}
           onClick={onClose}
-        >
-          <X size={21} />
-        </button>
+        />
       </div>
 
       <form onSubmit={submit}>
-        <div className="segmented full" role="tablist" style={{ marginBottom: 14 }}>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={direction === "contribute"}
-            className={`segmented-btn ${direction === "contribute" ? "active" : ""}`}
-            onClick={() => setDirection("contribute")}
-          >
-            <Plus size={14} /> {uiText("Contribute")}{" "}
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={direction === "withdraw"}
-            className={`segmented-btn ${direction === "withdraw" ? "active" : ""}`}
-            onClick={() => setDirection("withdraw")}
-          >
-            <Minus size={14} /> {uiText("Withdraw")}{" "}
-          </button>
-        </div>
+        <SegmentedControl
+          fullWidth
+          className="goal-direction"
+          aria-label={uiText("Contribute or withdraw")}
+          value={direction}
+          onChange={setDirection}
+          options={[
+            { value: "contribute", icon: Plus, label: uiText("Contribute") },
+            { value: "withdraw", icon: Minus, label: uiText("Withdraw") },
+          ]}
+        />
 
         <div className="form-row">
           <label>
@@ -1274,22 +1243,17 @@ export function GoalContributeModal({
         )}
 
         <div className="modal-actions">
-          <button
-            type="button"
-            className="secondary"
-            disabled={busy}
-            onClick={onClose}
-          >
+          <Button variant="secondary" type="button" disabled={busy} onClick={onClose}>
             {" "}
             {uiText("Cancel")}{" "}
-          </button>
-          <button className="primary" disabled={busy}>
+          </Button>
+          <Button variant="primary" type="submit" disabled={busy}>
             {busy
               ? uiText("Saving…")
               : direction === "contribute"
                 ? uiText("Add contribution")
                 : uiText("Record withdrawal")}
-          </button>
+          </Button>
         </div>
       </form>
     </dialog>

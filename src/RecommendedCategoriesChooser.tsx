@@ -11,6 +11,7 @@ import {
   SALARY_INCOME_CATEGORY,
   type RecommendedCategoryId,
 } from "./recommendedCategories";
+import { Button, IconButton } from "@silsilalabs/ui";
 
 export function RecommendedCategoriesChooser({
   existingCategories,
@@ -131,22 +132,17 @@ export function RecommendedCategoriesChooser({
           {t("recCat.subtitle")}
         </span>
         <div className="rec-cat-toolbar-actions">
-          <button
+          <Button
+            variant="text"
             type="button"
-            className="text-button"
             disabled={saving || busy}
             onClick={selectAllCanonical}
           >
             {t("recCat.selectAll")}
-          </button>
-          <button
-            type="button"
-            className="text-button"
-            disabled={saving || busy}
-            onClick={clearAll}
-          >
+          </Button>
+          <Button variant="text" type="button" disabled={saving || busy} onClick={clearAll}>
             {t("recCat.clearAll")}
-          </button>
+          </Button>
         </div>
       </div>
 
@@ -243,14 +239,14 @@ export function RecommendedCategoriesChooser({
       )}
 
       <div className="rec-cat-actions">
-        <button
+        <Button
+          variant="primary"
           type="button"
-          className="primary"
           disabled={saving || busy || selected.size === 0}
           onClick={() => void handleApply()}
         >
           <Sparkles size={15} aria-hidden /> {submitLabel}
-        </button>
+        </Button>
       </div>
     </div>
   );
@@ -297,14 +293,14 @@ export function RecommendedCategoriesModal({
           <span className="eyebrow">{t("nav.Categories")}</span>
           <h2 id="rec-cat-modal-title">{t("recCat.title")}</h2>
         </div>
-        <button
+        <IconButton
+          icon={X}
+          label={t("common.close")}
+          variant="text"
+          size="sm"
           type="button"
-          className="icon-button"
-          aria-label={t("common.close")}
           onClick={onClose}
-        >
-          <X size={18} />
-        </button>
+        />
       </div>
       <RecommendedCategoriesChooser
         existingCategories={existingCategories}

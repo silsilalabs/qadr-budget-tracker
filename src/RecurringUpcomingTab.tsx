@@ -27,6 +27,7 @@ import type {
 } from "./recurringAutomation.ts";
 import type { CommitmentBucket } from "./cashFlowCommitments.ts";
 import { formatFullDate, formatShortDate, statusLabels } from "./RecurringView";
+import { Button, IconButton, SegmentedControl } from "@silsilalabs/ui";
 
 export function RecurringUpcomingTab({
   ledger,
@@ -120,49 +121,25 @@ export function RecurringUpcomingTab({
         </div>
         <div className="recurring-head-actions">
           {upcomingView === "timeline" && (
-            <div
-              className="status-tabs"
-              role="tablist"
+            <SegmentedControl
               aria-label={uiText("Forecast horizon")}
-            >
-              {([30, 60, 90] as const).map((h) => (
-                <button
-                  key={h}
-                  type="button"
-                  role="tab"
-                  aria-selected={horizonDays === h}
-                  className={horizonDays === h ? "active" : ""}
-                  onClick={() => setHorizonDays(h)}
-                >
-                  {h} {uiText("days")}{" "}
-                </button>
-              ))}
-            </div>
+              value={String(horizonDays)}
+              onChange={(h) => setHorizonDays(Number(h) as 30 | 60 | 90)}
+              options={([30, 60, 90] as const).map((h) => ({
+                value: String(h),
+                label: `${h} ${uiText("days")}`,
+              }))}
+            />
           )}
-          <div
-            className="status-tabs"
-            role="tablist"
+          <SegmentedControl
             aria-label={uiText("Upcoming view mode")}
-          >
-            <button
-              type="button"
-              role="tab"
-              aria-selected={upcomingView === "timeline"}
-              className={upcomingView === "timeline" ? "active" : ""}
-              onClick={() => setUpcomingView("timeline")}
-            >
-              <List size={15} /> {uiText("Chronological")}{" "}
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={upcomingView === "calendar"}
-              className={upcomingView === "calendar" ? "active" : ""}
-              onClick={() => setUpcomingView("calendar")}
-            >
-              <Calendar size={15} /> {uiText("Calendar")}{" "}
-            </button>
-          </div>
+            value={upcomingView}
+            onChange={setUpcomingView}
+            options={[
+              { value: "timeline", icon: List, label: uiText("Chronological") },
+              { value: "calendar", icon: Calendar, label: uiText("Calendar") },
+            ]}
+          />
         </div>
       </div>
 
@@ -252,22 +229,23 @@ export function RecurringUpcomingTab({
                   </div>
                   <div className="recurring-actions">
                     {item.isConfirmed && item.confirmation ? (
-                      <button
+                      <IconButton
+                        icon={Unlink}
+                        label={`Unlink ${item.schedule.name} on ${item.scheduledDate}`}
+                        variant="text"
+                        size="sm"
                         type="button"
-                        className="icon-button"
                         disabled={busy}
                         title={uiText("Unlink confirmation")}
-                        aria-label={`Unlink ${item.schedule.name} on ${item.scheduledDate}`}
                         onClick={() =>
                           onUnlinkOccurrence(item.confirmation!.id)
                         }
-                      >
-                        <Unlink size={15} />
-                      </button>
+                      />
                     ) : (
-                      <button
+                      <Button
+                        variant="secondary"
+                        size="sm"
                         type="button"
-                        className="secondary compact-btn"
                         disabled={busy}
                         onClick={() =>
                           onConfirmOccurrence(item.schedule, item.scheduledDate)
@@ -275,7 +253,7 @@ export function RecurringUpcomingTab({
                       >
                         {" "}
                         {uiText(item.schedule.type === "transfer" ? "Link transfer" : "Mark paid")}{" "}
-                      </button>
+                      </Button>
                     )}
                   </div>
                 </div>

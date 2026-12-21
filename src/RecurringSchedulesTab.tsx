@@ -17,6 +17,7 @@ import type { Ledger, RecurringKind, RecurringSchedule } from "./domain.ts";
 import { describeScheduleStatus } from "./recurring.ts";
 import type { IntelligentForecast } from "./recurringAutomation.ts";
 import { formatFullDate, frequencyLabels, statusLabels } from "./RecurringView";
+import { Button, IconButton, SegmentedControl } from "@silsilalabs/ui";
 
 export function RecurringSchedulesTab({
   ledger,
@@ -140,31 +141,26 @@ export function RecurringSchedulesTab({
             )}{" "}
           </p>
         </div>
-        <div
-          className="status-tabs"
-          role="tablist"
+        <SegmentedControl
           aria-label={uiText("Schedule status filter")}
-        >
-          {(
+          value={statusFilter}
+          onChange={setStatusFilter}
+          options={(
             [
               ["all", "All"],
               ["active", "Active"],
               ["overdue", "Overdue"],
               ["paused", "Paused"],
             ] as const
-          ).map(([key, label]) => (
-            <button
-              key={key}
-              type="button"
-              role="tab"
-              aria-selected={statusFilter === key}
-              className={statusFilter === key ? "active" : ""}
-              onClick={() => setStatusFilter(key)}
-            >
-              {label} <span className="tab-count">{counts[key]}</span>
-            </button>
-          ))}
-        </div>
+          ).map(([key, label]) => ({
+            value: key,
+            label: (
+              <>
+                {label} <span className="tab-count">{counts[key]}</span>
+              </>
+            ),
+          }))}
+        />
       </div>
 
       <div className="panel-bleed filters">
@@ -282,19 +278,22 @@ export function RecurringSchedulesTab({
                 </button>
                 <div className="recurring-actions">
                   {schedule.status === "active" && nextDueDate && (
-                    <button
+                    <Button
+                      variant="secondary"
+                      size="sm"
                       type="button"
-                      className="secondary compact-btn"
                       disabled={busy}
                       onClick={() => onConfirmOccurrence(schedule, nextDueDate)}
                     >
                       {" "}
                       {uiText("Mark paid")}{" "}
-                    </button>
+                    </Button>
                   )}
-                  <button
+                  <Button
+                    variant="text"
+                    size="sm"
+                    iconOnly
                     type="button"
-                    className="icon-button"
                     disabled={busy}
                     aria-label={
                       schedule.status === "paused"
@@ -313,25 +312,26 @@ export function RecurringSchedulesTab({
                     ) : (
                       <Pause size={15} />
                     )}
-                  </button>
-                  <button
+                  </Button>
+                  <IconButton
+                    icon={Pencil}
+                    label={`Edit ${schedule.name}`}
+                    variant="text"
+                    size="sm"
                     type="button"
-                    className="icon-button"
                     disabled={busy}
-                    aria-label={`Edit ${schedule.name}`}
                     onClick={() => onEditSchedule(schedule)}
-                  >
-                    <Pencil size={15} />
-                  </button>
-                  <button
+                  />
+                  <IconButton
+                    icon={Trash2}
+                    label={`Delete ${schedule.name}`}
+                    variant="text"
+                    size="sm"
+                    className="delete"
                     type="button"
-                    className="icon-button delete"
                     disabled={busy}
-                    aria-label={`Delete ${schedule.name}`}
                     onClick={() => onDeleteSchedule(schedule)}
-                  >
-                    <Trash2 size={15} />
-                  </button>
+                  />
                 </div>
               </div>
             );
@@ -353,14 +353,15 @@ export function RecurringSchedulesTab({
                 )}
           </p>
           {!(ledger.recurring ?? []).length && (
-            <button
+            <Button
+              variant="primary"
+              className="empty-cta"
               type="button"
-              className="primary empty-cta"
               disabled={busy}
               onClick={onAddSchedule}
             >
               <Plus size={16} /> {uiText("Add recurring")}{" "}
-            </button>
+            </Button>
           )}
         </div>
       )}

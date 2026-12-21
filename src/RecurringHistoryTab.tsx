@@ -7,6 +7,7 @@ import type {
   RecurringSchedule,
 } from "./domain.ts";
 import { formatFullDate, formatShortDate } from "./RecurringView";
+import { Button, IconButton } from "@silsilalabs/ui";
 
 export function RecurringHistoryTab({
   ledger,
@@ -127,9 +128,10 @@ export function RecurringHistoryTab({
 
                 <div className="recurring-actions">
                   {schedule && (
-                    <button
+                    <Button
+                      variant="secondary"
+                      size="sm"
                       type="button"
-                      className="secondary compact-btn"
                       disabled={busy}
                       title={uiText("Change linked transaction")}
                       onClick={() =>
@@ -138,18 +140,18 @@ export function RecurringHistoryTab({
                     >
                       {" "}
                       {uiText("Change")}{" "}
-                    </button>
+                    </Button>
                   )}
-                  <button
+                  <IconButton
+                    icon={Unlink}
+                    label={`Unlink ${schedule?.name ?? "payment"} on ${occ.occurrence_date}`}
+                    variant="text"
+                    size="sm"
                     type="button"
-                    className="icon-button"
                     disabled={busy}
                     title={uiText("Unlink confirmation")}
-                    aria-label={`Unlink ${schedule?.name ?? "payment"} on ${occ.occurrence_date}`}
                     onClick={() => onUnlinkOccurrence(occ.id)}
-                  >
-                    <Unlink size={15} />
-                  </button>
+                  />
                 </div>
               </div>
             );

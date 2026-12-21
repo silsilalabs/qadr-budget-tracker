@@ -467,7 +467,6 @@ export function MobileAppShell({
                 variant="secondary"
                 size="sm"
                 flipInRtl
-                className="m-icon-circle"
                 onClick={onBack}
               />
               <h1 className="m-page-title" style={{ fontSize: 18 }}>
@@ -497,7 +496,6 @@ export function MobileAppShell({
                 variant="secondary"
                 size="sm"
                 flipInRtl
-                className="m-icon-circle"
                 onClick={onBack}
               />
               <h1 className="m-page-title" style={{ fontSize: 18 }}>
@@ -509,7 +507,6 @@ export function MobileAppShell({
                 variant="primary"
                 size="sm"
                 leadingIcon={Plus}
-                className="m-pill-btn is-brand"
                 disabled={busy}
                 onClick={onPrimarySubpageAction}
               >

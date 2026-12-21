@@ -21,7 +21,7 @@
   "recurring-upcoming-panel": "Section hook; layout comes from .panel and its children.",
   "rules-form": "Form wrapper; fields are styled by the shared modal form rules.",
   "security-sub": "Wrapper hook in Security settings.",
-  "settings-toggle": "Modifier on .icon-button for the Recurring automation settings toggle.",
+  "settings-toggle": "Hook on the Recurring automation settings IconButton.",
   "sms-backfill": "Wrapper hook; inner parts use styled .sms-backfill-* classes.",
   "sms-footer-actions": "Wrapper hook in the SMS auto-capture footer.",
   "sms-form": "Wrapper hook in SMS auto-capture.",

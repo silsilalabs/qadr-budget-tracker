@@ -37,7 +37,7 @@ test("valuation and balance reminders persist preferences, open editors, and fit
   await schedule.locator('select[name="amount_type"]').selectOption("variable");
   await schedule.locator('select[name="account_id"]').selectOption("current");
   await schedule.locator('input[name="start_date"]').fill("2026-04-02");
-  await schedule.locator("button.primary").click();
+  await schedule.locator("button.sl-button--primary").click();
   await expect(schedule).toBeHidden();
   await page.getByRole("tab", { name: /^Insights/ }).click();
   const outlook = page.getByRole("region", { name: "Low-balance outlook" });

@@ -19,6 +19,7 @@ import {
   encryptedSampleReceipts,
   type EncryptedClusterPayload,
 } from "./sms/e2eCrypto";
+import { Button, IconButton } from "@silsilalabs/ui";
 
 export function UnparsedSmsModal({
   items,
@@ -125,15 +126,15 @@ export function UnparsedSmsModal({
               : ""}
           </h2>
         </div>
-        <button
+        <IconButton
+          icon={X}
+          label={uiText("Close dialog")}
+          variant="text"
+          size="sm"
           type="button"
-          className="icon-button"
-          aria-label={uiText("Close dialog")}
           disabled={busy || uploading}
           onClick={onClose}
-        >
-          <X size={21} />
-        </button>
+        />
       </div>
 
       <div style={{ display: "grid", gap: "12px" }}>
@@ -158,14 +159,15 @@ export function UnparsedSmsModal({
         {onUploadEncryptedClusters && clusters.length > 0 && (
           <div style={{ display: "grid", gap: "8px" }}>
             <div style={{ display: "flex", justifyContent: "flex-end" }}>
-              <button
+              <Button
+                variant="secondary"
+                size="sm"
                 type="button"
-                className="secondary compact-btn"
                 disabled={busy || uploading}
                 onClick={() => setEncryptOpen((v) => !v)}
               >
                 <Lock size={14} /> {uiText("Encrypt & send to desktop")}
-              </button>
+              </Button>
             </div>
             {encryptOpen && (
               <div
@@ -193,9 +195,10 @@ export function UnparsedSmsModal({
                       fontFamily: "var(--font-mono, ui-monospace, monospace)",
                     }}
                   />
-                  <button
+                  <Button
+                    variant="secondary"
+                    size="sm"
                     type="button"
-                    className="secondary compact-btn"
                     onClick={() => {
                       void navigator.clipboard?.writeText(passphrase);
                       setCopied(true);
@@ -203,16 +206,17 @@ export function UnparsedSmsModal({
                     }}
                   >
                     <Copy size={14} /> {copied ? uiText("Copied") : uiText("Copy")}
-                  </button>
-                  <button
+                  </Button>
+                  <Button
+                    variant="primary"
+                    size="sm"
                     type="button"
-                    className="primary compact-btn"
                     disabled={busy || uploading || passphrase.trim().length < 6}
                     onClick={() => void handleEncryptAndUpload()}
                   >
                     <Upload size={14} />{" "}
                     {uploading ? uiText("Encrypting…") : uiText("Encrypt & sync")}
-                  </button>
+                  </Button>
                 </div>
               </div>
             )}
@@ -346,24 +350,26 @@ export function UnparsedSmsModal({
                     }}
                   >
                     {reviewAction?.(cluster.items)}
-                    <button
+                    <Button
+                      variant="secondary"
+                      size="sm"
                       type="button"
-                      className="secondary compact-btn"
                       disabled={busy || uploading}
                       onClick={() => handleDismissCluster(cluster.items)}
                     >
                       <Trash2 size={14} /> {uiText("Dismiss")}
                       {cluster.count > 1 ? ` (${cluster.count})` : ""}
-                    </button>
+                    </Button>
                     {onTeach && first && (
-                      <button
+                      <Button
+                        variant="primary"
+                        size="sm"
                         type="button"
-                        className="primary compact-btn"
                         disabled={busy || uploading}
                         onClick={() => onTeach(cluster.items)}
                       >
                         <GraduationCap size={15} /> {uiText("Teach {app}")}
-                      </button>
+                      </Button>
                     )}
                   </div>
                 </div>
@@ -373,14 +379,9 @@ export function UnparsedSmsModal({
         )}
 
         <div className="modal-actions">
-          <button
-            type="button"
-            className="secondary"
-            disabled={busy || uploading}
-            onClick={onClose}
-          >
+          <Button variant="secondary" type="button" disabled={busy || uploading} onClick={onClose}>
             {uiText("Close")}
-          </button>
+          </Button>
         </div>
       </div>
     </dialog>

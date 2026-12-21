@@ -22,7 +22,7 @@ test("Net Worth explains itself, opts in tracking-only accounts without making t
   // Mark Rainy day fund (savings) as off-budget (tracking-only)
   await page.getByRole("button", { name: "Edit Rainy day fund", exact: true }).click();
   const editAcc = page.getByRole("dialog", { name: /edit account/i });
-  await editAcc.getByRole("button", { name: "Off budget", exact: true }).click();
+  await editAcc.getByRole("radio", { name: "Off budget", exact: true }).click();
   await editAcc.getByRole("button", { name: "Save changes", exact: true }).click();
   await expect(editAcc).toBeHidden();
 
@@ -66,7 +66,7 @@ test("Net Worth explains itself, opts in tracking-only accounts without making t
   await expect(addDialog).toContainText("No duplicate entry is needed");
 
   // Switch to Separate valuation and link to Rainy day fund -> supersedes account balance to prevent double-counting
-  await addDialog.getByRole("button", { name: "Separate valuation" }).click();
+  await addDialog.getByRole("radio", { name: "Separate valuation" }).click();
   await addDialog.getByLabel("Name", { exact: true }).fill("Linked Brokerage Portfolio");
   await addDialog.getByLabel("Current value (AED)").fill("45000");
   await addDialog
@@ -143,9 +143,9 @@ test("Loan payoff plan supports insufficient payment flags, fixed-rate linked re
   await expect(openPlan).toBeFocused();
   expect(await page.evaluate(() => window.scrollY)).toBe(scrollBefore);
   await openPlan.click();
-  await planModal.getByRole("button", { name: "Fixed rate (APR)" }).click();
+  await planModal.getByRole("radio", { name: "Fixed rate (APR)" }).click();
   await planModal.getByLabel("Annual interest rate (APR %)").fill("24");
-  await planModal.getByRole("button", { name: "Planned estimate" }).click();
+  await planModal.getByRole("radio", { name: "Planned estimate" }).click();
   await planModal.getByLabel(/Planned payment/i).fill("5");
   await expect(planModal).toContainText("Payment does not cover periodic interest");
   await planModal.getByRole("button", { name: "Save payoff plan" }).click();
@@ -157,7 +157,7 @@ test("Loan payoff plan supports insufficient payment flags, fixed-rate linked re
   await debtCard.getByRole("button", { name: /Edit payoff plan/i }).click();
   planModal = page.getByRole("dialog", { name: "Edit loan payoff plan" });
   await planModal.getByLabel("Annual interest rate (APR %)").fill("12");
-  await planModal.getByRole("button", { name: "New recurring payment" }).click();
+  await planModal.getByRole("radio", { name: "New recurring payment" }).click();
   await planModal.getByLabel("Pay from account").selectOption({ label: "Everyday account (AED)" });
   await planModal.getByLabel(/Payment amount/i).fill("500");
   await planModal.getByRole("button", { name: "Save payoff plan" }).click();

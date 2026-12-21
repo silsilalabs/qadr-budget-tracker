@@ -149,7 +149,7 @@
   justify-content: flex-end;
   margin-block-end: var(--sl-space-2);
 }
-.home-customize-row .text-button {
+.home-customize-row .sl-button--text {
   display: inline-flex;
   align-items: center;
   gap: var(--sl-space-1);
@@ -241,7 +241,7 @@
   font-weight: 650;
   color: var(--text);
 }
-.home-block-bar .icon-button.reorder-handle {
+.home-block-bar .reorder-handle {
   width: 36px;
   min-width: 36px;
   height: 36px;
@@ -323,7 +323,7 @@
 .stat.is-openable :is(.stat-label, h2, small) {
   pointer-events: none;
 }
-.stat.is-openable .stat-label :is(.icon-button, .sl-button--icon-only) {
+.stat.is-openable .stat-label .sl-button--icon-only {
   position: relative;
   z-index: 2;
   pointer-events: auto;

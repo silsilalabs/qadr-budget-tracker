@@ -3,6 +3,7 @@ import { CurrencyPicker } from "./CurrencyPicker";
 import { errorMessage } from "./domain";
 import { fxRateService, type ResolvedRate } from "./fxRates";
 import { translateText as uiText } from "./i18n";
+import { Button } from "@silsilalabs/ui";
 
 /**
  * Lets a household owner change the household's currency. Budgets the
@@ -129,14 +130,9 @@ export function HouseholdCurrency({
             >
               {uiText("Change currency")}
             </button>
-            <button
-              type="button"
-              className="secondary"
-              disabled={working}
-              onClick={cancel}
-            >
+            <Button variant="secondary" type="button" disabled={working} onClick={cancel}>
               {uiText("Cancel")}
-            </button>
+            </Button>
           </div>
         </div>
       )}

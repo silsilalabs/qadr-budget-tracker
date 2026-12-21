@@ -3,8 +3,8 @@ import { BellRing } from "lucide-react";
 import { translateText as uiText } from "./i18n";
 import {
   CaptureDisclosure,
-  mainButtonClass,
-  quietButtonClass,
+  mainButtonProps,
+  quietButtonProps,
   type CaptureVariant,
 } from "./CaptureDisclosure";
 import { normalizeBankApps } from "./mobile/captureConsent";
@@ -14,6 +14,7 @@ import {
   type NotificationBankApp,
   type NotificationCaptureStatus,
 } from "./mobile/platformBridge";
+import { Button } from "@silsilalabs/ui";
 
 function errorText(e: unknown): string {
   return e instanceof Error ? e.message : String(e);
@@ -196,65 +197,65 @@ export function NotificationCaptureCard({
             </ul>
           )}
           <div className="capture-actions">
-            <button
+            <Button
               type="button"
-              className={quietButtonClass(variant)}
+              {...quietButtonProps(variant)}
               disabled={busy}
               onClick={() => setPickerOpen(false)}
             >
               {uiText("Cancel")}
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
-              className={mainButtonClass(variant)}
+              {...mainButtonProps(variant)}
               disabled={busy}
               onClick={() => void savePicked()}
             >
               {uiText("Save bank apps")}
-            </button>
+            </Button>
           </div>
         </div>
       ) : (
         <div className="capture-actions">
           {!status.enabled && (
-            <button
+            <Button
               type="button"
-              className={mainButtonClass(variant)}
+              {...mainButtonProps(variant)}
               disabled={busy}
               onClick={() => setShowDisclosure(true)}
             >
               {uiText("Turn on")}
-            </button>
+            </Button>
           )}
           {status.enabled && !status.accessGranted && (
-            <button
+            <Button
               type="button"
-              className={mainButtonClass(variant)}
+              {...mainButtonProps(variant)}
               disabled={busy}
               onClick={() => void run(async () => void (await platformBridge.openNotificationAccessSettings()))}
             >
               {uiText("Open Android settings")}
-            </button>
+            </Button>
           )}
           {active && (
-            <button
+            <Button
               type="button"
-              className={mainButtonClass(variant)}
+              {...mainButtonProps(variant)}
               disabled={busy}
               onClick={() => void openPicker()}
             >
               {uiText("Choose bank apps")}
-            </button>
+            </Button>
           )}
           {status.enabled && (
-            <button
+            <Button
               type="button"
-              className={quietButtonClass(variant)}
+              {...quietButtonProps(variant)}
               disabled={busy}
               onClick={() => void turnOff()}
             >
               {uiText("Turn off")}
-            </button>
+            </Button>
           )}
         </div>
       )}

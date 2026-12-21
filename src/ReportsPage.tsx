@@ -19,6 +19,7 @@ import { Empty } from "./TransactionList";
 import type { ReportTransactionDrillThrough } from "./reportsDrillThrough";
 import "./styles/reports-analytics.css";
 import { brandFilePrefix } from "./brand";
+import { Button, SegmentedControl } from "@silsilalabs/ui";
 
 function formatShortMonth(ym: string): string {
   const idx = Number(ym.slice(5, 7)) - 1;
@@ -167,9 +168,10 @@ export function ReportsPage({
                 {estimatedCount === 1 ? "amount" : "amounts"}
               </span>
             )}
-            <button
+            <Button
+              variant="secondary"
+              className="no-print"
               type="button"
-              className="secondary no-print"
               onClick={() => {
                 const report = budgetReport(ledger, budgetRangeStart, month, {
                   reportingCurrency: repCurr,
@@ -190,14 +192,15 @@ export function ReportsPage({
               }}
             >
               <Download size={14} /> {uiText("Export CSV")}{" "}
-            </button>
-            <button
+            </Button>
+            <Button
+              variant="secondary"
+              className="no-print"
               type="button"
-              className="secondary no-print"
               onClick={() => window.print()}
             >
               <Printer size={14} /> {uiText("Print / Save PDF")}{" "}
-            </button>
+            </Button>
           </div>
         </div>
 
@@ -394,28 +397,16 @@ export function ReportsPage({
         <div className="panel-heading">
           <h2>{uiText("Top merchants & payees")}</h2>
           <div className="reports-actions">
-            <div
-              className="reports-toggle no-print"
-              role="group"
+            <SegmentedControl
+              className="no-print"
               aria-label={uiText("Payee breakdown type")}
-            >
-              <button
-                type="button"
-                className={payeeKind === "expense" ? "is-active" : ""}
-                onClick={() => setPayeeKind("expense")}
-              >
-                {" "}
-                {uiText("Expenses")}{" "}
-              </button>
-              <button
-                type="button"
-                className={payeeKind === "income" ? "is-active" : ""}
-                onClick={() => setPayeeKind("income")}
-              >
-                {" "}
-                {uiText("Income")}{" "}
-              </button>
-            </div>
+              value={payeeKind}
+              onChange={setPayeeKind}
+              options={[
+                { value: "expense", label: uiText("Expenses") },
+                { value: "income", label: uiText("Income") },
+              ]}
+            />
           </div>
         </div>
         {payees.items.length > 0 ? (

@@ -9,6 +9,7 @@ import {
 import type { IntelligentForecast } from "./recurringAutomation.ts";
 import type { CashFlowCommitmentsSummary } from "./cashFlowCommitments.ts";
 import { formatShortDate, frequencyLabels } from "./RecurringView";
+import { Button } from "@silsilalabs/ui";
 
 const LOW_BALANCE_BUFFER_KEY = "qadr.recurring.lowBalanceBuffers.v1";
 
@@ -71,9 +72,9 @@ function LowBalanceBufferInput({
           onChange={(event) => setInput(event.target.value)}
         />
       </label>
-      <button type="submit" className="secondary">
+      <Button variant="secondary" type="submit">
         {uiText("Save buffer")}
-      </button>
+      </Button>
       {error && (
         <small className="error" role="alert">
           {uiText("Enter a valid, non-negative amount for this currency.")}
@@ -267,16 +268,16 @@ export function RecurringInsightsTab({
                     {uiText("Outgoing payments through the first possible dip")}
                   </small>
                   {warning.causingSchedules.map((cause, index) => (
-                    <button
+                    <Button
+                      variant="text"
                       type="button"
-                      className="text-button"
                       key={`${cause.scheduleId}:${cause.date}:${index}`}
                       onClick={() => onOpenSchedule(cause.scheduleId)}
                     >
                       {uiText("Review schedule")}: {cause.name} ·{" "}
                       {formatShortDate(cause.date)} ·{" "}
                       {concealed(cause.amount, warning.currency)}
-                    </button>
+                    </Button>
                   ))}
                 </div>
               )}

@@ -33,7 +33,7 @@ export function WebLanding({ onDemo }: { onDemo: () => void }) {
         <div className="public-qadr-tools">
           <LanguageToggle />
           <ThemeToggle />
-          <a className="secondary" href={WEB_LOGIN_URL}>{t("web.logIn")}</a>
+          <a className="sl-button sl-button--secondary sl-button--md" href={WEB_LOGIN_URL}>{t("web.logIn")}</a>
         </div>
       </header>
       <main className="public-qadr-main">
@@ -43,10 +43,10 @@ export function WebLanding({ onDemo }: { onDemo: () => void }) {
             <h1>{t("web.landingTitle")}</h1>
             <p>{t("web.landingBody")}</p>
             <div className="public-qadr-actions">
-              <a className="primary" href={WEB_LOGIN_URL}>{t("web.openQadr")} <UiIcon icon={ArrowRight} size="sm" flipInRtl /></a>
-              <a className="secondary" href={RELEASES}><UiIcon icon={ArrowDownToLine} size="sm" /> {t("web.downloadAndroid")}</a>
+              <a className="sl-button sl-button--primary sl-button--md" href={WEB_LOGIN_URL}>{t("web.openQadr")} <UiIcon icon={ArrowRight} size="sm" flipInRtl /></a>
+              <a className="sl-button sl-button--secondary sl-button--md" href={RELEASES}><UiIcon icon={ArrowDownToLine} size="sm" /> {t("web.downloadAndroid")}</a>
             </div>
-            <Button variant="text" className="text-button" onClick={onDemo}>
+            <Button variant="text" onClick={onDemo}>
               {t("auth.exploreDemo")} <UiIcon icon={ArrowRight} size="sm" flipInRtl />
             </Button>
           </div>

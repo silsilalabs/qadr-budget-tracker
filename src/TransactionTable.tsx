@@ -20,7 +20,7 @@ import {
   Search,
   Trash2,
 } from "lucide-react";
-import { Button, EmptyState, IconButton } from "@silsilalabs/ui";
+import { Button, EmptyState, IconButton, SegmentedControl } from "@silsilalabs/ui";
 import {
   formatCurrency,
   formatOriginalCurrencyPill,
@@ -561,29 +561,29 @@ export function TransactionsPanel({
       </label>
       {totalPages > 1 && (
         <div className="tx-page-nav">
-          <button
+          <Button
+            variant="secondary"
             type="button"
-            className="secondary"
             aria-label={uiText("Previous page")}
             disabled={currentPage <= 1}
             onClick={() => setPage((p) => Math.max(1, p - 1))}
           >
             <ChevronLeft size={15} /> {uiText("Prev")}{" "}
-          </button>
+          </Button>
           <span className="muted small">
             {" "}
             {uiText("Page")} {currentPage} {uiText("of")} {totalPages}
           </span>
-          <button
+          <Button
+            variant="secondary"
             type="button"
-            className="secondary"
             aria-label={uiText("Next page")}
             disabled={currentPage >= totalPages}
             onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
           >
             {" "}
             {uiText("Next")} <ChevronRight size={15} />
-          </button>
+          </Button>
         </div>
       )}
     </div>
@@ -813,9 +813,9 @@ export function TransactionsPanel({
             <strong>{uiText("Filtered from Insights")}:</strong>{" "}
             {uiText(drillThroughLabel(drillThroughFilter))}
           </span>
-          <button
+          <Button
+            variant="secondary"
             type="button"
-            className="secondary"
             onClick={() => {
               setCategoryFilter("");
               setTagFilter("");
@@ -827,61 +827,61 @@ export function TransactionsPanel({
             }}
           >
             {uiText("Clear filters")}
-          </button>
+          </Button>
         </div>
       )}
       <div className="panel-bleed filters" data-tour="tx-search-filters">
         {estimatedCount > 0 && onOpenConfirmAmounts && (
-          <button
+          <Button
+            variant="primary"
             type="button"
-            className="primary"
             disabled={busy || loading}
             onClick={() => onOpenConfirmAmounts()}
           >
             ≈ {tr("fx.confirmAmounts")} ({estimatedCount})
-          </button>
+          </Button>
         )}
         <div
           data-tour="tx-import-actions"
           style={{ display: "inline-flex", gap: "8px", flexWrap: "wrap" }}
         >
-          <button
-            className="secondary"
+          <Button
+            variant="secondary"
             disabled={busy || loading || !ledger.accounts.length}
             onClick={onImport}
           >
             {" "}
             {uiText("Import CSV")}{" "}
-          </button>
-          <button
-            className="secondary"
+          </Button>
+          <Button
+            variant="secondary"
             disabled={busy || loading || !ledger.accounts.length}
             onClick={onImportSms}
           >
             {tr("tx.importSms")}
-          </button>
+          </Button>
           {onOpenCaptureAlerts && (
-            <button
+            <Button
+              variant="secondary"
               type="button"
-              className="secondary"
               disabled={busy || loading}
               onClick={onOpenCaptureAlerts}
             >
               {tr("settings.capturedAlerts")}
               {pendingAlertCount > 0 ? ` (${pendingAlertCount})` : ""}
-            </button>
+            </Button>
           )}
-          <button
-            className="secondary"
+          <Button
+            variant="secondary"
             disabled={busy || loading || !ledger.accounts.length}
             onClick={onImportPdf}
           >
             {tr("tx.importPdf")}
-          </button>
+          </Button>
         </div>
-        <button
+        <Button
+          variant="secondary"
           type="button"
-          className="secondary"
           disabled={busy || loading || !visibleIds.length}
           onClick={() => {
             const seen = new Set<string>();
@@ -898,7 +898,7 @@ export function TransactionsPanel({
           }}
         >
           {tr("tx.exportCsv")}
-        </button>
+        </Button>
         <label className="search">
           <Search size={17} />
           <input
@@ -988,36 +988,16 @@ export function TransactionsPanel({
               </div>
             </div>
             {onAttributionFilter && (
-              <div
-                className="segmented"
-                role="group"
+              <SegmentedControl
                 aria-label={uiText("Filter by attribution")}
-              >
-                <button
-                  type="button"
-                  className={`segmented-btn${attributionFilter === "all" ? " is-active" : ""}`}
-                  aria-pressed={attributionFilter === "all"}
-                  onClick={() => onAttributionFilter("all")}
-                >
-                  {uiText("All")}
-                </button>
-                <button
-                  type="button"
-                  className={`segmented-btn${attributionFilter === "personal" ? " is-active" : ""}`}
-                  aria-pressed={attributionFilter === "personal"}
-                  onClick={() => onAttributionFilter("personal")}
-                >
-                  {uiText("Personal")}
-                </button>
-                <button
-                  type="button"
-                  className={`segmented-btn${attributionFilter === "household" ? " is-active" : ""}`}
-                  aria-pressed={attributionFilter === "household"}
-                  onClick={() => onAttributionFilter("household")}
-                >
-                  {uiText("Household")}
-                </button>
-              </div>
+                value={attributionFilter ?? "all"}
+                onChange={onAttributionFilter}
+                options={[
+                  { value: "all", label: uiText("All") },
+                  { value: "personal", label: uiText("Personal") },
+                  { value: "household", label: uiText("Household") },
+                ]}
+              />
             )}
           </div>
         )}

@@ -1,4 +1,4 @@
-import { Alert, Button, IconButton } from "@silsilalabs/ui";
+import { Alert, Button, IconButton, Chip } from "@silsilalabs/ui";
 import { sortByBudget } from "../offBudget";
 import { isReadOnlyAccount } from "../accountOptionGroups";
 import type { AttributedPersonalExpenseSave } from "../EditorModal";
@@ -439,10 +439,8 @@ export function MobileQuickAddSheet({
   const renderCategoryChip = (cat: Ledger["categories"][number]) => {
     const selected = categoryId === cat.id;
     return (
-      <button
+      <Chip
         key={cat.id}
-        type="button"
-        className="m-qa-chip"
         style={
           selected
             ? {
@@ -452,8 +450,7 @@ export function MobileQuickAddSheet({
               }
             : undefined
         }
-        aria-pressed={selected}
-        onClick={() => setCategoryId(cat.id)}
+        onPress={() => setCategoryId(cat.id)}
       >
         {cat.emoji ? (
           <span>{cat.emoji}</span>
@@ -464,7 +461,7 @@ export function MobileQuickAddSheet({
           />
         )}
         <span>{cat.name}</span>
-      </button>
+      </Chip>
     );
   };
 
@@ -491,7 +488,6 @@ export function MobileQuickAddSheet({
             label={uiText("Close")}
             variant="ghost"
             size="sm"
-            className="m-icon-circle"
             onClick={onClose}
           />
           <div style={{ fontSize: 17, fontWeight: 800 }}>
@@ -505,7 +501,6 @@ export function MobileQuickAddSheet({
           <Button
             variant="primary"
             fullWidth
-            className="m-primary-btn"
             onClick={() => {
               onClose();
               onAddAccount();
@@ -533,7 +528,6 @@ export function MobileQuickAddSheet({
           label={uiText("Close")}
           variant="ghost"
           size="sm"
-          className="m-icon-circle"
           onClick={onClose}
         />
 
@@ -568,18 +562,18 @@ export function MobileQuickAddSheet({
           })}
         </div>
 
-        <button
+        <IconButton
+          icon={SlidersHorizontal}
+          label={uiText("Full transaction form (splits, FX, receipt)")}
+          variant="ghost"
+          size="sm"
           type="button"
-          className="m-icon-circle"
-          aria-label={uiText("Full transaction form (splits, FX, receipt)")}
           title={uiText("Full form")}
           onClick={() => {
             onClose();
             onOpenFullEditor(editingTx ?? undefined);
           }}
-        >
-          <SlidersHorizontal size={16} />
-        </button>
+        />
       </div>
 
       {/* Offline warning */}
@@ -663,10 +657,8 @@ export function MobileQuickAddSheet({
             {sortByBudget(usableAccounts).map((acc) => {
               const selected = accountId === acc.id;
               return (
-                <button
+                <Chip
                   key={acc.id}
-                  type="button"
-                  className="m-qa-chip"
                   style={
                     selected
                       ? {
@@ -676,15 +668,14 @@ export function MobileQuickAddSheet({
                         }
                       : undefined
                   }
-                  aria-pressed={selected}
-                  onClick={() => handleSelectAccount(acc.id)}
+                  onPress={() => handleSelectAccount(acc.id)}
                 >
                   <span
                     className="m-qa-dot"
                     style={{ background: selected ? "#ffffff" : acc.color }}
                   />
                   <span>{acc.name}</span>
-                </button>
+                </Chip>
               );
             })}
           </div>
@@ -699,10 +690,8 @@ export function MobileQuickAddSheet({
                 .map((acc) => {
                   const selected = toAccountId === acc.id;
                   return (
-                    <button
+                    <Chip
                       key={acc.id}
-                      type="button"
-                      className="m-qa-chip"
                       style={
                         selected
                           ? {
@@ -712,15 +701,14 @@ export function MobileQuickAddSheet({
                             }
                           : undefined
                       }
-                      aria-pressed={selected}
-                      onClick={() => setToAccountId(acc.id)}
+                      onPress={() => setToAccountId(acc.id)}
                     >
                       <span
                         className="m-qa-dot"
                         style={{ background: selected ? "#ffffff" : acc.color }}
                       />
                       <span>{acc.name}</span>
-                    </button>
+                    </Chip>
                   );
                 })}
             </div>
@@ -729,9 +717,7 @@ export function MobileQuickAddSheet({
           <div>
             <div className="m-qa-pick-label">{uiText("Category")}</div>
             <div className="m-hscroll">
-              <button
-                type="button"
-                className="m-qa-chip"
+              <Chip
                 style={
                   !categoryId
                     ? {
@@ -741,11 +727,11 @@ export function MobileQuickAddSheet({
                       }
                     : undefined
                 }
-                aria-pressed={!categoryId}
-                onClick={() => setCategoryId("")}
+                selected={!categoryId}
+                onPress={() => setCategoryId("")}
               >
                 {uiText(CATEGORY_EMPTY_LABELS.none)}
-              </button>
+              </Chip>
               {(categoryGroups.length > 1 ? [] : categoryGroups[0]?.categories ?? sortForPicker(ledger.categories)).map(renderCategoryChip)}
             </div>
             {categoryGroups.length > 1 &&

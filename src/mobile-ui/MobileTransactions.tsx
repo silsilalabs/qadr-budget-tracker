@@ -146,7 +146,7 @@ export function MobileTransactions({
               variant="secondary"
               size="sm"
               leadingIcon={MessageSquareText}
-              className="m-pill-btn is-warn"
+              className="is-warn"
               onClick={onOpenSmsReview}
             >
               {pendingAlertCount} SMS
@@ -201,7 +201,6 @@ export function MobileTransactions({
 
         {selectedAccount && (
           <Chip
-            className="m-chip is-active"
             selected
             onRemove={() => onAccountFilter("")}
             removeLabel={uiText("Clear account filter")}
@@ -226,7 +225,6 @@ export function MobileTransactions({
               <Button
                 variant="secondary"
                 size="sm"
-                className="m-pill-btn is-soft"
                 onClick={() => {
                   onSearch("");
                   onKindFilter("");

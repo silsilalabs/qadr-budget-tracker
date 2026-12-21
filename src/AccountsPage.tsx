@@ -145,7 +145,7 @@ export function AccountsPage({
         label={`${uiText("Actions")} · ${account.name}`}
         variant="text"
         size="sm"
-        className="icon-button phone-account-trigger"
+        className="phone-account-trigger"
         aria-haspopup="dialog"
         onClick={() => setActionAccount(account)}
       />

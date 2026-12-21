@@ -326,7 +326,6 @@ export function MobileAuth({
           <Button
             variant="ghost"
             size="sm"
-            className="m-pill-btn"
             onClick={toggleLocale}
             aria-label={t("lang.switchLabel")}
           >
@@ -337,7 +336,6 @@ export function MobileAuth({
             label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
             variant="ghost"
             size="sm"
-            className="m-icon-circle"
             onClick={toggleTheme}
           />
         </div>
@@ -392,21 +390,20 @@ export function MobileAuth({
             {activeError && <Alert tone="danger">{activeError}</Alert>}
             {notice && <Alert tone="info">{notice}</Alert>}
 
-            <Button type="submit" variant="primary" fullWidth loading={busy} className="m-primary-btn">
+            <Button type="submit" variant="primary" fullWidth loading={busy}>
               {busy ? uiText("Verifying…") : uiText("Verify and sign in")}
               <UiIcon icon={ArrowRight} size="sm" flipInRtl />
             </Button>
 
             <div className="m-auth-aux">
               {mfa.method === "email_otp" && (
-                <Button variant="text" size="sm" className="m-link-btn" disabled={busy} onClick={resendOtp}>
+                <Button variant="text" size="sm" disabled={busy} onClick={resendOtp}>
                   {uiText("Resend code")}
                 </Button>
               )}
               <Button
                 variant="text"
                 size="sm"
-                className="m-link-btn"
                 disabled={busy}
                 onClick={() => {
                   const wasTotp = mfa.method === "totp";
@@ -445,7 +442,7 @@ export function MobileAuth({
             {activeError && <Alert tone="danger">{activeError}</Alert>}
             {notice && <Alert tone="info">{notice}</Alert>}
 
-            <Button type="submit" variant="primary" fullWidth loading={busy} className="m-primary-btn">
+            <Button type="submit" variant="primary" fullWidth loading={busy}>
               {busy ? uiText("Sending…") : uiText("Send reset email")}
             </Button>
 
@@ -453,7 +450,6 @@ export function MobileAuth({
               <Button
                 variant="text"
                 size="sm"
-                className="m-link-btn"
                 disabled={busy}
                 onClick={() => {
                   setResetMode("confirm");
@@ -466,7 +462,6 @@ export function MobileAuth({
               <Button
                 variant="text"
                 size="sm"
-                className="m-link-btn"
                 disabled={busy}
                 onClick={() => {
                   setResetMode("none");
@@ -536,7 +531,7 @@ export function MobileAuth({
             {activeError && <Alert tone="danger">{activeError}</Alert>}
             {notice && <Alert tone="info">{notice}</Alert>}
 
-            <Button type="submit" variant="primary" fullWidth loading={busy} className="m-primary-btn">
+            <Button type="submit" variant="primary" fullWidth loading={busy}>
               {busy ? uiText("Updating…") : uiText("Update password")}
             </Button>
 
@@ -544,7 +539,6 @@ export function MobileAuth({
               <Button
                 variant="text"
                 size="sm"
-                className="m-link-btn"
                 disabled={busy}
                 onClick={() => {
                   setResetMode("none");
@@ -601,7 +595,6 @@ export function MobileAuth({
                     <Button
                       variant="text"
                       size="sm"
-                      className="m-link-btn"
                       disabled={busy}
                       onClick={() => {
                         setResetMode("request");
@@ -647,7 +640,7 @@ export function MobileAuth({
               {activeError && <Alert tone="danger">{activeError}</Alert>}
               {notice && <Alert tone="info">{notice}</Alert>}
 
-              <Button type="submit" variant="primary" fullWidth loading={busy} className="m-primary-btn">
+              <Button type="submit" variant="primary" fullWidth loading={busy}>
                 {busy
                   ? t("auth.pleaseWait")
                   : signup

@@ -474,7 +474,6 @@ button.account-breakdown-cell:focus-visible {
   }
 }
 
-
 /* Household activity feed (under shared expenses), grouped by day. */
 .household-activity {
   display: grid;

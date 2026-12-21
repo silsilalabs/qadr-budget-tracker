@@ -9,7 +9,7 @@ import {
   Shuffle,
   X,
 } from "lucide-react";
-import { Alert, Button, IconButton } from "@silsilalabs/ui";
+import { Alert, Button, IconButton, SegmentedControl } from "@silsilalabs/ui";
 import { editTransaction, sharedFields, type BulkChanges } from "./bulk";
 import { minor, type Kind, type Ledger, type Transaction } from "./domain";
 import { ImportProgress } from "./ImportProgress";
@@ -316,28 +316,23 @@ export function BulkEdit({
         />
       </div>
       {canMove && (
-        <div className="segmented bulk-mode" role="group" aria-label={uiText("What to do")}>
-          <button
-            type="button"
-            disabled={busy}
-            aria-pressed={mode === "edit"}
-            className={`segmented-btn ${mode === "edit" ? "active" : ""}`}
-            onClick={() => setMode("edit")}
-          >
-            {uiText("Edit details")}
-          </button>
-          <button
-            type="button"
-            disabled={busy || completed.size > 0}
-            aria-pressed={mode === "move"}
-            className={`segmented-btn ${mode === "move" ? "active" : ""}`}
-            onClick={() => setMode("move")}
-          >
-            {moveHomes.length === 1
-              ? uiText("Move to {home}").replace("{home}", moveHomes[0].name)
-              : uiText("Move to a household")}
-          </button>
-        </div>
+        <SegmentedControl
+          className="bulk-mode"
+          aria-label={uiText("What to do")}
+          value={mode}
+          onChange={setMode}
+          options={[
+            { value: "edit", label: uiText("Edit details"), disabled: busy },
+            {
+              value: "move",
+              label:
+                moveHomes.length === 1
+                  ? uiText("Move to {home}").replace("{home}", moveHomes[0].name)
+                  : uiText("Move to a household"),
+              disabled: busy || completed.size > 0,
+            },
+          ]}
+        />
       )}
       {mode === "move" && canMove && onMoveToHome ? (
         <BulkMoveToHome
@@ -353,34 +348,23 @@ export function BulkEdit({
       ) : (
       <form onSubmit={apply}>
         <fieldset disabled={locked} className="bulk-fields">
-          <div className="type-switch">
-            {(["expense", "income", "transfer"] as const).map((k) => (
-              <button
-                type="button"
-                className={kind === k ? "selected" : ""}
-                key={k}
-                onClick={() => set({ type: k })}
-              >
-                {k === "expense" ? (
-                  <ArrowUpRight size={16} />
-                ) : k === "income" ? (
-                  <ArrowDownLeft size={16} />
-                ) : (
-                  <ArrowLeftRight size={16} />
-                )}{" "}
-                {k}
-              </button>
-            ))}
-            {mixed("type") && (
-              <button
-                type="button"
-                className={kind === undefined ? "selected" : ""}
-                onClick={() => set({ type: undefined })}
-              >
-                <Shuffle size={16} /> {uiText("Keep each")}{" "}
-              </button>
-            )}
-          </div>
+          <SegmentedControl
+            fullWidth
+            className="type-switch"
+            aria-label={uiText("Type")}
+            value={kind ?? "keep"}
+            onChange={(k) => set({ type: k === "keep" ? undefined : k })}
+            options={[
+              ...(["expense", "income", "transfer"] as const).map((k) => ({
+                value: k,
+                label: k,
+                icon: k === "expense" ? ArrowUpRight : k === "income" ? ArrowDownLeft : ArrowLeftRight,
+              })),
+              ...(mixed("type")
+                ? [{ value: "keep" as const, icon: Shuffle, label: uiText("Keep each") }]
+                : []),
+            ]}
+          />
           <label>
             <span className="bulk-label">
               <span>
@@ -630,7 +614,6 @@ export function BulkEdit({
           <Button
             type="submit"
             variant="primary"
-            className="primary"
             trailingIcon={Check}
             loading={busy}
             disabled={

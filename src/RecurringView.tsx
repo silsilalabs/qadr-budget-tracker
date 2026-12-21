@@ -43,6 +43,7 @@ import { RecurringUpcomingTab } from "./RecurringUpcomingTab";
 import { RecurringHistoryTab } from "./RecurringHistoryTab";
 import { RecurringInsightsTab } from "./RecurringInsightsTab";
 import { buildCashFlowCommitments } from "./cashFlowCommitments";
+import { Button, IconButton } from "@silsilalabs/ui";
 export {
   ConfirmOccurrenceModal,
   RecurringEditorModal,
@@ -158,13 +159,10 @@ export function DashboardRecurring({
               )}
             </p>
           </div>
-          <button
-            className="text-button"
-            onClick={() => onOpenRecurring("schedules", "all")}
-          >
+          <Button variant="text" onClick={() => onOpenRecurring("schedules", "all")}>
             {" "}
             {uiText("Manage")} <ArrowRight size={15} />
-          </button>
+          </Button>
         </div>
 
         {pendingAttentionCount > 0 && (
@@ -190,14 +188,15 @@ export function DashboardRecurring({
                 </p>
               </div>
             </div>
-            <button
+            <Button
+              variant="secondary"
+              size="sm"
               type="button"
-              className="secondary compact-btn"
               onClick={() => onOpenRecurring("suggestions")}
             >
               {" "}
               {uiText("Review suggestions")} <ArrowRight size={13} />
-            </button>
+            </Button>
           </div>
         )}
 
@@ -265,15 +264,11 @@ export function DashboardRecurring({
                   "Linked payments are counted once in recorded totals and never modify balances twice.",
                 )}{" "}
               </p>
-              <button
-                type="button"
-                className="text-button"
-                onClick={() => onOpenRecurring("insights")}
-              >
+              <Button variant="text" type="button" onClick={() => onOpenRecurring("insights")}>
                 {" "}
                 {uiText("View 30/60/90d cash flow insights")}{" "}
                 <ArrowRight size={12} />
-              </button>
+              </Button>
             </div>
           </div>
         ) : (
@@ -318,13 +313,10 @@ export function DashboardRecurring({
                 {summary.overdueCount} {uiText("overdue")}{" "}
               </button>
             )}
-            <button
-              className="text-button"
-              onClick={() => onOpenRecurring("upcoming")}
-            >
+            <Button variant="text" onClick={() => onOpenRecurring("upcoming")}>
               {" "}
               {uiText("View all")} <ArrowRight size={15} />
-            </button>
+            </Button>
           </div>
         </div>
         {summary.upcoming30Days.items.length ? (
@@ -404,14 +396,15 @@ export function DashboardRecurring({
                       </small>
                     </span>
                   </div>
-                  <button
-                    className="secondary compact-btn"
+                  <Button
+                    variant="secondary"
+                    size="sm"
                     disabled={busy}
                     onClick={() => onConfirm(item.schedule, item.date)}
                   >
                     {" "}
                     {uiText(item.schedule.type === "transfer" ? "Link transfer" : "Mark paid")}{" "}
-                  </button>
+                  </Button>
                 </div>
               );
             })}
@@ -664,15 +657,17 @@ export function RecurringPage({
           </button>
         </div>
 
-        <button
+        <IconButton
+          icon={Settings}
+          label={uiText("Automation preferences")}
+          variant={showSettings ? "secondary" : "text"}
+          size="sm"
+          aria-pressed={showSettings}
+          className="settings-toggle"
           type="button"
-          className={`icon-button settings-toggle ${showSettings ? "active" : ""}`}
-          aria-label={uiText("Automation preferences")}
           title={uiText("Automation preferences")}
           onClick={() => setShowSettings(!showSettings)}
-        >
-          <Settings size={17} />
-        </button>
+        />
       </div>
 
       {/* Expandable Automation Preferences Bar */}
@@ -691,14 +686,14 @@ export function RecurringPage({
                 </p>
               </div>
             </div>
-            <button
+            <IconButton
+              icon={X}
+              label={uiText("Close preferences")}
+              variant="text"
+              size="sm"
               type="button"
-              className="icon-button"
-              aria-label={uiText("Close preferences")}
               onClick={() => setShowSettings(false)}
-            >
-              <X size={17} />
-            </button>
+            />
           </div>
 
           <div className="settings-grid">
@@ -774,26 +769,28 @@ export function RecurringPage({
                   : uiText("No dismissed items")}
               </span>
               {prefs.dismissed_keys.length > 0 && onRestoreDismissed && (
-                <button
+                <Button
+                  variant="text"
+                  size="sm"
                   type="button"
-                  className="text-button small"
                   disabled={busy}
                   onClick={onRestoreDismissed}
                 >
                   <RotateCcw size={13} /> {uiText("Restore all dismissed")}{" "}
-                </button>
+                </Button>
               )}
             </div>
             {onRunReconciliation && (
-              <button
+              <Button
+                variant="secondary"
+                size="sm"
                 type="button"
-                className="secondary compact-btn"
                 disabled={busy || prefs.auto_match === "off"}
                 onClick={onRunReconciliation}
               >
                 <RefreshCw size={14} />{" "}
                 {uiText("Reconcile transactions now")}{" "}
-              </button>
+              </Button>
             )}
           </div>
         </section>

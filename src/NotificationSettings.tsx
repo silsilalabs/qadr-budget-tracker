@@ -24,6 +24,7 @@ import {
   platformBridge,
 } from "./mobile/platformBridge";
 import "./styles/notifications.css";
+import { Button } from "@silsilalabs/ui";
 
 const DIGEST_DAYS: { value: DigestDay; label: string }[] = [
   { value: "sun", label: "Sunday" },
@@ -428,13 +429,9 @@ export function NotificationSettings({
               {phoneAllowed === false ? uiText("Not allowed") : uiText("Allowed")}
             </span>
             {phoneAllowed === false && (
-              <button
-                type="button"
-                className="text-button"
-                onClick={() => void allowPhoneNotifications()}
-              >
+              <Button variant="text" type="button" onClick={() => void allowPhoneNotifications()}>
                 {uiText("Allow")}
-              </button>
+              </Button>
             )}
           </span>
         </div>
@@ -626,26 +623,26 @@ export function NotificationSettings({
       </div>
 
       <div className="notifications-actions">
-        <button
+        <Button
+          variant="primary"
           type="button"
-          className="primary"
           disabled={disabled || !dirty}
           onClick={() => void handleSave()}
         >
           {saving ? uiText("Saving…") : uiText("Save preferences")}
-        </button>
-        <button
+        </Button>
+        <Button
+          variant="secondary"
           type="button"
-          className="secondary"
           disabled={demo || disabled}
           onClick={() => void handleTestEmail()}
         >
           <Mail size={14} />
           {testing ? uiText("Sending…") : uiText("Send test email")}
-        </button>
-        <button
+        </Button>
+        <Button
+          variant="secondary"
           type="button"
-          className="secondary"
           disabled={
             demo || disabled || pushStatus !== "subscribed" || !onSendTestPush
           }
@@ -653,7 +650,7 @@ export function NotificationSettings({
         >
           <Smartphone size={14} />
           {testingPush ? uiText("Sending…") : uiText("Send test push")}
-        </button>
+        </Button>
       </div>
 
       {status && (
