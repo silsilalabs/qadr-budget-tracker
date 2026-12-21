@@ -48,6 +48,7 @@
   min-width: 170px;
 }
 .filters .sifr-select {
+  flex: 0 1 200px;
   min-width: 150px;
 }
 .empty {
@@ -527,3 +528,13 @@ textarea:not([class*="sl-"]) {
   }
 }
 
+
+/* A four-way type switch in a dialog wraps instead of scrolling sideways. */
+.modal .type-switch {
+  flex-wrap: wrap;
+  overflow-x: visible;
+}
+.modal .type-switch .sl-segmented__btn {
+  flex: 1 1 auto;
+  padding-inline: var(--sl-space-2);
+}
