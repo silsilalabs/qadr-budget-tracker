@@ -24,7 +24,7 @@ import {
   Trash2,
   X,
 } from "lucide-react";
-import { Alert, Button, EmptyState, IconButton } from "@silsilalabs/ui";
+import { Alert, Button, EmptyState, IconButton, TextField } from "@silsilalabs/ui";
 import {
   budgetForMonth,
   budgetReport,
@@ -1084,23 +1084,20 @@ export function BudgetEditorModal({
             <CategoryOptions categories={ledger.categories} />
           </select>
         </label>
-        <label>
-          {" "}
-          {uiText("Monthly limit")} <span className="muted">{repCurr}</span>
-          <input
-            name="amount"
-            required={!ending}
-            disabled={ending}
-            autoFocus={!ending}
-            inputMode="decimal"
-            placeholder={formatCurrencyInput(0, repCurr)}
-            defaultValue={
-              initial.amount !== undefined
-                ? formatCurrencyInput(initial.amount, repCurr)
-                : ""
-            }
-          />
-        </label>
+        <TextField
+          label={<>{uiText("Monthly limit")} <span className="muted">{repCurr}</span></>}
+          name="amount"
+          required={!ending}
+          disabled={ending}
+          autoFocus={!ending}
+          inputMode="decimal"
+          placeholder={formatCurrencyInput(0, repCurr)}
+          defaultValue={
+            initial.amount !== undefined
+              ? formatCurrencyInput(initial.amount, repCurr)
+              : ""
+          }
+        />
         </div>
         <div className="form-row">
           <label hidden={ending}>
@@ -1118,21 +1115,18 @@ export function BudgetEditorModal({
               defaultValue={initial.start_month}
             />
           </label>
-          <label>
-            {" "}
-            {uiText(ending ? "Final month" : "Ends")}{" "}
-            <input
-              name="end_month"
-              type="month"
-              placeholder="YYYY-MM"
-              pattern="[0-9]{4}-[0-9]{2}"
-              min="1970-01"
-              max="2100-12"
-              disabled={repeats}
-              required={!repeats}
-              defaultValue={ending && item ? (selectedMonth && selectedMonth > item.start_month ? selectedMonth : item.start_month) : initial.end_month ?? ""}
-            />
-          </label>
+          <TextField
+            label={uiText(ending ? "Final month" : "Ends")}
+            name="end_month"
+            type="month"
+            placeholder="YYYY-MM"
+            pattern="[0-9]{4}-[0-9]{2}"
+            min="1970-01"
+            max="2100-12"
+            disabled={repeats}
+            required={!repeats}
+            defaultValue={ending && item ? (selectedMonth && selectedMonth > item.start_month ? selectedMonth : item.start_month) : initial.end_month ?? ""}
+          />
         </div>
         <label className="budget-check" hidden={ending}>
           <input

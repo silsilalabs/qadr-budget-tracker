@@ -12,7 +12,7 @@ import {
   type StorageLike,
 } from "./appLockState";
 import { platformBridge } from "./mobile/platformBridge";
-import { Button } from "@silsilalabs/ui";
+import { Button, TextField } from "@silsilalabs/ui";
 
 export function AppLockScreen({
   email,
@@ -113,24 +113,21 @@ export function AppLockScreen({
           {uiText(". Enter your PIN to view your workspace.")}{" "}
         </p>
         <form onSubmit={submit} className="applock-form">
-          <label>
-            {" "}
-            {uiText("PIN")}{" "}
-            <input
-              autoFocus
-              required
-              type="password"
-              inputMode="numeric"
-              pattern="[0-9]*"
-              minLength={4}
-              maxLength={8}
-              autoComplete="off"
-              value={pin}
-              disabled={busy}
-              onChange={(e) => setPin(e.target.value.replace(/\D/g, ""))}
-              placeholder={uiText("4–8 digits")}
-            />
-          </label>
+          <TextField
+            label={uiText("PIN")}
+            autoFocus
+            required
+            type="password"
+            inputMode="numeric"
+            pattern="[0-9]*"
+            minLength={4}
+            maxLength={8}
+            autoComplete="off"
+            value={pin}
+            disabled={busy}
+            onChange={(e) => setPin(e.target.value.replace(/\D/g, ""))}
+            placeholder={uiText("4–8 digits")}
+          />
           {error && (
             <div className="error" role="alert">
               {error}

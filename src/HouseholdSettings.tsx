@@ -58,7 +58,7 @@ import {
   notifyDemoHousehold,
   seedDemoHousehold,
 } from "./demoHousehold";
-import { Button, IconButton } from "@silsilalabs/ui";
+import { Button, IconButton, TextField } from "@silsilalabs/ui";
 
 // The demo has no server: its households live in one shared store.
 const demoStore = demoHouseholdStore;
@@ -1114,15 +1114,13 @@ export function HouseholdSettings({
                       {uiText("Download a copy first (CSV)")}
                     </Button>
                   </div>
-                  <label>
-                    {uiText("Type the household's name to confirm")}
-                    <input
-                      value={deleteName}
-                      disabled={disabled}
-                      autoComplete="off"
-                      onChange={(e) => setDeleteName(e.target.value)}
-                    />
-                  </label>
+                  <TextField
+                    label={uiText("Type the household's name to confirm")}
+                    value={deleteName}
+                    disabled={disabled}
+                    autoComplete="off"
+                    onChange={(e) => setDeleteName(e.target.value)}
+                  />
                   <div className="household-card-actions">
                     <Button
                       variant="danger"

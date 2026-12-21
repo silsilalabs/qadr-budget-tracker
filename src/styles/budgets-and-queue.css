@@ -234,7 +234,8 @@
   margin-top: 6px;
   text-align: center;
 }
-.typed-confirm label {
+.typed-confirm label,
+.typed-confirm .sl-field {
   margin-top: 18px;
 }
 .confirm-phrase {

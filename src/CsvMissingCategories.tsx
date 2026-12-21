@@ -1,7 +1,7 @@
 import { translateText as uiText } from "./i18n";
 import { ColorPicker, EmojiField } from "./Appearance";
 import type { Category } from "./domain";
-import { Button } from "@silsilalabs/ui";
+import { Button, TextField } from "@silsilalabs/ui";
 
 export function CsvMissingCategories({
   missingCategories,
@@ -84,11 +84,11 @@ export function CsvMissingCategories({
                       )}{" "}
                     </p>
                   )}
-                  <label>
-                    {" "}
-                    {uiText("Description (optional)")}{" "}
-                    <input name="description" maxLength={500} />
-                  </label>
+                  <TextField
+                    label={uiText("Description (optional)")}
+                    name="description"
+                    maxLength={500}
+                  />
                   <EmojiField />
                   <ColorPicker />
                   <Button variant="primary" type="submit" disabled={name.length > 80}>

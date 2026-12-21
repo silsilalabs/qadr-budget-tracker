@@ -910,12 +910,13 @@
   flex-wrap: wrap;
   gap: var(--sl-space-3);
 }
-.recurring-balance-controls label {
+.recurring-balance-controls label,
+.recurring-balance-controls .sl-field {
   display: grid;
   gap: var(--sl-space-2);
   min-inline-size: 0;
 }
-.recurring-buffer-form input {
+.recurring-buffer-form .sl-field {
   inline-size: 10rem;
   max-inline-size: 100%;
 }

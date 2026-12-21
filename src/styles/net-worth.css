@@ -3,7 +3,8 @@
   flex-wrap: wrap;
   gap: var(--sl-space-4);
 }
-.nw-reminder-controls label {
+.nw-reminder-controls label,
+.nw-reminder-controls .sl-field {
   display: grid;
   gap: var(--sl-space-2);
   min-inline-size: 10rem;

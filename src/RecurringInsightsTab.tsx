@@ -9,7 +9,7 @@ import {
 import type { IntelligentForecast } from "./recurringAutomation.ts";
 import type { CashFlowCommitmentsSummary } from "./cashFlowCommitments.ts";
 import { formatShortDate, frequencyLabels } from "./RecurringView";
-import { Button } from "@silsilalabs/ui";
+import { Button, TextField } from "@silsilalabs/ui";
 
 const LOW_BALANCE_BUFFER_KEY = "qadr.recurring.lowBalanceBuffers.v1";
 
@@ -62,16 +62,14 @@ function LowBalanceBufferInput({
         }
       }}
     >
-      <label>
-        {uiText("Balance buffer")} ({currency})
-        <input
-          inputMode="decimal"
-          value={input}
-          required
-          aria-invalid={error}
-          onChange={(event) => setInput(event.target.value)}
-        />
-      </label>
+      <TextField
+        label={<>{uiText("Balance buffer")} ({currency})</>}
+        inputMode="decimal"
+        value={input}
+        required
+        aria-invalid={error}
+        onChange={(event) => setInput(event.target.value)}
+      />
       <Button variant="secondary" type="submit">
         {uiText("Save buffer")}
       </Button>

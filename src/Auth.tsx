@@ -1,4 +1,4 @@
-import { Alert, Button, Icon as UiIcon, SegmentedControl } from "@silsilalabs/ui";
+import { Alert, Button, Icon as UiIcon, SegmentedControl, TextField } from "@silsilalabs/ui";
 import { translateText as uiText } from "./i18n";
 import React, { useEffect, useState } from "react";
 import { ArrowRight, ChartNoAxesCombined, ReceiptText, Wallet } from "lucide-react";
@@ -356,24 +356,21 @@ export function Auth({
                       ". Enter the one-time code sent to your email.",
                     )}{" "}
               </p>
-              <label>
-                {" "}
-                {uiText("Verification code")}{" "}
-                <input
-                  required
-                  autoFocus
-                  autoComplete="one-time-code"
-                  inputMode="numeric"
-                  maxLength={mfa.method === "totp" ? 6 : undefined}
-                  value={otpCode}
-                  onChange={(e) => setOtpCode(e.target.value)}
-                  placeholder={
-                    mfa.method === "totp"
-                      ? uiText("Enter 6-digit authenticator code")
-                      : uiText("Enter code from email")
-                  }
-                />
-              </label>
+              <TextField
+                label={uiText("Verification code")}
+                required
+                autoFocus
+                autoComplete="one-time-code"
+                inputMode="numeric"
+                maxLength={mfa.method === "totp" ? 6 : undefined}
+                value={otpCode}
+                onChange={(e) => setOtpCode(e.target.value)}
+                placeholder={
+                  mfa.method === "totp"
+                    ? uiText("Enter 6-digit authenticator code")
+                    : uiText("Enter code from email")
+                }
+              />
               {(error || externalError) && (
                 <Alert tone="danger">{error || externalError}</Alert>
               )}
@@ -422,18 +419,15 @@ export function Auth({
                     "Enter your account email and we will send a password reset link and token.",
                   )}{" "}
                 </p>
-                <label>
-                  {" "}
-                  {uiText("Email address")}{" "}
-                  <input
-                    required
-                    type="email"
-                    autoComplete="email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder="you@example.com"
-                  />
-                </label>
+                <TextField
+                  label={uiText("Email address")}
+                  required
+                  type="email"
+                  autoComplete="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="you@example.com"
+                />
                 {(error || externalError) && (
                   <Alert tone="danger">{error || externalError}</Alert>
                 )}
@@ -473,43 +467,34 @@ export function Auth({
               </form>
             ) : (
               <form onSubmit={submitResetConfirm}>
-                <label>
-                  {" "}
-                  {uiText("Reset token")}{" "}
-                  <input
-                    required
-                    autoComplete="off"
-                    value={resetToken}
-                    onChange={(e) => setResetToken(e.target.value)}
-                    placeholder={uiText("Paste token from email")}
-                  />
-                </label>
-                <label>
-                  {" "}
-                  {uiText("New password")}{" "}
-                  <input
-                    required
-                    type="password"
-                    minLength={8}
-                    autoComplete="new-password"
-                    value={resetPassword}
-                    onChange={(e) => setResetPassword(e.target.value)}
-                    placeholder={uiText("At least 8 characters")}
-                  />
-                </label>
-                <label>
-                  {" "}
-                  {uiText("Confirm new password")}{" "}
-                  <input
-                    required
-                    type="password"
-                    minLength={8}
-                    autoComplete="new-password"
-                    value={resetPasswordConfirm}
-                    onChange={(e) => setResetPasswordConfirm(e.target.value)}
-                    placeholder={uiText("Repeat new password")}
-                  />
-                </label>
+                <TextField
+                  label={uiText("Reset token")}
+                  required
+                  autoComplete="off"
+                  value={resetToken}
+                  onChange={(e) => setResetToken(e.target.value)}
+                  placeholder={uiText("Paste token from email")}
+                />
+                <TextField
+                  label={uiText("New password")}
+                  required
+                  type="password"
+                  minLength={8}
+                  autoComplete="new-password"
+                  value={resetPassword}
+                  onChange={(e) => setResetPassword(e.target.value)}
+                  placeholder={uiText("At least 8 characters")}
+                />
+                <TextField
+                  label={uiText("Confirm new password")}
+                  required
+                  type="password"
+                  minLength={8}
+                  autoComplete="new-password"
+                  value={resetPasswordConfirm}
+                  onChange={(e) => setResetPasswordConfirm(e.target.value)}
+                  placeholder={uiText("Repeat new password")}
+                />
                 {(error || externalError) && (
                   <Alert tone="danger">{error || externalError}</Alert>
                 )}
@@ -554,33 +539,29 @@ export function Auth({
                 ]}
               />
               <form onSubmit={submit}>
-                <label>
-                  {t("auth.email")}
-                  <input
-                    required
-                    type="email"
-                    autoComplete="email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder="you@example.com"
-                  />
-                </label>
-                <label>
-                  {t("auth.password")}
-                  <input
-                    required
-                    type="password"
-                    minLength={8}
-                    autoComplete={signup ? "new-password" : "current-password"}
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder={
-                      signup
-                        ? t("auth.passwordPlaceholderSignUp")
-                        : t("auth.passwordPlaceholderSignIn")
-                    }
-                  />
-                </label>
+                <TextField
+                  label={t("auth.email")}
+                  required
+                  type="email"
+                  autoComplete="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="you@example.com"
+                />
+                <TextField
+                  label={t("auth.password")}
+                  required
+                  type="password"
+                  minLength={8}
+                  autoComplete={signup ? "new-password" : "current-password"}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder={
+                    signup
+                      ? t("auth.passwordPlaceholderSignUp")
+                      : t("auth.passwordPlaceholderSignIn")
+                  }
+                />
                 {(error || externalError) && (
                   <Alert tone="danger">{error || externalError}</Alert>
                 )}

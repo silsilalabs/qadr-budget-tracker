@@ -182,8 +182,8 @@ footer:not([class*="sl-"]) {
   display: block;
   margin-bottom: 8px;
 }
-.modal label,
-.auth-form label {
+.modal label:not([class*="sl-"]),
+.auth-form label:not([class*="sl-"]) {
   display: flex;
   flex-direction: column;
   gap: 9px;
@@ -191,9 +191,14 @@ footer:not([class*="sl-"]) {
   font-weight: 600;
   margin-bottom: 18px;
 }
-.modal label > .muted {
+.modal label > .muted,
+.sl-field__label-row .muted {
   font-weight: 400;
   font-size: var(--sl-text-sm);
+}
+/* Library fields in dialogs and sign-in forms keep the spacing the old labels had. */
+:is(.modal, .auth-form) .sl-field {
+  margin-bottom: 18px;
 }
 input:not([class*="sl-"]),
 textarea:not([class*="sl-"]),

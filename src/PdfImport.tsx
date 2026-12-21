@@ -28,7 +28,7 @@ import {
 } from "./transferMatch";
 import { CategoryOptions } from "./CategoryOptions";
 import { CATEGORY_EMPTY_LABELS } from "./categoryOptions";
-import { Button } from "@silsilalabs/ui";
+import { Button, TextField } from "@silsilalabs/ui";
 
 type Edit = Partial<
   Pick<ImportTransaction, "date" | "payee" | "category_id" | "type">
@@ -321,15 +321,13 @@ export function PdfImport({
               {uiText("Reading PDF pages…")}{" "}
             </p>
           )}
-          <label>
-            {uiText("PDF password (optional)")}
-            <input
-              type="password"
-              autoComplete="off"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-            />
-          </label>
+          <TextField
+            label={uiText("PDF password (optional)")}
+            type="password"
+            autoComplete="off"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+          />
           {chosenFile && !pages && (
             <Button
               variant="secondary"

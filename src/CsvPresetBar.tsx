@@ -5,7 +5,7 @@ import {
   type CsvPreset,
   type MissingPresetColumn,
 } from "./csvPresets";
-import { Button } from "@silsilalabs/ui";
+import { Button, TextField } from "@silsilalabs/ui";
 
 function PresetNameRow({
   label,
@@ -30,23 +30,21 @@ function PresetNameRow({
   useEffect(() => setName(initial), [initial]);
   return (
     <div className="csv-preset-row">
-      <label>
-        {label}
-        <input
-          placeholder={placeholder}
-          value={name}
-          onChange={(e) => {
-            setName(e.target.value);
-            onEdit();
-          }}
-          onKeyDown={(e) => {
-            if (e.key === "Enter") {
-              e.preventDefault();
-              onSubmit(name);
-            }
-          }}
-        />
-      </label>
+      <TextField
+        label={label}
+        placeholder={placeholder}
+        value={name}
+        onChange={(e) => {
+          setName(e.target.value);
+          onEdit();
+        }}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            onSubmit(name);
+          }
+        }}
+      />
       <Button variant={submitVariant} type="button" onClick={() => onSubmit(name)}>
         {submitLabel(name)}
       </Button>

@@ -38,7 +38,7 @@ import { CsvReviewSection } from "./CsvReviewSection";
 import { CsvMissingCategories } from "./CsvMissingCategories";
 import { findEstimatedStatementMatches } from "./multiCurrency";
 import { HelpContextButton } from "./help/ContextualHelp";
-import { Button } from "@silsilalabs/ui";
+import { Button, TextField } from "@silsilalabs/ui";
 
 export function CsvImport({
   ledger,
@@ -840,21 +840,18 @@ export function CsvImport({
                 <option value="|">{uiText("Pipe")}</option>
               </select>
             </label>
-            <label>
-              {" "}
-              {uiText("Skip leading rows")}{" "}
-              <input
-                type="number"
-                min="0"
-                max="10000"
-                value={skip}
-                onChange={(e) => {
-                  setSkip(Math.max(0, Number(e.target.value)));
-                  setOptions((o) => ({ ...o, transfers: {} }));
-                  resetRowChoices();
-                }}
-              />
-            </label>
+            <TextField
+              label={uiText("Skip leading rows")}
+              type="number"
+              min="0"
+              max="10000"
+              value={skip}
+              onChange={(e) => {
+                setSkip(Math.max(0, Number(e.target.value)));
+                setOptions((o) => ({ ...o, transfers: {} }));
+                resetRowChoices();
+              }}
+            />
             <label>
               {" "}
               {uiText("Date format")}{" "}

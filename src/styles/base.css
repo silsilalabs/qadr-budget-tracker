@@ -873,3 +873,11 @@ progress:not([class*="sl-"])::-moz-progress-bar {
   white-space: normal;
   max-inline-size: 100%;
 }
+
+/* Links that borrow the library button look: the unlayered `a { color: inherit }` above would win otherwise. */
+a.sl-button--primary {
+  color: var(--sl-on-primary);
+}
+a.sl-button--secondary {
+  color: var(--sl-on-secondary);
+}

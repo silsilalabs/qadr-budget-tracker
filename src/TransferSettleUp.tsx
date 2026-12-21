@@ -18,7 +18,7 @@ import {
   unsettledOnTransfer,
   type SettleHome,
 } from "./transferSettleUp";
-import { Button } from "@silsilalabs/ui";
+import { Button, TextField } from "@silsilalabs/ui";
 
 /**
  * On a saved transfer: count it as a household settle-up, see which
@@ -158,19 +158,17 @@ export function TransferSettleUp({
               </select>
             </label>
           ) : null}
-          <label>
-            {uiText("Amount")} ({currency})
-            <input
-              inputMode="decimal"
-              value={form.amountText}
-              disabled={locked}
-              onKeyDown={(e) => {
-                // Enter would save the whole transaction form.
-                if (e.key === "Enter") e.preventDefault();
-              }}
-              onChange={(e) => setForm({ ...form, amountText: e.target.value })}
-            />
-          </label>
+          <TextField
+            label={<>{uiText("Amount")} ({currency})</>}
+            inputMode="decimal"
+            value={form.amountText}
+            disabled={locked}
+            onKeyDown={(e) => {
+              // Enter would save the whole transaction form.
+              if (e.key === "Enter") e.preventDefault();
+            }}
+            onChange={(e) => setForm({ ...form, amountText: e.target.value })}
+          />
           {home.settleMode === "split" && (
             <label>
               {uiText("Paid to")}

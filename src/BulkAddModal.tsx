@@ -1,4 +1,4 @@
-import { Alert, Button, IconButton } from "@silsilalabs/ui";
+import { Alert, Button, IconButton, TextArea, TextField } from "@silsilalabs/ui";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Tags, X } from "lucide-react";
 import { translateText as uiText } from "./i18n";
@@ -128,20 +128,16 @@ export function BulkAddModal({
         />
       </div>
       <form onSubmit={submit}>
-        <label>
-          {kind === "categories"
-            ? uiText("One category per line")
-            : uiText("One budget per line: category name, then the monthly amount")}
-          <textarea
-            className="bulk-add-input"
-            autoFocus
-            rows={8}
-            value={text}
-            placeholder={examples[kind]}
-            spellCheck={false}
-            onChange={(e) => setText(e.target.value)}
-          />
-        </label>
+        <TextArea
+          label={kind === "categories" ? uiText("One category per line") : uiText("One budget per line: category name, then the monthly amount")}
+          className="bulk-add-input"
+          autoFocus
+          rows={8}
+          value={text}
+          placeholder={examples[kind]}
+          spellCheck={false}
+          onChange={(e) => setText(e.target.value)}
+        />
         <p className="form-hint">
           {kind === "categories"
             ? uiText(
@@ -156,28 +152,24 @@ export function BulkAddModal({
         {kind === "budgets" && (
           <>
             <div className="form-row">
-              <label>
-                {uiText("Default amount")} <span className="muted">{repCurr}</span>
-                <input
-                  inputMode="decimal"
-                  placeholder={formatCurrencyInput(0, repCurr)}
-                  value={defaultAmount}
-                  onChange={(e) => setDefaultAmount(e.target.value)}
-                />
-              </label>
-              <label>
-                {uiText("Starts")}
-                <input
-                  type="month"
-                  placeholder="YYYY-MM"
-                  pattern="[0-9]{4}-[0-9]{2}"
-                  min="1970-01"
-                  max="2100-12"
-                  required
-                  value={startMonth}
-                  onChange={(e) => setStartMonth(e.target.value)}
-                />
-              </label>
+              <TextField
+                label={<>{uiText("Default amount")} <span className="muted">{repCurr}</span></>}
+                inputMode="decimal"
+                placeholder={formatCurrencyInput(0, repCurr)}
+                value={defaultAmount}
+                onChange={(e) => setDefaultAmount(e.target.value)}
+              />
+              <TextField
+                label={uiText("Starts")}
+                type="month"
+                placeholder="YYYY-MM"
+                pattern="[0-9]{4}-[0-9]{2}"
+                min="1970-01"
+                max="2100-12"
+                required
+                value={startMonth}
+                onChange={(e) => setStartMonth(e.target.value)}
+              />
             </div>
             <label className="budget-check">
               <input

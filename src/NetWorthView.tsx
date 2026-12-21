@@ -83,7 +83,7 @@ import {
 import { zewarPieceCount, type ZewarHolding } from "./zewarLink";
 import { buildIntelligentForecast } from "./recurringForecast";
 import { buildCashFlowCommitments } from "./cashFlowCommitments";
-import { Button, IconButton, SegmentedControl, Chip } from "@silsilalabs/ui";
+import { Button, IconButton, SegmentedControl, Chip, TextArea, TextField } from "@silsilalabs/ui";
 
 export type NetWorthItemDraft = Omit<NetWorthItem, "id">;
 
@@ -1723,22 +1723,19 @@ export function NetWorthItemEditorModal({
                   ))}
                 </select>
               </label>
-              <label>
-                {" "}
-                {uiText("Name")}{" "}
-                <input
-                  ref={nameRef}
-                  required
-                  maxLength={80}
-                  placeholder={
-                    kind === "asset"
-                      ? "e.g. Global ETF Portfolio"
-                      : "e.g. Auto Loan"
-                  }
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                />
-              </label>
+              <TextField
+                label={uiText("Name")}
+                ref={nameRef}
+                required
+                maxLength={80}
+                placeholder={
+                  kind === "asset"
+                    ? "e.g. Global ETF Portfolio"
+                    : "e.g. Auto Loan"
+                }
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+              />
               {kind === "asset" && category === "gold" && (
                 <div>
                   <span className="field-label">{uiText("How to value it")}</span>
@@ -1789,25 +1786,21 @@ export function NetWorthItemEditorModal({
                     </label>
                   </div>
                   <div className="form-row">
-                    <label>
-                      {uiText("Weight (g)")}
-                      <input
-                        required
-                        inputMode="decimal"
-                        placeholder="0.000"
-                        value={gramsInput}
-                        onChange={(e) => setGramsInput(e.target.value)}
-                      />
-                    </label>
-                    <label>
-                      {uiText("Paid (optional)")}
-                      <input
-                        inputMode="decimal"
-                        placeholder={formatCurrencyInput(0, currency)}
-                        value={paidInput}
-                        onChange={(e) => setPaidInput(e.target.value)}
-                      />
-                    </label>
+                    <TextField
+                      label={uiText("Weight (g)")}
+                      required
+                      inputMode="decimal"
+                      placeholder="0.000"
+                      value={gramsInput}
+                      onChange={(e) => setGramsInput(e.target.value)}
+                    />
+                    <TextField
+                      label={uiText("Paid (optional)")}
+                      inputMode="decimal"
+                      placeholder={formatCurrencyInput(0, currency)}
+                      value={paidInput}
+                      onChange={(e) => setPaidInput(e.target.value)}
+                    />
                   </div>
                   <div className="nw-loan-banner info" role="status">
                     <Info size={16} />
@@ -1825,27 +1818,21 @@ export function NetWorthItemEditorModal({
                 </>
               ) : (
                 <>
-                  <label>
-                    {" "}
-                    {uiText("Current value")} ({currency}){" "}
-                    <input
-                      required
-                      inputMode="decimal"
-                      placeholder={formatCurrencyInput(0, currency)}
-                      value={valueInput}
-                      onChange={(e) => setValueInput(e.target.value)}
-                    />
-                  </label>
-                  <label>
-                    {" "}
-                    {uiText("As of date")}{" "}
-                    <input
-                      type="date"
-                      required
-                      value={asOfDate}
-                      onChange={(e) => setAsOfDate(e.target.value)}
-                    />
-                  </label>
+                  <TextField
+                    label={<>{uiText("Current value")} ({currency})</>}
+                    required
+                    inputMode="decimal"
+                    placeholder={formatCurrencyInput(0, currency)}
+                    value={valueInput}
+                    onChange={(e) => setValueInput(e.target.value)}
+                  />
+                  <TextField
+                    label={uiText("As of date")}
+                    type="date"
+                    required
+                    value={asOfDate}
+                    onChange={(e) => setAsOfDate(e.target.value)}
+                  />
                 </>
               )}
               {accounts.length > 0 && (
@@ -1887,15 +1874,12 @@ export function NetWorthItemEditorModal({
                 </label>
               )}
               <div className="form-row">
-                <label>
-                  {" "}
-                  {uiText("Emoji")}{" "}
-                  <input
-                    maxLength={16}
-                    value={emoji}
-                    onChange={(e) => setEmoji(e.target.value)}
-                  />
-                </label>
+                <TextField
+                  label={uiText("Emoji")}
+                  maxLength={16}
+                  value={emoji}
+                  onChange={(e) => setEmoji(e.target.value)}
+                />
                 <label>
                   {" "}
                   {uiText("Color")}{" "}
@@ -1906,19 +1890,16 @@ export function NetWorthItemEditorModal({
                   />
                 </label>
               </div>
-              <label>
-                {" "}
-                {uiText("Notes")}{" "}
-                <textarea
-                  rows={2}
-                  maxLength={500}
-                  placeholder={uiText(
-                    "Optional details (institution, weight, rate...)",
-                  )}
-                  value={notes}
-                  onChange={(e) => setNotes(e.target.value)}
-                />
-              </label>
+              <TextArea
+                label={uiText("Notes")}
+                rows={2}
+                maxLength={500}
+                placeholder={uiText(
+                  "Optional details (institution, weight, rate...)",
+                )}
+                value={notes}
+                onChange={(e) => setNotes(e.target.value)}
+              />
               <label className="budget-check">
                 <input
                   type="checkbox"
@@ -2032,37 +2013,28 @@ export function NetWorthValuationModal({
               {err}
             </div>
           )}
-          <label>
-            {" "}
-            {uiText("New value")} ({currency}){" "}
-            <input
-              ref={valRef}
-              required
-              inputMode="decimal"
-              value={valueInput}
-              onChange={(e) => setValueInput(e.target.value)}
-            />
-          </label>
-          <label>
-            {" "}
-            {uiText("Valuation date")}{" "}
-            <input
-              type="date"
-              required
-              value={date}
-              onChange={(e) => setDate(e.target.value)}
-            />
-          </label>
-          <label>
-            {" "}
-            {uiText("Notes")}{" "}
-            <input
-              maxLength={500}
-              placeholder={uiText("e.g. Monthly statement update")}
-              value={notes}
-              onChange={(e) => setNotes(e.target.value)}
-            />
-          </label>
+          <TextField
+            label={<>{uiText("New value")} ({currency})</>}
+            ref={valRef}
+            required
+            inputMode="decimal"
+            value={valueInput}
+            onChange={(e) => setValueInput(e.target.value)}
+          />
+          <TextField
+            label={uiText("Valuation date")}
+            type="date"
+            required
+            value={date}
+            onChange={(e) => setDate(e.target.value)}
+          />
+          <TextField
+            label={uiText("Notes")}
+            maxLength={500}
+            placeholder={uiText("e.g. Monthly statement update")}
+            value={notes}
+            onChange={(e) => setNotes(e.target.value)}
+          />
           <div className="modal-actions">
             <Button variant="secondary" type="button" onClick={onClose}>
               {" "}

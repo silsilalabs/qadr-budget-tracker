@@ -14,7 +14,7 @@ test("valuation and balance reminders persist preferences, open editors, and fit
   await navigate(page, "Net Worth");
   await page.getByRole("button", { name: "Add asset or liability", exact: true }).click();
   const add = page.getByRole("dialog", { name: "Add asset or liability" });
-  await add.getByLabel("Name", { exact: true }).fill("Demo review asset");
+  await add.getByRole("textbox", { name: /^Name\b/ }).fill("Demo review asset");
   await add.getByLabel("Current value (AED)").fill("5000");
   await add.getByLabel("As of date").fill("2026-01-01");
   await add.getByRole("button", { name: "Add item", exact: true }).click();

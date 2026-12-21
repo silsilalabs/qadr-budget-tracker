@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { errorMessage, type Category } from "./domain";
 import type { QadrBackend } from "./backendTypes";
 import { translateText as uiText } from "./i18n";
-import { Button } from "@silsilalabs/ui";
+import { Button, TextField } from "@silsilalabs/ui";
 
 export type OwnedCategoryBackend = Pick<QadrBackend, "loadOwnedCategories" | "saveOwnedCategory">;
 type Capability = NonNullable<Awaited<ReturnType<NonNullable<QadrBackend["loadOwnedCategories"]>>>>;
@@ -93,7 +93,13 @@ export function OwnedHouseholdCategories({ backend, householdId }: {
             setBusy(false);
           }
         }}>
-          <label>{uiText("Category name")} <input name="name" maxLength={80} required defaultValue={target === "new" ? "" : target.name} /></label>
+          <TextField
+            label={uiText("Category name")}
+            name="name"
+            maxLength={80}
+            required
+            defaultValue={target === "new" ? "" : target.name}
+          />
           <Button variant="primary" type="submit" disabled={busy}>{uiText("Save category")}</Button>
           <Button
             variant="secondary"
