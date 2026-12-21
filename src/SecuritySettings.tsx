@@ -420,7 +420,7 @@ export function SecuritySettings({
                 onSubmit={submitVerifyToken}
                 className="security-inline-form"
               >
-                <input
+                <TextField
                   required
                   value={verifyToken}
                   onChange={(e) => setVerifyToken(e.target.value)}
@@ -782,7 +782,7 @@ export function SecuritySettings({
               onSubmit={submitEmailRequest}
               className="security-inline-form"
             >
-              <input
+              <TextField
                 required
                 type="email"
                 value={newEmail}

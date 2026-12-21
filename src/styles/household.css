@@ -34,7 +34,7 @@
   flex-wrap: wrap;
 }
 
-.household-inline-form input {
+.household-inline-form .sl-field {
   flex: 1 1 180px;
   min-width: 0;
 }
@@ -345,7 +345,7 @@ label.household-share-item > span {
   flex-wrap: wrap;
   margin-block-start: var(--sl-space-2);
 }
-.share-part-row input {
+.share-part-row .sl-field {
   max-inline-size: 10rem;
 }
 

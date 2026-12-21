@@ -25,7 +25,7 @@ import {
 import { TOUR_CHAPTERS } from "./onboarding/tours";
 import type { ShortTourId } from "./onboarding/tourTypes";
 import { RECOMMENDED_CANONICAL_CATEGORIES } from "./recommendedCategories";
-import { Button, IconButton } from "@silsilalabs/ui";
+import { Button, IconButton, TextField } from "@silsilalabs/ui";
 
 function platformBadgeText(
   article: HelpArticle,
@@ -171,29 +171,29 @@ export function HelpPage({
       </section>
 
       {/* Search input */}
-      <div className="help-search-wrap">
-        <Search size={17} aria-hidden />
-        <input
-          type="search"
-          aria-label={t("help.searchPlaceholder")}
-          placeholder={t("help.searchPlaceholder")}
-          value={query}
-          onChange={(e) => {
-            setQuery(e.target.value);
-            if (selectedId && e.target.value.trim()) setSelectedId(null);
-          }}
-        />
-        {query && (
-          <IconButton
-            icon={X}
-            label={t("help.clearSearch")}
-            variant="text"
-            size="sm"
-            type="button"
-            onClick={() => setQuery("")}
-          />
-        )}
-      </div>
+      <TextField
+        containerClassName="help-search-wrap"
+        leading={<Search size={17} aria-hidden />}
+        trailing={
+          query ? (
+            <IconButton
+              icon={X}
+              label={t("help.clearSearch")}
+              variant="text"
+              size="sm"
+              onClick={() => setQuery("")}
+            />
+          ) : undefined
+        }
+        type="search"
+        aria-label={t("help.searchPlaceholder")}
+        placeholder={t("help.searchPlaceholder")}
+        value={query}
+        onChange={(e) => {
+          setQuery(e.target.value);
+          if (selectedId && e.target.value.trim()) setSelectedId(null);
+        }}
+      />
 
       {/* Article detail view */}
       {selectedArticle ? (

@@ -54,7 +54,7 @@ import { NotificationCaptureCard } from "../NotificationCaptureCard";
 import { buildCategoryChoiceGroups, CATEGORY_EMPTY_LABELS, flattenPickerGroups, sortPickerGroups } from "../categoryOptions";
 import { currencyForAccount } from "../amountCurrency";
 import { formatCurrencyInput, parseCurrencyMinor } from "../currency";
-import { Button, Chip } from "@silsilalabs/ui";
+import { Button, Chip, TextArea } from "@silsilalabs/ui";
 
 interface AlertEditState {
   account_id?: string;
@@ -919,10 +919,9 @@ export function MobileSmsInbox({
 
             {pasteOpen && (
               <div className="m-card" style={{ width: "100%", padding: 14, display: "flex", flexDirection: "column", gap: 10, marginTop: 8, textAlign: "start" }}>
-                <textarea
+                <TextArea
                   rows={3}
-                  className="m-input"
-                  style={{ height: "auto", padding: 12, fontSize: 13 }}
+                  aria-label={uiText("Paste a UAE bank SMS alert here…")}
                   placeholder={uiText("Paste a UAE bank SMS alert here…")}
                   value={pasteText}
                   onChange={(e) => setPasteText(e.target.value)}

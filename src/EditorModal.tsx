@@ -1515,14 +1515,14 @@ export function Editor({
                       }))}
                     />
                     {sharePart === "custom" && (
-                      <input
+                      <TextField
                         aria-label={uiText("Shared amount")}
                         inputMode="decimal"
                         value={shareText}
                         onChange={(e) => {
-                          setShareAutoPercent(null);
-                          setShareText(e.target.value);
-                        }}
+                        setShareAutoPercent(null);
+                        setShareText(e.target.value);
+                      }}
                         placeholder={accCurr}
                       />
                     )}
@@ -1654,33 +1654,33 @@ export function Editor({
                           <option value="">{uiText(CATEGORY_EMPTY_LABELS.none)}</option>
                           <CategoryOptions categories={ledger.categories} />
                         </select>
-                        <input
+                        <TextField
                           aria-label={`Split ${idx + 1} amount`}
                           inputMode="decimal"
                           placeholder={formatCurrencyInput(0, accCurr)}
                           value={row.amountText}
                           onChange={(e) =>
-                            setSplits((rows) =>
-                              rows.map((r, i) =>
-                                i === idx
-                                  ? { ...r, amountText: e.target.value }
-                                  : r,
-                              ),
-                            )
-                          }
+                          setSplits((rows) =>
+                            rows.map((r, i) =>
+                              i === idx
+                                ? { ...r, amountText: e.target.value }
+                                : r,
+                            ),
+                          )
+                        }
                         />
-                        <input
+                        <TextField
                           aria-label={`Split ${idx + 1} notes`}
                           maxLength={200}
                           placeholder={uiText("Note")}
                           value={row.notes}
                           onChange={(e) =>
-                            setSplits((rows) =>
-                              rows.map((r, i) =>
-                                i === idx ? { ...r, notes: e.target.value } : r,
-                              ),
-                            )
-                          }
+                          setSplits((rows) =>
+                            rows.map((r, i) =>
+                              i === idx ? { ...r, notes: e.target.value } : r,
+                            ),
+                          )
+                        }
                         />
                         <IconButton
                           icon={Trash2}

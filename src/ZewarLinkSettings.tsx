@@ -4,7 +4,7 @@ import { confirmDialog } from "./dialogStore";
 import { translateText as uiText } from "./i18n";
 import type { ZewarLinkState } from "./useZewarLink";
 import { normalizeZewarCode, zewarPieceCount } from "./zewarLink";
-import { Button } from "@silsilalabs/ui";
+import { Button, TextField } from "@silsilalabs/ui";
 
 /** Settings > Connect Zewar: show a Zewar jewellery portfolio in Net Worth. */
 export function ZewarLinkSettings({
@@ -162,7 +162,7 @@ export function ZewarLinkSettings({
               void connect();
             }}
           >
-            <input
+            <TextField
               aria-label={uiText("Code from Zewar")}
               placeholder="ZW-XXXX-XXXX-XXXX"
               value={code}

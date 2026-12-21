@@ -717,15 +717,15 @@ export function SmsImport({
                         </td>
                         <td>
                           {t ? (
-                            <input
+                            <TextField
                               type="date"
                               aria-label={`Date for message ${r.index + 1}`}
                               value={t.date}
                               disabled={busy || done}
                               onChange={(e) =>
-                                e.target.value &&
-                                edit(r.index, { date: e.target.value })
-                              }
+                              e.target.value &&
+                              edit(r.index, { date: e.target.value })
+                            }
                             />
                           ) : (
                             "—"
@@ -741,14 +741,14 @@ export function SmsImport({
                         </td>
                         <td>
                           {t ? (
-                            <input
+                            <TextField
                               aria-label={`Payee for message ${r.index + 1}`}
                               value={t.payee}
                               maxLength={120}
                               disabled={busy || done}
                               onChange={(e) =>
-                                edit(r.index, { payee: e.target.value })
-                              }
+                              edit(r.index, { payee: e.target.value })
+                            }
                             />
                           ) : (
                             <small className="muted" title={r.display}>

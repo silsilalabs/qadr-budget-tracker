@@ -879,39 +879,9 @@
   width: 100%;
 }
 
-.help-search-wrap {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 10px 14px;
+.help-search-wrap .sl-control {
   border-radius: var(--sl-radius-control, 12px);
-  border: 1px solid var(--border-strong, var(--line));
   background: var(--surface);
-}
-
-.help-search-wrap:focus-within {
-  border-color: var(--accent);
-  box-shadow: 0 0 0 2px var(--accent-soft);
-}
-
-:root[data-theme="dark"] .help-search-wrap input,
-.help-search-wrap input {
-  flex: 1;
-  min-width: 0;
-  border: none;
-  outline: none;
-  box-shadow: none;
-  padding: 0;
-  background: transparent;
-  color: var(--text);
-  font-size: 0.96rem;
-}
-
-:root[data-theme="dark"] .help-search-wrap input:focus,
-.help-search-wrap input:focus {
-  border: none;
-  outline: none;
-  box-shadow: none;
 }
 
 .help-sections {

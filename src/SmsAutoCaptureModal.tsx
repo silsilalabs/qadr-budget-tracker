@@ -85,7 +85,7 @@ import {
 import { HelpContextButton } from "./help/ContextualHelp";
 import { CategoryOptions } from "./CategoryOptions";
 import { CATEGORY_EMPTY_LABELS } from "./categoryOptions";
-import { Button, IconButton, Chip, Checkbox } from "@silsilalabs/ui";
+import { Button, IconButton, Chip, Checkbox, TextField } from "@silsilalabs/ui";
 
 type ModalView = "overview" | "link_form" | "backfill";
 
@@ -1354,17 +1354,17 @@ export function SmsAutoCaptureModal({
               )}
 
               <div className="sms-custom-sender-row">
-                <input
+                <TextField
                   type="text"
                   value={customSender}
                   placeholder={uiText("Or type a sender ID (e.g. ADCB, LIV, ENBD)")}
                   onChange={(e) => setCustomSender(e.target.value)}
                   onKeyDown={(e) => {
-                    if (e.key === "Enter") {
-                      e.preventDefault();
-                      addCustomSender();
-                    }
-                  }}
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    addCustomSender();
+                  }
+                }}
                 />
                 <Button variant="secondary" type="button" onClick={addCustomSender}>
                   {uiText("Add")}

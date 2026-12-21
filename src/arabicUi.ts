@@ -876,6 +876,7 @@ export const ARABIC_UI: Record<string, string> = {
   "Scheduled for": "مجدول في",
   Schedules: "الجداول",
   "Search emojis": "البحث عن الرموز التعبيرية",
+  "Pairing passphrase": "عبارة الاقتران",
   "Search existing transactions to link": "البحث عن معاملات لربطها",
   "Search recurring schedules": "البحث عن الجداول المتكررة",
   "Search subscriptions & bills…": "البحث عن الاشتراكات والفواتير…",

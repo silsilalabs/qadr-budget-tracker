@@ -99,3 +99,12 @@ input[type="radio"]:not([class*="sl-"], .sl-choice input):disabled {
   cursor: not-allowed;
   opacity: 0.5;
 }
+
+/* Pairing passphrase fields share a row with their copy button. */
+.passphrase-field {
+  flex: 1 1 220px;
+}
+
+.passphrase-field .sl-control__input {
+  font-family: var(--font-mono, ui-monospace, monospace);
+}

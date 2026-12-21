@@ -175,13 +175,20 @@
 }
 
 .debt-inline-input {
-  width: 88px;
-  text-align: right;
-  padding: 5px 8px;
+  inline-size: 88px;
+  margin-inline-start: auto;
+}
+
+.debt-inline-input .sl-control {
+  min-block-size: 32px;
+  padding-inline: 8px;
   border-radius: 7px;
-  border: 1px solid var(--line);
-  background: var(--surface);
-  color: var(--text);
+}
+
+.debt-inline-input .sl-control__input {
+  min-block-size: 30px;
+  padding-block: 0;
+  text-align: end;
 }
 
 .debt-summary-grid {

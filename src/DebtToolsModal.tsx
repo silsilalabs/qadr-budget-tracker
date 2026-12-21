@@ -11,7 +11,7 @@ import {
 } from "./debtTools";
 import { reportingCurrency, type Ledger } from "./domain";
 import { formatCurrencyInput, parseCurrencyMinor } from "./currency";
-import { Button, IconButton, SegmentedControl } from "@silsilalabs/ui";
+import { Button, IconButton, SegmentedControl, TextField } from "@silsilalabs/ui";
 
 type EditableDebtRow = DebtPlannerRow;
 
@@ -243,37 +243,39 @@ export function DebtToolsModal({
                       </td>
                       <td className="num">{concealed(r.balanceFils)}</td>
                       <td className="num">
-                        <input
-                          className="debt-inline-input"
+                        <TextField
+                          containerClassName="debt-inline-input"
+                          tabular
                           inputMode="decimal"
                           aria-label={`${r.name} APR percent`}
                           value={r.aprText}
                           onChange={(e) =>
-                            setRows((prev) =>
-                              prev.map((item) =>
-                                item.id === r.id
-                                  ? { ...item, aprText: e.target.value }
-                                  : item,
-                              ),
-                            )
-                          }
+                          setRows((prev) =>
+                            prev.map((item) =>
+                              item.id === r.id
+                                ? { ...item, aprText: e.target.value }
+                                : item,
+                            ),
+                          )
+                        }
                         />
                       </td>
                       <td className="num">
-                        <input
-                          className="debt-inline-input"
+                        <TextField
+                          containerClassName="debt-inline-input"
+                          tabular
                           inputMode="decimal"
                           aria-label={`${r.name} minimum payment`}
                           value={r.minPayText}
                           onChange={(e) =>
-                            setRows((prev) =>
-                              prev.map((item) =>
-                                item.id === r.id
-                                  ? { ...item, minPayText: e.target.value }
-                                  : item,
-                              ),
-                            )
-                          }
+                          setRows((prev) =>
+                            prev.map((item) =>
+                              item.id === r.id
+                                ? { ...item, minPayText: e.target.value }
+                                : item,
+                            ),
+                          )
+                        }
                         />
                       </td>
                     </tr>

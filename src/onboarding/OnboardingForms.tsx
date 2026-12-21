@@ -33,7 +33,7 @@ import { emojiGroups } from "../emojiData";
 import { useLocale, type Locale } from "../i18n";
 import { RecommendedCategoriesChooser } from "../RecommendedCategoriesChooser";
 import { RECOMMENDED_CATEGORY_PALETTE } from "../recommendedCategories";
-import { Button, IconButton, Chip } from "@silsilalabs/ui";
+import { Button, IconButton, Chip, TextField } from "@silsilalabs/ui";
 
 type SetupAccountKind = "current" | "savings" | "credit_card" | "cash";
 
@@ -647,18 +647,18 @@ export function CategoriesSetupForm({
                   </option>
                 ))}
               </select>
-              <input
+              <TextField
                 type="text"
                 maxLength={80}
                 placeholder={t("tour.categories.namePlaceholder")}
                 value={row.name}
                 onChange={(e) =>
-                  setCustomRows((prev) =>
-                    prev.map((r) =>
-                      r.id === row.id ? { ...r, name: e.target.value } : r,
-                    ),
-                  )
-                }
+                setCustomRows((prev) =>
+                  prev.map((r) =>
+                    r.id === row.id ? { ...r, name: e.target.value } : r,
+                  ),
+                )
+              }
               />
               <div className="tour-color-dots" role="group" aria-label="Color">
                 {RECOMMENDED_CATEGORY_PALETTE.slice(0, 6).map((c) => (

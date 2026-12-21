@@ -9,6 +9,7 @@ import {
   type CurrencyMeta,
 } from "./currency";
 import { translateText as uiText } from "./i18n";
+import { IconButton, TextField } from "@silsilalabs/ui";
 
 const RECENT_STORAGE_KEY = "qadr.recent_currencies";
 const MAX_RECENT = 8;
@@ -213,47 +214,31 @@ export function CurrencyPicker({
         >
           <div
             style={{
-              display: "flex",
-              alignItems: "center",
-              gap: "8px",
-              padding: "9px 11px",
+              padding: "8px 10px",
               borderBottom: "1px solid var(--line)",
               background: "var(--surface-2, var(--soft-surface))",
             }}
           >
-            <Search size={14} style={{ opacity: 0.65, flexShrink: 0, color: "var(--muted)" }} />
-            <input
+            <TextField
               ref={searchRef}
-              type="text"
+              type="search"
+              aria-label={uiText("Search currency code or name…")}
+              leading={<Search size={14} aria-hidden />}
+              trailing={
+                query ? (
+                  <IconButton
+                    icon={X}
+                    label={uiText("Clear selection")}
+                    variant="text"
+                    size="sm"
+                    onClick={() => setQuery("")}
+                  />
+                ) : undefined
+              }
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder={uiText("Search currency code or name…")}
-              style={{
-                border: "none",
-                outline: "none",
-                background: "transparent",
-                width: "100%",
-                fontSize: "0.875rem",
-                padding: 0,
-                color: "var(--text)",
-              }}
             />
-            {query && (
-              <button
-                type="button"
-                aria-label={uiText("Clear selection")}
-                onClick={() => setQuery("")}
-                style={{
-                  border: "none",
-                  background: "transparent",
-                  padding: "2px",
-                  cursor: "pointer",
-                  color: "var(--muted)",
-                }}
-              >
-                <X size={13} />
-              </button>
-            )}
           </div>
 
           <div style={{ maxHeight: "230px", overflowY: "auto", padding: "5px" }}>

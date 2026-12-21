@@ -1319,7 +1319,7 @@ export function HouseholdSettings({
                     </option>
                   </select>
                   {(demo || canSetRoles) && (
-                    <input
+                    <TextField
                       type="email"
                       placeholder={uiText("Their email (optional)")}
                       aria-label={uiText("Only this email can use the invite")}
@@ -1688,7 +1688,7 @@ export function HouseholdSettings({
                 className="household-inline-form"
                 onSubmit={handleCreateHousehold}
               >
-                <input
+                <TextField
                   type="text"
                   placeholder={uiText("New household name (e.g. Home)")}
                   aria-label={uiText("New household name")}
@@ -1723,7 +1723,7 @@ export function HouseholdSettings({
               className="household-inline-form"
               onSubmit={handleJoinHousehold}
             >
-              <input
+              <TextField
                 type="text"
                 placeholder={uiText("Enter invite code to join")}
                 aria-label={uiText("Household invite code")}

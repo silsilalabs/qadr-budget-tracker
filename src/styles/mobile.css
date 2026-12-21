@@ -502,7 +502,7 @@
   margin-bottom: 10px;
 }
 
-.sms-custom-sender-row input {
+.sms-custom-sender-row .sl-field {
   flex: 1;
 }
 

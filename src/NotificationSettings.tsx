@@ -24,7 +24,7 @@ import {
   platformBridge,
 } from "./mobile/platformBridge";
 import "./styles/notifications.css";
-import { Button, Checkbox, Switch } from "@silsilalabs/ui";
+import { Button, Checkbox, Switch, TextField } from "@silsilalabs/ui";
 
 const DIGEST_DAYS: { value: DigestDay; label: string }[] = [
   { value: "sun", label: "Sunday" },
@@ -505,22 +505,22 @@ export function NotificationSettings({
             label={uiText("Upcoming bill due")}
           />
           <span className="notifications-inline-input">
-            <input
+            <TextField
               type="number"
               min={1}
               max={30}
               aria-label={uiText("Days before bill due")}
               value={prefs.upcoming_bill_days}
               disabled={
-                disabled || !anyChannelEnabled || !prefs.upcoming_bill_enabled
-              }
+              disabled || !anyChannelEnabled || !prefs.upcoming_bill_enabled
+            }
               onChange={(e) => {
-                const val = Math.max(
-                  1,
-                  Math.min(30, Number(e.target.value) || 1),
-                );
-                update({ upcoming_bill_days: val });
-              }}
+              const val = Math.max(
+                1,
+                Math.min(30, Number(e.target.value) || 1),
+              );
+              update({ upcoming_bill_days: val });
+            }}
             />
             <span>{uiText("days before")}</span>
           </span>

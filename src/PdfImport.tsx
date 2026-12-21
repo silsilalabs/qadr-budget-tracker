@@ -499,21 +499,21 @@ export function PdfImport({
                           </td>
                           <td>
                             {t ? (
-                              <input
+                              <TextField
                                 type="date"
                                 aria-label={`Date for row ${r.index + 1}`}
                                 value={t.date}
                                 disabled={busy}
                                 onChange={(e) =>
-                                  e.target.value &&
-                                  setEdits((prev) => ({
-                                    ...prev,
-                                    [r.index]: {
-                                      ...prev[r.index],
-                                      date: e.target.value,
-                                    },
-                                  }))
-                                }
+                                e.target.value &&
+                                setEdits((prev) => ({
+                                  ...prev,
+                                  [r.index]: {
+                                    ...prev[r.index],
+                                    date: e.target.value,
+                                  },
+                                }))
+                              }
                               />
                             ) : (
                               r.date || "—"
@@ -521,20 +521,20 @@ export function PdfImport({
                           </td>
                           <td>
                             {t ? (
-                              <input
+                              <TextField
                                 aria-label={`Payee for row ${r.index + 1}`}
                                 value={t.payee}
                                 maxLength={120}
                                 disabled={busy}
                                 onChange={(e) =>
-                                  setEdits((prev) => ({
-                                    ...prev,
-                                    [r.index]: {
-                                      ...prev[r.index],
-                                      payee: e.target.value,
-                                    },
-                                  }))
-                                }
+                                setEdits((prev) => ({
+                                  ...prev,
+                                  [r.index]: {
+                                    ...prev[r.index],
+                                    payee: e.target.value,
+                                  },
+                                }))
+                              }
                               />
                             ) : (
                               <small className="muted">{r.description}</small>
