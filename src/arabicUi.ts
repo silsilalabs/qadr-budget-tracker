@@ -1968,7 +1968,6 @@ export const ARABIC_UI: Record<string, string> = {
   "No exchange rate is available to convert this household's budgets. Try again later.": "لا يتوفر سعر صرف لتحويل ميزانيات هذه الأسرة. حاول لاحقًا.",
   "Inbox view": "عرض صندوق الوارد",
   "Group staged messages": "تجميع الرسائل المعلّقة",
-  "Type": "النوع",
   "How to record it": "طريقة التسجيل",
   "Account mode": "وضع الحساب",
 };
