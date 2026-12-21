@@ -67,7 +67,7 @@ test("Net Worth explains itself, opts in tracking-only accounts without making t
 
   // Switch to Separate valuation and link to Rainy day fund -> supersedes account balance to prevent double-counting
   await addDialog.getByRole("radio", { name: "Separate valuation" }).click();
-  await addDialog.getByLabel("Name", { exact: true }).fill("Linked Brokerage Portfolio");
+  await addDialog.getByRole("textbox", { name: /^Name\b/ }).fill("Linked Brokerage Portfolio");
   await addDialog.getByLabel("Current value (AED)").fill("45000");
   await addDialog
     .getByLabel("Link to existing account (optional)")

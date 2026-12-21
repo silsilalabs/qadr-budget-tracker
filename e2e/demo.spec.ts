@@ -352,7 +352,7 @@ test.describe("Review regression browser flows", () => {
     await navTo(page, "Net Worth");
     await page.getByRole("button", { name: "Add item", exact: true }).click();
     const dialog = page.getByRole("dialog");
-    await dialog.getByLabel("Name", { exact: true }).fill("Regression fund");
+    await dialog.getByRole("textbox", { name: /^Name\b/ }).fill("Regression fund");
     await dialog.getByLabel("Current value (AED)").fill("500");
     await dialog.getByRole("button", { name: /save|add item/i }).click();
     await expect(dialog).toBeHidden();
