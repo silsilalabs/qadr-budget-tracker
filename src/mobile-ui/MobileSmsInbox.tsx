@@ -628,8 +628,6 @@ export function MobileSmsInbox({
                     <SelectField
                       label={uiText("From account")}
                       className="m-field"
-                      className="m-input"
-                      style={{ height: 40, fontSize: 13 }}
                       value={currentResolved.accountId}
                       onChange={(e) =>
                         patchEdit(current.id, { account_id: e.target.value })
@@ -640,8 +638,6 @@ export function MobileSmsInbox({
                     <SelectField
                       label={uiText("To account")}
                       className="m-field"
-                      className="m-input"
-                      style={{ height: 40, fontSize: 13 }}
                       value={currentResolved.toAccountId}
                       onChange={(e) =>
                         patchEdit(current.id, { to_account_id: e.target.value })
@@ -702,8 +698,6 @@ export function MobileSmsInbox({
                       <SelectField
                         label={uiText("Account")}
                         className="m-field"
-                        className="m-input"
-                        style={{ height: 40, fontSize: 13 }}
                         value={currentResolved.accountId}
                         onChange={(e) =>
                           patchEdit(current.id, { account_id: e.target.value })
