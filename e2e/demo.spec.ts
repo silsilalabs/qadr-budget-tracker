@@ -180,9 +180,9 @@ test.describe("Demo E2E critical flows", () => {
         "utf-8",
       ),
     });
-    await expect(dialog.getByLabel("Date *")).toHaveValue("0");
-    await expect(dialog.getByLabel("Payee / description")).toHaveValue("1");
-    await expect(dialog.getByLabel("Amount *")).toHaveValue("3");
+    await expect(selectField(dialog, "Date *")).toHaveValue("0");
+    await expect(selectField(dialog, "Payee / description")).toHaveValue("1");
+    await expect(selectField(dialog, "Amount *")).toHaveValue("3");
     await expect(dialog.getByText("E2E Auto Mapped")).toBeVisible();
   });
 
