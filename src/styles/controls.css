@@ -108,3 +108,8 @@ input[type="radio"]:not([class*="sl-"], .sl-choice input):disabled {
 .passphrase-field .sl-control__input {
   font-family: var(--font-mono, ui-monospace, monospace);
 }
+
+/* Triage inbox: merchant filter keeps room for its placeholder. */
+.triage-merchant-filter {
+  min-width: 200px;
+}
