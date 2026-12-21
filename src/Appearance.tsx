@@ -188,22 +188,20 @@ export function EmojiField({ defaultValue = "" }: { defaultValue?: string }) {
               </button>
             ))}
           </div>
-          <label className="emoji-custom">
-            {" "}
-            {uiText("Or type or paste any emoji")}{" "}
-            <input
-              maxLength={32}
-              value={emoji}
-              placeholder={uiText("e.g. 🏦")}
-              onChange={(e) => setEmoji(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") {
-                  e.preventDefault();
-                  setOpen(false);
-                }
-              }}
-            />
-          </label>
+          <TextField
+            label={uiText("Or type or paste any emoji")}
+            containerClassName="emoji-custom"
+            maxLength={32}
+            value={emoji}
+            placeholder={uiText("e.g. 🏦")}
+            onChange={(e) => setEmoji(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                setOpen(false);
+              }
+            }}
+          />
         </div>
       )}
     </div>

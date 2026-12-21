@@ -521,7 +521,7 @@ button:not([class*="sl-"]) {
   gap: 16px;
   margin: 18px 0;
 }
-.csv-grid label,
+.csv-grid label:not([class*="sl-"]),
 .csv-body fieldset > label:not(.csv-check, [class*="sl-"]) {
   display: grid;
   gap: 8px;
@@ -838,3 +838,8 @@ button:not([class*="sl-"]) {
   margin-top: 10px;
 }
 
+
+.sms-card-routing {
+  display: grid;
+  gap: 8px;
+}

@@ -1397,11 +1397,14 @@ export function SmsAutoCaptureModal({
             </div>
 
             <div className="csv-grid">
-              <label>
-                {uiText("Card routing (optional last 4 digits)")}
-                <input
-                  type="text"
+              <div className="sms-card-routing">
+                <TextField
+                  label={uiText("Card routing (optional last 4 digits)")}
+                  hint={uiText(
+                    "Split debit vs credit card alerts from the same bank sender.",
+                  )}
                   inputMode="numeric"
+                  tabular
                   maxLength={4}
                   value={cardLast4}
                   placeholder={uiText("All cards / leave empty")}
@@ -1409,11 +1412,6 @@ export function SmsAutoCaptureModal({
                     setCardLast4(e.target.value.replace(/\D/g, "").slice(0, 4))
                   }
                 />
-                <span className="muted small">
-                  {uiText(
-                    "Split debit vs credit card alerts from the same bank sender.",
-                  )}
-                </span>
                 {availableCardsForSelectedSenders.length > 0 && (
                   <div className="sms-quick-chips">
                     <Chip selected={!cardLast4} onPress={() => setCardLast4("")}>
@@ -1426,7 +1424,7 @@ export function SmsAutoCaptureModal({
                     ))}
                   </div>
                 )}
-              </label>
+              </div>
 
               <label>
                 {uiText("Bank SMS template")}

@@ -510,7 +510,7 @@
   font-size: var(--sl-text-base);
   color: var(--text-soft);
 }
-.emoji-custom input {
+.emoji-custom .sl-control {
   max-width: 140px;
 }
 .emoji-label {

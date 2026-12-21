@@ -124,13 +124,8 @@
   color: var(--text-soft);
 }
 
-.debt-extra-field input {
-  width: 150px;
-  padding: 7px 10px;
-  border-radius: 8px;
-  border: 1px solid var(--line);
-  background: var(--surface);
-  color: var(--text);
+.debt-extra-field .sl-control {
+  inline-size: 150px;
 }
 
 .debt-inputs-table-wrap,

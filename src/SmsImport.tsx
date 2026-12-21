@@ -26,7 +26,7 @@ import {
 import { ALL_SMS_BANKS as BANK_NAMES } from "./sms/bankTemplates";
 import { CategoryOptions } from "./CategoryOptions";
 import { CATEGORY_EMPTY_LABELS } from "./categoryOptions";
-import { Button, TextField, Checkbox } from "@silsilalabs/ui";
+import { Button, TextArea, TextField, Checkbox } from "@silsilalabs/ui";
 
 type Edit = Partial<Pick<ImportTransaction, "date" | "payee" | "category_id">>;
 
@@ -482,21 +482,19 @@ export function SmsImport({
               {uiText("Paste from clipboard")}{" "}
             </Button>
           </div>
-          <label>
-            <textarea
-              aria-label={uiText("Paste SMS")}
-              rows={6}
-              value={pasted}
-              disabled={!!fileMessages}
-              placeholder={
-                "Purchase of AED 45.00 with Debit Card ending 1234 at TALABAT, DUBAI. Avl Bal is AED 1,000.00"
-              }
-              onChange={(e) => {
-                resetInputs();
-                setPasted(e.target.value);
-              }}
-            />
-          </label>
+          <TextArea
+            aria-label={uiText("Paste SMS")}
+            rows={6}
+            value={pasted}
+            disabled={!!fileMessages}
+            placeholder={
+              "Purchase of AED 45.00 with Debit Card ending 1234 at TALABAT, DUBAI. Avl Bal is AED 1,000.00"
+            }
+            onChange={(e) => {
+              resetInputs();
+              setPasted(e.target.value);
+            }}
+          />
           <label>
             {" "}
             {uiText("Or upload SMS backup (.xml) or text file")}{" "}

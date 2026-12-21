@@ -1,7 +1,7 @@
 import { translateText as uiText } from "./i18n";
 import React, { useEffect, useRef, useState } from "react";
 import { AlertTriangle } from "lucide-react";
-import { Alert, Button } from "@silsilalabs/ui";
+import { Alert, Button, TextField } from "@silsilalabs/ui";
 import { errorMessage, plural, type Account } from "./domain";
 import {
   confirmsAccountDeletion,
@@ -129,22 +129,16 @@ export function DeleteMoneyAccountDialog({
           </ul>
           <p>{uiText("This can't be undone.")}</p>
         </div>
-        <label>
-          <span>
-            {" "}
-            {uiText("Type")} <b className="confirm-phrase">{phrase}</b>{" "}
-            {uiText("to confirm")}{" "}
-          </span>
-          <input
-            autoFocus
-            autoComplete="off"
-            spellCheck={false}
-            placeholder={phrase}
-            value={typed}
-            disabled={counting}
-            onChange={(e) => setTyped(e.target.value)}
-          />
-        </label>
+        <TextField
+          label={<>{uiText("Type")} <b className="confirm-phrase">{phrase}</b> {uiText("to confirm")}</>}
+          autoFocus
+          autoComplete="off"
+          spellCheck={false}
+          placeholder={phrase}
+          value={typed}
+          disabled={counting}
+          onChange={(e) => setTyped(e.target.value)}
+        />
         {counting && (
           <p className="typed-confirm-countdown" role="status">
             {" "}

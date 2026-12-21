@@ -54,7 +54,7 @@ import { NotificationCaptureCard } from "../NotificationCaptureCard";
 import { buildCategoryChoiceGroups, CATEGORY_EMPTY_LABELS, flattenPickerGroups, sortPickerGroups } from "../categoryOptions";
 import { currencyForAccount } from "../amountCurrency";
 import { formatCurrencyInput, parseCurrencyMinor } from "../currency";
-import { Button, Chip, TextArea } from "@silsilalabs/ui";
+import { Button, Chip, TextArea, TextField } from "@silsilalabs/ui";
 
 interface AlertEditState {
   account_id?: string;
@@ -665,43 +665,39 @@ export function MobileSmsInbox({
                     }}
                   >
                     <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
-                      <label className="m-field">
-                        <span className="m-field-label">{uiText("Amount")} ({currentAmountCurrency})</span>
-                        <input
-                          className="m-input m-num"
-                          style={{ height: 40, fontSize: 13 }}
-                          inputMode="decimal"
-                          value={currentResolved.amountText}
-                          onChange={(e) =>
-                            patchEdit(current.id, { amountText: e.target.value })
-                          }
-                        />
-                      </label>
-                      <label className="m-field">
-                        <span className="m-field-label">{uiText("Date")}</span>
-                        <input
-                          type="date"
-                          className="m-input m-num"
-                          style={{ height: 40, fontSize: 12.5 }}
-                          value={currentResolved.date}
-                          onChange={(e) =>
-                            patchEdit(current.id, { date: e.target.value })
-                          }
-                        />
-                      </label>
-                    </div>
-
-                    <label className="m-field">
-                      <span className="m-field-label">{uiText("Merchant / Payee")}</span>
-                      <input
-                        className="m-input"
+                      <TextField
+                        label={<>{uiText("Amount")} ({currentAmountCurrency})</>}
+                        containerClassName="m-field"
+                        tabular
                         style={{ height: 40, fontSize: 13 }}
-                        value={currentResolved.payee}
+                        inputMode="decimal"
+                        value={currentResolved.amountText}
                         onChange={(e) =>
-                          patchEdit(current.id, { payee: e.target.value })
+                          patchEdit(current.id, { amountText: e.target.value })
                         }
                       />
-                    </label>
+                      <TextField
+                        label={uiText("Date")}
+                        containerClassName="m-field"
+                        type="date"
+                        tabular
+                        style={{ height: 40, fontSize: 12.5 }}
+                        value={currentResolved.date}
+                        onChange={(e) =>
+                          patchEdit(current.id, { date: e.target.value })
+                        }
+                      />
+                    </div>
+
+                    <TextField
+                      label={uiText("Merchant / Payee")}
+                      containerClassName="m-field"
+                      style={{ height: 40, fontSize: 13 }}
+                      value={currentResolved.payee}
+                      onChange={(e) =>
+                        patchEdit(current.id, { payee: e.target.value })
+                      }
+                    />
 
                     {currentResolved.type !== "transfer" && (
                       <label className="m-field">

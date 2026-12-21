@@ -172,17 +172,14 @@ export function DebtToolsModal({
                   { value: "snowball", icon: Snowflake, label: uiText("Snowball (smallest balance)") },
                 ]}
               />
-              <label className="debt-extra-field">
-                <span>
-                  {uiText("Extra monthly payment")} ({planCurrency})
-                </span>
-                <input
-                  inputMode="decimal"
-                  value={extraText}
-                  onChange={(e) => setExtraText(e.target.value)}
-                  placeholder={formatCurrencyInput(0, planCurrency)}
-                />
-              </label>
+              <TextField
+                label={<>{uiText("Extra monthly payment")} ({planCurrency})</>}
+                containerClassName="debt-extra-field"
+                inputMode="decimal"
+                value={extraText}
+                onChange={(e) => setExtraText(e.target.value)}
+                placeholder={formatCurrencyInput(0, planCurrency)}
+              />
             </div>
 
             <div className="debt-inputs-table-wrap">

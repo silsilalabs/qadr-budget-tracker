@@ -299,6 +299,13 @@ body.is-apk-mode dialog.modal .modal-actions {
   gap: 4px;
 }
 
+.m-field .sl-control {
+  min-block-size: 44px;
+  border-radius: 14px;
+  border-color: var(--m-border);
+  background: var(--m-surface);
+}
+
 .m-field-head {
   display: flex;
   align-items: center;

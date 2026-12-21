@@ -384,17 +384,16 @@ export function WorkspaceItemEditor(
               </p>
             )}
             {props.categories.map((category) => (
-              <label key={`${category.id}-${namesLocked ? "locked" : "open"}`}>
-                {uiText("Category name")}: {category.name}
-                <input
-                  name={`name-${category.id}`}
-                  required
-                  maxLength={80}
-                  defaultValue={category.name}
-                  readOnly={namesLocked}
-                  disabled={saving}
-                />
-              </label>
+              <TextField
+                key={`${category.id}-${namesLocked ? "locked" : "open"}`}
+                label={<>{uiText("Category name")}: {category.name}</>}
+                name={`name-${category.id}`}
+                required
+                maxLength={80}
+                defaultValue={category.name}
+                readOnly={namesLocked}
+                disabled={saving}
+              />
             ))}
             <Checkbox
               name="apply-description"

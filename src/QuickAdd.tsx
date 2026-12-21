@@ -616,9 +616,9 @@ export function QuickAddModal({
           </div>
 
           <div className="form-row">
-            <label style={{ flex: 2 }}>
-              {uiText("Amount")} ({shownCurrency})
-              <input
+            <div style={{ flex: 2 }}>
+              <TextField
+                label={<>{uiText("Amount")} ({shownCurrency})</>}
                 ref={amountRef}
                 required
                 inputMode="decimal"
@@ -626,11 +626,11 @@ export function QuickAddModal({
                 placeholder={formatCurrencyInput(0, shownCurrency)}
                 value={enteredAmount}
                 onChange={(e) => {
-                  setEnteredAmount(e.target.value);
-                  setUserEditedAccountAmount(false);
-                }}
+                setEnteredAmount(e.target.value);
+                setUserEditedAccountAmount(false);
+              }}
               />
-            </label>
+            </div>
             {!isTransfer && (
               <div
                 style={{

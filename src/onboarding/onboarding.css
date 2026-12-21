@@ -437,15 +437,9 @@
   color: var(--muted);
 }
 
-.tour-mini-field input {
-  width: 100%;
-  min-height: 40px;
-  padding: 7px 10px;
+.tour-mini-field .sl-control {
+  min-block-size: 40px;
   border-radius: 10px;
-  border: 1px solid var(--line);
-  background: var(--surface);
-  color: var(--text);
-  font-size: 0.9rem;
 }
 
 .tour-form-actions {

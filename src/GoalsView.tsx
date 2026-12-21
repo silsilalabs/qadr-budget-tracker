@@ -780,10 +780,9 @@ export function GoalEditorModal({
 
       <form onSubmit={submit}>
         <div className="form-row">
-          <label style={{ flex: 1 }}>
-            {" "}
-            {uiText("Goal name")}{" "}
-            <input
+          <div style={{ flex: 1 }}>
+            <TextField
+              label={uiText("Goal name")}
               name="name"
               required
               autoFocus
@@ -791,17 +790,16 @@ export function GoalEditorModal({
               placeholder={uiText("e.g. Emergency reserve")}
               defaultValue={item?.name ?? ""}
             />
-          </label>
-          <label style={{ width: 90 }}>
-            {" "}
-            {uiText("Emoji")}{" "}
-            <input
+          </div>
+          <div style={{ width: 90 }}>
+            <TextField
+              label={uiText("Emoji")}
               name="emoji"
               maxLength={8}
               placeholder="🛟"
               defaultValue={item?.emoji ?? ""}
             />
-          </label>
+          </div>
         </div>
 
         <div className="form-row">

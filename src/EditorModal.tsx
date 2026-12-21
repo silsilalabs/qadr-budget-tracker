@@ -1203,9 +1203,9 @@ export function Editor({
               </div>
             ) : (
               <div className="form-row">
-                <label style={{ flex: 2 }}>
-                  {uiText("Amount")} ({txCurrency})
-                  <input
+                <div style={{ flex: 2 }}>
+                  <TextField
+                    label={<>{uiText("Amount")} ({txCurrency})</>}
                     name="original_amount"
                     autoFocus
                     required
@@ -1213,16 +1213,16 @@ export function Editor({
                     placeholder={formatCurrencyInput(0, txCurrency)}
                     value={originalAmountText}
                     onChange={(e) => {
-                      const next = e.target.value;
-                      setOriginalAmountText(next);
-                      if (!isForeign) {
-                        setAmountText(next);
-                      } else if (!userEditedAccountAmount) {
-                        syncAccountFromOriginal(next, txCurrency, fxRateText);
-                      }
-                    }}
+                    const next = e.target.value;
+                    setOriginalAmountText(next);
+                    if (!isForeign) {
+                      setAmountText(next);
+                    } else if (!userEditedAccountAmount) {
+                      syncAccountFromOriginal(next, txCurrency, fxRateText);
+                    }
+                  }}
                   />
-                </label>
+                </div>
                 <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: "6px" }}>
                   <span className="field-label">{uiText("Currency")}</span>
                   <CurrencyPicker

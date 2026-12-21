@@ -1100,10 +1100,9 @@ export function BudgetEditorModal({
         />
         </div>
         <div className="form-row">
-          <label hidden={ending}>
-            {" "}
-            {uiText("Starts")}{" "}
-            <input
+          <div hidden={ending}>
+            <TextField
+              label={uiText("Starts")}
               name="start_month"
               type="month"
               placeholder="YYYY-MM"
@@ -1114,7 +1113,7 @@ export function BudgetEditorModal({
               max="2100-12"
               defaultValue={initial.start_month}
             />
-          </label>
+          </div>
           <TextField
             label={uiText(ending ? "Final month" : "Ends")}
             name="end_month"

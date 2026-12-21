@@ -382,18 +382,17 @@ export function AccountsSetupForm({
                   </strong>
                 </div>
                 <div className="tour-inline-grid">
-                  <label className="tour-mini-field">
-                    <span>{t("tour.accounts.name")}</span>
-                    <input
-                      type="text"
-                      value={row.name}
-                      maxLength={80}
-                      disabled={saving || busy}
-                      onChange={(e) =>
-                        updateDraft(kind, { name: e.target.value })
-                      }
-                    />
-                  </label>
+                  <TextField
+                    label={t("tour.accounts.name")}
+                    containerClassName="tour-mini-field"
+                    type="text"
+                    value={row.name}
+                    maxLength={80}
+                    disabled={saving || busy}
+                    onChange={(e) =>
+                      updateDraft(kind, { name: e.target.value })
+                    }
+                  />
                   <div className="tour-mini-field">
                     <span>{t("tour.accounts.currency")}</span>
                     <CurrencyPicker
@@ -406,62 +405,56 @@ export function AccountsSetupForm({
                       }
                     />
                   </div>
-                  <label className="tour-mini-field">
-                    <span>
-                      {t("tour.accounts.openingBalance")} ({row.currency})
-                    </span>
-                    <input
-                      type="text"
-                      inputMode="decimal"
-                      placeholder="0.00"
-                      value={row.balanceText}
-                      disabled={saving || busy}
-                      onChange={(e) =>
-                        updateDraft(kind, { balanceText: e.target.value })
-                      }
-                    />
-                  </label>
-                  <label className="tour-mini-field">
-                    <span>{t("tour.accounts.openingDate")}</span>
-                    <input
-                      type="date"
-                      value={row.asOfDate}
-                      disabled={saving || busy}
-                      onChange={(e) =>
-                        updateDraft(kind, { asOfDate: e.target.value })
-                      }
-                    />
-                  </label>
+                  <TextField
+                    label={<>{t("tour.accounts.openingBalance")} ({row.currency})</>}
+                    containerClassName="tour-mini-field"
+                    type="text"
+                    inputMode="decimal"
+                    placeholder="0.00"
+                    value={row.balanceText}
+                    disabled={saving || busy}
+                    onChange={(e) =>
+                      updateDraft(kind, { balanceText: e.target.value })
+                    }
+                  />
+                  <TextField
+                    label={t("tour.accounts.openingDate")}
+                    containerClassName="tour-mini-field"
+                    type="date"
+                    value={row.asOfDate}
+                    disabled={saving || busy}
+                    onChange={(e) =>
+                      updateDraft(kind, { asOfDate: e.target.value })
+                    }
+                  />
                   {kind === "credit_card" && (
                     <>
-                      <label className="tour-mini-field">
-                        <span>{t("tour.accounts.statementDay")}</span>
-                        <input
-                          type="number"
-                          min={1}
-                          max={31}
-                          placeholder="e.g. 20"
-                          value={row.statementDay}
-                          disabled={saving || busy}
-                          onChange={(e) =>
-                            updateDraft(kind, { statementDay: e.target.value })
-                          }
-                        />
-                      </label>
-                      <label className="tour-mini-field">
-                        <span>{t("tour.accounts.dueDay")}</span>
-                        <input
-                          type="number"
-                          min={1}
-                          max={31}
-                          placeholder="e.g. 10"
-                          value={row.paymentDueDay}
-                          disabled={saving || busy}
-                          onChange={(e) =>
-                            updateDraft(kind, { paymentDueDay: e.target.value })
-                          }
-                        />
-                      </label>
+                      <TextField
+                        label={t("tour.accounts.statementDay")}
+                        containerClassName="tour-mini-field"
+                        type="number"
+                        min={1}
+                        max={31}
+                        placeholder="e.g. 20"
+                        value={row.statementDay}
+                        disabled={saving || busy}
+                        onChange={(e) =>
+                          updateDraft(kind, { statementDay: e.target.value })
+                        }
+                      />
+                      <TextField
+                        label={t("tour.accounts.dueDay")}
+                        containerClassName="tour-mini-field"
+                        type="number"
+                        min={1}
+                        max={31}
+                        placeholder="e.g. 10"
+                        value={row.paymentDueDay}
+                        disabled={saving || busy}
+                        onChange={(e) =>
+                          updateDraft(kind, { paymentDueDay: e.target.value })
+                        }
+                      />
                     </>
                   )}
                 </div>
