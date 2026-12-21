@@ -113,3 +113,33 @@ input[type="radio"]:not([class*="sl-"], .sl-choice input):disabled {
 .triage-merchant-filter {
   min-width: 200px;
 }
+
+/* Library checkboxes and switches keep their real input in a 1px hidden box
+   that moves when it takes focus. Stretch it, still invisible, over the whole
+   control so every tap lands on the input and the control never shifts. */
+.sl-choice {
+  position: relative;
+}
+
+.sl-choice > span:first-child {
+  position: absolute !important;
+  inset: 0 !important;
+  width: auto !important;
+  height: auto !important;
+  margin: 0 !important;
+  clip: auto !important;
+  clip-path: none !important;
+  overflow: visible !important;
+}
+
+.sl-choice > span:first-child > input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  appearance: none;
+  cursor: inherit;
+  z-index: 1;
+}

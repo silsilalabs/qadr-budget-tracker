@@ -20,10 +20,10 @@ test("Household panels keep a top inset and sharing controls have matching tap t
   expect(top).toBeGreaterThanOrEqual(12);
   expect(top).toBe(inline);
 
-  const checkboxLabel = body.locator(".household-share-item > label").first();
+  const checkboxLabel = body.locator(".household-share-item .sl-choice").first();
   const checkbox = checkboxLabel.getByRole("checkbox");
   expect((await checkboxLabel.boundingBox())!.height).toBeGreaterThanOrEqual(44);
-  await checkboxLabel.locator("span").click();
+  await checkboxLabel.locator(".sl-choice__text").click();
   await expect(checkbox).toBeChecked();
 
   await openHouseholdTab(page, "Shared categories");
