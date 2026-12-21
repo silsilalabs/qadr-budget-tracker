@@ -89,6 +89,7 @@ import { CategoryOptions } from "./CategoryOptions";
 import { CATEGORY_EMPTY_LABELS } from "./categoryOptions";
 import { TransferSettleUp } from "./TransferSettleUp";
 import { SelectField } from "./ui/SelectField";
+import { isBackdropClick } from "./ui/backdropClick";
 
 export const ACCOUNT_TYPES: Record<AccountType, string> = {
   current: "Current",
@@ -1092,7 +1093,7 @@ export function Editor({
         onClose();
       }}
       onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
+        if (isBackdropClick(e)) onClose();
       }}
       aria-labelledby="modal-title"
     >

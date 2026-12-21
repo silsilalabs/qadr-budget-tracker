@@ -7,6 +7,7 @@ import type { CategoryDeletionPlan } from "./categoryDeletion";
 import { CategoryOptions } from "./CategoryOptions";
 import { CATEGORY_EMPTY_LABELS } from "./categoryOptions";
 import { SelectField } from "./ui/SelectField";
+import { isBackdropClick } from "./ui/backdropClick";
 
 const UNCATEGORISED = "";
 const SHOWN_NAMES = 6;
@@ -76,7 +77,7 @@ export function DeleteCategoriesDialog({
         close();
       }}
       onClick={(e) => {
-        if (e.target === e.currentTarget) close();
+        if (isBackdropClick(e)) close();
       }}
       aria-labelledby="delete-categories-title"
       aria-describedby="delete-categories-message"

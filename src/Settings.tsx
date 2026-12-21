@@ -29,6 +29,7 @@ import { useLocale, type Locale } from "./i18n";
 import type { InboxDryRunSenderStats } from "./mobile/platformBridge";
 import type { ChapterId } from "./onboarding/onboardingState";
 import { TOUR_CHAPTERS } from "./onboarding/tours";
+import { isBackdropClick } from "./ui/backdropClick";
 
 /** Profile settings. Holds appearance, currency, list layout, data & backup, and account deletion. */
 export function SettingsDialog({
@@ -139,7 +140,7 @@ export function SettingsDialog({
         onClose();
       }}
       onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
+        if (isBackdropClick(e)) onClose();
       }}
       aria-labelledby="settings-title"
     >

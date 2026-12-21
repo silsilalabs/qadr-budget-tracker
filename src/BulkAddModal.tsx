@@ -16,6 +16,7 @@ import {
   type BulkAddPlan,
   type BulkRow,
 } from "./bulkAdd";
+import { isBackdropClick } from "./ui/backdropClick";
 
 const examples: Record<BulkAddKind, string> = {
   categories: "Groceries\nRent\n☕ Coffee\nFuel\nGym",
@@ -105,7 +106,7 @@ export function BulkAddModal({
         if (!busy) onClose();
       }}
       onClick={(e) => {
-        if (e.target === e.currentTarget && !busy) onClose();
+        if (isBackdropClick(e) && !busy) onClose();
       }}
       aria-labelledby="bulk-add-title"
     >

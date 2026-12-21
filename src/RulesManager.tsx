@@ -19,6 +19,7 @@ import { confirmDialog } from "./dialogStore";
 import { formatCurrencyInput, parseCurrencyMinor } from "./currency";
 import { Button, IconButton, TextField, Checkbox } from "@silsilalabs/ui";
 import { SelectField } from "./ui/SelectField";
+import { isBackdropClick } from "./ui/backdropClick";
 
 type RuleDraft = Omit<TransactionRule, "id">;
 
@@ -182,7 +183,7 @@ export function RulesManagerModal({
         onClose();
       }}
       onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
+        if (isBackdropClick(e)) onClose();
       }}
     >
       <div className="modal-head">

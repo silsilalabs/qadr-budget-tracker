@@ -15,6 +15,7 @@ import {
   deletionTotals,
   type TransactionDeletionPlan,
 } from "./transactionDeletion";
+import { isBackdropClick } from "./ui/backdropClick";
 
 const SHOWN_ROWS = 5;
 
@@ -100,7 +101,7 @@ export function DeleteTransactionsDialog({
         close();
       }}
       onClick={(e) => {
-        if (e.target === e.currentTarget) close();
+        if (isBackdropClick(e)) close();
       }}
       aria-labelledby="delete-transactions-title"
       aria-describedby="delete-transactions-message"

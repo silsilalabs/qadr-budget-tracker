@@ -12,6 +12,7 @@ import {
   type RecommendedCategoryId,
 } from "./recommendedCategories";
 import { Button, IconButton } from "@silsilalabs/ui";
+import { isBackdropClick } from "./ui/backdropClick";
 
 export function RecommendedCategoriesChooser({
   existingCategories,
@@ -285,7 +286,7 @@ export function RecommendedCategoriesModal({
         onClose();
       }}
       onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
+        if (isBackdropClick(e)) onClose();
       }}
     >
       <div className="modal-head">

@@ -37,6 +37,7 @@ import {
 } from "./loanPayoff";
 import { Button, IconButton, SegmentedControl, TextArea, TextField } from "@silsilalabs/ui";
 import { SelectField } from "./ui/SelectField";
+import { isBackdropClick } from "./ui/backdropClick";
 
 function formatMonthLong(month: string): string {
   return new Date(`${month}-15T12:00:00Z`).toLocaleDateString("en-GB", {
@@ -673,7 +674,7 @@ export function LoanPayoffPlanModal({
         if (!busy) onClose();
       }}
       onClick={(e) => {
-        if (e.target === e.currentTarget && !busy) onClose();
+        if (isBackdropClick(e) && !busy) onClose();
       }}
     >
       <div className="modal-head">

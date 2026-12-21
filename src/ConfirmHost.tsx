@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useSyncExternalStore } from "react";
 import { Button, Icon as UiIcon } from "@silsilalabs/ui";
 import { AlertTriangle, HelpCircle } from "lucide-react";
 import { currentConfirm, settleConfirm, subscribeConfirm } from "./dialogStore";
+import { isBackdropClick } from "./ui/backdropClick";
 
 /** Renders queued confirmDialog() requests as a centred, themed modal. */
 export function ConfirmHost() {
@@ -48,7 +49,7 @@ function ConfirmModal({
         answer(false);
       }}
       onClick={(e) => {
-        if (e.target === e.currentTarget) answer(false);
+        if (isBackdropClick(e)) answer(false);
       }}
     >
       <span className="confirm-icon" aria-hidden="true">

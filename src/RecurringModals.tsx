@@ -64,6 +64,7 @@ import {
   SearchField,
 } from "@silsilalabs/ui";
 import { SelectField } from "./ui/SelectField";
+import { isBackdropClick } from "./ui/backdropClick";
 
 export function RecurringEditorModal({
   item,
@@ -165,7 +166,7 @@ export function RecurringEditorModal({
         onClose();
       }}
       onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
+        if (isBackdropClick(e)) onClose();
       }}
       aria-labelledby="recurring-modal-title"
     >
@@ -644,7 +645,7 @@ export function ConfirmOccurrenceModal({
         onClose();
       }}
       onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
+        if (isBackdropClick(e)) onClose();
       }}
       aria-labelledby="confirm-recurring-title"
     >

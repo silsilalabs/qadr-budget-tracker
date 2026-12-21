@@ -56,6 +56,7 @@ import type { AttributedPersonalExpenseSave } from "./EditorModal";
 import { CategoryOptions } from "./CategoryOptions";
 import { CATEGORY_EMPTY_LABELS } from "./categoryOptions";
 import { SelectField } from "./ui/SelectField";
+import { isBackdropClick } from "./ui/backdropClick";
 
 export function QuickAddModal({
   ledger,
@@ -524,7 +525,7 @@ export function QuickAddModal({
         onClose();
       }}
       onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
+        if (isBackdropClick(e)) onClose();
       }}
     >
       <div className="modal-head">

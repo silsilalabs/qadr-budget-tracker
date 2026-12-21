@@ -21,6 +21,7 @@ import { parseSmsV1 } from "./sms/parse";
 import { accountCurrency, money, type Account } from "./domain";
 import { Button, IconButton } from "@silsilalabs/ui";
 import { SelectField } from "./ui/SelectField";
+import { isBackdropClick } from "./ui/backdropClick";
 
 export interface TeachSmsTarget {
   samples?: TeachSmsTarget[];
@@ -253,7 +254,7 @@ export function TeachSmsModal({
         if (!saving && !busy) onClose();
       }}
       onClick={(e) => {
-        if (e.target === e.currentTarget && !saving && !busy) onClose();
+        if (isBackdropClick(e) && !saving && !busy) onClose();
       }}
     >
       <div className="modal-head">

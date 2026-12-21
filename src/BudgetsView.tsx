@@ -54,6 +54,7 @@ import { reorderHandleProps, reorderRowProps } from "./ui/reorder";
 import { CategoryOptions } from "./CategoryOptions";
 import { buildCategoryChoiceGroups, flattenPickerGroups, sortPickerGroups } from "./categoryOptions";
 import { SelectField } from "./ui/SelectField";
+import { isBackdropClick } from "./ui/backdropClick";
 
 export type BudgetDraft = Omit<Budget, "id">;
 
@@ -1050,7 +1051,7 @@ export function BudgetEditorModal({
         onClose();
       }}
       onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
+        if (isBackdropClick(e)) onClose();
       }}
       aria-labelledby="budget-modal-title"
     >

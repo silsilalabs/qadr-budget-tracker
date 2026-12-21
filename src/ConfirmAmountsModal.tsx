@@ -20,6 +20,7 @@ import {
 } from "./multiCurrency";
 import { formatLocalizedDate, translateText as uiText } from "./i18n";
 import { Button, IconButton, TextField } from "@silsilalabs/ui";
+import { isBackdropClick } from "./ui/backdropClick";
 
 export function ConfirmAmountsModal({
   ledger,
@@ -134,7 +135,7 @@ export function ConfirmAmountsModal({
         onClose();
       }}
       onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
+        if (isBackdropClick(e)) onClose();
       }}
       style={{ maxWidth: "560px", width: "min(94vw, 560px)" }}
     >

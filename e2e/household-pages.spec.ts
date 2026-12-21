@@ -289,38 +289,8 @@ test("Add transaction lists category groups as personal, then the home's own, th
     "Shared from a personal workspace",
   ];
   // Each choice names its group under it; groups keep their order.
-  const trigger = dialog.locator('.sifr-select:has(select[name="category_id"]) button');
-  await trigger.evaluate((btn) => {
-    const log: string[] = [];
-    (window as unknown as { __diag: string[] }).__diag = log;
-    const t0 = performance.now();
-    new MutationObserver(() =>
-      log.push(`${Math.round(performance.now() - t0)}ms expanded=${btn.getAttribute("aria-expanded")} pops=${document.querySelectorAll(".sl-listbox-popover").length} inDialog=${!!btn.closest("dialog")?.querySelector(".sl-listbox-popover")}`),
-    ).observe(btn, { attributes: true, attributeFilter: ["aria-expanded"] });
-    for (const type of ["pointerdown", "pointerup", "click", "focusout", "scroll", "keydown"])
-      document.addEventListener(type, (e) => log.push(`${Math.round(performance.now() - t0)}ms ${type} on ${(e.target as Element)?.tagName}.${String((e.target as Element)?.className ?? "").slice(0, 30)}`), true);
-  });
-  await trigger.click();
+  await dialog.locator('.sifr-select:has(select[name="category_id"]) button').click();
   const choices = page.getByRole("listbox").getByRole("option");
-  await page.waitForTimeout(500);
-  console.log("DIAGLOG", await page.evaluate(() => (window as unknown as { __diag: string[] }).__diag.join(" | ")));
-  console.log("DIAGDIALOG", await dialog.evaluate((d) => `${d.tagName} open=${(d as HTMLDialogElement).open} modal=${d.matches(":modal")}`));
-  console.log(
-    "DIAG",
-    await page.evaluate(() => {
-      const lb = document.querySelector('[role="listbox"]');
-      if (!lb)
-        return `no listbox; popovers=${document.querySelectorAll(".sl-listbox-popover").length}; expanded=${document.querySelector('.sifr-select button[aria-expanded]')?.getAttribute("aria-expanded")}`;
-      const chain: string[] = [];
-      let el: Element | null = lb;
-      while (el) {
-        const s = getComputedStyle(el);
-        chain.push(`${el.tagName}.${String(el.className).slice(0, 40)}${el.getAttribute("aria-hidden") ? "[aria-hidden]" : ""}${(el as HTMLElement).inert ? "[inert]" : ""} ${s.display}/${s.visibility}`);
-        el = el.parentElement;
-      }
-      return chain.join(" < ");
-    }),
-  );
   await expect(choices.first()).toBeVisible();
   const descriptions = await choices.locator(".sl-listbox-option__desc").allTextContents();
   const labels = [...new Set(descriptions.map((d) => d.trim()))];

@@ -47,6 +47,7 @@ import {
   Checkbox,
 } from "@silsilalabs/ui";
 import { SelectField } from "./ui/SelectField";
+import { isBackdropClick } from "./ui/backdropClick";
 
 export type GoalDraft = Omit<SavingsGoal, "id">;
 
@@ -757,7 +758,7 @@ export function GoalEditorModal({
         onClose();
       }}
       onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
+        if (isBackdropClick(e)) onClose();
       }}
       aria-labelledby="goal-modal-title"
     >
@@ -1077,7 +1078,7 @@ export function GoalContributeModal({
         onClose();
       }}
       onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
+        if (isBackdropClick(e)) onClose();
       }}
       aria-labelledby="goal-contrib-title"
     >
