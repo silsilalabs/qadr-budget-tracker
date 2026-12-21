@@ -620,8 +620,10 @@
   gap: 2px;
 }
 
-.sms-merchant-head select {
+.sms-merchant-head .sifr-select {
+
   min-width: 170px;
+
 }
 
 .sms-account-badge {

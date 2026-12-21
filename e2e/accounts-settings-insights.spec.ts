@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { enterDemo, navTo, topDialog } from "./demoHelpers";
+import { selectField } from "./selectField";
 
 /**
  * Web interactions on Accounts, Settings, Profile, Insights and Help that the
@@ -76,7 +77,7 @@ test.describe("Accounts page", () => {
     await expect(
       sidebar(page).locator("nav").getByRole("button", { name: "Activity", exact: true }),
     ).toHaveAttribute("aria-current", "page");
-    await expect(page.getByRole("combobox", { name: "Filter account" })).toHaveValue("cash");
+    await expect(selectField(page, "Filter account")).toHaveValue("cash");
   });
 
   test("View transactions in an account's right-click menu opens Activity filtered to it", async ({
@@ -89,7 +90,7 @@ test.describe("Accounts page", () => {
     await expect(menu).toBeVisible();
     await menu.getByRole("menuitem", { name: "View transactions" }).click();
     await expect(page.getByRole("heading", { level: 1, name: "Activity" })).toBeVisible();
-    await expect(page.getByRole("combobox", { name: "Filter account" })).toHaveValue("savings");
+    await expect(selectField(page, "Filter account")).toHaveValue("savings");
   });
 
   test("the debt payoff planner opens with the demo liability and switches strategy", async ({
@@ -141,7 +142,7 @@ test.describe("Settings", () => {
     await rules.getByRole("button", { name: "New rule" }).click();
     await rules.getByLabel("Rule name").fill("Test coffee rule");
     await rules.getByLabel("Pattern").fill("test roastery");
-    await rules.getByLabel("Set category").selectOption({ label: "Food & dining" });
+    await selectField(rules, "Set category Optional").selectOption({ label: "Food & dining" });
     await rules.getByLabel("Set payee").fill("Test Roastery");
     await rules.getByRole("button", { name: "Create rule" }).click();
 
@@ -208,7 +209,7 @@ test.describe("Settings", () => {
     // The card's own View transactions link goes to Activity for that account.
     await card.getByRole("button", { name: "View transactions" }).click();
     await expect(page.getByRole("heading", { level: 1, name: "Activity" })).toBeVisible();
-    await expect(page.getByRole("combobox", { name: "Filter account" })).toHaveValue("cash");
+    await expect(selectField(page, "Filter account")).toHaveValue("cash");
   });
 
   test("import history lists an SMS import and undoes it", async ({ page }) => {

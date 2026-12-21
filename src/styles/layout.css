@@ -47,11 +47,8 @@
   flex: 1;
   min-width: 170px;
 }
-.filters select {
-  width: auto;
-  font-size: var(--sl-text-md);
-  padding: 10px;
-  background: var(--soft-surface);
+.filters .sifr-select {
+  min-width: 150px;
 }
 .empty {
   padding: 45px 20px;

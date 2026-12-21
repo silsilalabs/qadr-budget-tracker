@@ -13,12 +13,8 @@
   gap: 12px;
   flex-wrap: wrap;
 }
-.goals-kind-filter select {
-  padding: 8px 12px;
-  border-radius: var(--sl-radius-control);
-  border: 1px solid var(--line);
-  background: var(--surface);
-  color: var(--text);
+.goals-kind-filter .sifr-select {
+  min-width: 160px;
 }
 .goals-grid {
   display: grid;

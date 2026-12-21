@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { enterDemo, navTo, topDialog } from "./demoHelpers";
 import { openHouseholdTab } from "./householdTabs";
+import { nthSelect, selectField } from "./selectField";
 
 // The demo's household (src/demoHousehold.ts demoSampleHousehold): "Our flat",
 // you and a made-up partner (sam@example.com), split between members. It is
@@ -83,7 +84,7 @@ test("every Household tab renders for the sample household without errors", asyn
       tab: "Members",
       check: async () => {
         await expect(
-          page.getByRole("combobox", { name: `Role for ${PARTNER}` }),
+          selectField(page, `Role for ${PARTNER}`),
         ).toBeVisible();
         await expect(page.getByRole("button", { name: "Generate invite code" })).toBeVisible();
         // The sample is only offered while there is no household.
@@ -187,7 +188,7 @@ test("Settle up: opening it and recording a settlement lists the settle-up", asy
   const form = panel.locator(".household-leave-panel");
   await expect(form.getByRole("button", { name: "Record settle-up" })).toBeVisible();
   await form.getByLabel("Amount (AED)").fill("5");
-  await form.getByRole("combobox").selectOption({ label: PARTNER });
+  await nthSelect(form).selectOption({ label: PARTNER });
   await form.getByRole("button", { name: "Record settle-up" }).click();
 
   await expect(form).toHaveCount(0);
@@ -287,30 +288,21 @@ test("Add transaction lists category groups as personal, then the home's own, th
     `${HOME} · Owned by this household`,
     "Shared from a personal workspace",
   ];
-  const groups = category.locator("optgroup");
-  await expect(groups.first()).toHaveAttribute("label", order[0]);
-  const labels = await groups.evaluateAll((els) =>
-    els.map((el) => el.getAttribute("label") ?? ""),
-  );
+  // Each choice names its group under it; groups keep their order.
+  await dialog.locator('.sifr-select:has(select[name="category_id"]) button').click();
+  const choices = page.getByRole("listbox").getByRole("option");
+  await expect(choices.first()).toBeVisible();
+  const descriptions = await choices.locator(".sl-listbox-option__desc").allTextContents();
+  const labels = [...new Set(descriptions.map((d) => d.trim()))];
+  expect(labels[0]).toBe(order[0]);
   for (const label of labels) expect(order).toContain(label);
   const positions = labels.map((label) => order.indexOf(label));
   expect(positions).toEqual([...new Set(positions)].sort((a, b) => a - b));
   expect(labels).toContain("Shared from a personal workspace");
-
-  // Only groups with categories are listed.
-  for (const label of labels) {
-    expect(
-      await category.locator(`optgroup[label="${label}"] option`).count(),
-    ).toBeGreaterThan(0);
-  }
   await expect(
-    category.locator('optgroup[label="Shared from a personal workspace"] option', {
-      hasText: "Transport",
-    }),
+    choices.filter({ hasText: "Shared from a personal workspace" }).filter({ hasText: "Transport" }),
   ).toHaveCount(1);
   await expect(
-    category.locator('optgroup[label="Personal categories"] option', {
-      hasText: "Transport",
-    }),
+    choices.filter({ hasText: "Personal categories" }).filter({ hasText: "Transport" }),
   ).toHaveCount(0);
 });

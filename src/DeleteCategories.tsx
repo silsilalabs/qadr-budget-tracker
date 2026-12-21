@@ -6,6 +6,7 @@ import { errorMessage, plural, type Category } from "./domain";
 import type { CategoryDeletionPlan } from "./categoryDeletion";
 import { CategoryOptions } from "./CategoryOptions";
 import { CATEGORY_EMPTY_LABELS } from "./categoryOptions";
+import { SelectField } from "./ui/SelectField";
 
 const UNCATEGORISED = "";
 const SHOWN_NAMES = 6;
@@ -124,17 +125,15 @@ export function DeleteCategoriesDialog({
             </li>
           </ul>
           {(txCount > 0 || recurringCount > 0) && (
-            <label>
-              <span>{uiText("Move transactions and schedules to")}</span>
-              <select
-                value={target}
-                disabled={busy}
-                onChange={(e) => setTarget(e.target.value)}
-              >
-                <option value={UNCATEGORISED}>{uiText(CATEGORY_EMPTY_LABELS.none)}</option>
-                <CategoryOptions categories={remaining} />
-              </select>
-            </label>
+            <SelectField
+              label={uiText("Move transactions and schedules to")}
+              value={target}
+              disabled={busy}
+              onChange={(e) => setTarget(e.target.value)}
+            >
+              <option value={UNCATEGORISED}>{uiText(CATEGORY_EMPTY_LABELS.none)}</option>
+              <CategoryOptions categories={remaining} />
+            </SelectField>
           )}
           <p className="delete-categories-final">
             {uiText("This can't be undone.")}

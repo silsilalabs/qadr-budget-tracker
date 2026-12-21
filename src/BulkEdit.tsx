@@ -34,6 +34,7 @@ import { homesForMove, type MoveRequest } from "./moveToHomePlan";
 import { CategoryOptions } from "./CategoryOptions";
 import { CATEGORY_EMPTY_LABELS } from "./categoryOptions";
 import { currencyForAccount, sharedAccountCurrency } from "./amountCurrency";
+import { SelectField } from "./ui/SelectField";
 
 /**
  * What the form holds for each field. `undefined` means "keep each row's own
@@ -390,92 +391,80 @@ export function BulkEdit({
             }
           />
           <div className="form-row">
-            <label>
-              {kind === "transfer" ? uiText("From account") : uiText("Account")}
-              <select
-                value={form.account_id ?? KEEP}
+            <SelectField
+              label={kind === "transfer" ? uiText("From account") : uiText("Account")}
+              value={form.account_id ?? KEEP}
+              onChange={(e) =>
+                set({
+                  account_id:
+                    e.target.value === KEEP ? undefined : e.target.value,
+                })
+              }
+            >
+              {mixed("account_id") && (
+                <option value={KEEP}>{uiText("Keep each account")}</option>
+              )}
+              <AccountOptions
+                accounts={ledger.accounts}
+              />
+            </SelectField>
+            {showDestination ? (
+              <SelectField
+                label={uiText("To account")}
+                value={form.to_account_id ?? KEEP}
                 onChange={(e) =>
                   set({
-                    account_id:
+                    to_account_id:
                       e.target.value === KEEP ? undefined : e.target.value,
                   })
                 }
               >
-                {mixed("account_id") && (
-                  <option value={KEEP}>{uiText("Keep each account")}</option>
+                {shared.type === "transfer" && mixed("to_account_id") ? (
+                  <option value={KEEP}>
+                    {uiText("Keep each destination")}
+                  </option>
+                ) : (
+                  <option value={KEEP} disabled>
+                    {" "}
+                    {uiText("Choose account")}{" "}
+                  </option>
                 )}
                 <AccountOptions
                   accounts={ledger.accounts}
                 />
-              </select>
-            </label>
-            {showDestination ? (
-              <label>
-                {" "}
-                {uiText("To account")}{" "}
-                <select
-                  value={form.to_account_id ?? KEEP}
-                  onChange={(e) =>
-                    set({
-                      to_account_id:
-                        e.target.value === KEEP ? undefined : e.target.value,
-                    })
-                  }
-                >
-                  {shared.type === "transfer" && mixed("to_account_id") ? (
-                    <option value={KEEP}>
-                      {uiText("Keep each destination")}
-                    </option>
-                  ) : (
-                    <option value={KEEP} disabled>
-                      {" "}
-                      {uiText("Choose account")}{" "}
-                    </option>
-                  )}
-                  <AccountOptions
-                    accounts={ledger.accounts}
-                  />
-                </select>
-              </label>
+              </SelectField>
             ) : showCategory ? (
-              <label>
-                {" "}
-                {uiText("Category")}{" "}
-                <select
-                  value={form.category_id ?? KEEP}
-                  onChange={(e) =>
-                    set({
-                      category_id:
-                        e.target.value === KEEP ? undefined : e.target.value,
-                    })
-                  }
-                >
-                  {mixed("category_id") && (
-                    <option value={KEEP}>{uiText(CATEGORY_EMPTY_LABELS.keep)}</option>
-                  )}
-                  <option value="">{uiText(CATEGORY_EMPTY_LABELS.none)}</option>
-                  <CategoryOptions groups={categoryGroups} />
-                </select>
-                {ownedHidden && (
-                  <small className="form-hint">
-                    {canMove
+              <SelectField
+                label={uiText("Category")}
+                hint={
+                  ownedHidden
+                    ? canMove
                       ? uiText(
                           "To move expenses from your own card into a household, use Move at the top.",
                         )
                       : uiText(
                           "Household categories show when every selected transaction is an unsplit expense or income on that household's account.",
-                        )}
-                  </small>
+                        )
+                    : undefined
+                }
+                value={form.category_id ?? KEEP}
+                onChange={(e) =>
+                  set({
+                    category_id:
+                      e.target.value === KEEP ? undefined : e.target.value,
+                  })
+                }
+              >
+                {mixed("category_id") && (
+                  <option value={KEEP}>{uiText(CATEGORY_EMPTY_LABELS.keep)}</option>
                 )}
-              </label>
+                <option value="">{uiText(CATEGORY_EMPTY_LABELS.none)}</option>
+                <CategoryOptions groups={categoryGroups} />
+              </SelectField>
             ) : (
-              <label>
-                {" "}
-                {uiText("Category / to account")}{" "}
-                <select disabled value={KEEP}>
-                  <option value={KEEP}>{uiText("Keep each")}</option>
-                </select>
-              </label>
+              <SelectField label={uiText("Category / to account")} disabled value={KEEP}>
+                <option value={KEEP}>{uiText("Keep each")}</option>
+              </SelectField>
             )}
           </div>
           {!showCategory && !showDestination && (

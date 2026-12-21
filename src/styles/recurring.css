@@ -476,14 +476,6 @@
   font-weight: 600;
   color: var(--text);
 }
-.setting-item select {
-  padding: 8px 12px;
-  border-radius: 7px;
-  border: 1px solid var(--line);
-  background: var(--canvas);
-  color: var(--text);
-  font-size: var(--sl-text-base);
-}
 .setting-item small {
   font-size: var(--sl-text-sm);
   color: var(--muted);

@@ -34,6 +34,7 @@ import { useLocale, type Locale } from "../i18n";
 import { RecommendedCategoriesChooser } from "../RecommendedCategoriesChooser";
 import { RECOMMENDED_CATEGORY_PALETTE } from "../recommendedCategories";
 import { Button, IconButton, Chip, TextField } from "@silsilalabs/ui";
+import { SelectField } from "../ui/SelectField";
 
 type SetupAccountKind = "current" | "savings" | "credit_card" | "cash";
 
@@ -622,7 +623,7 @@ export function CategoriesSetupForm({
         <div className="tour-custom-cat-list">
           {customRows.map((row, idx) => (
             <div className="tour-custom-cat-row" key={row.id}>
-              <select
+              <SelectField
                 aria-label={`Emoji ${idx + 1}`}
                 className="tour-emoji-select"
                 value={row.emoji}
@@ -639,7 +640,7 @@ export function CategoriesSetupForm({
                     {em}
                   </option>
                 ))}
-              </select>
+              </SelectField>
               <TextField
                 type="text"
                 maxLength={80}

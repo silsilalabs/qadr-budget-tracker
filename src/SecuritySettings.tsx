@@ -17,6 +17,7 @@ import {
   type StorageLike,
 } from "./appLockState";
 import { Button, TextField, Checkbox } from "@silsilalabs/ui";
+import { SelectField } from "./ui/SelectField";
 
 export function SecuritySettings({
   session,
@@ -435,19 +436,18 @@ export function SecuritySettings({
           </div>
         )}
 
-        <label className="security-select-row">
-          <span>{uiText("Auto sign out after inactivity")}</span>
-          <select
-            value={idleSignOutMinutes}
-            onChange={(e) => handleIdleSignOutChange(Number(e.target.value))}
-          >
-            <option value={0}>{uiText("Off")}</option>
-            <option value={15}>{uiText("15 minutes")}</option>
-            <option value={30}>{uiText("30 minutes")}</option>
-            <option value={60}>{uiText("1 hour")}</option>
-            <option value={240}>{uiText("4 hours")}</option>
-          </select>
-        </label>
+        <SelectField
+          label={uiText("Auto sign out after inactivity")}
+          className="security-select-row"
+          value={idleSignOutMinutes}
+          onChange={(e) => handleIdleSignOutChange(Number(e.target.value))}
+        >
+          <option value={0}>{uiText("Off")}</option>
+          <option value={15}>{uiText("15 minutes")}</option>
+          <option value={30}>{uiText("30 minutes")}</option>
+          <option value={60}>{uiText("1 hour")}</option>
+          <option value={240}>{uiText("4 hours")}</option>
+        </SelectField>
       </div>
 
       <div className="security-block">
@@ -622,21 +622,20 @@ export function SecuritySettings({
 
         {lockConfig && (
           <div className="security-lock-prefs">
-            <label className="security-select-row">
-              <span>{uiText("Lock after idle")}</span>
-              <select
-                value={lockIdleMinutes}
-                onChange={(e) =>
-                  updateLockPreferences(Number(e.target.value), lockOnReopen)
-                }
-              >
-                <option value={0}>{uiText("Manual / reopen only")}</option>
-                <option value={1}>{uiText("1 minute")}</option>
-                <option value={5}>{uiText("5 minutes")}</option>
-                <option value={15}>{uiText("15 minutes")}</option>
-                <option value={30}>{uiText("30 minutes")}</option>
-              </select>
-            </label>
+            <SelectField
+              label={uiText("Lock after idle")}
+              className="security-select-row"
+              value={lockIdleMinutes}
+              onChange={(e) =>
+                updateLockPreferences(Number(e.target.value), lockOnReopen)
+              }
+            >
+              <option value={0}>{uiText("Manual / reopen only")}</option>
+              <option value={1}>{uiText("1 minute")}</option>
+              <option value={5}>{uiText("5 minutes")}</option>
+              <option value={15}>{uiText("15 minutes")}</option>
+              <option value={30}>{uiText("30 minutes")}</option>
+            </SelectField>
             <Checkbox
               isSelected={lockOnReopen}
               onChange={(checked) =>

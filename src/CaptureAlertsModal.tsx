@@ -52,6 +52,7 @@ import { CATEGORY_EMPTY_LABELS } from "./categoryOptions";
 import { currencyForAccount } from "./amountCurrency";
 import { formatCurrencyInput, parseCurrencyMinor } from "./currency";
 import { Button, IconButton, Chip, TextField, Checkbox, TextArea } from "@silsilalabs/ui";
+import { SelectField } from "./ui/SelectField";
 
 interface RowDraft {
   account_id?: string;
@@ -699,76 +700,65 @@ export function CaptureAlertsModal({
                   )}
 
                   <div className="csv-grid">
-                    <label>
-                      {" "}
-                      {uiText("Type")}{" "}
-                      <select
-                        value={type}
-                        disabled={isBusy}
-                        onChange={(e) => {
-                          const nextType = e.target.value as Kind;
-                          if (nextType === "transfer") {
-                            const suggestedPair =
-                              suggestTransferAccountsForAlert(
-                                alert,
-                                ledger,
-                                tokenInfo?.default_account_id,
-                              );
-                            setDraft(alert.id, {
-                              type: nextType,
-                              account_id: suggestedPair.fromAccountId,
-                              to_account_id: suggestedPair.toAccountId,
-                              category_id: null,
-                            });
-                          } else {
-                            setDraft(alert.id, {
-                              type: nextType,
-                              to_account_id: undefined,
-                            });
-                          }
-                        }}
+                    <SelectField
+                      label={uiText("Type")}
+                      value={type}
+                      disabled={isBusy}
+                      onChange={(e) => {
+                        const nextType = e.target.value as Kind;
+                        if (nextType === "transfer") {
+                          const suggestedPair =
+                            suggestTransferAccountsForAlert(
+                              alert,
+                              ledger,
+                              tokenInfo?.default_account_id,
+                            );
+                          setDraft(alert.id, {
+                            type: nextType,
+                            account_id: suggestedPair.fromAccountId,
+                            to_account_id: suggestedPair.toAccountId,
+                            category_id: null,
+                          });
+                        } else {
+                          setDraft(alert.id, {
+                            type: nextType,
+                            to_account_id: undefined,
+                          });
+                        }
+                      }}
+                    >
+                      <option value="expense">{uiText("Expense")}</option>
+                      <option value="income">{uiText("Income")}</option>
+                      <option
+                        value="transfer"
+                        disabled={ledger.accounts.length < 2}
                       >
-                        <option value="expense">{uiText("Expense")}</option>
-                        <option value="income">{uiText("Income")}</option>
-                        <option
-                          value="transfer"
-                          disabled={ledger.accounts.length < 2}
-                        >
-                          {uiText("Transfer")}
-                        </option>
-                      </select>
-                    </label>
-                    <label>
-                      {" "}
-                      {type === "transfer"
-                        ? uiText("From account")
-                        : uiText("Account")}{" "}
-                      <select
-                        value={accountId}
+                        {uiText("Transfer")}
+                      </option>
+                    </SelectField>
+                    <SelectField
+                      label={type === "transfer" ? uiText("From account") : uiText("Account")}
+                      value={accountId}
+                      disabled={isBusy}
+                      onChange={(e) =>
+                        setDraft(alert.id, { account_id: e.target.value })
+                      }
+                    >
+                      <AccountOptions accounts={ledger.accounts} />
+                    </SelectField>
+                    {type === "transfer" && (
+                      <SelectField
+                        label={uiText("To account")}
+                        value={toAccountId}
                         disabled={isBusy}
                         onChange={(e) =>
-                          setDraft(alert.id, { account_id: e.target.value })
+                          setDraft(alert.id, {
+                            to_account_id: e.target.value,
+                          })
                         }
                       >
                         <AccountOptions accounts={ledger.accounts} />
-                      </select>
-                    </label>
-                    {type === "transfer" && (
-                      <label>
-                        {" "}
-                        {uiText("To account")}{" "}
-                        <select
-                          value={toAccountId}
-                          disabled={isBusy}
-                          onChange={(e) =>
-                            setDraft(alert.id, {
-                              to_account_id: e.target.value,
-                            })
-                          }
-                        >
-                          <AccountOptions accounts={ledger.accounts} />
-                        </select>
-                      </label>
+                      </SelectField>
                     )}
                     <TextField
                       label={uiText("Date")}
@@ -800,22 +790,19 @@ export function CaptureAlertsModal({
                       }
                     />
                     {type !== "transfer" && (
-                      <label>
-                        {" "}
-                        {uiText("Category")}{" "}
-                        <select
-                          value={categoryId}
-                          disabled={isBusy}
-                          onChange={(e) =>
-                            setDraft(alert.id, {
-                              category_id: e.target.value || null,
-                            })
-                          }
-                        >
-                          <option value="">{uiText(CATEGORY_EMPTY_LABELS.none)}</option>
-                          <CategoryOptions categories={ledger.categories} />
-                        </select>
-                      </label>
+                      <SelectField
+                        label={uiText("Category")}
+                        value={categoryId}
+                        disabled={isBusy}
+                        onChange={(e) =>
+                          setDraft(alert.id, {
+                            category_id: e.target.value || null,
+                          })
+                        }
+                      >
+                        <option value="">{uiText(CATEGORY_EMPTY_LABELS.none)}</option>
+                        <CategoryOptions categories={ledger.categories} />
+                      </SelectField>
                     )}
                   </div>
 
@@ -971,22 +958,19 @@ export function CaptureAlertsModal({
                       label={uiText("Enable inbound webhook")}
                       className="csv-check"
                     />
-                    <label>
-                      {" "}
-                      {uiText("Default account for alerts")}{" "}
-                      <select
-                        value={tokenInfo.default_account_id ?? ""}
-                        disabled={tokenBusy}
-                        onChange={(e) =>
-                          void handleDefaultAccount(e.target.value)
-                        }
-                      >
-                        <option value="">
-                          {uiText("Auto-detect / first account")}
-                        </option>
-                        <AccountOptions accounts={ledger.accounts} />
-                      </select>
-                    </label>
+                    <SelectField
+                      label={uiText("Default account for alerts")}
+                      value={tokenInfo.default_account_id ?? ""}
+                      disabled={tokenBusy}
+                      onChange={(e) =>
+                        void handleDefaultAccount(e.target.value)
+                      }
+                    >
+                      <option value="">
+                        {uiText("Auto-detect / first account")}
+                      </option>
+                      <AccountOptions accounts={ledger.accounts} />
+                    </SelectField>
                   </div>
                 )}
 

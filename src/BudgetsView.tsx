@@ -53,6 +53,7 @@ import { itemMenuProps, type ItemMenuSpec } from "./ui/ItemMenu";
 import { reorderHandleProps, reorderRowProps } from "./ui/reorder";
 import { CategoryOptions } from "./CategoryOptions";
 import { buildCategoryChoiceGroups, flattenPickerGroups, sortPickerGroups } from "./categoryOptions";
+import { SelectField } from "./ui/SelectField";
 
 export type BudgetDraft = Omit<Budget, "id">;
 
@@ -1077,13 +1078,15 @@ export function BudgetEditorModal({
             {uiText("Create a category first to set a budget.")}
           </Alert>
         )}
-        <label>
-          {" "}
-          {uiText("Category")}{" "}
-          <select name="category_id" required={!ending} disabled={ending} defaultValue={defaultCategory}>
-            <CategoryOptions categories={ledger.categories} />
-          </select>
-        </label>
+        <SelectField
+          label={uiText("Category")}
+          name="category_id"
+          required={!ending}
+          disabled={ending}
+          defaultValue={defaultCategory}
+        >
+          <CategoryOptions categories={ledger.categories} />
+        </SelectField>
         <TextField
           label={<>{uiText("Monthly limit")} <span className="muted">{repCurr}</span></>}
           name="amount"

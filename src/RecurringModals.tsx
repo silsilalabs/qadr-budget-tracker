@@ -63,6 +63,7 @@ import {
   Checkbox,
   SearchField,
 } from "@silsilalabs/ui";
+import { SelectField } from "./ui/SelectField";
 
 export function RecurringEditorModal({
   item,
@@ -246,90 +247,77 @@ export function RecurringEditorModal({
               onChange={setScheduleCurrency}
             />
           </div>
-          <label>
-            {" "}
-            {uiText("Amount behaviour")}{" "}
-            <select
-              name="amount_type"
-              value={amountType}
-              onChange={(e) =>
-                setAmountType(e.target.value as RecurringAmountType)
-              }
-            >
-              <option value="fixed">{uiText("Fixed amount")}</option>
-              <option value="variable">
-                {uiText("Variable (prompt when paid)")}
-              </option>
-            </select>
-          </label></>}
+          <SelectField
+            label={uiText("Amount behaviour")}
+            name="amount_type"
+            value={amountType}
+            onChange={(e) =>
+              setAmountType(e.target.value as RecurringAmountType)
+            }
+          >
+            <option value="fixed">{uiText("Fixed amount")}</option>
+            <option value="variable">
+              {uiText("Variable (prompt when paid)")}
+            </option>
+          </SelectField></>}
         </div>
 
         <div className="form-row">
-          <label>
-            {" "}
-            {uiText(kind === "transfer" ? "From account" : "Usual account")}{" "}
-            <select
-              name="account_id"
-              required
-              value={accountId}
-              onChange={(e) => setAccountId(e.target.value)}
-            >
-              <AccountOptions accounts={ledger.accounts} />
-            </select>
-          </label>
+          <SelectField
+            label={uiText(kind === "transfer" ? "From account" : "Usual account")}
+            name="account_id"
+            required
+            value={accountId}
+            onChange={(e) => setAccountId(e.target.value)}
+          >
+            <AccountOptions accounts={ledger.accounts} />
+          </SelectField>
           {kind === "transfer" ? (
-            <label>
-              {uiText("To account")}
-              <select name="to_account_id" required key={accountId}
-                defaultValue={item?.to_account_id ?? initialDraft?.to_account_id ?? ""}>
-                <option value="">{uiText("Choose account")}</option>
-                <AccountOptions accounts={ledger.accounts.filter((a) =>
-                  a.id !== accountId && accountCurrency(a) === sourceCurrency)} />
-              </select>
-            </label>
-          ) : <label>
-            {" "}
-            {uiText("Category")}{" "}
-            <select
-              name="category_id"
-              defaultValue={
-                item?.category_id ?? initialDraft?.category_id ?? ""
-              }
+            <SelectField
+              label={uiText("To account")}
+              name="to_account_id"
+              required
+              key={accountId}
+              defaultValue={item?.to_account_id ?? initialDraft?.to_account_id ?? ""}
             >
-              <option value="">{uiText(CATEGORY_EMPTY_LABELS.none)}</option>
-              <CategoryOptions categories={ledger.categories} />
-            </select>
-          </label>}
+              <option value="">{uiText("Choose account")}</option>
+              <AccountOptions accounts={ledger.accounts.filter((a) =>
+                a.id !== accountId && accountCurrency(a) === sourceCurrency)} />
+            </SelectField>
+          ) : <SelectField
+            label={uiText("Category")}
+            name="category_id"
+            defaultValue={
+              item?.category_id ?? initialDraft?.category_id ?? ""
+            }
+          >
+            <option value="">{uiText(CATEGORY_EMPTY_LABELS.none)}</option>
+            <CategoryOptions categories={ledger.categories} />
+          </SelectField>}
         </div>
 
         <div className="form-row">
-          <label>
-            {" "}
-            {uiText("Frequency")}{" "}
-            <select
-              name="frequency"
-              defaultValue={
-                item?.frequency ?? initialDraft?.frequency ?? "monthly"
-              }
-            >
-              <option value="daily">{uiText("Daily")}</option>
-              <option value="weekly">{uiText("Weekly")}</option>
-              <option value="monthly">{uiText("Monthly")}</option>
-              <option value="quarterly">{uiText("Quarterly")}</option>
-              <option value="yearly">{uiText("Yearly")}</option>
-            </select>
-          </label>
-          <label>
-            {" "}
-            {uiText("Status")}{" "}
-            <select
-              name="status"
-              defaultValue={item?.status ?? initialDraft?.status ?? "active"}
-            >
-              <option value="active">{uiText("Active")}</option>
-              <option value="paused">{uiText("Paused")}</option>
-            </select>
-          </label>
+          <SelectField
+            label={uiText("Frequency")}
+            name="frequency"
+            defaultValue={
+              item?.frequency ?? initialDraft?.frequency ?? "monthly"
+            }
+          >
+            <option value="daily">{uiText("Daily")}</option>
+            <option value="weekly">{uiText("Weekly")}</option>
+            <option value="monthly">{uiText("Monthly")}</option>
+            <option value="quarterly">{uiText("Quarterly")}</option>
+            <option value="yearly">{uiText("Yearly")}</option>
+          </SelectField>
+          <SelectField
+            label={uiText("Status")}
+            name="status"
+            defaultValue={item?.status ?? initialDraft?.status ?? "active"}
+          >
+            <option value="active">{uiText("Active")}</option>
+            <option value="paused">{uiText("Paused")}</option>
+          </SelectField>
         </div>
 
         <div className="form-row">
@@ -750,29 +738,23 @@ export function ConfirmOccurrenceModal({
               }
             />
             <div className="form-row">
-              <label>
-                {" "}
-                {uiText("Account")}{" "}
-                <select
-                  name="account_id"
-                  required
-                  defaultValue={schedule.account_id}
-                  onChange={(e) => setConfirmAccountId(e.target.value)}
-                >
-                  <AccountOptions accounts={ledger.accounts} />
-                </select>
-              </label>
-              <label>
-                {" "}
-                {uiText("Category")}{" "}
-                <select
-                  name="category_id"
-                  defaultValue={schedule.category_id ?? ""}
-                >
-                  <option value="">{uiText(CATEGORY_EMPTY_LABELS.none)}</option>
-                  <CategoryOptions categories={ledger.categories} />
-                </select>
-              </label>
+              <SelectField
+                label={uiText("Account")}
+                name="account_id"
+                required
+                defaultValue={schedule.account_id}
+                onChange={(e) => setConfirmAccountId(e.target.value)}
+              >
+                <AccountOptions accounts={ledger.accounts} />
+              </SelectField>
+              <SelectField
+                label={uiText("Category")}
+                name="category_id"
+                defaultValue={schedule.category_id ?? ""}
+              >
+                <option value="">{uiText(CATEGORY_EMPTY_LABELS.none)}</option>
+                <CategoryOptions categories={ledger.categories} />
+              </SelectField>
             </div>
             <div className="form-row">
               <TextField

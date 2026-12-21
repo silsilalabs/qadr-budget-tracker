@@ -197,8 +197,13 @@
   align-items: center;
   gap: 8px;
 }
-.tx-page-size select {
-  padding: 5px 8px;
+.tx-page-size .sl-field {
+  flex-direction: row;
+  align-items: center;
+}
+.tx-page-size .sl-select-trigger {
+  min-block-size: 32px;
+  padding-block: 2px;
   font-size: 13px;
 }
 .tx-page-nav {
@@ -233,7 +238,7 @@
   color: var(--sl-expense);
 }
 @media (max-width: 650px) {
-  .filters select {
+  .filters .sifr-select {
     flex: 1 1 40%;
     min-width: 0;
   }
@@ -255,8 +260,9 @@
   align-items: center;
   gap: 8px;
 }
-.tx-relaxed-sort select {
-  padding: 6px 8px;
+.tx-relaxed-sort .sl-field {
+  flex-direction: row;
+  align-items: center;
 }
 .tx-day + .tx-day {
   margin-top: 8px;

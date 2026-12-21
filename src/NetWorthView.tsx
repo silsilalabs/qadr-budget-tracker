@@ -92,6 +92,7 @@ import {
   TextField,
   Checkbox,
 } from "@silsilalabs/ui";
+import { SelectField } from "./ui/SelectField";
 
 export type NetWorthItemDraft = Omit<NetWorthItem, "id">;
 
@@ -861,27 +862,25 @@ export function NetWorthPage({
               )}
             </p>
           </div>
-          <label>
-            {uiText("Remind me after")}
-            <select
-              value={staleDays}
-              onChange={(event) => {
-                const days = Number(event.target.value) as StaleValuationDays;
-                setStaleDays(days);
-                try {
-                  localStorage.setItem(VALUATION_REMINDER_KEY, String(days));
-                } catch {
-                  /* Device storage may be unavailable. */
-                }
-              }}
-            >
-              {STALE_VALUATION_DAY_PRESETS.map((days) => (
-                <option key={days} value={days}>
-                  {days} {uiText("days")}
-                </option>
-              ))}
-            </select>
-          </label>
+          <SelectField
+            label={uiText("Remind me after")}
+            value={staleDays}
+            onChange={(event) => {
+              const days = Number(event.target.value) as StaleValuationDays;
+              setStaleDays(days);
+              try {
+                localStorage.setItem(VALUATION_REMINDER_KEY, String(days));
+              } catch {
+                /* Device storage may be unavailable. */
+              }
+            }}
+          >
+            {STALE_VALUATION_DAY_PRESETS.map((days) => (
+              <option key={days} value={days}>
+                {days} {uiText("days")}
+              </option>
+            ))}
+          </SelectField>
         </div>
         {staleItems.length > 0 && (
           <div className="panel-body" role="status">
@@ -1614,17 +1613,14 @@ export function NetWorthItemEditorModal({
               {err}
             </div>
           )}
-          <label>
-            {" "}
-            {uiText("Type")}{" "}
-            <select
-              value={kind}
-              onChange={(e) => handleKindChange(e.target.value as NetWorthKind)}
-            >
-              <option value="asset">{uiText("Asset (you own)")}</option>
-              <option value="liability">{uiText("Liability (you owe)")}</option>
-            </select>
-          </label>
+          <SelectField
+            label={uiText("Type")}
+            value={kind}
+            onChange={(e) => handleKindChange(e.target.value as NetWorthKind)}
+          >
+            <option value="asset">{uiText("Asset (you own)")}</option>
+            <option value="liability">{uiText("Liability (you owe)")}</option>
+          </SelectField>
 
           {!item && kind === "asset" && accounts.length > 0 && (
             <div>
@@ -1643,20 +1639,18 @@ export function NetWorthItemEditorModal({
 
           {sourceMode === "account_balance" ? (
             <>
-              <label>
-                {uiText("Account")}
-                <select
-                  value={selectedBalanceAccountId}
-                  onChange={(e) => setSelectedBalanceAccountId(e.target.value)}
-                >
-                  {accounts.map((acc) => (
-                    <option key={acc.id} value={acc.id}>
-                      {acc.name} ({accountCurrency(acc)}
-                      {isOffBudget(acc) ? ` · ${uiText("Off budget")}` : ""})
-                    </option>
-                  ))}
-                </select>
-              </label>
+              <SelectField
+                label={uiText("Account")}
+                value={selectedBalanceAccountId}
+                onChange={(e) => setSelectedBalanceAccountId(e.target.value)}
+              >
+                {accounts.map((acc) => (
+                  <option key={acc.id} value={acc.id}>
+                    {acc.name} ({accountCurrency(acc)}
+                    {isOffBudget(acc) ? ` · ${uiText("Off budget")}` : ""})
+                  </option>
+                ))}
+              </SelectField>
               {selectedBalanceAccount && (
                 <div className="nw-loan-banner info" role="status">
                   <Info size={16} />
@@ -1714,23 +1708,20 @@ export function NetWorthItemEditorModal({
             </>
           ) : (
             <>
-              <label>
-                {" "}
-                {uiText("Category")}{" "}
-                <select
-                  value={category}
-                  onChange={(e) =>
-                    handleCategoryChange(e.target.value as NetWorthCategory)
-                  }
-                >
-                  {availableCategories.map((c) => (
-                    <option key={c} value={c}>
-                      {NET_WORTH_CATEGORIES[c].emoji}{" "}
-                      {uiText(NET_WORTH_CATEGORIES[c].label)}
-                    </option>
-                  ))}
-                </select>
-              </label>
+              <SelectField
+                label={uiText("Category")}
+                value={category}
+                onChange={(e) =>
+                  handleCategoryChange(e.target.value as NetWorthCategory)
+                }
+              >
+                {availableCategories.map((c) => (
+                  <option key={c} value={c}>
+                    {NET_WORTH_CATEGORIES[c].emoji}{" "}
+                    {uiText(NET_WORTH_CATEGORIES[c].label)}
+                  </option>
+                ))}
+              </SelectField>
               <TextField
                 label={uiText("Name")}
                 ref={nameRef}
@@ -1761,37 +1752,33 @@ export function NetWorthItemEditorModal({
               {weighed ? (
                 <>
                   <div className="form-row">
-                    <label>
-                      {uiText("Metal")}
-                      <select
-                        value={metal}
-                        onChange={(e) => {
-                          const next = isMetal(e.target.value) ? e.target.value : "gold";
-                          setMetal(next);
-                          if (!METAL_STANDARDS[next].some((s) => s.fineness === fineness))
-                            setFineness(defaultFineness(next));
-                        }}
-                      >
-                        {METALS.map((m) => (
-                          <option key={m} value={m}>
-                            {uiText(METAL_NAMES[m])}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                    <label>
-                      {metal === "gold" ? uiText("Karat") : uiText("Purity")}
-                      <select
-                        value={String(fineness)}
-                        onChange={(e) => setFineness(Number(e.target.value))}
-                      >
-                        {METAL_STANDARDS[metal].map((s) => (
-                          <option key={s.fineness} value={String(s.fineness)}>
-                            {s.label}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
+                    <SelectField
+                      label={uiText("Metal")}
+                      value={metal}
+                      onChange={(e) => {
+                        const next = isMetal(e.target.value) ? e.target.value : "gold";
+                        setMetal(next);
+                        if (!METAL_STANDARDS[next].some((s) => s.fineness === fineness))
+                          setFineness(defaultFineness(next));
+                      }}
+                    >
+                      {METALS.map((m) => (
+                        <option key={m} value={m}>
+                          {uiText(METAL_NAMES[m])}
+                        </option>
+                      ))}
+                    </SelectField>
+                    <SelectField
+                      label={metal === "gold" ? uiText("Karat") : uiText("Purity")}
+                      value={String(fineness)}
+                      onChange={(e) => setFineness(Number(e.target.value))}
+                    >
+                      {METAL_STANDARDS[metal].map((s) => (
+                        <option key={s.fineness} value={String(s.fineness)}>
+                          {s.label}
+                        </option>
+                      ))}
+                    </SelectField>
                   </div>
                   <div className="form-row">
                     <TextField
@@ -1844,42 +1831,36 @@ export function NetWorthItemEditorModal({
                 </>
               )}
               {accounts.length > 0 && (
-                <label>
-                  {uiText("Link to existing account (optional)")}
-                  <select
-                    value={linkedAccountId}
-                    onChange={(e) => setLinkedAccountId(e.target.value)}
-                  >
-                    <option value="">
-                      {uiText("None — standalone valuation")}
-                    </option>
-                    {accounts.map((acc) => {
-                      const conflict = findDuplicateLinkedAccount(
-                        existingItems,
-                        acc.id,
-                        item?.id,
-                      );
-                      return (
-                        <option
-                          key={acc.id}
-                          value={acc.id}
-                          disabled={Boolean(conflict)}
-                        >
-                          {acc.name} ({accountCurrency(acc)}
-                          {conflict
-                            ? ` · ${uiText("linked to")} ${conflict.name}`
-                            : ""}
-                          )
-                        </option>
-                      );
-                    })}
-                  </select>
-                  <small className="muted">
-                    {uiText(
-                      "Linking replaces that account's balance in Net Worth with this valuation history so it is never counted twice.",
-                    )}
-                  </small>
-                </label>
+                <SelectField
+                  label={uiText("Link to existing account (optional)")}
+                  hint={uiText("Linking replaces that account's balance in Net Worth with this valuation history so it is never counted twice.")}
+                  value={linkedAccountId}
+                  onChange={(e) => setLinkedAccountId(e.target.value)}
+                >
+                  <option value="">
+                    {uiText("None — standalone valuation")}
+                  </option>
+                  {accounts.map((acc) => {
+                    const conflict = findDuplicateLinkedAccount(
+                      existingItems,
+                      acc.id,
+                      item?.id,
+                    );
+                    return (
+                      <option
+                        key={acc.id}
+                        value={acc.id}
+                        disabled={Boolean(conflict)}
+                      >
+                        {acc.name} ({accountCurrency(acc)}
+                        {conflict
+                          ? ` · ${uiText("linked to")} ${conflict.name}`
+                          : ""}
+                        )
+                      </option>
+                    );
+                  })}
+                </SelectField>
               )}
               <div className="form-row">
                 <TextField

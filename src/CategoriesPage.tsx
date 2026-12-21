@@ -32,6 +32,7 @@ import { isHouseholdScope, type LedgerScope, type ScopeHousehold } from "./scope
 import type { OwnedHouseholdData } from "./householdWorkspaces";
 import { WorkspaceItemEditor, type WorkspaceItemOperations } from "./WorkspaceItemEditor";
 import { CATEGORY_GROUP_LABELS } from "./categoryOptions";
+import { SelectField } from "./ui/SelectField";
 
 export function CategoriesPage({
   ledger,
@@ -634,24 +635,23 @@ export function CategoriesPage({
                 {uiText("Clear selection")}
               </Button>
             )}
-            <label className="category-sort">
-              {uiText("Sort by")}{" "}
-              <select
-                value={`${sort.key}:${sort.dir}`}
-                onChange={(e) => {
-                  const [key, dir] = e.target.value.split(":") as [CategorySortKey, CategorySort["dir"]];
-                  setSort({ key, dir });
-                }}
-              >
-                <option value="name:asc">{uiText("Name, A to Z")}</option>
-                <option value="name:desc">{uiText("Name, Z to A")}</option>
-                <option value="description:asc">{uiText("Description, A to Z")}</option>
-                <option value="description:desc">{uiText("Description, Z to A")}</option>
-                <option value="count:desc">{uiText("Most transactions")}</option>
-                <option value="count:asc">{uiText("Fewest transactions")}</option>
-                <option value="custom:asc">{uiText("Your own order")}</option>
-              </select>
-            </label>
+            <SelectField
+              label={uiText("Sort by")}
+              className="category-sort"
+              value={`${sort.key}:${sort.dir}`}
+              onChange={(e) => {
+                const [key, dir] = e.target.value.split(":") as [CategorySortKey, CategorySort["dir"]];
+                setSort({ key, dir });
+              }}
+            >
+              <option value="name:asc">{uiText("Name, A to Z")}</option>
+              <option value="name:desc">{uiText("Name, Z to A")}</option>
+              <option value="description:asc">{uiText("Description, A to Z")}</option>
+              <option value="description:desc">{uiText("Description, Z to A")}</option>
+              <option value="count:desc">{uiText("Most transactions")}</option>
+              <option value="count:asc">{uiText("Fewest transactions")}</option>
+              <option value="custom:asc">{uiText("Your own order")}</option>
+            </SelectField>
           </div>
         </div>
       )}

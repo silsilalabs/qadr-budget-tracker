@@ -27,6 +27,7 @@ import { ALL_SMS_BANKS as BANK_NAMES } from "./sms/bankTemplates";
 import { CategoryOptions } from "./CategoryOptions";
 import { CATEGORY_EMPTY_LABELS } from "./categoryOptions";
 import { Button, TextArea, TextField, Checkbox } from "@silsilalabs/ui";
+import { SelectField } from "./ui/SelectField";
 
 type Edit = Partial<Pick<ImportTransaction, "date" | "payee" | "category_id">>;
 
@@ -412,28 +413,25 @@ export function SmsImport({
         </p>
         <fieldset disabled={busy || done}>
           <div className="csv-grid">
-            <label>
-              {" "}
-              {uiText("Account")}{" "}
-              <select
-                value={account}
-                onChange={(e) => setAccount(e.target.value)}
-              >
-                <AccountOptions accounts={ledger.accounts} />
-              </select>
-            </label>
-            <label>
-              {" "}
-              {uiText("Bank")}{" "}
-              <select value={bank} onChange={(e) => setBank(e.target.value)}>
-                <option value="">{uiText("Detect automatically")}</option>
-                {BANK_NAMES.map((b) => (
-                  <option key={b} value={b}>
-                    {b}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <SelectField
+              label={uiText("Account")}
+              value={account}
+              onChange={(e) => setAccount(e.target.value)}
+            >
+              <AccountOptions accounts={ledger.accounts} />
+            </SelectField>
+            <SelectField
+              label={uiText("Bank")}
+              value={bank}
+              onChange={(e) => setBank(e.target.value)}
+            >
+              <option value="">{uiText("Detect automatically")}</option>
+              {BANK_NAMES.map((b) => (
+                <option key={b} value={b}>
+                  {b}
+                </option>
+              ))}
+            </SelectField>
             <TextField
               label={uiText("Date when the SMS has none")}
               type="date"
@@ -613,19 +611,18 @@ export function SmsImport({
           </p>
           <div className="csv-grid sms-map">
             {CANONICAL.map((c) => (
-              <label key={c}>
-                {CANONICAL_LABEL[c]}
-                <select
-                  value={map[c] ?? ""}
-                  disabled={busy}
-                  onChange={(e) =>
-                    updateMap({ ...map, [c]: e.target.value || null })
-                  }
-                >
-                  <option value="">{uiText(CATEGORY_EMPTY_LABELS.none)}</option>
-                  <CategoryOptions categories={ledger.categories} />
-                </select>
-              </label>
+              <SelectField
+                key={c}
+                label={CANONICAL_LABEL[c]}
+                value={map[c] ?? ""}
+                disabled={busy}
+                onChange={(e) =>
+                  updateMap({ ...map, [c]: e.target.value || null })
+                }
+              >
+                <option value="">{uiText(CATEGORY_EMPTY_LABELS.none)}</option>
+                <CategoryOptions categories={ledger.categories} />
+              </SelectField>
             ))}
           </div>
         </details>
@@ -770,7 +767,7 @@ export function SmsImport({
                         <td>
                           {t && t.type !== "transfer" ? (
                             <>
-                              <select
+                              <SelectField
                                 aria-label={`Category for message ${r.index + 1}`}
                                 value={t.category_id ?? ""}
                                 disabled={busy || done}
@@ -784,7 +781,7 @@ export function SmsImport({
                                   {uiText(CATEGORY_EMPTY_LABELS.none)}
                                 </option>
                                 <CategoryOptions categories={ledger.categories} />
-                              </select>
+                              </SelectField>
                               {s && s.decidedBy !== "none" && (
                                 <small className="muted">
                                   {" "}

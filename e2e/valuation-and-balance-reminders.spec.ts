@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { selectField } from "./selectField";
 
 async function navigate(page: Page, name: string) {
   await page.getByRole("navigation", { name: "Workspace navigation" })
@@ -21,9 +22,9 @@ test("valuation and balance reminders persist preferences, open editors, and fit
   await expect(add).toBeHidden();
   const asset = page.locator(".nw-card").filter({ hasText: "Demo review asset" });
   await expect(asset.locator(".nw-valuation-age")).toContainText("90 days ago");
-  await page.getByLabel("Remind me after").selectOption("180");
+  await selectField(page, "Remind me after").selectOption("180");
   await expect(asset.locator(".nw-valuation-age")).toHaveCount(0);
-  await page.getByLabel("Remind me after").selectOption("30");
+  await selectField(page, "Remind me after").selectOption("30");
   await asset.getByRole("button", { name: "Update valuation", exact: true }).click();
   const valuation = page.getByRole("dialog", { name: "Update valuation for Demo review asset" });
   await expect(valuation).toBeVisible();
@@ -52,7 +53,7 @@ test("valuation and balance reminders persist preferences, open editors, and fit
   await outlook.getByRole("button", { name: "Save buffer" }).click();
   await expect(outlook.getByRole("alert")).toHaveCount(0);
   expect(await page.evaluate(() => localStorage.getItem("qadr.recurring.lowBalanceBuffers.v1"))).toBe('{"AED":50025}');
-  await outlook.getByLabel("Forecast horizon").selectOption("90");
+  await selectField(outlook, "Forecast horizon").selectOption("90");
 
   // Audit both new sections in the complete app, including actual Arabic copy.
   for (const screen of ["Recurring", "Net Worth"]) {
@@ -61,7 +62,7 @@ test("valuation and balance reminders persist preferences, open editors, and fit
       await page.getByRole("tab", { name: /^Insights/ }).click();
       await expect(page.getByLabel("Balance buffer")).toHaveValue("500.25");
     } else {
-      await expect(page.getByLabel("Remind me after")).toHaveValue("30");
+      await expect(selectField(page, "Remind me after")).toHaveValue("30");
     }
     for (const locale of ["en", "ar"]) {
       if (locale === "ar") await page.getByRole("button", { name: "Switch language" }).first().click();

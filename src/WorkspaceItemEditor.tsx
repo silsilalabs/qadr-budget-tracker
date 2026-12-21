@@ -16,6 +16,7 @@ import type { ScopeHousehold } from "./scope";
 import { CategoryOptions } from "./CategoryOptions";
 import { CATEGORY_EMPTY_LABELS } from "./categoryOptions";
 import { Button, IconButton, TextField, Checkbox } from "@silsilalabs/ui";
+import { SelectField } from "./ui/SelectField";
 
 export type CategoryBatchEdit = {
   id: string;
@@ -280,41 +281,39 @@ export function WorkspaceItemEditor(
         />
       </div>
       <form onSubmit={submit}>
-        <label>
-          {uiText("Destination workspace")}
-          <select
-            disabled={saving}
-            required={kind === "budget"}
-            value={destination}
-            onChange={(event) => {
-              setDestination(event.target.value);
-              setSelectedCategory("");
-              setBudgetCategories([]);
-              setLoading(kind === "budget" && !!event.target.value);
-              setError("");
-              setPreview(null);
-              setPreviewError("");
-              setConfirmLinked(false);
-              setShownRows(LIST_STEP);
-              setPreviewing(
-                kind === "categories" &&
-                  !!event.target.value &&
-                  event.target.value !== PERSONAL &&
-                  allPersonal &&
-                  !!previewLoader,
-              );
-            }}
-          >
-            <option value="">
-              {uiText(
-                kind === "budget"
-                  ? "Choose a workspace"
-                  : "Keep current workspace",
-              )}
-            </option>
-            {destinations}
-          </select>
-        </label>
+        <SelectField
+          label={uiText("Destination workspace")}
+          disabled={saving}
+          required={kind === "budget"}
+          value={destination}
+          onChange={(event) => {
+            setDestination(event.target.value);
+            setSelectedCategory("");
+            setBudgetCategories([]);
+            setLoading(kind === "budget" && !!event.target.value);
+            setError("");
+            setPreview(null);
+            setPreviewError("");
+            setConfirmLinked(false);
+            setShownRows(LIST_STEP);
+            setPreviewing(
+              kind === "categories" &&
+                !!event.target.value &&
+                event.target.value !== PERSONAL &&
+                allPersonal &&
+                !!previewLoader,
+            );
+          }}
+        >
+          <option value="">
+            {uiText(
+              kind === "budget"
+                ? "Choose a workspace"
+                : "Keep current workspace",
+            )}
+          </option>
+          {destinations}
+        </SelectField>
         {props.kind === "budget" ? (
           <>
             <p className="form-hint">
@@ -324,20 +323,18 @@ export function WorkspaceItemEditor(
               )}
             </p>
             {destination && (
-              <label>
-                {uiText("Destination category")}
-                <select
-                  required
-                  disabled={saving || loading || !budgetCategories.length}
-                  value={selectedCategory}
-                  onChange={(event) => setSelectedCategory(event.target.value)}
-                >
-                  <option value="">
-                    {uiText(loading ? "Loading…" : CATEGORY_EMPTY_LABELS.choose)}
-                  </option>
-                  <CategoryOptions categories={budgetCategories} includeOwned />
-                </select>
-              </label>
+              <SelectField
+                label={uiText("Destination category")}
+                required
+                disabled={saving || loading || !budgetCategories.length}
+                value={selectedCategory}
+                onChange={(event) => setSelectedCategory(event.target.value)}
+              >
+                <option value="">
+                  {uiText(loading ? "Loading…" : CATEGORY_EMPTY_LABELS.choose)}
+                </option>
+                <CategoryOptions categories={budgetCategories} includeOwned />
+              </SelectField>
             )}
             {destination && !loading && !error && !budgetCategories.length && (
               <p className="form-hint">

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { selectField } from "./selectField";
 
 async function openDemo(page: Page, native = false) {
   await page.clock.setFixedTime(new Date("2026-12-09T06:30:00Z"));
@@ -67,17 +68,17 @@ test("summary cards open Activity with the matching filter", async ({ page }) =>
   await page.setViewportSize({ width: 1440, height: 1000 });
   await openDemo(page);
   await page.getByRole("button", { name: "See this period's income" }).click();
-  await expect(page.getByRole("combobox", { name: "Filter type" })).toHaveValue("income");
+  await expect(selectField(page, "Filter type")).toHaveValue("income");
 
   await openDemo(page);
   await page.getByRole("button", { name: "See this period's expenses" }).click();
-  await expect(page.getByRole("combobox", { name: "Filter type" })).toHaveValue("expense");
+  await expect(selectField(page, "Filter type")).toHaveValue("expense");
 
   await openDemo(page);
   await page.getByRole("button", { name: "Hide balances" }).click();
   await expect(page.getByRole("button", { name: "Show balances" })).toBeVisible();
   await page.getByRole("button", { name: "See this period's activity" }).click();
-  await expect(page.getByRole("combobox", { name: "Filter type" })).toHaveValue("");
+  await expect(selectField(page, "Filter type")).toHaveValue("");
 });
 
 test("three account cards stretch to fill the row", async ({ page }) => {

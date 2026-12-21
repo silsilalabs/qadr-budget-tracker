@@ -739,7 +739,7 @@ button.small-avatar:hover {
   font-size: var(--sl-text-base);
   color: var(--muted);
 }
-.category-sort select {
+.category-sort .sifr-select {
   inline-size: auto;
 }
 .sort-head {

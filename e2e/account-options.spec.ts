@@ -39,24 +39,28 @@ test("transfer account menus distinguish a personal, joint and shared account", 
   const source = editor.locator('select[name="account_id"]');
   const destination = editor.locator('select[name="to_account_id"]');
   await expect(source).toHaveValue("card");
-  await expect(
-    destination.locator(
-      'optgroup[label="Shared personal accounts"] option[value="usd_travel"]',
-    ),
-  ).toHaveCount(1);
-
-  const personal = destination.locator(
-    'optgroup[label="Personal accounts"] option[value="cash"]',
+  // The dropdown names each account's group under it, so two "Cash wallet"
+  // accounts stay distinguishable.
+  const destinationTrigger = editor.locator(
+    '.sifr-select:has(select[name="to_account_id"]) button',
   );
-  const joint = destination
-    .locator('optgroup[label="Joint accounts"] option')
-    .filter({ hasText: "Cash wallet (AED)" });
-  await expect(personal).toHaveText("Cash wallet (AED)");
-  await expect(joint).toHaveText("Cash wallet (AED)");
-  const jointId = await joint.getAttribute("value");
+  await destinationTrigger.click();
+  const choices = page.getByRole("listbox").getByRole("option");
+  await expect(
+    choices.filter({ hasText: "Shared personal accounts" }).filter({ hasText: "USD Travel & Savings" }),
+  ).toHaveCount(1);
+  const personal = choices
+    .filter({ hasText: "Cash wallet (AED)" })
+    .filter({ hasText: "Personal accounts" });
+  const joint = choices
+    .filter({ hasText: "Cash wallet (AED)" })
+    .filter({ hasText: "Joint accounts" });
+  await expect(personal).toHaveCount(1);
+  await expect(joint).toHaveCount(1);
+  await joint.click();
+  const jointId = await destination.inputValue();
   expect(jointId).toBeTruthy();
   expect(jointId).not.toBe("cash");
-  await destination.selectOption(jointId!);
   await expect(destination).toHaveValue(jointId!);
   await expect(source).toHaveValue("card");
 
@@ -68,19 +72,14 @@ test("transfer account menus distinguish a personal, joint and shared account", 
     .click();
   await editor.getByRole("radio", { name: /^transfer$/i }).click();
   await page.setViewportSize({ width: 390, height: 844 });
+  await destinationTrigger.click();
   await expect(
-    destination.locator(
-      'optgroup[label="الحسابات الشخصية"] option[value="cash"]',
-    ),
+    choices.filter({ hasText: "Cash wallet" }).filter({ hasText: "الحسابات الشخصية" }),
+  ).not.toHaveCount(0);
+  await expect(
+    choices.filter({ hasText: "Cash wallet" }).filter({ hasText: "الحسابات المشتركة" }),
   ).toHaveCount(1);
   await expect(
-    destination
-      .locator('optgroup[label="الحسابات المشتركة"] option')
-      .filter({ hasText: "Cash wallet" }),
-  ).toHaveCount(1);
-  await expect(
-    destination.locator(
-      'optgroup[label="الحسابات الشخصية التي تمت مشاركتها"] option[value="usd_travel"]',
-    ),
-  ).toHaveCount(1);
+    choices.filter({ hasText: "الحسابات الشخصية التي تمت مشاركتها" }),
+  ).not.toHaveCount(0);
 });

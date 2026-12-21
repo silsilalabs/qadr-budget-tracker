@@ -19,6 +19,7 @@ import {
   type SettleHome,
 } from "./transferSettleUp";
 import { Button, TextField } from "@silsilalabs/ui";
+import { SelectField } from "./ui/SelectField";
 
 /**
  * On a saved transfer: count it as a household settle-up, see which
@@ -141,22 +142,20 @@ export function TransferSettleUp({
       {form && home ? (
         <>
           {choices.length > 1 ? (
-            <label>
-              {uiText("Household")}
-              <select
-                value={form.homeId}
-                disabled={locked}
-                onChange={(e) =>
-                  setForm({ ...form, homeId: e.target.value, toUser: "" })
-                }
-              >
-                {choices.map((h) => (
-                  <option key={h.id} value={h.id}>
-                    {h.name}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <SelectField
+              label={uiText("Household")}
+              value={form.homeId}
+              disabled={locked}
+              onChange={(e) =>
+                setForm({ ...form, homeId: e.target.value, toUser: "" })
+              }
+            >
+              {choices.map((h) => (
+                <option key={h.id} value={h.id}>
+                  {h.name}
+                </option>
+              ))}
+            </SelectField>
           ) : null}
           <TextField
             label={<>{uiText("Amount")} ({currency})</>}
@@ -170,21 +169,19 @@ export function TransferSettleUp({
             onChange={(e) => setForm({ ...form, amountText: e.target.value })}
           />
           {home.settleMode === "split" && (
-            <label>
-              {uiText("Paid to")}
-              <select
-                value={form.toUser}
-                disabled={locked}
-                onChange={(e) => setForm({ ...form, toUser: e.target.value })}
-              >
-                <option value="">{uiText("Choose a member")}</option>
-                {home.others.map((m) => (
-                  <option key={m.userId} value={m.userId}>
-                    {m.label}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <SelectField
+              label={uiText("Paid to")}
+              value={form.toUser}
+              disabled={locked}
+              onChange={(e) => setForm({ ...form, toUser: e.target.value })}
+            >
+              <option value="">{uiText("Choose a member")}</option>
+              {home.others.map((m) => (
+                <option key={m.userId} value={m.userId}>
+                  {m.label}
+                </option>
+              ))}
+            </SelectField>
           )}
           <p className="muted small">
             {home.settleMode === "split"

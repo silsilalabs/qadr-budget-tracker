@@ -1,5 +1,6 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { enterDemo, navTo, topDialog } from "./demoHelpers";
+import { selectField } from "./selectField";
 
 // Every interaction on the Recurring, Goals and Budgets pages, in demo mode.
 // Values are made up. Assertions compare before/after state, never today's date.
@@ -85,12 +86,8 @@ test.describe("Recurring page", () => {
   test("status, account, type and search filters narrow the schedule list", async ({
     page,
   }) => {
-    const accountFilter = page.getByRole("combobox", {
-      name: "Filter recurring account",
-    });
-    const typeFilter = page.getByRole("combobox", {
-      name: "Filter recurring type",
-    });
+    const accountFilter = selectField(page, "Filter recurring account");
+    const typeFilter = selectField(page, "Filter recurring type");
     const search = page.getByRole("searchbox", {
       name: "Search recurring schedules",
     });
@@ -175,8 +172,7 @@ test.describe("Recurring page", () => {
     await expect(row).toContainText("+");
     await expect(row).toContainText("1,234.50");
 
-    await page
-      .getByRole("combobox", { name: "Filter recurring type" })
+    await selectField(page, "Filter recurring type")
       .selectOption({ label: "Income" });
     await expect(row).toBeVisible();
   });
@@ -394,7 +390,7 @@ test.describe("Recurring page", () => {
     const panel = page.locator(".automation-settings-card");
     await expect(panel).toContainText("Recurring Automation Preferences");
 
-    const mode = panel.getByLabel(/^\s*Transaction reconciliation mode/);
+    const mode = selectField(panel, "Transaction reconciliation mode");
     const reconcile = panel.getByRole("button", {
       name: "Reconcile transactions now",
     });
@@ -407,7 +403,7 @@ test.describe("Recurring page", () => {
     await expect(mode).toHaveValue("review");
     await expect(reconcile).toBeEnabled();
 
-    const detect = panel.getByLabel(/^\s*Automatic pattern detection/);
+    const detect = selectField(panel, "Automatic pattern detection");
     await detect.selectOption("off");
     await expect(detect).toHaveValue("off");
 
@@ -416,9 +412,9 @@ test.describe("Recurring page", () => {
     // The choices stick when the panel is opened again.
     await toggle.click();
     await expect(
-      panel.getByLabel(/^\s*Transaction reconciliation mode/),
+      selectField(panel, "Transaction reconciliation mode"),
     ).toHaveValue("review");
-    await expect(panel.getByLabel(/^\s*Automatic pattern detection/)).toHaveValue(
+    await expect(selectField(panel, "Automatic pattern detection")).toHaveValue(
       "off",
     );
   });
@@ -461,12 +457,10 @@ test.describe("Goals page", () => {
       dialog.getByRole("heading", { name: "New goal" }),
     ).toBeVisible();
     await dialog.getByLabel(/^\s*Goal name/).fill(name);
-    await dialog
-      .getByLabel(/^\s*Goal type/)
+    await selectField(dialog, "Goal type")
       .selectOption({ label: "Sinking fund" });
     await dialog.getByLabel(/^\s*Target amount/).fill("4800");
-    await dialog
-      .getByLabel(/^\s*Linked account/)
+    await selectField(dialog, "Linked account Optional")
       .selectOption({ label: "Rainy day fund (AED)" });
     const swatch = dialog.getByRole("button", { name: "Select color #696198" });
     await swatch.click();
@@ -485,9 +479,7 @@ test.describe("Goals page", () => {
     await expect(card).toContainText("Linked to Rainy day fund");
     await expect(card.locator(".goal-pct")).toHaveText("0%");
 
-    const typeFilter = page.getByRole("combobox", {
-      name: "Filter by goal type",
-    });
+    const typeFilter = selectField(page, "Filter by goal type");
     await typeFilter.selectOption({ label: "Sinking funds" });
     await expect(card).toBeVisible();
     await expect(goalCard(page, "Emergency reserve")).toHaveCount(0);
@@ -556,7 +548,7 @@ test.describe("Goals page", () => {
       .getByRole("button", { name: `Edit ${name}`, exact: true })
       .click();
     let dialog = topDialog(page);
-    await dialog.getByLabel(/^\s*Status/).selectOption("paused");
+    await selectField(dialog, "Status").selectOption("paused");
     await dialog
       .getByRole("button", { name: "Save goal", exact: true })
       .click();
@@ -576,8 +568,8 @@ test.describe("Goals page", () => {
       .getByRole("button", { name: `Edit ${name}`, exact: true })
       .click();
     dialog = topDialog(page);
-    await expect(dialog.getByLabel(/^\s*Status/)).toHaveValue("paused");
-    await dialog.getByLabel(/^\s*Status/).selectOption("completed");
+    await expect(selectField(dialog, "Status")).toHaveValue("paused");
+    await selectField(dialog, "Status").selectOption("completed");
     await dialog
       .getByRole("button", { name: "Save goal", exact: true })
       .click();
@@ -610,14 +602,12 @@ test.describe("Goals page", () => {
         name: /Also record a transaction in your ledger/,
       })
       .check();
-    await expect(dialog.getByLabel(/^\s*Transaction type/)).toHaveValue(
+    await expect(selectField(dialog, "Transaction type")).toHaveValue(
       "transfer",
     );
-    await dialog
-      .getByLabel(/^\s*From account/)
+    await selectField(dialog, "From account")
       .selectOption({ label: "Everyday account (AED)" });
-    await dialog
-      .getByLabel(/^\s*To account/)
+    await selectField(dialog, "To account")
       .selectOption({ label: "Rainy day fund (AED)" });
     await dialog
       .getByRole("button", { name: "Add contribution", exact: true })
@@ -662,10 +652,10 @@ test.describe("Goals page", () => {
         name: /Also record a transaction in your ledger/,
       })
       .check();
-    await dialog.getByLabel(/^\s*Transaction type/).selectOption("expense");
-    await expect(dialog.getByLabel(/^\s*To account/)).toHaveCount(0);
-    await dialog.getByLabel(/^\s*Account/).selectOption({ label: "Cash wallet (AED)" });
-    await dialog.getByLabel(/^\s*Category/).selectOption({ label: "Shopping" });
+    await selectField(dialog, "Transaction type").selectOption("expense");
+    await expect(selectField(dialog, "To account")).toHaveCount(0);
+    await selectField(dialog, "Account").selectOption({ label: "Cash wallet (AED)" });
+    await selectField(dialog, "Category Optional").selectOption({ label: "Shopping" });
     await dialog
       .getByRole("button", { name: "Add contribution", exact: true })
       .click();
@@ -774,7 +764,7 @@ test.describe("Budgets page", () => {
     await expect(
       dialog.getByRole("heading", { name: "Add budget" }),
     ).toBeVisible();
-    await dialog.getByLabel(/^\s*Category/).selectOption({ label: "Salary" });
+    await selectField(dialog, "Category").selectOption({ label: "Salary" });
     await dialog.getByLabel(/^\s*Monthly limit/).fill("1357");
     await expect(
       dialog.getByRole("checkbox", {
@@ -795,7 +785,7 @@ test.describe("Budgets page", () => {
   }) => {
     await headerAction(page, "Add budget").click();
     const dialog = topDialog(page);
-    await dialog.getByLabel(/^\s*Category/).selectOption({ label: "Groceries" });
+    await selectField(dialog, "Category").selectOption({ label: "Groceries" });
     await dialog.getByLabel(/^\s*Monthly limit/).fill("10");
     await dialog
       .getByRole("button", { name: "Save budget", exact: true })
@@ -819,7 +809,7 @@ test.describe("Budgets page", () => {
     await expect(
       dialog.getByRole("heading", { name: "Edit budget" }),
     ).toBeVisible();
-    await expect(dialog.getByLabel(/^\s*Category/)).toHaveValue("groceries");
+    await expect(selectField(dialog, "Category")).toHaveValue("groceries");
     await dialog.getByLabel(/^\s*Monthly limit/).fill("1234");
     await dialog
       .getByRole("button", { name: "Save budget", exact: true })

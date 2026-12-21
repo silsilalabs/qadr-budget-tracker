@@ -10,6 +10,7 @@ import type { IntelligentForecast } from "./recurringAutomation.ts";
 import type { CashFlowCommitmentsSummary } from "./cashFlowCommitments.ts";
 import { formatShortDate, frequencyLabels } from "./RecurringView";
 import { Button, TextField } from "@silsilalabs/ui";
+import { SelectField } from "./ui/SelectField";
 
 const LOW_BALANCE_BUFFER_KEY = "qadr.recurring.lowBalanceBuffers.v1";
 
@@ -145,36 +146,32 @@ export function RecurringInsightsTab({
           </div>
         </div>
         <div className="panel-body recurring-balance-controls">
-          <label>
-            {uiText("Forecast horizon")}
-            <select
-              value={horizonDays}
-              onChange={(event) =>
-                setHorizonDays(
-                  Number(event.target.value) as ForecastHorizonDays,
-                )
-              }
-            >
-              {([30, 60, 90] as const).map((days) => (
-                <option key={days} value={days}>
-                  {days} {uiText("days")}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            {uiText("Buffer currency")}
-            <select
-              value={currency}
-              onChange={(event) => setSelectedCurrency(event.target.value)}
-            >
-              {(currencies.length ? currencies : [currency]).map((code) => (
-                <option key={code} value={code}>
-                  {code}
-                </option>
-              ))}
-            </select>
-          </label>
+          <SelectField
+            label={uiText("Forecast horizon")}
+            value={horizonDays}
+            onChange={(event) =>
+              setHorizonDays(
+                Number(event.target.value) as ForecastHorizonDays,
+              )
+            }
+          >
+            {([30, 60, 90] as const).map((days) => (
+              <option key={days} value={days}>
+                {days} {uiText("days")}
+              </option>
+            ))}
+          </SelectField>
+          <SelectField
+            label={uiText("Buffer currency")}
+            value={currency}
+            onChange={(event) => setSelectedCurrency(event.target.value)}
+          >
+            {(currencies.length ? currencies : [currency]).map((code) => (
+              <option key={code} value={code}>
+                {code}
+              </option>
+            ))}
+          </SelectField>
           <LowBalanceBufferInput
             key={currency}
             currency={currency}

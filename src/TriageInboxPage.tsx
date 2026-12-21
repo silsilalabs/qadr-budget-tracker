@@ -76,6 +76,7 @@ import { HelpContextButton } from "./help/ContextualHelp";
 import { CategoryOptions } from "./CategoryOptions";
 import { CATEGORY_EMPTY_LABELS } from "./categoryOptions";
 import { Button, IconButton, SegmentedControl, PasswordField, TextField } from "@silsilalabs/ui";
+import { SelectField } from "./ui/SelectField";
 
 type TriageTab = "staged" | "uncategorised" | "unparsed";
 
@@ -995,7 +996,7 @@ export function TriageInboxPage({
                     placeholder={uiText("Filter merchants…")}
                     containerClassName="triage-merchant-filter"
                   />
-                  <select
+                  <SelectField
                     value={accountFilter}
                     onChange={(e) => setAccountFilter(e.target.value)}
                     aria-label={uiText("Filter by account")}
@@ -1003,7 +1004,7 @@ export function TriageInboxPage({
                   >
                     <option value="">{uiText("All accounts")}</option>
                     <AccountOptions accounts={ledger.accounts} includeReadOnly />
-                  </select>
+                  </SelectField>
                   <SegmentedControl
                     aria-label={uiText("Group staged messages")}
                     value={viewMode}
@@ -1249,7 +1250,7 @@ export function TriageInboxPage({
                               alignItems: "center",
                             }}
                           >
-                            <select
+                            <SelectField
                               value={effectiveType}
                               disabled={isBusy}
                               aria-label={`${uiText("Type for")} ${group.label}`}
@@ -1269,7 +1270,7 @@ export function TriageInboxPage({
                               >
                                 {uiText("Transfer")}
                               </option>
-                            </select>
+                            </SelectField>
 
                             {effectiveType === "transfer" && transferPair ? (
                               <div
@@ -1280,7 +1281,7 @@ export function TriageInboxPage({
                                   flexWrap: "wrap",
                                 }}
                               >
-                                <select
+                                <SelectField
                                   value={transferPair.fromAccountId}
                                   disabled={isBusy}
                                   aria-label={`${uiText("From account for")} ${group.label}`}
@@ -1300,7 +1301,7 @@ export function TriageInboxPage({
                                       {uiText("From:")} {accountOptionLabel(a)}
                                     </option>
                                   )} />
-                                </select>
+                                </SelectField>
                                 <span
                                   className="muted"
                                   style={{ fontWeight: 700 }}
@@ -1308,7 +1309,7 @@ export function TriageInboxPage({
                                 >
                                   →
                                 </span>
-                                <select
+                                <SelectField
                                   value={transferPair.toAccountId}
                                   disabled={isBusy}
                                   aria-label={`${uiText("To account for")} ${group.label}`}
@@ -1328,10 +1329,10 @@ export function TriageInboxPage({
                                       {uiText("To:")} {accountOptionLabel(a)}
                                     </option>
                                   )} />
-                                </select>
+                                </SelectField>
                               </div>
                             ) : (
-                              <select
+                              <SelectField
                                 value={chosenCat}
                                 disabled={isBusy}
                                 aria-label={`${uiText("Category for")} ${group.label}`}
@@ -1347,7 +1348,7 @@ export function TriageInboxPage({
                                   {uiText(CATEGORY_EMPTY_LABELS.none)}
                                 </option>
                                 <CategoryOptions categories={ledger.categories} />
-                              </select>
+                              </SelectField>
                             )}
 
                             {effectiveType === "expense" &&
@@ -1581,7 +1582,7 @@ export function TriageInboxPage({
                   placeholder={uiText("Filter uncategorised merchants…")}
                   style={{ minWidth: "220px" }}
                 />
-                <select
+                <SelectField
                   value={accountFilter}
                   onChange={(e) => setAccountFilter(e.target.value)}
                   aria-label={uiText("Filter by account")}
@@ -1589,7 +1590,7 @@ export function TriageInboxPage({
                 >
                   <option value="">{uiText("All accounts")}</option>
                   <AccountOptions accounts={ledger.accounts} includeReadOnly />
-                </select>
+                </SelectField>
               </div>
 
               <div style={{ display: "grid", gap: "10px" }}>
@@ -1693,7 +1694,7 @@ export function TriageInboxPage({
                         <div style={{ display: "flex", gap: "8px", alignItems: "center", flexWrap: "wrap" }}>
                           {onConvertLedgerGroupToTransfer &&
                             ledger.accounts.length >= 2 && (
-                              <select
+                              <SelectField
                                 value={isTransferMode ? "transfer" : "category"}
                                 disabled={isBusy}
                                 aria-label={`${uiText("Action for")} ${group.label}`}
@@ -1716,7 +1717,7 @@ export function TriageInboxPage({
                                 <option value="transfer">
                                   {uiText("Transfer")}
                                 </option>
-                              </select>
+                              </SelectField>
                             )}
 
                           {isTransferMode && transferPair ? (
@@ -1728,7 +1729,7 @@ export function TriageInboxPage({
                                 flexWrap: "wrap",
                               }}
                             >
-                              <select
+                              <SelectField
                                 value={transferPair.fromAccountId}
                                 disabled={isBusy}
                                 aria-label={`${uiText("From account for")} ${group.label}`}
@@ -1748,11 +1749,11 @@ export function TriageInboxPage({
                                     {uiText("From:")} {accountOptionLabel(a)}
                                   </option>
                                 )} />
-                              </select>
+                              </SelectField>
                               <span className="muted" style={{ fontWeight: 700 }}>
                                 →
                               </span>
-                              <select
+                              <SelectField
                                 value={transferPair.toAccountId}
                                 disabled={isBusy}
                                 aria-label={`${uiText("To account for")} ${group.label}`}
@@ -1772,11 +1773,12 @@ export function TriageInboxPage({
                                     {uiText("To:")} {accountOptionLabel(a)}
                                   </option>
                                 )} />
-                              </select>
+                              </SelectField>
                             </div>
                           ) : (
                             <>
-                              <select
+                              <SelectField
+                                aria-label={`${uiText("Category for")} ${group.label}`}
                                 value={chosenCat}
                                 disabled={isBusy}
                                 onChange={(e) =>
@@ -1789,7 +1791,7 @@ export function TriageInboxPage({
                               >
                                 <option value="">{uiText(CATEGORY_EMPTY_LABELS.choose)}</option>
                                 <CategoryOptions categories={ledger.categories} />
-                              </select>
+                              </SelectField>
                               {chosenCat && onSaveRule && (
                                 <label
                                   style={{

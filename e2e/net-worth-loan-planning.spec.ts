@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { selectField } from "./selectField";
 
 async function openDemo(page: Page) {
   await page.goto("/?login=1");
@@ -61,7 +62,7 @@ test("Net Worth explains itself, opts in tracking-only accounts without making t
   await page.getByRole("button", { name: "Add asset or liability" }).click();
   const addDialog = page.getByRole("dialog", { name: "Add asset or liability" });
   await addDialog.getByRole("radio", { name: "Existing account balance" }).click();
-  await addDialog.getByLabel("Account").selectOption({ label: "Rainy day fund (AED · Off budget)" });
+  await selectField(addDialog, "Account").selectOption({ label: "Rainy day fund (AED · Off budget)" });
   await expect(addDialog).toContainText("Already counted once in Net Worth");
   await expect(addDialog).toContainText("No duplicate entry is needed");
 
@@ -69,8 +70,7 @@ test("Net Worth explains itself, opts in tracking-only accounts without making t
   await addDialog.getByRole("radio", { name: "Separate valuation" }).click();
   await addDialog.getByRole("textbox", { name: /^Name\b/ }).fill("Linked Brokerage Portfolio");
   await addDialog.getByLabel("Current value (AED)").fill("45000");
-  await addDialog
-    .getByLabel("Link to existing account (optional)")
+  await selectField(addDialog, "Link to existing account (optional)")
     .selectOption({ label: "Rainy day fund (AED)" });
   await addDialog.getByRole("button", { name: "Add item", exact: true }).click();
   await expect(addDialog).toBeHidden();
@@ -158,7 +158,7 @@ test("Loan payoff plan supports insufficient payment flags, fixed-rate linked re
   planModal = page.getByRole("dialog", { name: "Edit loan payoff plan" });
   await planModal.getByLabel("Annual interest rate (APR %)").fill("12");
   await planModal.getByRole("radio", { name: "New recurring payment" }).click();
-  await planModal.getByLabel("Pay from account").selectOption({ label: "Everyday account (AED)" });
+  await selectField(planModal, "Pay from account").selectOption({ label: "Everyday account (AED)" });
   await planModal.getByLabel(/Payment amount/i).fill("500");
   await planModal.getByRole("button", { name: "Save payoff plan" }).click();
   await expect(planModal).toBeHidden();
