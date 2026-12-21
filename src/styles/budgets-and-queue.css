@@ -453,31 +453,6 @@
   border-radius: 12px;
   background: var(--surface);
 }
-.emoji-search {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 0 10px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: var(--soft-surface);
-  color: var(--muted);
-}
-.emoji-search input {
-  flex: 1;
-  min-width: 0;
-  border: 0;
-  background: transparent;
-  box-shadow: none;
-  padding: 9px 0;
-}
-.emoji-search input:focus {
-  outline: none;
-}
-.emoji-search:focus-within {
-  outline: 2px solid var(--brand);
-  outline-offset: 1px;
-}
 .emoji-tabs {
   display: flex;
   gap: 4px;
@@ -535,7 +510,7 @@
   font-size: var(--sl-text-base);
   color: var(--text-soft);
 }
-.emoji-custom input {
+.emoji-custom .sl-control {
   max-width: 140px;
 }
 .emoji-label {

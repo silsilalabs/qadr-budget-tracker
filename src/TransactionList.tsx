@@ -1,4 +1,4 @@
-import { EmptyState, IconButton } from "@silsilalabs/ui";
+import { EmptyState, IconButton, Checkbox } from "@silsilalabs/ui";
 import { compareTxChrono } from "./ordering";
 import { translateText as uiText } from "./i18n";
 import { useMemo } from "react";
@@ -110,12 +110,11 @@ export function TransactionList({
             key={t.id}
           >
             {onSelect && (
-              <input
+              <Checkbox
                 className="transaction-select"
-                type="checkbox"
                 aria-label={`Select ${t.payee || "transaction"} on ${t.date}`}
-                disabled={busy}
-                checked={selected?.has(t.id) ?? false}
+                isDisabled={busy}
+                isSelected={selected?.has(t.id) ?? false}
                 onChange={() => onSelect(t.id)}
               />
             )}

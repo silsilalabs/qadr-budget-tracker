@@ -11,7 +11,7 @@ import {
 } from "./debtTools";
 import { reportingCurrency, type Ledger } from "./domain";
 import { formatCurrencyInput, parseCurrencyMinor } from "./currency";
-import { Button, IconButton, SegmentedControl } from "@silsilalabs/ui";
+import { Button, IconButton, SegmentedControl, TextField } from "@silsilalabs/ui";
 
 type EditableDebtRow = DebtPlannerRow;
 
@@ -172,17 +172,14 @@ export function DebtToolsModal({
                   { value: "snowball", icon: Snowflake, label: uiText("Snowball (smallest balance)") },
                 ]}
               />
-              <label className="debt-extra-field">
-                <span>
-                  {uiText("Extra monthly payment")} ({planCurrency})
-                </span>
-                <input
-                  inputMode="decimal"
-                  value={extraText}
-                  onChange={(e) => setExtraText(e.target.value)}
-                  placeholder={formatCurrencyInput(0, planCurrency)}
-                />
-              </label>
+              <TextField
+                label={<>{uiText("Extra monthly payment")} ({planCurrency})</>}
+                containerClassName="debt-extra-field"
+                inputMode="decimal"
+                value={extraText}
+                onChange={(e) => setExtraText(e.target.value)}
+                placeholder={formatCurrencyInput(0, planCurrency)}
+              />
             </div>
 
             <div className="debt-inputs-table-wrap">
@@ -243,37 +240,39 @@ export function DebtToolsModal({
                       </td>
                       <td className="num">{concealed(r.balanceFils)}</td>
                       <td className="num">
-                        <input
-                          className="debt-inline-input"
+                        <TextField
+                          containerClassName="debt-inline-input"
+                          tabular
                           inputMode="decimal"
                           aria-label={`${r.name} APR percent`}
                           value={r.aprText}
                           onChange={(e) =>
-                            setRows((prev) =>
-                              prev.map((item) =>
-                                item.id === r.id
-                                  ? { ...item, aprText: e.target.value }
-                                  : item,
-                              ),
-                            )
-                          }
+                          setRows((prev) =>
+                            prev.map((item) =>
+                              item.id === r.id
+                                ? { ...item, aprText: e.target.value }
+                                : item,
+                            ),
+                          )
+                        }
                         />
                       </td>
                       <td className="num">
-                        <input
-                          className="debt-inline-input"
+                        <TextField
+                          containerClassName="debt-inline-input"
+                          tabular
                           inputMode="decimal"
                           aria-label={`${r.name} minimum payment`}
                           value={r.minPayText}
                           onChange={(e) =>
-                            setRows((prev) =>
-                              prev.map((item) =>
-                                item.id === r.id
-                                  ? { ...item, minPayText: e.target.value }
-                                  : item,
-                              ),
-                            )
-                          }
+                          setRows((prev) =>
+                            prev.map((item) =>
+                              item.id === r.id
+                                ? { ...item, minPayText: e.target.value }
+                                : item,
+                            ),
+                          )
+                        }
                         />
                       </td>
                     </tr>

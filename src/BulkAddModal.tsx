@@ -1,4 +1,4 @@
-import { Alert, Button, IconButton, TextArea, TextField } from "@silsilalabs/ui";
+import { Alert, Button, IconButton, TextArea, TextField, Checkbox } from "@silsilalabs/ui";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Tags, X } from "lucide-react";
 import { translateText as uiText } from "./i18n";
@@ -171,14 +171,12 @@ export function BulkAddModal({
                 onChange={(e) => setStartMonth(e.target.value)}
               />
             </div>
-            <label className="budget-check">
-              <input
-                type="checkbox"
-                checked={createMissing}
-                onChange={(e) => setCreateMissing(e.target.checked)}
-              />{" "}
-              {uiText("Create categories that don't exist yet")}
-            </label>
+            <Checkbox
+              isSelected={createMissing}
+              onChange={(checked) => setCreateMissing(checked)}
+              label={uiText("Create categories that don't exist yet")}
+              className="budget-check"
+            />
             <p className="form-hint">
               {uiText("Budgets repeat every month until you give them an end month.")}
             </p>

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Alert, Button, ColorSwatchPicker } from "@silsilalabs/ui";
+import { Alert, Button, ColorSwatchPicker, TextField } from "@silsilalabs/ui";
 import {
   ArrowLeft,
   Camera,
@@ -251,41 +251,27 @@ export function ProfilePage({
           </div>
 
           <div className="profile-fields">
-            <label className="profile-label">
-              <span className="profile-label-row">
-                <span>{uiText("Display name")}</span>
-                <small className="muted">
-                  {displayName.trim().length}/{MAX_DISPLAY_NAME_LEN}
-                </small>
-              </span>
-              <input
-                type="text"
-                maxLength={MAX_DISPLAY_NAME_LEN}
-                value={displayName}
-                onChange={(e) => setDisplayName(e.target.value)}
-                placeholder={uiText("e.g. Sam Rivera")}
-                autoComplete="name"
-              />
-              <small className="muted">
-                {uiText("Shown in your greeting on Home and in your workspace sidebar.")}
-              </small>
-            </label>
+            <TextField
+              label={<span className="profile-label-row"><span>{uiText("Display name")}</span><small className="muted">{displayName.trim().length}/{MAX_DISPLAY_NAME_LEN}</small></span>}
+              hint={uiText("Shown in your greeting on Home and in your workspace sidebar.")}
+              containerClassName="profile-label"
+              type="text"
+              maxLength={MAX_DISPLAY_NAME_LEN}
+              value={displayName}
+              onChange={(e) => setDisplayName(e.target.value)}
+              placeholder={uiText("e.g. Sam Rivera")}
+              autoComplete="name"
+            />
 
-            <label className="profile-label">
-              <span className="profile-label-row">
-                <span>{uiText("Bio or workspace label")}</span>
-                <small className="muted">
-                  {bio.trim().length}/{MAX_BIO_LEN}
-                </small>
-              </span>
-              <input
-                type="text"
-                maxLength={MAX_BIO_LEN}
-                value={bio}
-                onChange={(e) => setBio(e.target.value)}
-                placeholder={uiText("e.g. Personal Ledger · Dubai")}
-              />
-            </label>
+            <TextField
+              label={<span className="profile-label-row"><span>{uiText("Bio or workspace label")}</span><small className="muted">{bio.trim().length}/{MAX_BIO_LEN}</small></span>}
+              containerClassName="profile-label"
+              type="text"
+              maxLength={MAX_BIO_LEN}
+              value={bio}
+              onChange={(e) => setBio(e.target.value)}
+              placeholder={uiText("e.g. Personal Ledger · Dubai")}
+            />
           </div>
 
           <div className="profile-form-footer">

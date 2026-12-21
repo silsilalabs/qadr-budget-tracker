@@ -85,7 +85,7 @@ import {
 import { HelpContextButton } from "./help/ContextualHelp";
 import { CategoryOptions } from "./CategoryOptions";
 import { CATEGORY_EMPTY_LABELS } from "./categoryOptions";
-import { Button, IconButton, Chip } from "@silsilalabs/ui";
+import { Button, IconButton, Chip, Checkbox, TextField } from "@silsilalabs/ui";
 
 type ModalView = "overview" | "link_form" | "backfill";
 
@@ -1354,17 +1354,17 @@ export function SmsAutoCaptureModal({
               )}
 
               <div className="sms-custom-sender-row">
-                <input
+                <TextField
                   type="text"
                   value={customSender}
                   placeholder={uiText("Or type a sender ID (e.g. ADCB, LIV, ENBD)")}
                   onChange={(e) => setCustomSender(e.target.value)}
                   onKeyDown={(e) => {
-                    if (e.key === "Enter") {
-                      e.preventDefault();
-                      addCustomSender();
-                    }
-                  }}
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    addCustomSender();
+                  }
+                }}
                 />
                 <Button variant="secondary" type="button" onClick={addCustomSender}>
                   {uiText("Add")}
@@ -1397,11 +1397,14 @@ export function SmsAutoCaptureModal({
             </div>
 
             <div className="csv-grid">
-              <label>
-                {uiText("Card routing (optional last 4 digits)")}
-                <input
-                  type="text"
+              <div className="sms-card-routing">
+                <TextField
+                  label={uiText("Card routing (optional last 4 digits)")}
+                  hint={uiText(
+                    "Split debit vs credit card alerts from the same bank sender.",
+                  )}
                   inputMode="numeric"
+                  tabular
                   maxLength={4}
                   value={cardLast4}
                   placeholder={uiText("All cards / leave empty")}
@@ -1409,11 +1412,6 @@ export function SmsAutoCaptureModal({
                     setCardLast4(e.target.value.replace(/\D/g, "").slice(0, 4))
                   }
                 />
-                <span className="muted small">
-                  {uiText(
-                    "Split debit vs credit card alerts from the same bank sender.",
-                  )}
-                </span>
                 {availableCardsForSelectedSenders.length > 0 && (
                   <div className="sms-quick-chips">
                     <Chip selected={!cardLast4} onPress={() => setCardLast4("")}>
@@ -1426,7 +1424,7 @@ export function SmsAutoCaptureModal({
                     ))}
                   </div>
                 )}
-              </label>
+              </div>
 
               <label>
                 {uiText("Bank SMS template")}
@@ -1570,20 +1568,13 @@ export function SmsAutoCaptureModal({
 
                 {backfillAccount && backfillSummary.oldestDate && (
                   <div className="sms-opening-box">
-                    <label className="sms-checkbox-row">
-                      <input
-                        type="checkbox"
-                        checked={onlySinceOpeningDate}
-                        onChange={(e) =>
-                          setOnlySinceOpeningDate(e.target.checked)
-                        }
-                      />
-                      <span>
-                        {uiText("Only import transactions on/after")}{" "}
-                        <strong>{backfillAccount.name}</strong>{" "}
-                        {uiText("opening date")} ({backfillAccount.opening_date})
-                      </span>
-                    </label>
+                    <Checkbox
+                      isSelected={onlySinceOpeningDate}
+                      onChange={(checked) =>
+                        setOnlySinceOpeningDate(checked)}
+                      label={<>{uiText("Only import transactions on/after")} <strong>{backfillAccount.name}</strong> {uiText("opening date")} ({backfillAccount.opening_date})</>}
+                      className="sms-checkbox-row"
+                    />
                     {backfillSummary.latestBalanceAfter != null && (
                       <small className="muted">
                         {uiText("Latest SMS reported balance:")}{" "}
@@ -1637,10 +1628,12 @@ export function SmsAutoCaptureModal({
                       <details><summary>{uiText("Preview messages")}</summary>
                         {group.items.slice(0, 5).map(({ d, label, body }, i) => <div key={i} className="sms-format-sample">
                           <strong>{label}</strong> {d.skipReason}
-                          {label === "Ready" && d.transaction && <label className="sms-checkbox-row">
-                            <input type="checkbox" checked={Boolean(rescuedByHash[d.smsHash])} onChange={e => selectRescues([d], e.target.checked)} />
-                            {money(d.transaction.amount, d.accountCurrency)} · {d.transaction.date} · {d.transaction.payee}
-                          </label>}
+                          {label === "Ready" && d.transaction && <Checkbox
+                            isSelected={Boolean(rescuedByHash[d.smsHash])}
+                            onChange={(checked) => selectRescues([d], checked)}
+                            label={<>{money(d.transaction.amount, d.accountCurrency)} · {d.transaction.date} · {d.transaction.payee}</>}
+                            className="sms-checkbox-row"
+                          />}
                           <p>{body}</p>
                         </div>)}
                         {group.count > 5 && <small className="muted">{uiText("Showing the first 5 examples of this format.")}</small>}
@@ -1682,11 +1675,13 @@ export function SmsAutoCaptureModal({
                           const raw = backfillRawByHash[decision.smsHash];
                           const safe = raw ? backfillReviewBody(raw.body) : "";
                           return <div key={decision.smsHash + ":" + index} className="sms-format-sample">
-                            <label className="sms-checkbox-row">
-                              <input type="checkbox" disabled={!allowed} checked={marked}
-                                onChange={event => requestSkippedReview([decision], event.target.checked)} />
-                              <span>{uiText("Unskip for review")} · {decision.sender} · {new Date(decision.timestampMs).toLocaleString()}</span>
-                            </label>
+                            <Checkbox
+                              isDisabled={!allowed}
+                              isSelected={marked}
+                              onChange={(checked) => requestSkippedReview([decision], checked)}
+                              label={<>{uiText("Unskip for review")} · {decision.sender} · {new Date(decision.timestampMs).toLocaleString()}</>}
+                              className="sms-checkbox-row"
+                            />
                             {safe ? <p>{maskForDisplay(safe)}</p> :
                               <p className="muted">{uiText("Verification or unavailable message body hidden.")}</p>}
                             {marked && <p role="status">{actionable

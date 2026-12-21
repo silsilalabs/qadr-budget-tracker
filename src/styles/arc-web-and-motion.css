@@ -670,5 +670,5 @@ dialog.modal[open] {
   .profile-page .profile-grid { grid-template-columns: minmax(0, 1fr); }
   .profile-card, .profile-side-col, .profile-hero-meta { min-width: 0; }
   .profile-hero-meta { overflow-wrap: anywhere; }
-  .profile-label input { max-width: 100%; }
+  .profile-label .sl-control { max-width: 100%; }
 }

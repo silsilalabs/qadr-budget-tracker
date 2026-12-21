@@ -1,4 +1,12 @@
-import { Alert, Button, Icon as UiIcon, IconButton, SegmentedControl } from "@silsilalabs/ui";
+import {
+  Alert,
+  Button,
+  Icon as UiIcon,
+  IconButton,
+  SegmentedControl,
+  PasswordField,
+  TextField,
+} from "@silsilalabs/ui";
 import React, { useEffect, useState } from "react";
 import { ArrowRight, Eye, EyeOff, Moon, Sun } from "lucide-react";
 import { BackendError, MfaRequiredError } from "../backend";
@@ -373,9 +381,8 @@ export function MobileAuth({
                   {uiText("Verification code")}
                 </label>
               </div>
-              <input
+              <TextField
                 id="m-otp"
-                className="m-input"
                 required
                 autoFocus
                 autoComplete="one-time-code"
@@ -427,9 +434,8 @@ export function MobileAuth({
                   {t("auth.email")}
                 </label>
               </div>
-              <input
+              <TextField
                 id="m-reset-email"
-                className="m-input"
                 required
                 type="email"
                 autoComplete="email"
@@ -481,9 +487,8 @@ export function MobileAuth({
                   {uiText("Reset token")}
                 </label>
               </div>
-              <input
+              <TextField
                 id="m-reset-token"
-                className="m-input"
                 required
                 autoComplete="off"
                 value={resetToken}
@@ -497,11 +502,9 @@ export function MobileAuth({
                   {uiText("New password")}
                 </label>
               </div>
-              <input
+              <PasswordField
                 id="m-reset-pw"
-                className="m-input"
                 required
-                type="password"
                 minLength={8}
                 autoComplete="new-password"
                 value={resetPassword}
@@ -515,11 +518,9 @@ export function MobileAuth({
                   {uiText("Confirm new password")}
                 </label>
               </div>
-              <input
+              <PasswordField
                 id="m-reset-pw2"
-                className="m-input"
                 required
-                type="password"
                 minLength={8}
                 autoComplete="new-password"
                 value={resetPasswordConfirm}
@@ -574,9 +575,8 @@ export function MobileAuth({
                     {t("auth.email")}
                   </label>
                 </div>
-                <input
+                <TextField
                   id="m-email"
-                  className="m-input"
                   required
                   type="email"
                   autoComplete="email"

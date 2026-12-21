@@ -1,4 +1,4 @@
-import { Alert, Button, IconButton } from "@silsilalabs/ui";
+import { Alert, Button, IconButton, TextField } from "@silsilalabs/ui";
 import { BRAND } from "./brand.ts";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
@@ -218,39 +218,37 @@ export function SettingsDialog({
             ))}
           </div>
           {activeSettings.confirm_foreign_mode === "above_threshold" && (
-            <label style={{ display: "block", marginTop: "10px" }}>
-              <span className="muted small">
-                {t("fx.confirmThreshold")} ({activeSettings.reporting_currency})
-              </span>
-              <input
+            <div style={{ display: "block", marginTop: "10px" }}>
+              <TextField
+                label={<>{t("fx.confirmThreshold")} ({activeSettings.reporting_currency})</>}
                 type="text"
                 inputMode="decimal"
                 value={thresholdText}
                 onChange={(e) => setThresholdText(e.target.value)}
                 onBlur={() => {
-                  try {
-                    const minorVal = parseCurrencyMinor(
-                      thresholdText,
-                      activeSettings.reporting_currency,
-                    );
-                    if (minorVal >= 0) {
-                      onSaveUserSettings({
-                        ...activeSettings,
-                        confirm_foreign_threshold: minorVal,
-                      });
-                    }
-                  } catch {
-                    setThresholdText(
-                      formatCurrencyInput(
-                        activeSettings.confirm_foreign_threshold,
-                        activeSettings.reporting_currency,
-                      ),
-                    );
+                try {
+                  const minorVal = parseCurrencyMinor(
+                    thresholdText,
+                    activeSettings.reporting_currency,
+                  );
+                  if (minorVal >= 0) {
+                    onSaveUserSettings({
+                      ...activeSettings,
+                      confirm_foreign_threshold: minorVal,
+                    });
                   }
-                }}
+                } catch {
+                  setThresholdText(
+                    formatCurrencyInput(
+                      activeSettings.confirm_foreign_threshold,
+                      activeSettings.reporting_currency,
+                    ),
+                  );
+                }
+              }}
                 style={{ marginTop: "4px", maxWidth: "180px" }}
               />
-            </label>
+            </div>
           )}
         </fieldset>
       )}

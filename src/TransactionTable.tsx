@@ -17,10 +17,16 @@ import {
   Paperclip,
   Pencil,
   ReceiptText,
-  Search,
   Trash2,
 } from "lucide-react";
-import { Button, EmptyState, IconButton, SegmentedControl } from "@silsilalabs/ui";
+import {
+  Button,
+  EmptyState,
+  IconButton,
+  SegmentedControl,
+  Checkbox,
+  SearchField,
+} from "@silsilalabs/ui";
 import {
   formatCurrency,
   formatOriginalCurrencyPill,
@@ -899,15 +905,13 @@ export function TransactionsPanel({
         >
           {tr("tx.exportCsv")}
         </Button>
-        <label className="search">
-          <Search size={17} />
-          <input
-            aria-label={uiText("Search transactions")}
-            placeholder={tr("tx.searchPlaceholder")}
-            value={search}
-            onChange={(e) => onSearch(e.target.value)}
-          />
-        </label>
+        <SearchField
+          className="search-field"
+          aria-label={uiText("Search transactions")}
+          placeholder={tr("tx.searchPlaceholder")}
+          value={search}
+          onChange={(value) => onSearch(value)}
+        />
         <select
           aria-label={uiText("Filter account")}
           value={accountFilter}
@@ -1002,24 +1006,20 @@ export function TransactionsPanel({
           </div>
         )}
       <div className="panel-bleed bulk-toolbar">
-        <label className="selection-label">
-          <input
-            type="checkbox"
-            disabled={busy || loading || !pageIds.length}
-            checked={pageIds.length > 0 && selectedOnPage === pageIds.length}
-            onChange={(e) => {
-              const next = new Set(selected);
-              for (const id of pageIds) {
-                if (e.target.checked) next.add(id);
-                else next.delete(id);
-              }
-              onSelectionChange(next);
-            }}
-          />
-          {totalPages > 1
-            ? `Select all ${pageIds.length} on page`
-            : `Select all ${pageIds.length} results`}
-        </label>
+        <Checkbox
+          isDisabled={busy || loading || !pageIds.length}
+          isSelected={pageIds.length > 0 && selectedOnPage === pageIds.length}
+          onChange={(checked) => {
+            const next = new Set(selected);
+            for (const id of pageIds) {
+              if (checked) next.add(id);
+              else next.delete(id);
+            }
+            onSelectionChange(next);
+          }}
+          label={<>{totalPages > 1 ? `Select all ${pageIds.length} on page` : `Select all ${pageIds.length} results`}</>}
+          className="selection-label"
+        />
         <span>
           {selected.size} {uiText("selected ·")} {selectedOnPage}{" "}
           {uiText("on this page")}{" "}

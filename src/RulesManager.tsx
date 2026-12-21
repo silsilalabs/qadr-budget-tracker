@@ -17,7 +17,7 @@ import { CategoryOptions } from "./CategoryOptions";
 import { CATEGORY_EMPTY_LABELS } from "./categoryOptions";
 import { confirmDialog } from "./dialogStore";
 import { formatCurrencyInput, parseCurrencyMinor } from "./currency";
-import { Button, IconButton, TextField } from "@silsilalabs/ui";
+import { Button, IconButton, TextField, Checkbox } from "@silsilalabs/ui";
 
 type RuleDraft = Omit<TransactionRule, "id">;
 
@@ -330,14 +330,12 @@ export function RulesManagerModal({
             />
           </div>
 
-          <label className="checkbox-inline">
-            <input
-              type="checkbox"
-              checked={enabled}
-              onChange={(e) => setEnabled(e.target.checked)}
-            />{" "}
-            {uiText("Rule enabled")}{" "}
-          </label>
+          <Checkbox
+            isSelected={enabled}
+            onChange={(checked) => setEnabled(checked)}
+            label={uiText("Rule enabled")}
+            className="checkbox-inline"
+          />
 
           {error && (
             <div className="error" role="alert">

@@ -19,7 +19,7 @@ import {
   estimatedTransactions,
 } from "./multiCurrency";
 import { formatLocalizedDate, translateText as uiText } from "./i18n";
-import { Button, IconButton } from "@silsilalabs/ui";
+import { Button, IconButton, TextField } from "@silsilalabs/ui";
 
 export function ConfirmAmountsModal({
   ledger,
@@ -311,11 +311,9 @@ export function ConfirmAmountsModal({
                         gap: "10px",
                       }}
                     >
-                      <label style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
-                        <span style={{ fontSize: "0.82rem", fontWeight: 600 }}>
-                          Actual amount charged ({accCurr})
-                        </span>
-                        <input
+                      <div style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
+                        <TextField
+                          label={<>Actual amount charged ({accCurr})</>}
                           type="text"
                           inputMode="decimal"
                           value={inputText}
@@ -323,13 +321,13 @@ export function ConfirmAmountsModal({
                           placeholder={formatCurrencyInput(0, accCurr)}
                           onChange={(e) => setInputText(e.target.value)}
                           onKeyDown={(e) => {
-                            if (e.key === "Enter") {
-                              e.preventDefault();
-                              void handleConfirmInput(tx);
-                            }
-                          }}
+                          if (e.key === "Enter") {
+                            e.preventDefault();
+                            void handleConfirmInput(tx);
+                          }
+                        }}
                         />
-                      </label>
+                      </div>
 
                       <div
                         style={{

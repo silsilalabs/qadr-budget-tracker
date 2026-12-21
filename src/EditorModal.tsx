@@ -18,7 +18,15 @@ import {
   Wand2,
   X,
 } from "lucide-react";
-import { Alert, Button, IconButton, SegmentedControl, TextArea, TextField } from "@silsilalabs/ui";
+import {
+  Alert,
+  Button,
+  IconButton,
+  SegmentedControl,
+  TextArea,
+  TextField,
+  Checkbox,
+} from "@silsilalabs/ui";
 import { ColorPicker, EmojiField } from "./Appearance";
 import {
   computeImpliedRate,
@@ -1195,9 +1203,9 @@ export function Editor({
               </div>
             ) : (
               <div className="form-row">
-                <label style={{ flex: 2 }}>
-                  {uiText("Amount")} ({txCurrency})
-                  <input
+                <div style={{ flex: 2 }}>
+                  <TextField
+                    label={<>{uiText("Amount")} ({txCurrency})</>}
                     name="original_amount"
                     autoFocus
                     required
@@ -1205,16 +1213,16 @@ export function Editor({
                     placeholder={formatCurrencyInput(0, txCurrency)}
                     value={originalAmountText}
                     onChange={(e) => {
-                      const next = e.target.value;
-                      setOriginalAmountText(next);
-                      if (!isForeign) {
-                        setAmountText(next);
-                      } else if (!userEditedAccountAmount) {
-                        syncAccountFromOriginal(next, txCurrency, fxRateText);
-                      }
-                    }}
+                    const next = e.target.value;
+                    setOriginalAmountText(next);
+                    if (!isForeign) {
+                      setAmountText(next);
+                    } else if (!userEditedAccountAmount) {
+                      syncAccountFromOriginal(next, txCurrency, fxRateText);
+                    }
+                  }}
                   />
-                </label>
+                </div>
                 <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: "6px" }}>
                   <span className="field-label">{uiText("Currency")}</span>
                   <CurrencyPicker
@@ -1507,14 +1515,14 @@ export function Editor({
                       }))}
                     />
                     {sharePart === "custom" && (
-                      <input
+                      <TextField
                         aria-label={uiText("Shared amount")}
                         inputMode="decimal"
                         value={shareText}
                         onChange={(e) => {
-                          setShareAutoPercent(null);
-                          setShareText(e.target.value);
-                        }}
+                        setShareAutoPercent(null);
+                        setShareText(e.target.value);
+                      }}
                         placeholder={accCurr}
                       />
                     )}
@@ -1646,33 +1654,33 @@ export function Editor({
                           <option value="">{uiText(CATEGORY_EMPTY_LABELS.none)}</option>
                           <CategoryOptions categories={ledger.categories} />
                         </select>
-                        <input
+                        <TextField
                           aria-label={`Split ${idx + 1} amount`}
                           inputMode="decimal"
                           placeholder={formatCurrencyInput(0, accCurr)}
                           value={row.amountText}
                           onChange={(e) =>
-                            setSplits((rows) =>
-                              rows.map((r, i) =>
-                                i === idx
-                                  ? { ...r, amountText: e.target.value }
-                                  : r,
-                              ),
-                            )
-                          }
+                          setSplits((rows) =>
+                            rows.map((r, i) =>
+                              i === idx
+                                ? { ...r, amountText: e.target.value }
+                                : r,
+                            ),
+                          )
+                        }
                         />
-                        <input
+                        <TextField
                           aria-label={`Split ${idx + 1} notes`}
                           maxLength={200}
                           placeholder={uiText("Note")}
                           value={row.notes}
                           onChange={(e) =>
-                            setSplits((rows) =>
-                              rows.map((r, i) =>
-                                i === idx ? { ...r, notes: e.target.value } : r,
-                              ),
-                            )
-                          }
+                          setSplits((rows) =>
+                            rows.map((r, i) =>
+                              i === idx ? { ...r, notes: e.target.value } : r,
+                            ),
+                          )
+                        }
                         />
                         <IconButton
                           icon={Trash2}
@@ -2243,20 +2251,18 @@ export function Editor({
                       <span className="muted">{uiText("Optional")}</span>
                     </span>
                     {personalAccounts.map((a) => (
-                      <label key={a.id} className="checkbox-inline">
-                        <input
-                          type="checkbox"
-                          checked={catShareAccounts.includes(a.id)}
-                          onChange={(e) =>
-                            setCatShareAccounts((ids) =>
-                              e.target.checked
-                                ? [...ids, a.id]
-                                : ids.filter((id) => id !== a.id),
-                            )
-                          }
-                        />
-                        {a.name}
-                      </label>
+                      <Checkbox
+                        key={a.id}
+                        isSelected={catShareAccounts.includes(a.id)}
+                        onChange={(checked) =>
+                          setCatShareAccounts((ids) =>
+                            checked
+                              ? [...ids, a.id]
+                              : ids.filter((id) => id !== a.id),
+                          )}
+                        label={a.name}
+                        className="checkbox-inline"
+                      />
                     ))}
                   </>
                 )}

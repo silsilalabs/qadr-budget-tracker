@@ -15,7 +15,7 @@ import {
   type previewCsv,
 } from "./csv";
 import type { TransferDecision, TransferMatch } from "./transferMatch";
-import { Button } from "@silsilalabs/ui";
+import { Button, Checkbox } from "@silsilalabs/ui";
 
 type CsvPreviewRow = ReturnType<typeof previewCsv>[number];
 
@@ -295,20 +295,18 @@ export function CsvReviewSection({
             </p>
           )}
           {presentKinds.map((kind) => (
-            <label className="csv-check" key={kind}>
-              <input
-                type="checkbox"
-                disabled={busy || done}
-                checked={includeDuplicates[kind]}
-                onChange={(e) =>
-                  onSetIncludeDuplicates({
-                    ...includeDuplicates,
-                    [kind]: e.target.checked,
-                  })
-                }
-              />{" "}
-              {uiText(DUPLICATE_LABELS[kind].include)} ({duplicateCounts[kind]})
-            </label>
+            <Checkbox
+              key={kind}
+              isDisabled={busy || done}
+              isSelected={includeDuplicates[kind]}
+              onChange={(checked) =>
+                onSetIncludeDuplicates({
+                  ...includeDuplicates,
+                  [kind]: checked,
+                })}
+              label={<>{uiText(DUPLICATE_LABELS[kind].include)} ({duplicateCounts[kind]})</>}
+              className="csv-check"
+            />
           ))}
           <label>
             {" "}
@@ -368,23 +366,21 @@ export function CsvReviewSection({
                 {visible.map((r) => (
                   <tr key={r.index}>
                     <td>
-                      <input
-                        type="checkbox"
+                      <Checkbox
                         aria-label={`Include row ${r.index + 1}`}
-                        disabled={
-                          busy ||
-                          done ||
-                          !r.transaction ||
-                          skipped(r)
-                        }
-                        checked={
-                          !!r.transaction &&
-                          !excluded.has(r.index) &&
-                          !skipped(r)
-                        }
-                        onChange={(e) =>
-                          onToggleExcluded(r.index, e.target.checked)
-                        }
+                        isDisabled={
+                        busy ||
+                        done ||
+                        !r.transaction ||
+                        skipped(r)
+                      }
+                        isSelected={
+                        !!r.transaction &&
+                        !excluded.has(r.index) &&
+                        !skipped(r)
+                      }
+                        onChange={(checked) =>
+                        onToggleExcluded(r.index, checked)}
                       />
                     </td>
                     <td>{r.index + skip + (header ? 2 : 1)}</td>

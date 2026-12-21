@@ -161,7 +161,7 @@ test.describe("Activity page", () => {
     page,
   }) => {
     await openActivity(page);
-    const search = page.getByRole("textbox", {
+    const search = page.getByRole("searchbox", {
       name: "Search transactions",
       exact: true,
     });
@@ -296,7 +296,7 @@ test.describe("Activity page", () => {
     await next.click();
     await expect(page.getByText("Page 2 of 2", { exact: true })).toBeVisible();
     await page
-      .getByRole("textbox", { name: "Search transactions", exact: true })
+      .getByRole("searchbox", { name: "Search transactions", exact: true })
       .fill("Test paged row");
     await expect(page.getByText("Page 1 of 2", { exact: true })).toBeVisible();
     await expect(page.getByText("Showing 1–50 of 60", { exact: true })).toBeVisible();
@@ -535,7 +535,7 @@ test.describe("Activity page", () => {
     await categoryFilter.selectOption({ label: "All categories" });
     await rowCheckbox(page, "Spinneys").check();
     await expect(page.getByText(/^1 selected · 1 on this page/)).toBeVisible();
-    await page.getByRole("textbox", { name: "Search transactions", exact: true }).fill("ENOC");
+    await page.getByRole("searchbox", { name: "Search transactions", exact: true }).fill("ENOC");
     await expect(page.getByText(/^0 selected · 0 on this page/)).toBeVisible();
   });
 
@@ -598,7 +598,7 @@ test.describe("Activity page", () => {
   }) => {
     await openActivity(page);
     const quickAdd = page.getByRole("dialog", { name: "Add transaction" });
-    const search = page.getByRole("textbox", {
+    const search = page.getByRole("searchbox", {
       name: "Search transactions",
       exact: true,
     });
@@ -669,7 +669,7 @@ test.describe("Activity page", () => {
   test("Export CSV downloads the rows the filters show", async ({ page }) => {
     await openActivity(page);
     await page
-      .getByRole("textbox", { name: "Search transactions", exact: true })
+      .getByRole("searchbox", { name: "Search transactions", exact: true })
       .fill("Spinneys");
     await expect(rows(page)).toHaveCount(1);
     const downloadPromise = page.waitForEvent("download");

@@ -1,4 +1,4 @@
-import { Button, Chip, EmptyState, IconButton } from "@silsilalabs/ui";
+import { Button, Chip, EmptyState, IconButton, TextField } from "@silsilalabs/ui";
 import { compareTxNewestFirst } from "../ordering";
 import { useItemActions } from "../itemActions";
 import { useMemo } from "react";
@@ -156,29 +156,28 @@ export function MobileTransactions({
       </div>
 
       {/* Search Pill */}
-      <div className="m-search-wrap" data-tour="apk-tx-search">
-        <span className="m-search-icon" aria-hidden>
-          <Search size={15} />
-        </span>
-        <input
-          type="search"
-          className="m-search-input"
-          aria-label={uiText("Search merchant, category, note…")}
-          placeholder={uiText("Search merchant, category, note…")}
-          value={search}
-          onChange={(e) => onSearch(e.target.value)}
-        />
-        {search && (
-          <IconButton
-            icon={X}
-            label={uiText("Clear search")}
-            variant="text"
-            size="sm"
-            className="m-search-clear"
-            onClick={() => onSearch("")}
-          />
-        )}
-      </div>
+      <TextField
+        containerClassName="m-search-wrap"
+        data-tour="apk-tx-search"
+        leading={<Search size={15} aria-hidden />}
+        trailing={
+          search ? (
+            <IconButton
+              icon={X}
+              label={uiText("Clear search")}
+              variant="text"
+              size="sm"
+              className="m-search-clear"
+              onClick={() => onSearch("")}
+            />
+          ) : undefined
+        }
+        type="search"
+        aria-label={uiText("Search merchant, category, note…")}
+        placeholder={uiText("Search merchant, category, note…")}
+        value={search}
+        onChange={(e) => onSearch(e.target.value)}
+      />
 
       {/* Filter Chips */}
       <div className="m-hscroll">

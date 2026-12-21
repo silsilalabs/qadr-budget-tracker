@@ -19,7 +19,7 @@ import {
   encryptedSampleReceipts,
   type EncryptedClusterPayload,
 } from "./sms/e2eCrypto";
-import { Button, IconButton } from "@silsilalabs/ui";
+import { Button, IconButton, TextField } from "@silsilalabs/ui";
 
 export function UnparsedSmsModal({
   items,
@@ -186,14 +186,12 @@ export function UnparsedSmsModal({
                   )}
                 </p>
                 <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
-                  <input
+                  <TextField
                     type="text"
                     value={passphrase}
                     onChange={(e) => setPassphrase(e.target.value)}
-                    style={{
-                      flex: "1 1 200px",
-                      fontFamily: "var(--font-mono, ui-monospace, monospace)",
-                    }}
+                    aria-label={uiText("Pairing passphrase")}
+                    containerClassName="passphrase-field"
                   />
                   <Button
                     variant="secondary"

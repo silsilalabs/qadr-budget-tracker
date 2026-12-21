@@ -26,7 +26,7 @@ import {
 import { ALL_SMS_BANKS as BANK_NAMES } from "./sms/bankTemplates";
 import { CategoryOptions } from "./CategoryOptions";
 import { CATEGORY_EMPTY_LABELS } from "./categoryOptions";
-import { Button, TextField } from "@silsilalabs/ui";
+import { Button, TextArea, TextField, Checkbox } from "@silsilalabs/ui";
 
 type Edit = Partial<Pick<ImportTransaction, "date" | "payee" | "category_id">>;
 
@@ -482,21 +482,19 @@ export function SmsImport({
               {uiText("Paste from clipboard")}{" "}
             </Button>
           </div>
-          <label>
-            <textarea
-              aria-label={uiText("Paste SMS")}
-              rows={6}
-              value={pasted}
-              disabled={!!fileMessages}
-              placeholder={
-                "Purchase of AED 45.00 with Debit Card ending 1234 at TALABAT, DUBAI. Avl Bal is AED 1,000.00"
-              }
-              onChange={(e) => {
-                resetInputs();
-                setPasted(e.target.value);
-              }}
-            />
-          </label>
+          <TextArea
+            aria-label={uiText("Paste SMS")}
+            rows={6}
+            value={pasted}
+            disabled={!!fileMessages}
+            placeholder={
+              "Purchase of AED 45.00 with Debit Card ending 1234 at TALABAT, DUBAI. Avl Bal is AED 1,000.00"
+            }
+            onChange={(e) => {
+              resetInputs();
+              setPasted(e.target.value);
+            }}
+          />
           <label>
             {" "}
             {uiText("Or upload SMS backup (.xml) or text file")}{" "}
@@ -520,15 +518,13 @@ export function SmsImport({
           {modelNote}
         </p>
         <section className="sms-learning" aria-label={uiText("Learning")}>
-          <label className="csv-check">
-            <input
-              type="checkbox"
-              checked={learnOn}
-              disabled={!settings || learningBusy || busy}
-              onChange={(e) => void setLearn(e.target.checked)}
-            />{" "}
-            {uiText("Learn from my categorisations")}{" "}
-          </label>
+          <Checkbox
+            isSelected={learnOn}
+            isDisabled={!settings || learningBusy || busy}
+            onChange={(checked) => void setLearn(checked)}
+            label={uiText("Learn from my categorisations")}
+            className="csv-check"
+          />
           <p className="muted small">
             {" "}
             {uiText(
@@ -648,25 +644,19 @@ export function SmsImport({
               {importable.filter((r) => r.duplicate).length}{" "}
               {uiText("possible duplicates")}{" "}
             </p>
-            <label className="csv-check">
-              <input
-                type="checkbox"
-                checked={includeDuplicates}
-                disabled={busy || done}
-                onChange={(e) => setIncludeDuplicates(e.target.checked)}
-              />{" "}
-              {uiText("Include possible duplicates")}{" "}
-            </label>
-            <label className="csv-check">
-              <input
-                type="checkbox"
-                checked={showSkipped}
-                onChange={(e) => setShowSkipped(e.target.checked)}
-              />{" "}
-              {uiText(
-                "Show skipped messages (OTPs, declined, internal moves)",
-              )}{" "}
-            </label>
+            <Checkbox
+              isSelected={includeDuplicates}
+              isDisabled={busy || done}
+              onChange={(checked) => setIncludeDuplicates(checked)}
+              label={uiText("Include possible duplicates")}
+              className="csv-check"
+            />
+            <Checkbox
+              isSelected={showSkipped}
+              onChange={(checked) => setShowSkipped(checked)}
+              label={uiText( "Show skipped messages (OTPs, declined, internal moves)", )}
+              className="csv-check"
+            />
             <div className="csv-table">
               <table>
                 <thead>
@@ -701,41 +691,39 @@ export function SmsImport({
                         }
                       >
                         <td>
-                          <input
-                            type="checkbox"
+                          <Checkbox
                             aria-label={`Include message ${r.index + 1}`}
-                            disabled={
-                              busy ||
-                              done ||
-                              !t ||
-                              (r.duplicate && !includeDuplicates)
-                            }
-                            checked={
-                              !!t &&
-                              !excluded.has(r.index) &&
-                              (!r.duplicate || includeDuplicates)
-                            }
-                            onChange={(e) =>
-                              setExcluded((prev) => {
-                                const next = new Set(prev);
-                                if (e.target.checked) next.delete(r.index);
-                                else next.add(r.index);
-                                return next;
-                              })
-                            }
+                            isDisabled={
+                            busy ||
+                            done ||
+                            !t ||
+                            (r.duplicate && !includeDuplicates)
+                          }
+                            isSelected={
+                            !!t &&
+                            !excluded.has(r.index) &&
+                            (!r.duplicate || includeDuplicates)
+                          }
+                            onChange={(checked) =>
+                            setExcluded((prev) => {
+                              const next = new Set(prev);
+                              if (checked) next.delete(r.index);
+                              else next.add(r.index);
+                              return next;
+                            })}
                           />
                         </td>
                         <td>
                           {t ? (
-                            <input
+                            <TextField
                               type="date"
                               aria-label={`Date for message ${r.index + 1}`}
                               value={t.date}
                               disabled={busy || done}
                               onChange={(e) =>
-                                e.target.value &&
-                                edit(r.index, { date: e.target.value })
-                              }
+                              e.target.value &&
+                              edit(r.index, { date: e.target.value })
+                            }
                             />
                           ) : (
                             "—"
@@ -751,14 +739,14 @@ export function SmsImport({
                         </td>
                         <td>
                           {t ? (
-                            <input
+                            <TextField
                               aria-label={`Payee for message ${r.index + 1}`}
                               value={t.payee}
                               maxLength={120}
                               disabled={busy || done}
                               onChange={(e) =>
-                                edit(r.index, { payee: e.target.value })
-                              }
+                              edit(r.index, { payee: e.target.value })
+                            }
                             />
                           ) : (
                             <small className="muted" title={r.display}>

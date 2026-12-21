@@ -91,7 +91,7 @@ test.describe("Recurring page", () => {
     const typeFilter = page.getByRole("combobox", {
       name: "Filter recurring type",
     });
-    const search = page.getByRole("textbox", {
+    const search = page.getByRole("searchbox", {
       name: "Search recurring schedules",
     });
 

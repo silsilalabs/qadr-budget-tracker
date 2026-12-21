@@ -98,7 +98,7 @@
   align-items: center;
 }
 
-.security-inline-form input {
+.security-inline-form .sl-field {
   flex: 1;
 }
 

@@ -299,6 +299,13 @@ body.is-apk-mode dialog.modal .modal-actions {
   gap: 4px;
 }
 
+.m-field .sl-control {
+  min-block-size: 44px;
+  border-radius: 14px;
+  border-color: var(--m-border);
+  background: var(--m-surface);
+}
+
 .m-field-head {
   display: flex;
   align-items: center;
@@ -1008,45 +1015,28 @@ body.is-apk-mode dialog.modal .modal-actions {
   margin-top: 2px;
 }
 
-.m-search-wrap {
-  position: relative;
-  display: flex;
-  align-items: center;
-}
-
-.m-search-icon {
-  position: absolute;
-  inset-inline-start: 13px;
-  color: var(--m-muted);
-  pointer-events: none;
-  display: flex;
-}
-
-.m-search-input {
-  width: 100%;
-  height: 42px;
-  padding-inline-start: 38px;
-  padding-inline-end: 34px;
+.m-search-wrap .sl-control {
+  min-block-size: 42px;
   border-radius: 15px;
-  border: 1px solid var(--m-border);
+  border-color: var(--m-border);
   background: var(--m-surface);
-  color: var(--m-text);
-  font-size: 13.5px;
-  outline: none;
+  color: var(--m-muted);
 }
+
+.m-search-wrap .sl-control__input {
+  min-block-size: 40px;
+  font-size: 13.5px;
+  color: var(--m-text);
+}
+
+
 
 .m-search-clear {
-  position: absolute;
-  inset-inline-end: 7px;
-  width: 26px;
-  height: 26px;
-  border: 0;
+  min-block-size: 26px;
+  min-inline-size: 26px;
   border-radius: 999px;
   background: var(--m-surface-2);
   color: var(--m-text-2);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
 }
 
 .m-group-head {

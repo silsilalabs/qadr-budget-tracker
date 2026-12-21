@@ -2,7 +2,7 @@ import { translateText as uiText } from "./i18n";
 import { useMemo, useState } from "react";
 import { Search, Smile } from "lucide-react";
 import { emojiGroups, searchEmojis } from "./emojiData";
-import { Button } from "@silsilalabs/ui";
+import { Button, TextField } from "@silsilalabs/ui";
 
 const palette = [
   "#1d5b48",
@@ -130,9 +130,9 @@ export function EmojiField({ defaultValue = "" }: { defaultValue?: string }) {
       </div>
       {open && (
         <div className="emoji-panel">
-          <div className="emoji-search">
-            <Search size={16} aria-hidden />
-            <input
+          <TextField
+              containerClassName="emoji-search"
+              leading={<Search size={16} aria-hidden />}
               type="search"
               autoFocus
               aria-label={uiText("Search emojis")}
@@ -140,14 +140,13 @@ export function EmojiField({ defaultValue = "" }: { defaultValue?: string }) {
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               onKeyDown={(e) => {
-                // Enter picks the first result instead of submitting the form.
-                if (e.key === "Enter") {
-                  e.preventDefault();
-                  if (shown[0]) pick(shown[0]);
-                }
-              }}
+              // Enter picks the first result instead of submitting the form.
+              if (e.key === "Enter") {
+                e.preventDefault();
+                if (shown[0]) pick(shown[0]);
+              }
+            }}
             />
-          </div>
           {!searching && (
             <div
               className="emoji-tabs"
@@ -189,22 +188,20 @@ export function EmojiField({ defaultValue = "" }: { defaultValue?: string }) {
               </button>
             ))}
           </div>
-          <label className="emoji-custom">
-            {" "}
-            {uiText("Or type or paste any emoji")}{" "}
-            <input
-              maxLength={32}
-              value={emoji}
-              placeholder={uiText("e.g. 🏦")}
-              onChange={(e) => setEmoji(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") {
-                  e.preventDefault();
-                  setOpen(false);
-                }
-              }}
-            />
-          </label>
+          <TextField
+            label={uiText("Or type or paste any emoji")}
+            containerClassName="emoji-custom"
+            maxLength={32}
+            value={emoji}
+            placeholder={uiText("e.g. 🏦")}
+            onChange={(e) => setEmoji(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                setOpen(false);
+              }
+            }}
+          />
         </div>
       )}
     </div>

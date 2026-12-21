@@ -16,7 +16,7 @@ import {
   type AppLockConfig,
   type StorageLike,
 } from "./appLockState";
-import { Button, TextField } from "@silsilalabs/ui";
+import { Button, TextField, Checkbox } from "@silsilalabs/ui";
 
 export function SecuritySettings({
   session,
@@ -420,7 +420,7 @@ export function SecuritySettings({
                 onSubmit={submitVerifyToken}
                 className="security-inline-form"
               >
-                <input
+                <TextField
                   required
                   value={verifyToken}
                   onChange={(e) => setVerifyToken(e.target.value)}
@@ -637,16 +637,13 @@ export function SecuritySettings({
                 <option value={30}>{uiText("30 minutes")}</option>
               </select>
             </label>
-            <label className="security-checkbox">
-              <input
-                type="checkbox"
-                checked={lockOnReopen}
-                onChange={(e) =>
-                  updateLockPreferences(lockIdleMinutes, e.target.checked)
-                }
-              />
-              <span>{uiText("Lock when reopening the app")}</span>
-            </label>
+            <Checkbox
+              isSelected={lockOnReopen}
+              onChange={(checked) =>
+                updateLockPreferences(lockIdleMinutes, checked)}
+              label={uiText("Lock when reopening the app")}
+              className="security-checkbox"
+            />
           </div>
         )}
 
@@ -785,7 +782,7 @@ export function SecuritySettings({
               onSubmit={submitEmailRequest}
               className="security-inline-form"
             >
-              <input
+              <TextField
                 required
                 type="email"
                 value={newEmail}

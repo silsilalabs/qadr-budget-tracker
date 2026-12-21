@@ -51,7 +51,7 @@ import { CategoryOptions } from "./CategoryOptions";
 import { CATEGORY_EMPTY_LABELS } from "./categoryOptions";
 import { currencyForAccount } from "./amountCurrency";
 import { formatCurrencyInput, parseCurrencyMinor } from "./currency";
-import { Button, IconButton, Chip, TextField } from "@silsilalabs/ui";
+import { Button, IconButton, Chip, TextField, Checkbox, TextArea } from "@silsilalabs/ui";
 
 interface RowDraft {
   account_id?: string;
@@ -512,13 +512,13 @@ export function CaptureAlertsModal({
               <ClipboardPaste size={15} /> {uiText("Paste from clipboard")}{" "}
             </Button>
           </div>
-          <textarea
+          <TextArea
             rows={2}
             value={pasteText}
             disabled={pasteBusy}
             placeholder={uiText(
-              "Or paste a UAE bank SMS/email alert here (Liv, Mashreq, ADCB, FAB, ADIB, ENBD)…",
-            )}
+            "Or paste a UAE bank SMS/email alert here (Liv, Mashreq, ADCB, FAB, ADIB, ENBD)…",
+          )}
             onChange={(e) => setPasteText(e.target.value)}
           />
           {pasteText.trim() && (
@@ -893,7 +893,7 @@ export function CaptureAlertsModal({
                   <div
                     style={{ display: "flex", gap: "6px", marginTop: "4px" }}
                   >
-                    <input type="text" readOnly value={webhookUrl} />
+                    <TextField type="text" readOnly value={webhookUrl} />
                     <Button
                       variant="secondary"
                       type="button"
@@ -946,7 +946,7 @@ export function CaptureAlertsModal({
                     <div
                       style={{ display: "flex", gap: "6px", marginTop: "4px" }}
                     >
-                      <input type="text" readOnly value={revealedToken} />
+                      <TextField type="text" readOnly value={revealedToken} />
                       <Button
                         variant="secondary"
                         type="button"
@@ -963,17 +963,14 @@ export function CaptureAlertsModal({
 
                 {tokenInfo && (
                   <div className="csv-grid">
-                    <label className="csv-check">
-                      <input
-                        type="checkbox"
-                        checked={tokenInfo.enabled}
-                        disabled={tokenBusy}
-                        onChange={(e) =>
-                          void handleToggleEnabled(e.target.checked)
-                        }
-                      />{" "}
-                      {uiText("Enable inbound webhook")}{" "}
-                    </label>
+                    <Checkbox
+                      isSelected={tokenInfo.enabled}
+                      isDisabled={tokenBusy}
+                      onChange={(checked) =>
+                        void handleToggleEnabled(checked)}
+                      label={uiText("Enable inbound webhook")}
+                      className="csv-check"
+                    />
                     <label>
                       {" "}
                       {uiText("Default account for alerts")}{" "}

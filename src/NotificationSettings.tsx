@@ -24,7 +24,7 @@ import {
   platformBridge,
 } from "./mobile/platformBridge";
 import "./styles/notifications.css";
-import { Button } from "@silsilalabs/ui";
+import { Button, Checkbox, Switch, TextField } from "@silsilalabs/ui";
 
 const DIGEST_DAYS: { value: DigestDay; label: string }[] = [
   { value: "sun", label: "Sunday" },
@@ -334,28 +334,27 @@ export function NotificationSettings({
         </p>
       )}
 
-      <label className="notifications-master">
+      <div className="notifications-master">
         <span>
           <Bell size={14} style={{ verticalAlign: "-2px", marginRight: 6 }} />{" "}
           {uiText("Email notifications")}{" "}
         </span>
-        <input
-          type="checkbox"
-          checked={prefs.email_enabled}
-          disabled={disabled}
-          onChange={(e) =>
+        <Switch
+          aria-label={uiText("Email notifications")}
+          isSelected={prefs.email_enabled}
+          isDisabled={disabled}
+          onChange={(checked) =>
             update({
-              email_enabled: e.target.checked,
+              email_enabled: checked,
               channels: {
                 ...(prefs.channels ?? {}),
-                email: e.target.checked,
+                email: checked,
               },
-            })
-          }
+            })}
         />
-      </label>
+      </div>
 
-      <label className="notifications-master">
+      <div className="notifications-master">
         <span>
           <Smartphone
             size={14}
@@ -363,23 +362,23 @@ export function NotificationSettings({
           />{" "}
           {uiText("Push notifications (account preference)")}{" "}
         </span>
-        <input
-          type="checkbox"
-          checked={pushChannelEnabled}
-          disabled={disabled}
-          onChange={(e) => {
+        <Switch
+          aria-label={uiText("Push notifications (account preference)")}
+          isSelected={pushChannelEnabled}
+          isDisabled={disabled}
+          onChange={(checked) => {
             update({
               channels: {
                 ...(prefs.channels ?? {}),
-                push: e.target.checked,
+                push: checked,
               },
             });
-            if (e.target.checked) void askPhonePermission();
+            if (checked) void askPhonePermission();
           }}
         />
-      </label>
+      </div>
 
-      <label className="notifications-master">
+      <div className="notifications-master">
         <span>
           <Smartphone size={14} className="notifications-icon" />
           {uiText("Household activity")}{" "}
@@ -389,21 +388,21 @@ export function NotificationSettings({
             )}
           </span>
         </span>
-        <input
-          type="checkbox"
-          checked={pushChannelEnabled && prefs.channels?.household !== false}
-          disabled={disabled || !pushChannelEnabled}
-          onChange={(e) => {
+        <Switch
+          aria-label={uiText("Household activity")}
+          isSelected={pushChannelEnabled && prefs.channels?.household !== false}
+          isDisabled={disabled || !pushChannelEnabled}
+          onChange={(checked) => {
             update({
               channels: {
                 ...(prefs.channels ?? {}),
-                household: e.target.checked,
+                household: checked,
               },
             });
-            if (e.target.checked) void askPhonePermission();
+            if (checked) void askPhonePermission();
           }}
         />
-      </label>
+      </div>
 
       {isAndroidApp && !demo && (
         <div className="notifications-master">
@@ -438,7 +437,7 @@ export function NotificationSettings({
       )}
 
       {!isAndroidApp && (
-      <label className="notifications-master">
+      <div className="notifications-master">
         <span>
           <Smartphone
             size={14}
@@ -466,20 +465,20 @@ export function NotificationSettings({
                     ? uiText("Not configured")
                     : uiText("Not subscribed")}
           </span>
-          <input
-            type="checkbox"
-            checked={isBrowserSubscribed}
-            disabled={
+          <Switch
+            aria-label={uiText("Push notifications (this browser)")}
+            isSelected={isBrowserSubscribed}
+            isDisabled={
               demo ||
               disabled ||
               !pushServerSupported ||
               !browserSupported ||
               !vapidConfigured
             }
-            onChange={(e) => void handleToggleBrowserPush(e.target.checked)}
+            onChange={(checked) => void handleToggleBrowserPush(checked)}
           />
         </span>
-      </label>
+      </div>
       )}
 
       {!demo && !isAndroidApp && pushStatus === "not_configured" && (
@@ -498,87 +497,70 @@ export function NotificationSettings({
 
       <div className="notifications-events">
         <div className="notifications-row">
-          <label>
-            <input
-              type="checkbox"
-              checked={prefs.upcoming_bill_enabled}
-              disabled={disabled || !anyChannelEnabled}
-              onChange={(e) =>
-                update({ upcoming_bill_enabled: e.target.checked })
-              }
-            />
-            <span>{uiText("Upcoming bill due")}</span>
-          </label>
+          <Checkbox
+            isSelected={prefs.upcoming_bill_enabled}
+            isDisabled={disabled || !anyChannelEnabled}
+            onChange={(checked) =>
+              update({ upcoming_bill_enabled: checked })}
+            label={uiText("Upcoming bill due")}
+          />
           <span className="notifications-inline-input">
-            <input
+            <TextField
               type="number"
               min={1}
               max={30}
               aria-label={uiText("Days before bill due")}
               value={prefs.upcoming_bill_days}
               disabled={
-                disabled || !anyChannelEnabled || !prefs.upcoming_bill_enabled
-              }
+              disabled || !anyChannelEnabled || !prefs.upcoming_bill_enabled
+            }
               onChange={(e) => {
-                const val = Math.max(
-                  1,
-                  Math.min(30, Number(e.target.value) || 1),
-                );
-                update({ upcoming_bill_days: val });
-              }}
+              const val = Math.max(
+                1,
+                Math.min(30, Number(e.target.value) || 1),
+              );
+              update({ upcoming_bill_days: val });
+            }}
             />
             <span>{uiText("days before")}</span>
           </span>
         </div>
 
         <div className="notifications-row">
-          <label>
-            <input
-              type="checkbox"
-              checked={prefs.overdue_enabled}
-              disabled={disabled || !anyChannelEnabled}
-              onChange={(e) => update({ overdue_enabled: e.target.checked })}
-            />
-            <span>{uiText("Overdue recurring occurrence")}</span>
-          </label>
+          <Checkbox
+            isSelected={prefs.overdue_enabled}
+            isDisabled={disabled || !anyChannelEnabled}
+            onChange={(checked) => update({ overdue_enabled: checked })}
+            label={uiText("Overdue recurring occurrence")}
+          />
         </div>
 
         <div className="notifications-row">
-          <label>
-            <input
-              type="checkbox"
-              checked={prefs.budget_80_enabled}
-              disabled={disabled || !anyChannelEnabled}
-              onChange={(e) => update({ budget_80_enabled: e.target.checked })}
-            />
-            <span>{uiText("Monthly budget reaches 80%")}</span>
-          </label>
+          <Checkbox
+            isSelected={prefs.budget_80_enabled}
+            isDisabled={disabled || !anyChannelEnabled}
+            onChange={(checked) => update({ budget_80_enabled: checked })}
+            label={uiText("Monthly budget reaches 80%")}
+          />
         </div>
 
         <div className="notifications-row">
-          <label>
-            <input
-              type="checkbox"
-              checked={prefs.budget_100_enabled}
-              disabled={disabled || !anyChannelEnabled}
-              onChange={(e) => update({ budget_100_enabled: e.target.checked })}
-            />
-            <span>{uiText("Monthly budget exceeds 100%")}</span>
-          </label>
+          <Checkbox
+            isSelected={prefs.budget_100_enabled}
+            isDisabled={disabled || !anyChannelEnabled}
+            onChange={(checked) => update({ budget_100_enabled: checked })}
+            label={uiText("Monthly budget exceeds 100%")}
+          />
         </div>
 
         <div className="notifications-row">
-          <label>
-            <input
-              type="checkbox"
-              checked={prefs.weekly_digest_enabled}
-              disabled={disabled || !anyChannelEnabled}
-              onChange={(e) =>
-                update({ weekly_digest_enabled: e.target.checked })
-              }
-            />
-            <span>{uiText("Weekly summary digest")}</span>
-          </label>
+          <Checkbox
+            isSelected={prefs.weekly_digest_enabled}
+            isDisabled={disabled || !anyChannelEnabled}
+            onChange={(checked) =>
+              update({ weekly_digest_enabled: checked })}
+            label={uiText("Weekly summary digest")}
+          />
           <span className="notifications-inline-input">
             <select
               aria-label={uiText("Weekly digest day")}

@@ -19,7 +19,7 @@ import { errorMessage, plural, today, type Ledger } from "./domain";
 import { downloadBlob, transactionsToCsv } from "./export";
 import { brandFilePrefix } from "./brand";
 import { withoutHouseholdOwned } from "./demoHousehold";
-import { Button } from "@silsilalabs/ui";
+import { Button, Checkbox } from "@silsilalabs/ui";
 
 export function DataBackup({
   ledger,
@@ -335,20 +335,13 @@ export function DataBackup({
               </label>
             </fieldset>
 
-            <label className="data-backup-confirm">
-              <input
-                type="checkbox"
-                checked={confirmed}
-                disabled={disabled}
-                onChange={(e) => setConfirmed(e.target.checked)}
-              />
-              <span>
-                {" "}
-                {uiText(
-                  "I have reviewed the preview counts and want to restore this backup.",
-                )}{" "}
-              </span>
-            </label>
+            <Checkbox
+              isSelected={confirmed}
+              isDisabled={disabled}
+              onChange={(checked) => setConfirmed(checked)}
+              label={uiText( "I have reviewed the preview counts and want to restore this backup.", )}
+              className="data-backup-confirm"
+            />
 
             <div className="data-backup-restore-actions">
               <Button

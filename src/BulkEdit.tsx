@@ -9,7 +9,15 @@ import {
   Shuffle,
   X,
 } from "lucide-react";
-import { Alert, Button, IconButton, SegmentedControl } from "@silsilalabs/ui";
+import {
+  Alert,
+  Button,
+  IconButton,
+  SegmentedControl,
+  Checkbox,
+  TextArea,
+  TextField,
+} from "@silsilalabs/ui";
 import { editTransaction, sharedFields, type BulkChanges } from "./bulk";
 import { minor, type Kind, type Ledger, type Transaction } from "./domain";
 import { ImportProgress } from "./ImportProgress";
@@ -365,36 +373,22 @@ export function BulkEdit({
                 : []),
             ]}
           />
-          <label>
-            <span className="bulk-label">
-              <span>
-                {" "}
-                {uiText("Amount")}
-                {amountCurrency && (
-                  <>
-                    {" "}
-                    <span className="muted">{amountCurrency}</span>
-                  </>
-                )}
-              </span>
-              {keepLink("amount")}
-            </span>
-            <input
-              inputMode="decimal"
-              placeholder={
-                mixed("amount") ? uiText("Keep each amount") : "0.00"
-              }
-              value={form.amount ?? ""}
-              onChange={(e) =>
-                set({
-                  amount:
-                    mixed("amount") && e.target.value === ""
-                      ? undefined
-                      : e.target.value,
-                })
-              }
-            />
-          </label>
+          <TextField
+            label={<span className="bulk-label"><span>{uiText("Amount")}{amountCurrency && (<> <span className="muted">{amountCurrency}</span></>)}</span>{keepLink("amount")}</span>}
+            inputMode="decimal"
+            placeholder={
+              mixed("amount") ? uiText("Keep each amount") : "0.00"
+            }
+            value={form.amount ?? ""}
+            onChange={(e) =>
+              set({
+                amount:
+                  mixed("amount") && e.target.value === ""
+                    ? undefined
+                    : e.target.value,
+              })
+            }
+          />
           <div className="form-row">
             <label>
               {kind === "transfer" ? uiText("From account") : uiText("Account")}
@@ -513,63 +507,44 @@ export function BulkEdit({
               <small className="muted">{uiText("Keep each date")}</small>
             )}
           </label>
-          <label>
-            <span className="bulk-label">
-              {kind === "transfer"
-                ? uiText("Description")
-                : uiText("Payee / description")}
-              {keepLink("payee")}
-            </span>
-            <input
-              maxLength={160}
-              value={form.payee ?? ""}
-              placeholder={
-                mixed("payee")
-                  ? form.payee === undefined
-                    ? uiText("Keep each description")
-                    : uiText("Left empty, this clears every description")
-                  : kind === "income"
-                    ? "e.g. Monthly salary"
-                    : kind === "transfer"
-                      ? "e.g. Moving to savings"
-                      : "e.g. Spinneys"
-              }
-              onChange={(e) => set({ payee: e.target.value })}
-            />
-          </label>
-          <label>
-            <span className="bulk-label">
-              <span>
-                {" "}
-                {uiText("Notes")}{" "}
-                <span className="muted">{uiText("Optional")}</span>
-              </span>
-              {keepLink("notes")}
-            </span>
-            <textarea
-              maxLength={1000}
-              value={form.notes ?? ""}
-              placeholder={
-                mixed("notes")
-                  ? form.notes === undefined
-                    ? uiText("Keep each note")
-                    : uiText("Left empty, this clears every note")
-                  : uiText("Anything you’d like to remember")
-              }
-              onChange={(e) => set({ notes: e.target.value })}
-            />
-          </label>
+          <TextField
+            label={<span className="bulk-label">{kind === "transfer" ? uiText("Description") : uiText("Payee / description")}{keepLink("payee")}</span>}
+            maxLength={160}
+            value={form.payee ?? ""}
+            placeholder={
+              mixed("payee")
+                ? form.payee === undefined
+                  ? uiText("Keep each description")
+                  : uiText("Left empty, this clears every description")
+                : kind === "income"
+                  ? "e.g. Monthly salary"
+                  : kind === "transfer"
+                    ? "e.g. Moving to savings"
+                    : "e.g. Spinneys"
+            }
+            onChange={(e) => set({ payee: e.target.value })}
+          />
+          <TextArea
+            label={<span className="bulk-label"><span>{uiText("Notes")}</span>{keepLink("notes")}</span>}
+            optional
+            maxLength={1000}
+            value={form.notes ?? ""}
+            placeholder={
+              mixed("notes")
+                ? form.notes === undefined
+                  ? uiText("Keep each note")
+                  : uiText("Left empty, this clears every note")
+                : uiText("Anything you’d like to remember")
+            }
+            onChange={(e) => set({ notes: e.target.value })}
+          />
           {mixed("notes") && form.notes !== undefined && (
-            <label className="csv-check">
-              <input
-                type="checkbox"
-                checked={appendNotes}
-                onChange={(e) => setAppendNotes(e.target.checked)}
-              />{" "}
-              {uiText(
-                "Add to the end of each note instead of replacing it",
-              )}{" "}
-            </label>
+            <Checkbox
+              isSelected={appendNotes}
+              onChange={(checked) => setAppendNotes(checked)}
+              label={uiText( "Add to the end of each note instead of replacing it", )}
+              className="csv-check"
+            />
           )}
         </fieldset>
         <p className="form-hint" aria-live="polite">

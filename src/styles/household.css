@@ -34,7 +34,7 @@
   flex-wrap: wrap;
 }
 
-.household-inline-form input {
+.household-inline-form .sl-field {
   flex: 1 1 180px;
   min-width: 0;
 }
@@ -149,7 +149,8 @@
 }
 
 label.household-share-item,
-.household-share-item > label {
+.household-share-item > label,
+.household-share-item > .sl-field > .sl-choice {
   display: flex;
   align-items: center;
   justify-content: flex-start;
@@ -158,7 +159,8 @@ label.household-share-item,
   cursor: pointer;
 }
 
-.household-share-item > label {
+.household-share-item > label,
+.household-share-item > .sl-field {
   min-block-size: 44px;
   min-inline-size: 0;
   flex: 1;
@@ -345,7 +347,7 @@ label.household-share-item > span {
   flex-wrap: wrap;
   margin-block-start: var(--sl-space-2);
 }
-.share-part-row input {
+.share-part-row .sl-field {
   max-inline-size: 10rem;
 }
 

@@ -38,7 +38,7 @@ import { CsvReviewSection } from "./CsvReviewSection";
 import { CsvMissingCategories } from "./CsvMissingCategories";
 import { findEstimatedStatementMatches } from "./multiCurrency";
 import { HelpContextButton } from "./help/ContextualHelp";
-import { Button, TextField } from "@silsilalabs/ui";
+import { Button, TextField, Checkbox } from "@silsilalabs/ui";
 
 export function CsvImport({
   ledger,
@@ -881,34 +881,28 @@ export function CsvImport({
               </select>
             </label>
           </div>
-          <label className="csv-check">
-            <input
-              type="checkbox"
-              checked={header}
-              onChange={(e) => {
-                setHeader(e.target.checked);
-                setOptions((o) => ({ ...o, transfers: {} }));
-                resetRowChoices();
-              }}
-            />{" "}
-            {uiText("First row contains column names")}{" "}
-          </label>
-          <label className="csv-check">
-            <input
-              type="checkbox"
-              checked={options.split}
-              onChange={(e) => change("split", e.target.checked)}
-            />{" "}
-            {uiText("Separate debit / credit columns")}{" "}
-          </label>
-          <label className="csv-check">
-            <input
-              type="checkbox"
-              checked={options.flip}
-              onChange={(e) => change("flip", e.target.checked)}
-            />{" "}
-            {uiText("Flip amount signs")}{" "}
-          </label>
+          <Checkbox
+            isSelected={header}
+            onChange={(checked) => {
+              setHeader(checked);
+              setOptions((o) => ({ ...o, transfers: {} }));
+              resetRowChoices();
+            }}
+            label={uiText("First row contains column names")}
+            className="csv-check"
+          />
+          <Checkbox
+            isSelected={options.split}
+            onChange={(checked) => change("split", checked)}
+            label={uiText("Separate debit / credit columns")}
+            className="csv-check"
+          />
+          <Checkbox
+            isSelected={options.flip}
+            onChange={(checked) => change("flip", checked)}
+            label={uiText("Flip amount signs")}
+            className="csv-check"
+          />
           {!!columns.length && (
             <div className="csv-grid">
               {mapping("date", "Date *")}

@@ -75,7 +75,7 @@ import {
 import { HelpContextButton } from "./help/ContextualHelp";
 import { CategoryOptions } from "./CategoryOptions";
 import { CATEGORY_EMPTY_LABELS } from "./categoryOptions";
-import { Button, IconButton, SegmentedControl } from "@silsilalabs/ui";
+import { Button, IconButton, SegmentedControl, PasswordField, TextField } from "@silsilalabs/ui";
 
 type TriageTab = "staged" | "uncategorised" | "unparsed";
 
@@ -986,30 +986,15 @@ export function TriageInboxPage({
                     alignItems: "center",
                   }}
                 >
-                  <div
-                    style={{
-                      position: "relative",
-                      display: "inline-flex",
-                      alignItems: "center",
-                    }}
-                  >
-                    <Search
-                      size={14}
-                      style={{
-                        position: "absolute",
-                        left: "10px",
-                        opacity: 0.6,
-                        pointerEvents: "none",
-                      }}
-                    />
-                    <input
-                      type="search"
-                      value={search}
-                      onChange={(e) => setSearch(e.target.value)}
-                      placeholder={uiText("Filter merchants…")}
-                      style={{ paddingLeft: "30px", minWidth: "200px" }}
-                    />
-                  </div>
+                  <TextField
+                    leading={<Search size={14} aria-hidden />}
+                    type="search"
+                    aria-label={uiText("Filter merchants…")}
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                    placeholder={uiText("Filter merchants…")}
+                    containerClassName="triage-merchant-filter"
+                  />
                   <select
                     value={accountFilter}
                     onChange={(e) => setAccountFilter(e.target.value)}
@@ -1588,10 +1573,11 @@ export function TriageInboxPage({
           ) : (
             <>
               <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
-                <input
+                <TextField
                   type="search"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
+                  aria-label={uiText("Filter uncategorised merchants…")}
                   placeholder={uiText("Filter uncategorised merchants…")}
                   style={{ minWidth: "220px" }}
                 />
@@ -1933,29 +1919,20 @@ export function TriageInboxPage({
                       flex: "1 1 240px",
                     }}
                   >
-                    <KeyRound
-                      size={14}
-                      style={{
-                        position: "absolute",
-                        left: "10px",
-                        opacity: 0.65,
-                        pointerEvents: "none",
-                      }}
-                    />
-                    <input
-                      type="password"
+                    <PasswordField
+                      leading={<KeyRound size={14} aria-hidden />}
+                      aria-label={uiText("Pairing passphrase")}
                       value={unlockPassphrase}
                       onChange={(e) => setUnlockPassphrase(e.target.value)}
                       placeholder={uiText(
-                        "Enter pairing passphrase (e.g. amber-cedar-falcon-harbor)",
-                      )}
-                      style={{ paddingLeft: "30px", width: "100%" }}
+                      "Enter pairing passphrase (e.g. amber-cedar-falcon-harbor)",
+                    )}
                       onKeyDown={(e) => {
-                        if (e.key === "Enter") {
-                          e.preventDefault();
-                          void handleUnlockEncryptedClusters();
-                        }
-                      }}
+                      if (e.key === "Enter") {
+                        e.preventDefault();
+                        void handleUnlockEncryptedClusters();
+                      }
+                    }}
                     />
                   </div>
                   <Button
@@ -2156,14 +2133,12 @@ export function TriageInboxPage({
                     )}
                   </p>
                   <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
-                    <input
+                    <TextField
                       type="text"
                       value={uploadPassphrase}
                       onChange={(e) => setUploadPassphrase(e.target.value)}
-                      style={{
-                        flex: "1 1 220px",
-                        fontFamily: "var(--font-mono, ui-monospace, monospace)",
-                      }}
+                      aria-label={uiText("Pairing passphrase")}
+                      containerClassName="passphrase-field"
                     />
                     <Button
                       variant="secondary"

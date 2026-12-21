@@ -15,7 +15,7 @@ import { formatLocalizedDate, formatLocalizedNumber, translateText as uiText } f
 import type { ScopeHousehold } from "./scope";
 import { CategoryOptions } from "./CategoryOptions";
 import { CATEGORY_EMPTY_LABELS } from "./categoryOptions";
-import { Button, IconButton, TextField } from "@silsilalabs/ui";
+import { Button, IconButton, TextField, Checkbox } from "@silsilalabs/ui";
 
 export type CategoryBatchEdit = {
   id: string;
@@ -384,44 +384,39 @@ export function WorkspaceItemEditor(
               </p>
             )}
             {props.categories.map((category) => (
-              <label key={`${category.id}-${namesLocked ? "locked" : "open"}`}>
-                {uiText("Category name")}: {category.name}
-                <input
-                  name={`name-${category.id}`}
-                  required
-                  maxLength={80}
-                  defaultValue={category.name}
-                  readOnly={namesLocked}
-                  disabled={saving}
-                />
-              </label>
-            ))}
-            <label className="selection-label">
-              <input
-                type="checkbox"
-                name="apply-description"
+              <TextField
+                key={`${category.id}-${namesLocked ? "locked" : "open"}`}
+                label={<>{uiText("Category name")}: {category.name}</>}
+                name={`name-${category.id}`}
+                required
+                maxLength={80}
+                defaultValue={category.name}
+                readOnly={namesLocked}
                 disabled={saving}
-                checked={replaceDescription}
-                onChange={(e) => setReplaceDescription(e.target.checked)}
               />
-              {uiText("Replace description for all selected")}
-            </label>
+            ))}
+            <Checkbox
+              name="apply-description"
+              isDisabled={saving}
+              isSelected={replaceDescription}
+              onChange={(checked) => setReplaceDescription(checked)}
+              label={uiText("Replace description for all selected")}
+              className="selection-label"
+            />
             <TextField
               label={uiText("Description")}
               name="description"
               disabled={saving || !replaceDescription}
               maxLength={500}
             />
-            <label className="selection-label">
-              <input
-                type="checkbox"
-                name="apply-color"
-                disabled={saving}
-                checked={replaceColor}
-                onChange={(e) => setReplaceColor(e.target.checked)}
-              />
-              {uiText("Set one color for all selected")}
-            </label>
+            <Checkbox
+              name="apply-color"
+              isDisabled={saving}
+              isSelected={replaceColor}
+              onChange={(checked) => setReplaceColor(checked)}
+              label={uiText("Set one color for all selected")}
+              className="selection-label"
+            />
             <label>
               {uiText("Color")}
               <input
@@ -587,19 +582,13 @@ function MovePreviewNotice({
           {withCount("Showing the newest {count}.", listed)}
         </p>
       )}
-      <label className="selection-label">
-        <input
-          type="checkbox"
-          checked={confirmed}
-          disabled={disabled}
-          onChange={(event) => onConfirm(event.target.checked)}
-        />
-        {uiText(
-          moving
-            ? "Move these transactions with the categories"
-            : "Move the categories as described",
-        )}
-      </label>
+      <Checkbox
+        isSelected={confirmed}
+        isDisabled={disabled}
+        onChange={(checked) => onConfirm(checked)}
+        label={uiText( moving ? "Move these transactions with the categories" : "Move the categories as described", )}
+        className="selection-label"
+      />
     </div>
   );
 }

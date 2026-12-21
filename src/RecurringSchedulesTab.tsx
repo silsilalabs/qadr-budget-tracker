@@ -9,7 +9,6 @@ import {
   Play,
   Plus,
   Repeat,
-  Search,
   Tags,
   Trash2,
 } from "lucide-react";
@@ -17,7 +16,7 @@ import type { Ledger, RecurringKind, RecurringSchedule } from "./domain.ts";
 import { describeScheduleStatus } from "./recurring.ts";
 import type { IntelligentForecast } from "./recurringAutomation.ts";
 import { formatFullDate, frequencyLabels, statusLabels } from "./RecurringView";
-import { Button, IconButton, SegmentedControl } from "@silsilalabs/ui";
+import { Button, IconButton, SegmentedControl, SearchField } from "@silsilalabs/ui";
 
 export function RecurringSchedulesTab({
   ledger,
@@ -164,15 +163,13 @@ export function RecurringSchedulesTab({
       </div>
 
       <div className="panel-bleed filters">
-        <label className="search">
-          <Search size={17} />
-          <input
-            aria-label={uiText("Search recurring schedules")}
-            placeholder={uiText("Search subscriptions & bills…")}
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-          />
-        </label>
+        <SearchField
+          className="search-field"
+          aria-label={uiText("Search recurring schedules")}
+          placeholder={uiText("Search subscriptions & bills…")}
+          value={search}
+          onChange={(value) => setSearch(value)}
+        />
         <select
           aria-label={uiText("Filter recurring account")}
           value={accountFilter}

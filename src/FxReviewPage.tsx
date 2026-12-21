@@ -17,7 +17,7 @@ import {
 } from "./fxWorkbench";
 import { formatLocalizedDate, translateText as uiText } from "./i18n";
 import { Panel, PanelBody, PanelHeading } from "./ui/Card";
-import { Button, SegmentedControl } from "@silsilalabs/ui";
+import { Button, SegmentedControl, TextField } from "@silsilalabs/ui";
 
 const QUALITY_LABEL: Record<FxQuality, [string, string]> = {
   unavailable: ["Unavailable", "overdue"],
@@ -147,13 +147,13 @@ export function FxReviewPage({
             <option key={value} value={value}>{uiText(label)}</option>
           ))}
         </select>
-        <input
+        <TextField
           type="date"
           aria-label={uiText("From")}
           value={filters.from}
           onChange={(e) => set({ from: e.target.value })}
         />
-        <input
+        <TextField
           type="date"
           aria-label={uiText("To")}
           value={filters.to}
@@ -245,7 +245,7 @@ export function FxReviewPage({
                             { value: "rate", label: `${uiText("Rate")} (1 ${row.originalCurrency})` },
                           ]}
                         />
-                        <input
+                        <TextField
                           type="text"
                           inputMode="decimal"
                           aria-label={mode === "amount" ? uiText("Account amount") : uiText("Rate")}
@@ -253,11 +253,11 @@ export function FxReviewPage({
                           disabled={saving}
                           onChange={(e) => setInput(e.target.value)}
                           onKeyDown={(e) => {
-                            if (e.key === "Enter") {
-                              e.preventDefault();
-                              void save(row);
-                            }
-                          }}
+                          if (e.key === "Enter") {
+                            e.preventDefault();
+                            void save(row);
+                          }
+                        }}
                         />
                         <Button
                           variant="primary"
