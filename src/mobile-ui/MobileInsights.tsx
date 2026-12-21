@@ -1,3 +1,4 @@
+import { Button } from "@silsilalabs/ui";
 import { useMemo, useState } from "react";
 import { ChevronLeft, ChevronRight, ListPlus, Plus } from "lucide-react";
 import {
@@ -183,21 +184,27 @@ export function MobileInsights({
         {subTab === "budgets" && (
           <div style={{ display: "flex", gap: 6 }}>
             {onBulkAddBudgets && (
-              <button
-                type="button"
+              <Button
+                variant="secondary"
+                size="sm"
+                leadingIcon={ListPlus}
                 className="m-pill-btn is-soft"
                 onClick={onBulkAddBudgets}
               >
-                <ListPlus size={14} /> {uiText("Several")}
-              </button>
+                {uiText("Several")}
+              </Button>
             )}
-            {onAddBudget && <button
-              type="button"
-              className="m-pill-btn is-brand"
-              onClick={() => onAddBudget()}
-            >
-              <Plus size={14} /> {uiText("Add Budget")}
-            </button>}
+            {onAddBudget && (
+              <Button
+                variant="primary"
+                size="sm"
+                leadingIcon={Plus}
+                className="m-pill-btn is-brand"
+                onClick={() => onAddBudget()}
+              >
+                {uiText("Add Budget")}
+              </Button>
+            )}
           </div>
         )}
       </div>

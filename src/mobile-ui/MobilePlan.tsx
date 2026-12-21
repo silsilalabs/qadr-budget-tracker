@@ -1,3 +1,4 @@
+import { Badge } from "@silsilalabs/ui";
 import { useMemo, type ReactNode } from "react";
 import { ChevronRight, Landmark, Repeat, Target, Users } from "lucide-react";
 import { money, reportingCurrency, today, type HouseholdExpense, type Ledger } from "../domain";
@@ -68,7 +69,11 @@ export function MobilePlan({
               <span>{i.predictedDate} · {i.schedule.name}</span>
             </span>
             <span className="m-pref-right m-num">
-              {i.status === "overdue" && <span className="m-mini-tag">{uiText("Overdue")}</span>}
+              {i.status === "overdue" && (
+                <Badge tone="danger" size="sm" className="m-mini-tag">
+                  {uiText("Overdue")}
+                </Badge>
+              )}
               {show(i.expectedAmount, upcomingCurrency(i, ledger))}
             </span>
           </div>

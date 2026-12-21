@@ -1,3 +1,4 @@
+import { Alert, Button, Icon as UiIcon, IconButton, SegmentedControl } from "@silsilalabs/ui";
 import React, { useEffect, useState } from "react";
 import { ArrowRight, Eye, EyeOff, Moon, Sun } from "lucide-react";
 import { BackendError, MfaRequiredError } from "../backend";
@@ -322,24 +323,23 @@ export function MobileAuth({
       <div className="m-auth-topbar">
         <span className="m-auth-badge">{t("brand.name")}</span>
         <div className="m-auth-utils">
-          <button
-            type="button"
+          <Button
+            variant="ghost"
+            size="sm"
             className="m-pill-btn"
             onClick={toggleLocale}
             aria-label={t("lang.switchLabel")}
           >
             {locale === "en" ? t("lang.shortAr") : t("lang.shortEn")}
-          </button>
-          <button
-            type="button"
+          </Button>
+          <IconButton
+            icon={theme === "dark" ? Sun : Moon}
+            label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+            variant="ghost"
+            size="sm"
             className="m-icon-circle"
             onClick={toggleTheme}
-            aria-label={
-              theme === "dark" ? "Switch to light mode" : "Switch to dark mode"
-            }
-          >
-            {theme === "dark" ? <Sun size={16} /> : <Moon size={16} />}
-          </button>
+          />
         </div>
       </div>
 
@@ -389,35 +389,23 @@ export function MobileAuth({
               />
             </div>
 
-            {activeError && (
-              <div className="m-alert-box is-error" role="alert">
-                {activeError}
-              </div>
-            )}
-            {notice && (
-              <div className="m-alert-box is-notice" role="status">
-                {notice}
-              </div>
-            )}
+            {activeError && <Alert tone="danger">{activeError}</Alert>}
+            {notice && <Alert tone="info">{notice}</Alert>}
 
-            <button className="m-primary-btn" type="submit" disabled={busy}>
+            <Button type="submit" variant="primary" fullWidth loading={busy} className="m-primary-btn">
               {busy ? uiText("Verifying…") : uiText("Verify and sign in")}
-              <ArrowRight size={16} className="rtl-flip" />
-            </button>
+              <UiIcon icon={ArrowRight} size="sm" flipInRtl />
+            </Button>
 
             <div className="m-auth-aux">
               {mfa.method === "email_otp" && (
-                <button
-                  type="button"
-                  className="m-link-btn"
-                  disabled={busy}
-                  onClick={resendOtp}
-                >
+                <Button variant="text" size="sm" className="m-link-btn" disabled={busy} onClick={resendOtp}>
                   {uiText("Resend code")}
-                </button>
+                </Button>
               )}
-              <button
-                type="button"
+              <Button
+                variant="text"
+                size="sm"
                 className="m-link-btn"
                 disabled={busy}
                 onClick={() => {
@@ -431,7 +419,7 @@ export function MobileAuth({
                 }}
               >
                 {uiText("Back to sign in")}
-              </button>
+              </Button>
             </div>
           </form>
         ) : resetMode === "request" ? (
@@ -454,24 +442,17 @@ export function MobileAuth({
               />
             </div>
 
-            {activeError && (
-              <div className="m-alert-box is-error" role="alert">
-                {activeError}
-              </div>
-            )}
-            {notice && (
-              <div className="m-alert-box is-notice" role="status">
-                {notice}
-              </div>
-            )}
+            {activeError && <Alert tone="danger">{activeError}</Alert>}
+            {notice && <Alert tone="info">{notice}</Alert>}
 
-            <button className="m-primary-btn" type="submit" disabled={busy}>
+            <Button type="submit" variant="primary" fullWidth loading={busy} className="m-primary-btn">
               {busy ? uiText("Sending…") : uiText("Send reset email")}
-            </button>
+            </Button>
 
             <div className="m-auth-aux">
-              <button
-                type="button"
+              <Button
+                variant="text"
+                size="sm"
                 className="m-link-btn"
                 disabled={busy}
                 onClick={() => {
@@ -481,9 +462,10 @@ export function MobileAuth({
                 }}
               >
                 {uiText("I have a reset token")}
-              </button>
-              <button
-                type="button"
+              </Button>
+              <Button
+                variant="text"
+                size="sm"
                 className="m-link-btn"
                 disabled={busy}
                 onClick={() => {
@@ -493,7 +475,7 @@ export function MobileAuth({
                 }}
               >
                 {uiText("Back to sign in")}
-              </button>
+              </Button>
             </div>
           </form>
         ) : resetMode === "confirm" ? (
@@ -551,24 +533,17 @@ export function MobileAuth({
               />
             </div>
 
-            {activeError && (
-              <div className="m-alert-box is-error" role="alert">
-                {activeError}
-              </div>
-            )}
-            {notice && (
-              <div className="m-alert-box is-notice" role="status">
-                {notice}
-              </div>
-            )}
+            {activeError && <Alert tone="danger">{activeError}</Alert>}
+            {notice && <Alert tone="info">{notice}</Alert>}
 
-            <button className="m-primary-btn" type="submit" disabled={busy}>
+            <Button type="submit" variant="primary" fullWidth loading={busy} className="m-primary-btn">
               {busy ? uiText("Updating…") : uiText("Update password")}
-            </button>
+            </Button>
 
             <div className="m-auth-aux">
-              <button
-                type="button"
+              <Button
+                variant="text"
+                size="sm"
                 className="m-link-btn"
                 disabled={busy}
                 onClick={() => {
@@ -578,39 +553,25 @@ export function MobileAuth({
                 }}
               >
                 {uiText("Back to sign in")}
-              </button>
+              </Button>
             </div>
           </form>
         ) : (
           <>
-            <div className="m-seg" role="tablist">
-              <button
-                type="button"
-                role="tab"
-                aria-selected={!signup}
-                className={!signup ? "is-active" : ""}
-                onClick={() => {
-                  setSignup(false);
-                  setError("");
-                  setNotice("");
-                }}
-              >
-                {t("auth.signIn")}
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={signup}
-                className={signup ? "is-active" : ""}
-                onClick={() => {
-                  setSignup(true);
-                  setError("");
-                  setNotice("");
-                }}
-              >
-                {t("auth.signUp")}
-              </button>
-            </div>
+            <SegmentedControl
+              aria-label={uiText("Account mode")}
+              fullWidth
+              value={signup ? "signup" : "signin"}
+              onChange={(mode) => {
+                setSignup(mode === "signup");
+                setError("");
+                setNotice("");
+              }}
+              options={[
+                { value: "signin", label: t("auth.signIn") },
+                { value: "signup", label: t("auth.signUp") },
+              ]}
+            />
 
             <form className="m-auth-form" onSubmit={submit}>
               <div className="m-field">
@@ -637,8 +598,9 @@ export function MobileAuth({
                     {t("auth.password")}
                   </label>
                   {!signup && backend && (
-                    <button
-                      type="button"
+                    <Button
+                      variant="text"
+                      size="sm"
                       className="m-link-btn"
                       disabled={busy}
                       onClick={() => {
@@ -648,7 +610,7 @@ export function MobileAuth({
                       }}
                     >
                       {uiText("Forgot?")}
-                    </button>
+                    </Button>
                   )}
                 </div>
                 <div className="m-input-wrap">
@@ -667,53 +629,46 @@ export function MobileAuth({
                         : t("auth.passwordPlaceholderSignIn")
                     }
                   />
-                  <button
-                    type="button"
-                    className="m-input-eye"
-                    aria-label={
+                  <IconButton
+                    icon={showPassword ? EyeOff : Eye}
+                    label={
                       showPassword
                         ? uiText("Hide password")
                         : uiText("Show password")
                     }
+                    variant="text"
+                    size="sm"
+                    className="m-input-eye"
                     onClick={() => setShowPassword((v) => !v)}
-                  >
-                    {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
-                  </button>
+                  />
                 </div>
               </div>
 
-              {activeError && (
-                <div className="m-alert-box is-error" role="alert">
-                  {activeError}
-                </div>
-              )}
-              {notice && (
-                <div className="m-alert-box is-notice" role="status">
-                  {notice}
-                </div>
-              )}
+              {activeError && <Alert tone="danger">{activeError}</Alert>}
+              {notice && <Alert tone="info">{notice}</Alert>}
 
-              <button className="m-primary-btn" type="submit" disabled={busy}>
+              <Button type="submit" variant="primary" fullWidth loading={busy} className="m-primary-btn">
                 {busy
                   ? t("auth.pleaseWait")
                   : signup
                     ? t("auth.createAccount")
                     : t("auth.signIn")}
-              </button>
+              </Button>
             </form>
 
             {googleAvailable !== false && (
               <>
                 <div className="m-or-divider">{t("auth.orDivider")}</div>
-                <button
-                  type="button"
+                <Button
+                  variant="ghost"
+                  fullWidth
                   className="m-google-btn"
                   disabled={busy || !googleAvailable}
                   onClick={googleSignIn}
                 >
                   <GoogleLogo />
                   <span>{googleLabel}</span>
-                </button>
+                </Button>
               </>
             )}
           </>
@@ -721,10 +676,10 @@ export function MobileAuth({
       </div>
 
       <div className="m-auth-footer">
-        <button type="button" className="m-demo-pill" onClick={onDemo}>
+        <Button variant="ghost" size="sm" className="m-demo-pill" onClick={onDemo}>
           <span>{t("auth.exploreDemo")}</span>
-          <ArrowRight size={14} className="rtl-flip" />
-        </button>
+          <UiIcon icon={ArrowRight} size="sm" flipInRtl />
+        </Button>
       </div>
     </div>
   );

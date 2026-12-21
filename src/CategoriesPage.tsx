@@ -21,6 +21,7 @@ import {
   Trash2,
   Wand2,
 } from "lucide-react";
+import { Button, IconButton } from "@silsilalabs/ui";
 import { errorMessage, plural, type Category, type Ledger } from "./domain";
 import { standardItemMenu, stepMoves, useItemActions } from "./itemActions";
 import { itemMenuProps } from "./ui/ItemMenu";
@@ -226,38 +227,37 @@ export function CategoriesPage({
       />
     );
   };
-  const editButton = (c: Category, size: number, owned?: OwnedListOptions) =>
+  const editButton = (c: Category, _size: number, owned?: OwnedListOptions) =>
     owned ? (
       owned.onRename ? (
-        <button
-          type="button"
-          className="icon-button"
+        <IconButton
+          icon={Pencil}
+          variant="ghost"
+          size="sm"
           disabled={busy || ownedSaving}
-          aria-label={`${uiText("Rename household category")}: ${c.name}`}
+          label={`${uiText("Rename household category")}: ${c.name}`}
           onClick={() => owned.onRename?.(c)}
-        >
-          <Pencil size={size} />
-        </button>
+        />
       ) : null
     ) : (
-      <button
-        className="icon-button"
-        aria-label={`Edit ${c.name}`}
+      <IconButton
+        icon={Pencil}
+        variant="ghost"
+        size="sm"
+        label={`Edit ${c.name}`}
         onClick={() => onOpenModal({ kind: "category", item: c })}
-      >
-        <Pencil size={size} />
-      </button>
+      />
     );
-  const deleteButton = (c: Category, size: number, owned?: OwnedListOptions) =>
+  const deleteButton = (c: Category, _size: number, owned?: OwnedListOptions) =>
     owned ? null : (
-      <button
-        className="icon-button"
+      <IconButton
+        icon={Trash2}
+        variant="ghost"
+        size="sm"
         disabled={busy}
-        aria-label={`Delete ${c.name}`}
+        label={`Delete ${c.name}`}
         onClick={() => onDeleteCategories([c.id])}
-      >
-        <Trash2 size={size} />
-      </button>
+      />
     );
   const renderList = (unsorted: Category[], group: string, includeAddCard: boolean, owned?: OwnedListOptions) => {
     const list = sortCategories(unsorted, sort, categoryCounts, locale);
@@ -531,37 +531,43 @@ export function CategoriesPage({
             </span>
             <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
               {onBulkAdd && (
-                <button
+                <Button
                   type="button"
-                  className="secondary"
+                  variant="secondary"
+                  size="sm"
+                  leadingIcon={ListPlus}
                   disabled={busy}
                   onClick={onBulkAdd}
                 >
-                  <ListPlus size={15} /> {uiText("Add several")}
-                </button>
+                  {uiText("Add several")}
+                </Button>
               )}
               {onOpenRecommendedCategories && (
-                <button
+                <Button
                   type="button"
-                  className="secondary"
+                  variant="secondary"
+                  size="sm"
+                  leadingIcon={Sparkles}
                   data-tour="categories-recommended"
                   disabled={busy}
                   onClick={onOpenRecommendedCategories}
                 >
-                  <Sparkles size={15} /> {t("recCat.button")}
-                </button>
+                  {t("recCat.button")}
+                </Button>
               )}
               {onOpenRules && (
-                <button
+                <Button
                   type="button"
-                  className="secondary"
+                  variant="secondary"
+                  size="sm"
+                  leadingIcon={Wand2}
                   data-tour="categories-rules"
                   disabled={busy}
                   onClick={onOpenRules}
                 >
-                  <Wand2 size={15} /> {uiText("Manage rules (")}
+                  {uiText("Manage rules (")}
                   {ledger.rules?.length ?? 0})
-                </button>
+                </Button>
               )}
             </div>
           </div>
@@ -596,14 +602,24 @@ export function CategoriesPage({
               {batchSelection.length} {uiText("selected")}
             </span>
             {workspaceItemOperations && (
-              <button type="button" className="secondary" disabled={busy || !batchSelection.length || batchSelection.length > 100}
-                onClick={() => setBulkEditing(batchSelection)}>
-                <Pencil size={15} /> {uiText("Edit or move selected")}
-              </button>
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                leadingIcon={Pencil}
+                disabled={busy || !batchSelection.length || batchSelection.length > 100}
+                onClick={() => setBulkEditing(batchSelection)}
+              >
+                {uiText("Edit or move selected")}
+              </Button>
             )}
             {batchSelection.length > 100 && <span className="muted small">{uiText("Select at most 100 categories to edit at once.")}</span>}
-            <button
-              className="secondary danger-outline"
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              className="danger-outline"
+              leadingIcon={Trash2}
               disabled={busy || !selected.length || includesOwnedSelection}
               onClick={() =>
                 onDeleteCategories(
@@ -611,17 +627,18 @@ export function CategoriesPage({
                 )
               }
             >
-              <Trash2 size={15} /> {uiText("Delete selected")}{" "}
-            </button>
+              {uiText("Delete selected")}
+            </Button>
             {(selected.length > 0 || batchSelection.length > 0) && (
-              <button
-                className="text-button"
+              <Button
+                type="button"
+                variant="text"
+                size="sm"
                 disabled={busy}
                 onClick={() => setSelectedCategories(new Set())}
               >
-                {" "}
-                {uiText("Clear selection")}{" "}
-              </button>
+                {uiText("Clear selection")}
+              </Button>
             )}
             <label className="category-sort">
               {uiText("Sort by")}{" "}

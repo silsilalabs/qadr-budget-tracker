@@ -9,6 +9,7 @@ import {
   Shuffle,
   X,
 } from "lucide-react";
+import { Alert, Button, IconButton } from "@silsilalabs/ui";
 import { editTransaction, sharedFields, type BulkChanges } from "./bulk";
 import { minor, type Kind, type Ledger, type Transaction } from "./domain";
 import { ImportProgress } from "./ImportProgress";
@@ -305,14 +306,14 @@ export function BulkEdit({
             {items.length === 1 ? "transaction" : "transactions"}
           </h2>
         </div>
-        <button
+        <IconButton
+          icon={X}
+          variant="ghost"
+          size="sm"
           disabled={busy}
-          className="icon-button"
-          aria-label={uiText("Close dialog")}
+          label={uiText("Close dialog")}
           onClick={onClose}
-        >
-          <X size={21} />
-        </button>
+        />
       </div>
       {canMove && (
         <div className="segmented bulk-mode" role="group" aria-label={uiText("What to do")}>
@@ -598,9 +599,9 @@ export function BulkEdit({
                   ))}
         </p>
         {error && (
-          <div className="error" role="alert">
+          <Alert tone="danger" className="error">
             {error}
-          </div>
+          </Alert>
         )}
         {uncertain && (
           <p className="form-hint">
@@ -618,17 +619,20 @@ export function BulkEdit({
           />
         )}
         <div className="modal-actions">
-          <button
+          <Button
             type="button"
-            className="secondary"
+            variant="secondary"
             disabled={busy}
             onClick={onClose}
           >
-            {" "}
-            {uiText("Cancel")}{" "}
-          </button>
-          <button
+            {uiText("Cancel")}
+          </Button>
+          <Button
+            type="submit"
+            variant="primary"
             className="primary"
+            trailingIcon={Check}
+            loading={busy}
             disabled={
               locked ||
               !hasChanges ||
@@ -638,8 +642,7 @@ export function BulkEdit({
             }
           >
             {busy ? uiText("Saving…") : uiText("Save changes")}
-            <Check size={16} />
-          </button>
+          </Button>
         </div>
       </form>
       )}

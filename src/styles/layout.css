@@ -89,25 +89,27 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  background: var(--active-surface);
+  background: var(--sl-secondary);
+  border: 1px solid color-mix(in srgb, var(--sl-primary) 22%, transparent);
   padding: 10px 14px;
-  border-radius: 6px;
+  border-radius: var(--sl-radius-control);
   font-size: var(--sl-text-sm);
-  color: var(--link);
+  color: var(--sl-on-secondary);
   gap: 10px;
   margin-bottom: 28px;
 }
 .demo-banner button {
   background: none;
   border: 0;
-  color: var(--link);
+  color: var(--sl-primary);
   font-size: var(--sl-text-sm);
+  font-weight: 600;
   display: flex;
   gap: 6px;
   align-items: center;
   white-space: nowrap;
 }
-footer {
+footer:not([class*="sl-"]) {
   padding: 30px 0 25px;
   color: var(--muted);
   font-size: var(--sl-text-sm);
@@ -129,6 +131,7 @@ footer {
 .error {
   color: var(--sl-danger-fg);
   background: var(--sl-danger-bg);
+  border: 1px solid color-mix(in srgb, var(--sl-danger-solid) 28%, transparent);
 }
 .error button {
   border: 0;
@@ -137,8 +140,9 @@ footer {
   background: none;
 }
 .notice {
-  background: var(--active-surface);
-  color: var(--link);
+  background: var(--sl-info-bg);
+  color: var(--sl-info-fg);
+  border: 1px solid color-mix(in srgb, var(--sl-info-solid) 28%, transparent);
 }
 .loading {
   display: grid;
@@ -151,17 +155,18 @@ footer {
   color: var(--muted);
 }
 .modal {
-  border: 0;
+  border: 1px solid var(--sl-line);
   border-radius: var(--sl-radius-card);
   padding: 28px;
   width: 480px;
   max-width: calc(100vw - 30px);
   max-height: 90vh;
-  color: var(--text);
-  box-shadow: 0 25px 100px color-mix(in srgb, var(--sl-shadow) 22%, transparent);
+  background: var(--sl-surface-raised);
+  color: var(--sl-text);
+  box-shadow: var(--sl-shadow-xl);
 }
 .modal::backdrop {
-  background: color-mix(in srgb, var(--sl-shadow) 42%, transparent);
+  background: var(--sl-scrim);
   backdrop-filter: blur(4px);
 }
 .modal-head {
@@ -171,7 +176,7 @@ footer {
   margin-bottom: 25px;
 }
 .modal-head h2 {
-  font-size: 27px;
+  font-size: 24px;
 }
 .modal-head .eyebrow {
   display: block;
@@ -190,29 +195,29 @@ footer {
   font-weight: 400;
   font-size: var(--sl-text-sm);
 }
-input,
-textarea,
-select {
+input:not([class*="sl-"]),
+textarea:not([class*="sl-"]),
+select:not([class*="sl-"]) {
   border: 1px solid var(--sl-control-border);
   border-radius: var(--sl-radius-control);
-  background: var(--surface);
-  color: var(--text);
+  background: var(--sl-surface);
+  color: var(--sl-text);
   padding: 11px 12px;
   min-width: 0;
   width: 100%;
-  outline-color: var(--accent);
+  outline-color: var(--sl-focus-ring);
 }
-input::placeholder,
-textarea::placeholder {
-  color: var(--placeholder);
+input:not([class*="sl-"])::placeholder,
+textarea:not([class*="sl-"])::placeholder {
+  color: var(--sl-muted);
   font-size: var(--sl-text-md);
 }
-input[type="color"] {
+input[type="color"]:not([class*="sl-"]) {
   height: 40px;
   width: 66px;
   padding: 5px;
 }
-textarea {
+textarea:not([class*="sl-"]) {
   min-height: 75px;
   resize: vertical;
 }
@@ -520,7 +525,7 @@ textarea {
   .workspace-label,
   .sidebar-note,
   .profile > div,
-  .profile > .icon-button {
+  .profile > :is(.icon-button, .sl-button--icon-only) {
     display: none;
   }
   .sidebar nav {

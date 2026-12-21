@@ -1,3 +1,4 @@
+import { Alert, Button, IconButton } from "@silsilalabs/ui";
 import { capturedAlertQueueLabel, type CapturedAlertQueueSummary } from "../triageInbox";
 import { compareTxNewestFirst } from "../ordering";
 import { sortByBudget } from "../offBudget";
@@ -573,50 +574,50 @@ export function MobileHome({
           </button>
         </div>
 
-          <button
-            type="button"
+          <IconButton
+            icon={hidden ? EyeOff : Eye}
+            label={hidden ? uiText("Show balances") : uiText("Hide balances")}
+            variant="ghost"
+            size="sm"
             className="m-icon-circle"
-            aria-label={hidden ? uiText("Show balances") : uiText("Hide balances")}
             onClick={onToggleHidden}
-          >
-            {hidden ? <EyeOff size={15} /> : <Eye size={15} />}
-          </button>
+          />
           {!editing && (
-            <button
-              type="button"
+            <IconButton
+              icon={LayoutGrid}
+              label={t("home.customize")}
+              variant="ghost"
+              size="sm"
               className="m-icon-circle"
-              aria-label={t("home.customize")}
               onClick={homeEdit.start}
-            >
-              <LayoutGrid size={15} aria-hidden />
-            </button>
+            />
           )}
         {demo && (
-          <button type="button" className="m-pill-btn is-soft" onClick={onExitDemo}>
+          <Button variant="secondary" size="sm" className="m-pill-btn is-soft" onClick={onExitDemo}>
             {uiText("Demo · Sign in")}
-          </button>
+          </Button>
         )}
       </div>
 
       {topBanner}
 
       {!online && !demo && (
-        <div className="m-alert-box is-error" style={{ display: "flex", alignItems: "center", gap: 8 }}>
-          <WifiOff size={14} />
-          <span>{uiText("Offline — viewing cached ledger")}</span>
-        </div>
+        <Alert tone="warning" icon={WifiOff}>
+          {uiText("Offline — viewing cached ledger")}
+        </Alert>
       )}
 
       {error && (
-        <div
-          className="m-alert-box is-error"
-          style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}
+        <Alert
+          tone="danger"
+          action={
+            <Button variant="text" size="sm" onClick={onRetry}>
+              {uiText("Retry")}
+            </Button>
+          }
         >
-          <span role="alert">{error}</span>
-          <button type="button" className="m-link-btn" style={{ color: "inherit" }} onClick={onRetry}>
-            {uiText("Retry")}
-          </button>
-        </div>
+          {error}
+        </Alert>
       )}
 
       {/* Confirm Estimated FX Amounts Strip */}
@@ -624,7 +625,10 @@ export function MobileHome({
         <button
           type="button"
           className="m-sms-strip"
-          style={{ background: "var(--m-trf-soft)", borderColor: "rgba(124, 152, 255, 0.24)" }}
+          style={{
+            background: "var(--m-trf-soft)",
+            borderColor: "color-mix(in srgb, var(--sl-info-solid) 30%, transparent)",
+          }}
           onClick={onOpenConfirmAmounts}
         >
           <div style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0 }}>

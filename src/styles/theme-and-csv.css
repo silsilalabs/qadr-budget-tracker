@@ -2,12 +2,12 @@
 body {
   line-height: 1.5;
 }
-input,
-select,
-textarea {
+input:not([class*="sl-"]),
+select:not([class*="sl-"]),
+textarea:not([class*="sl-"]) {
   font-size: 16px; /* 16px stops iOS zooming in on focus */
 }
-button {
+button:not([class*="sl-"]) {
   line-height: 1.4;
 }
 .icon-button {

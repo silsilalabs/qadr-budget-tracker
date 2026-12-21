@@ -1,3 +1,4 @@
+import { Alert, Button, IconButton } from "@silsilalabs/ui";
 import { BRAND } from "./brand.ts";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
@@ -147,13 +148,14 @@ export function SettingsDialog({
           <span className="eyebrow">{t("settings.eyebrow")}</span>
           <h2 id="settings-title">{t("settings.title")}</h2>
         </div>
-        <button
+        <IconButton
+          icon={X}
+          label={t("common.close")}
+          variant="text"
+          size="sm"
           className="icon-button"
-          aria-label={t("common.close")}
           onClick={onClose}
-        >
-          <X size={18} />
-        </button>
+        />
       </div>
       {onSaveUserSettings && (
         <fieldset className="density-field">
@@ -330,9 +332,9 @@ export function SettingsDialog({
             <b>{t("settings.rulesTitle")}</b>
             <p className="muted small">{t("settings.rulesText")}</p>
           </div>
-          <button type="button" className="secondary" onClick={onOpenRules}>
-            <Wand2 size={15} /> {t("common.manageRules")}
-          </button>
+          <Button variant="secondary" leadingIcon={Wand2} onClick={onOpenRules}>
+            {t("common.manageRules")}
+          </Button>
         </div>
       )}
       {onOpenSmsAutoCapture && (
@@ -344,14 +346,13 @@ export function SettingsDialog({
               Android notification channels.
             </p>
           </div>
-          <button
-            type="button"
-            className="secondary"
+          <Button
+            variant="secondary"
+            leadingIcon={MessageSquareText}
             onClick={onOpenSmsAutoCapture}
           >
-            <MessageSquareText size={15} /> Manage SMS
-            {linkedSmsCount > 0 ? ` (${linkedSmsCount})` : ""}
-          </button>
+            Manage SMS{linkedSmsCount > 0 ? ` (${linkedSmsCount})` : ""}
+          </Button>
         </div>
       )}
       {onOpenCaptureAlerts && (
@@ -360,14 +361,14 @@ export function SettingsDialog({
             <b>{t("settings.captureTitle")}</b>
             <p className="muted small">{t("settings.captureText")}</p>
           </div>
-          <button
-            type="button"
-            className="secondary"
+          <Button
+            variant="secondary"
+            leadingIcon={Inbox}
             onClick={onOpenCaptureAlerts}
           >
-            <Inbox size={15} /> {t("settings.capturedAlerts")}
+            {t("settings.capturedAlerts")}
             {pendingAlertCount > 0 ? ` (${pendingAlertCount})` : ""}
-          </button>
+          </Button>
         </div>
       )}
       {onOpenUnparsedSms && (
@@ -379,14 +380,14 @@ export function SettingsDialog({
               only on this device.
             </p>
           </div>
-          <button
-            type="button"
-            className="secondary"
+          <Button
+            variant="secondary"
+            leadingIcon={AlertCircle}
             onClick={onOpenUnparsedSms}
           >
-            <AlertCircle size={15} /> Couldn&apos;t read
+            Couldn&apos;t read
             {unparsedSmsCount > 0 ? ` (${unparsedSmsCount})` : ""}
-          </button>
+          </Button>
         </div>
       )}
       {smsSection}
@@ -404,45 +405,45 @@ export function SettingsDialog({
             </div>
             <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
               {onOpenHelp && (
-                <button type="button" className="secondary" onClick={onOpenHelp}>
-                  <CircleHelp size={15} /> {t("tour.openHelp")}
-                </button>
+                <Button variant="secondary" leadingIcon={CircleHelp} onClick={onOpenHelp}>
+                  {t("tour.openHelp")}
+                </Button>
               )}
               {onRestartWalkthrough && (
-                <button
-                  type="button"
-                  className="secondary"
+                <Button
+                  variant="secondary"
+                  leadingIcon={RotateCcw}
                   onClick={onRestartWalkthrough}
                 >
-                  <RotateCcw size={15} /> {t("tour.restart")}
-                </button>
+                  {t("tour.restart")}
+                </Button>
               )}
               {onStartChapter && (
-                <button
-                  type="button"
-                  className="secondary"
+                <Button
+                  variant="secondary"
+                  leadingIcon={Compass}
                   aria-expanded={chapterPickerOpen}
                   onClick={() => setChapterPickerOpen((v) => !v)}
                 >
-                  <Compass size={15} /> {t("tour.pickChapter")}
-                </button>
+                  {t("tour.pickChapter")}
+                </Button>
               )}
             </div>
           </div>
           {chapterPickerOpen && onStartChapter && (
             <div className="help-chapter-picker" style={{ marginTop: 0 }}>
               {TOUR_CHAPTERS.map((ch) => (
-                <button
+                <Button
                   key={ch.id}
-                  type="button"
-                  className="secondary"
+                  variant="secondary"
+                  size="sm"
                   onClick={() => {
                     setChapterPickerOpen(false);
                     onStartChapter(ch.id);
                   }}
                 >
                   {t(ch.titleKey)}
-                </button>
+                </Button>
               ))}
             </div>
           )}
@@ -454,15 +455,15 @@ export function SettingsDialog({
             <b>{t("settings.deleteAccountTitle")}</b>
             <p className="muted small">{t("settings.deleteAccountText")}</p>
           </div>
-          <button className="secondary danger" onClick={onDeleteAccount}>
-            <Trash2 size={15} /> {t("settings.deleteEllipsis")}
-          </button>
+          <Button variant="danger" leadingIcon={Trash2} onClick={onDeleteAccount}>
+            {t("settings.deleteEllipsis")}
+          </Button>
         </div>
       )}
       <div className="modal-actions">
-        <button className="primary" onClick={onClose}>
+        <Button variant="primary" className="primary" onClick={onClose}>
           {t("common.done")}
-        </button>
+        </Button>
       </div>
     </dialog>
   );
@@ -511,17 +512,17 @@ function InboxDryRunSection({
             only — no message text, no writes, nothing sent.
           </p>
         </div>
-        <button
-          type="button"
-          className="secondary"
+        <Button
+          variant="secondary"
+          leadingIcon={FlaskConical}
+          loading={running}
           disabled={running}
           onClick={() => void handleRun()}
         >
-          <FlaskConical size={15} />{" "}
           {running ? "Testing…" : "Test parser on my inbox"}
-        </button>
+        </Button>
       </div>
-      {err && <p className="error">{err}</p>}
+      {err && <Alert tone="danger">{err}</Alert>}
       {result && (
         <div style={{ fontSize: "0.84rem" }}>
           {!result.supported ? (

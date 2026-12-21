@@ -1,3 +1,4 @@
+import { Alert, Button, IconButton } from "@silsilalabs/ui";
 import { sortByBudget } from "../offBudget";
 import { isReadOnlyAccount } from "../accountOptionGroups";
 import type { AttributedPersonalExpenseSave } from "../EditorModal";
@@ -485,7 +486,14 @@ export function MobileQuickAddSheet({
           aria-modal="true"
           onClick={(e) => e.stopPropagation()}
         >
-          <button type="button" className="m-icon-circle" aria-label={uiText("Close")} onClick={onClose}><X size={18} /></button>
+          <IconButton
+            icon={X}
+            label={uiText("Close")}
+            variant="ghost"
+            size="sm"
+            className="m-icon-circle"
+            onClick={onClose}
+          />
           <div style={{ fontSize: 17, fontWeight: 800 }}>
             {uiText("Create an account first")}
           </div>
@@ -494,8 +502,9 @@ export function MobileQuickAddSheet({
               "Add at least one bank, card, or cash account before recording transactions.",
             )}
           </p>
-          <button
-            type="button"
+          <Button
+            variant="primary"
+            fullWidth
             className="m-primary-btn"
             onClick={() => {
               onClose();
@@ -503,7 +512,7 @@ export function MobileQuickAddSheet({
             }}
           >
             {uiText("Add account")}
-          </button>
+          </Button>
         </div>
       </div>
     );
@@ -519,14 +528,14 @@ export function MobileQuickAddSheet({
     >
       <h2 className="m-qa-title">{editingTx ? uiText("Edit transaction") : uiText("Add transaction")}</h2>
       <div className="m-qa-top">
-        <button
-          type="button"
+        <IconButton
+          icon={X}
+          label={uiText("Close")}
+          variant="ghost"
+          size="sm"
           className="m-icon-circle"
-          aria-label={uiText("Close")}
           onClick={onClose}
-        >
-          <X size={18} />
-        </button>
+        />
 
         <div className="m-qa-kinds" role="tablist">
           {(["expense", "income", "transfer"] as const).map((k) => {
@@ -749,7 +758,7 @@ export function MobileQuickAddSheet({
                 </div>
               ))}
             {attributionPreview && (
-              <div className="m-alert-box is-notice" role="status">
+              <Alert tone="info">
                 <strong>
                   {uiText("Will be shared with")} {attributionPreview.householdName}
                 </strong>{" "}
@@ -758,31 +767,35 @@ export function MobileQuickAddSheet({
                   : uiText(
                       "Members see only the amount, date, payee, and category — never your card balance, private notes, or other transactions.",
                     )}
-              </div>
+              </Alert>
             )}
             {needsFullFormForShare && (
-              <div className="m-alert-box is-notice" role="status">
-                {uiText("This expense is shared with your household. Use the full form to change it.")}{" "}
-                <button
-                  type="button"
-                  className="text-button"
-                  onClick={() => {
-                    onClose();
-                    onOpenFullEditor(editingTx ?? undefined);
-                  }}
-                >
-                  {uiText("Open full form")}
-                </button>
-              </div>
+              <Alert
+                tone="info"
+                action={
+                  <Button
+                    variant="text"
+                    size="sm"
+                    onClick={() => {
+                      onClose();
+                      onOpenFullEditor(editingTx ?? undefined);
+                    }}
+                  >
+                    {uiText("Open full form")}
+                  </Button>
+                }
+              >
+                {uiText("This expense is shared with your household. Use the full form to change it.")}
+              </Alert>
             )}
           </div>
         )}
       </div>
 
       {error && (
-        <div className="m-alert-box is-error" role="alert" style={{ marginTop: 8 }}>
+        <Alert tone="danger" style={{ marginTop: 8 }}>
           {error}
-        </div>
+        </Alert>
       )}
 
       {/* Calculator Numpad + Save CTA */}
@@ -804,8 +817,10 @@ export function MobileQuickAddSheet({
           })}
         </div>
 
-        <button
-          type="button"
+        <Button
+          variant={type === "expense" ? "danger" : "primary"}
+          fullWidth
+          loading={saving}
           className={`m-qa-save-btn ${kindClass}`}
           disabled={busy || saving || offlineLocked}
           onClick={() => void handleSave()}
@@ -821,7 +836,7 @@ export function MobileQuickAddSheet({
                       ? uiText("Income")
                       : uiText("Transfer")
                 } · ${activeCurrency} ${displayEvaluated}`}
-        </button>
+        </Button>
       </div>
     </div>
   );

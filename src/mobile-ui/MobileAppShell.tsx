@@ -1,4 +1,4 @@
-import { Button, IconButton } from "@silsilalabs/ui";
+import { Button, IconButton, Spinner } from "@silsilalabs/ui";
 import { summarizeCapturedAlertQueue } from "../triageInbox";
 import { WorkspacePlaceholder, type WorkspacePending } from "../WorkspacePlaceholder";
 import React, { useEffect } from "react";
@@ -277,10 +277,18 @@ export function MobileAppShell({
           {/* Adding a transaction belongs to Home and Activity; the other tabs
               have their own add action (new account, add budget). */}
           {!workspacePending && (page === "Overview" || page === "Transactions") && (
-            <button type="button" className="m-add-action" data-tour="apk-quick-add" disabled={busy}
-              aria-label={uiText("Add transaction")} onClick={() => onOpenQuickAdd({})}>
-              <Plus size={18} aria-hidden /> {uiText("Add")}
-            </button>
+            <Button
+              variant="primary"
+              size="sm"
+              leadingIcon={Plus}
+              className="m-add-action"
+              data-tour="apk-quick-add"
+              disabled={busy}
+              aria-label={uiText("Add transaction")}
+              onClick={() => onOpenQuickAdd({})}
+            >
+              {uiText("Add")}
+            </Button>
           )}
         </header>
       )}
@@ -292,7 +300,11 @@ export function MobileAppShell({
         <WorkspacePlaceholder page={page} state={workspacePending} onRetry={onRetry} />
       ) : (<>
       {!isSubpage || page === "Accounts" ? scopePicker : null}
-      {refreshingWorkspace && <p className="workspace-refresh-note" role="status">{uiText("Refreshing workspace…")}</p>}
+      {refreshingWorkspace && (
+        <p className="workspace-refresh-note" role="status">
+          <Spinner size="sm" /> {uiText("Refreshing workspace…")}
+        </p>
+      )}
       {page === "Overview" && (
         <MobileHome
           ledger={displayLedger}
@@ -449,14 +461,15 @@ export function MobileAppShell({
         <>
           <div className="m-subpage-bar">
             <div className="m-subpage-left">
-              <button
-                type="button"
+              <IconButton
+                icon={ArrowLeft}
+                label={uiText("Back")}
+                variant="secondary"
+                size="sm"
+                flipInRtl
                 className="m-icon-circle"
-                aria-label={uiText("Back")}
                 onClick={onBack}
-              >
-                <ArrowLeft size={16} className="rtl-flip" />
-              </button>
+              />
               <h1 className="m-page-title" style={{ fontSize: 18 }}>
                 {uiText("Plan")}
               </h1>

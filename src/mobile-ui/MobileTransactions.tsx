@@ -1,3 +1,4 @@
+import { Button, Chip, EmptyState, IconButton } from "@silsilalabs/ui";
 import { compareTxNewestFirst } from "../ordering";
 import { useItemActions } from "../itemActions";
 import { useMemo } from "react";
@@ -141,14 +142,15 @@ export function MobileTransactions({
             </button>
           </div>
           {pendingAlertCount > 0 && (
-            <button
-              type="button"
+            <Button
+              variant="secondary"
+              size="sm"
+              leadingIcon={MessageSquareText}
               className="m-pill-btn is-warn"
               onClick={onOpenSmsReview}
             >
-              <MessageSquareText size={13} />
-              <span>{pendingAlertCount} SMS</span>
-            </button>
+              {pendingAlertCount} SMS
+            </Button>
           )}
         </div>
       </div>
@@ -167,14 +169,14 @@ export function MobileTransactions({
           onChange={(e) => onSearch(e.target.value)}
         />
         {search && (
-          <button
-            type="button"
+          <IconButton
+            icon={X}
+            label={uiText("Clear search")}
+            variant="text"
+            size="sm"
             className="m-search-clear"
-            aria-label={uiText("Clear search")}
             onClick={() => onSearch("")}
-          >
-            <X size={13} />
-          </button>
+          />
         )}
       </div>
 
@@ -187,53 +189,55 @@ export function MobileTransactions({
           { id: "transfer", label: uiText("Transfers") },
           { id: "sms", label: uiText("SMS") },
         ].map((f) => (
-          <button
+          <Chip
             key={f.id || "all"}
-            type="button"
-            className={`m-chip ${kindFilter === f.id ? "is-active" : ""}`}
-            onClick={() => onKindFilter(f.id)}
+            className={`m-chip${kindFilter === f.id ? " is-active" : ""}`}
+            selected={kindFilter === f.id}
+            onPress={() => onKindFilter(f.id)}
           >
             {f.label}
-          </button>
+          </Chip>
         ))}
 
         {selectedAccount && (
-          <button
-            type="button"
+          <Chip
             className="m-chip is-active"
-            onClick={() => onAccountFilter("")}
+            selected
+            onRemove={() => onAccountFilter("")}
+            removeLabel={uiText("Clear account filter")}
           >
-            <span>{selectedAccount.name}</span>
-            <X size={12} />
-          </button>
+            {selectedAccount.name}
+          </Chip>
         )}
       </div>
 
       {/* Day-Grouped Hairline Cards */}
       {groups.length === 0 ? (
-        <div className="m-empty">
-          <div style={{ fontSize: 13.5, fontWeight: 700, color: "var(--m-text)" }}>
-            {uiText("No matching transactions")}
-          </div>
-          <div style={{ fontSize: 12 }}>
-            {search || kindFilter || accountFilter
+        <EmptyState
+          className="m-empty"
+          title={uiText("No matching transactions")}
+          description={
+            search || kindFilter || accountFilter
               ? uiText("Try clearing a filter or switching months.")
-              : uiText("Tap the + button to record a transaction.")}
-          </div>
-          {(search || kindFilter || accountFilter) && (
-            <button
-              type="button"
-              className="m-pill-btn is-soft"
-              onClick={() => {
-                onSearch("");
-                onKindFilter("");
-                onAccountFilter("");
-              }}
-            >
-              {uiText("Reset filters")}
-            </button>
-          )}
-        </div>
+              : uiText("Tap the + button to record a transaction.")
+          }
+          action={
+            search || kindFilter || accountFilter ? (
+              <Button
+                variant="secondary"
+                size="sm"
+                className="m-pill-btn is-soft"
+                onClick={() => {
+                  onSearch("");
+                  onKindFilter("");
+                  onAccountFilter("");
+                }}
+              >
+                {uiText("Reset filters")}
+              </Button>
+            ) : undefined
+          }
+        />
       ) : (
         <div style={{ display: "flex", flexDirection: "column", gap: 13 }}>
           {groups.map(([dateIso, items]) => {

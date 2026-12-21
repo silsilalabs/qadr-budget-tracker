@@ -1,3 +1,4 @@
+import { Badge, Button, EmptyState } from "@silsilalabs/ui";
 import { useMemo, useState } from "react";
 import { isOffBudget, sortByBudget } from "../offBudget";
 import {
@@ -178,14 +179,11 @@ export function MobileAccounts({
             </div>
           </div>
           {smsLabel ? (
-            <span className="m-mini-tag">{smsLabel}</span>
+            <Badge tone="primary" size="sm" className="m-mini-tag">{smsLabel}</Badge>
           ) : (
-            <span
-              className="m-mini-tag"
-              style={{ background: "var(--m-surface-2)", color: "var(--m-muted)" }}
-            >
+            <Badge tone="neutral" size="sm" className="m-mini-tag">
               {uiText("Manual")}
-            </span>
+            </Badge>
           )}
         </div>
 
@@ -249,34 +247,43 @@ export function MobileAccounts({
             </div>
           </div>
         </div>
-        {onAddAccount && <button
-          type="button"
-          className="m-pill-btn is-brand"
-          data-tour="apk-accounts-add"
-          onClick={onAddAccount}
-        >
-          <Plus size={14} /> {uiText("New")}
-        </button>}
+        {onAddAccount && (
+          <Button
+            variant="primary"
+            size="sm"
+            leadingIcon={Plus}
+            className="m-pill-btn is-brand"
+            data-tour="apk-accounts-add"
+            onClick={onAddAccount}
+          >
+            {uiText("New")}
+          </Button>
+        )}
       </div>
 
       {ledger.accounts.length === 0 ? (
-        <div className="m-empty">
-          <div style={{ fontSize: 14, fontWeight: 800, color: "var(--m-text)" }}>
-            {uiText("No accounts yet")}
-          </div>
-          {onAddAccount && <>
-          <div style={{ fontSize: 12 }}>
-            {uiText("Add your bank accounts, credit cards, or cash wallets.")}
-          </div>
-          <button
-            type="button"
-            className="m-pill-btn is-brand"
-            onClick={onAddAccount}
-          >
-            <Plus size={14} /> {uiText("Add account")}
-          </button>
-          </>}
-        </div>
+        <EmptyState
+          className="m-empty"
+          title={uiText("No accounts yet")}
+          description={
+            onAddAccount
+              ? uiText("Add your bank accounts, credit cards, or cash wallets.")
+              : undefined
+          }
+          action={
+            onAddAccount ? (
+              <Button
+                variant="primary"
+                size="sm"
+                leadingIcon={Plus}
+                className="m-pill-btn is-brand"
+                onClick={onAddAccount}
+              >
+                {uiText("Add account")}
+              </Button>
+            ) : undefined
+          }
+        />
       ) : (
         <>
           <div className="m-acc-list">{onBudgetAccounts.map(renderAccount)}</div>

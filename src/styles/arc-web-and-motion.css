@@ -1,104 +1,105 @@
-/* Unified Arc-inspired Web Styling, Dark-Mode Dropdown Legibility, Motion System, and Profile Page */
+/* Unified Web Styling, Dark-Mode Dropdown Legibility, Motion System, and Profile Page */
 
 :root {
-  --ease-out-expo: cubic-bezier(0.22, 1, 0.36, 1);
-  --ease-spring: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-out-expo: var(--sl-ease-enter);
+  --ease-spring: var(--sl-ease-emphasized);
 }
 
 /* ---------- 1. Dark Mode Dropdowns & Native Form Controls ---------- */
 
-select,
-select option,
-select optgroup {
-  background-color: var(--surface);
-  color: var(--text);
+select:not([class*="sl-"]),
+select:not([class*="sl-"]) option,
+select:not([class*="sl-"]) optgroup {
+  background-color: var(--sl-surface);
+  color: var(--sl-text);
 }
 
-:root[data-theme="dark"] select,
-:root[data-theme="dark"] select option,
-:root[data-theme="dark"] select optgroup,
-:root[data-theme="dark"] input,
-:root[data-theme="dark"] textarea {
+:root[data-theme="dark"] select:not([class*="sl-"]),
+:root[data-theme="dark"] select:not([class*="sl-"]) option,
+:root[data-theme="dark"] select:not([class*="sl-"]) optgroup,
+:root[data-theme="dark"] input:not([class*="sl-"]),
+:root[data-theme="dark"] textarea:not([class*="sl-"]) {
   color-scheme: dark;
-  background-color: var(--surface-2);
-  color: var(--text);
-  border-color: var(--line);
+  background-color: var(--sl-surface);
+  color: var(--sl-text);
+  border-color: var(--sl-control-border);
 }
 
-:root[data-theme="dark"] select option:checked,
-:root[data-theme="dark"] select option:hover {
-  background-color: var(--surface-2);
-  color: var(--text);
+:root[data-theme="dark"] select:not([class*="sl-"]) option:checked,
+:root[data-theme="dark"] select:not([class*="sl-"]) option:hover {
+  background-color: var(--sl-secondary);
+  color: var(--sl-on-secondary);
 }
 
-input,
-textarea,
-select {
+input:not([class*="sl-"]),
+textarea:not([class*="sl-"]),
+select:not([class*="sl-"]) {
   border-radius: var(--sl-radius-control);
   transition:
-    border-color 0.18s var(--ease-out-expo),
-    box-shadow 0.18s var(--ease-out-expo),
-    background-color 0.18s ease;
+    border-color var(--sl-duration-fast) var(--sl-ease-standard),
+    box-shadow var(--sl-duration-fast) var(--sl-ease-standard),
+    background-color var(--sl-duration-fast) var(--sl-ease-standard);
 }
 
 /* Form fields in dialogs and sign-in forms are as tall as the buttons next to them. */
 :is(.modal, .auth-form) label > :is(
-  input:not([type="checkbox"], [type="radio"], [type="color"], [type="file"], [type="range"]),
-  select:not([multiple], [size])
+  input:not([type="checkbox"], [type="radio"], [type="color"], [type="file"], [type="range"], [class*="sl-"]),
+  select:not([multiple], [size], [class*="sl-"])
 ) {
   min-height: var(--sl-control-height);
 }
 
-input:focus,
-textarea:focus,
-select:focus {
-  border-color: var(--accent);
-  box-shadow: 0 0 0 3px var(--accent-soft);
-  outline: none;
+input:not([class*="sl-"]):focus-visible,
+textarea:not([class*="sl-"]):focus-visible,
+select:not([class*="sl-"]):focus-visible {
+  border-color: var(--sl-primary);
+  outline: 2px solid var(--sl-focus-ring);
+  outline-offset: 0;
+  box-shadow: none;
 }
 
 .currency-picker-trigger {
   transition:
-    border-color 0.18s var(--ease-out-expo),
-    box-shadow 0.18s var(--ease-out-expo),
-    background-color 0.18s ease;
+    border-color var(--sl-duration-fast) var(--sl-ease-standard),
+    box-shadow var(--sl-duration-fast) var(--sl-ease-standard),
+    background-color var(--sl-duration-fast) var(--sl-ease-standard);
 }
 
 .currency-picker-trigger:hover:not(:disabled),
 .currency-picker-trigger.is-open {
-  border-color: var(--accent) !important;
+  border-color: var(--sl-primary) !important;
 }
 
 .currency-picker-trigger.is-open {
-  box-shadow: 0 0 0 3px var(--accent-soft);
+  outline: 2px solid var(--sl-focus-ring);
 }
 
 .currency-picker-popover {
-  animation: wPopoverIn 0.2s var(--ease-out-expo) both;
+  animation: wPopoverIn var(--sl-duration-fast) var(--sl-ease-enter) both;
   transform-origin: top center;
 }
 
 .currency-picker-option {
-  transition: background-color 0.14s ease, color 0.14s ease;
+  transition: var(--sl-transition-colors);
 }
 
 .currency-picker-option:hover:not(.is-selected) {
   background: var(--hover-surface) !important;
 }
 
-/* ---------- 2. Arc-Aligned Web Surface & Component Polish ---------- */
+/* ---------- 2. Shared Web Surface & Component Polish ---------- */
 
 body {
-  background: var(--canvas);
-  color: var(--text);
+  background: var(--sl-canvas);
+  color: var(--sl-text);
   transition:
-    background-color 0.22s ease,
-    color 0.22s ease;
+    background-color var(--sl-duration-base) var(--sl-ease-standard),
+    color var(--sl-duration-base) var(--sl-ease-standard);
 }
 
 .sidebar {
-  background: var(--surface);
-  border-right: 1px solid var(--line);
+  background: var(--sl-surface);
+  border-right: 1px solid var(--sl-line);
   padding: 24px 18px 0;
   overflow-y: auto;
   scrollbar-width: thin;
@@ -133,21 +134,20 @@ body {
 }
 
 .brand-icon {
-  background: var(--accent-soft);
-  color: var(--accent);
-  border-radius: 12px;
+  background: var(--sl-secondary);
+  color: var(--sl-on-secondary);
+  border-radius: var(--sl-radius-control);
 }
 
 .brand-dot {
-  color: var(--accent);
+  color: var(--sl-primary);
 }
 
 .nav-item {
-  border-radius: 11px;
+  border-radius: var(--sl-radius-control);
   transition:
-    background-color 0.18s var(--ease-out-expo),
-    color 0.18s ease,
-    transform 0.14s var(--ease-out-expo);
+    var(--sl-transition-colors),
+    transform var(--sl-duration-fast) var(--sl-ease-emphasized);
 }
 
 .nav-item:active {
@@ -155,26 +155,25 @@ body {
 }
 
 .nav-dot {
-  background: var(--accent);
+  background: var(--sl-primary);
 }
 
 .topbar {
   position: sticky;
   top: 0;
-  z-index: 9;
+  z-index: var(--sl-z-sticky);
   background: var(--topbar);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  border-bottom: 1px solid var(--line);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--sl-line);
 }
 
 .theme-toggle {
-  border-radius: 999px;
+  border-radius: var(--sl-radius-pill);
   padding: 7px 12px;
   transition:
-    background-color 0.18s ease,
-    border-color 0.18s ease,
-    transform 0.14s var(--ease-out-expo);
+    var(--sl-transition-colors),
+    transform var(--sl-duration-fast) var(--sl-ease-emphasized);
 }
 
 .theme-toggle:active {
@@ -185,22 +184,20 @@ body {
 .secondary {
   border-radius: var(--sl-radius-control);
   transition:
-    background-color 0.18s var(--ease-out-expo),
-    border-color 0.18s ease,
-    transform 0.14s var(--ease-out-expo),
-    box-shadow 0.2s var(--ease-out-expo);
+    var(--sl-transition-colors),
+    transform var(--sl-duration-fast) var(--sl-ease-emphasized),
+    var(--sl-transition-shadow);
 }
 
 .primary {
-  background: var(--accent);
-  color: var(--accent-on);
-  box-shadow: 0 4px 14px color-mix(in srgb, var(--sl-primary) 20%, transparent);
+  background: var(--sl-primary);
+  color: var(--sl-on-primary);
+  box-shadow: var(--sl-shadow-sm);
 }
 
 .primary:hover:not(:disabled) {
-  background: var(--accent-2);
-  transform: translateY(-1px);
-  box-shadow: 0 6px 18px color-mix(in srgb, var(--sl-primary) 28%, transparent);
+  background: color-mix(in srgb, var(--sl-primary) 88%, var(--sl-text));
+  box-shadow: var(--sl-shadow-md);
 }
 
 .primary:active:not(:disabled),
@@ -209,43 +206,43 @@ body {
 }
 
 .secondary {
-  background: var(--surface-2);
-  color: var(--text);
-  border: 1px solid var(--line);
+  background: var(--sl-secondary);
+  color: var(--sl-on-secondary);
+  border: 1px solid color-mix(in srgb, var(--sl-primary) 24%, transparent);
 }
 
 .secondary:hover:not(:disabled) {
-  background: var(--hover-surface);
-  border-color: var(--border-strong);
+  background: color-mix(in srgb, var(--sl-secondary) 82%, var(--sl-primary));
+  border-color: var(--sl-control-border);
 }
 
 .stat,
 .panel,
 .account-card,
 .sidebar-note {
-  border-radius: 16px;
-  border: 1px solid var(--line);
+  border-radius: var(--sl-radius-card);
+  border: 1px solid var(--sl-line);
   transition:
-    border-color 0.2s var(--ease-out-expo),
-    transform 0.22s var(--ease-out-expo),
-    box-shadow 0.22s var(--ease-out-expo),
-    background-color 0.2s ease;
+    var(--sl-transition-colors),
+    transform var(--sl-duration-fast) var(--sl-ease-emphasized),
+    var(--sl-transition-shadow);
 }
 
 .stat:hover,
 .account-card:hover {
-  border-color: var(--border-strong);
+  border-color: var(--sl-control-border);
+  box-shadow: var(--sl-shadow-md);
   transform: translateY(-2px);
 }
 
 .stat.net {
   background: linear-gradient(145deg, var(--sl-primary) 0%, var(--sl-icon-bg) 100%);
   border-color: color-mix(in srgb, var(--sl-primary) 45%, transparent);
-  box-shadow: 0 10px 28px color-mix(in srgb, var(--sl-primary) 18%, transparent);
+  box-shadow: var(--sl-shadow-md);
 }
 
 :root[data-theme="dark"] .stat.net {
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.42);
+  box-shadow: var(--sl-shadow-lg);
 }
 
 .stat h2,
@@ -258,12 +255,12 @@ body {
 }
 
 .transaction-row {
-  transition: background-color 0.16s ease;
-  border-radius: 10px;
+  transition: var(--sl-transition-colors);
+  border-radius: var(--sl-radius-control);
 }
 
 .transaction-main {
-  transition: transform 0.16s var(--ease-out-expo);
+  transition: transform var(--sl-duration-fast) var(--sl-ease-emphasized);
 }
 
 .transaction-main:active {
@@ -271,37 +268,27 @@ body {
 }
 
 .modal {
-  border-radius: 20px;
-  border: 1px solid var(--border-strong);
-  background: var(--surface);
-  color: var(--text);
-  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.28);
+  border-radius: var(--sl-radius-card);
+  border: 1px solid var(--sl-line);
+  background: var(--sl-surface-raised);
+  color: var(--sl-text);
+  box-shadow: var(--sl-shadow-xl);
 }
 
 .modal::backdrop {
-  background: rgba(4, 10, 7, 0.56);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
+  background: var(--sl-scrim);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
 }
 
 dialog.modal[open] {
-  animation: wModalIn 0.24s var(--ease-out-expo) both;
-}
-
-:root[data-theme="dark"] .modal {
-  background: var(--surface);
-  border-color: var(--border-strong);
-  box-shadow: 0 28px 72px rgba(0, 0, 0, 0.65);
-}
-
-:root[data-theme="dark"] .modal::backdrop {
-  background: rgba(0, 0, 0, 0.68);
+  animation: wModalIn var(--sl-duration-base) var(--sl-ease-emphasized) both;
 }
 
 /* ---------- 3. Web Page Transitions ---------- */
 
 .content-stage {
-  animation: wPageEnter 0.26s var(--ease-out-expo) both;
+  animation: wPageEnter var(--sl-duration-base) var(--sl-ease-enter) both;
 }
 
 @keyframes wPageEnter {
@@ -468,7 +455,7 @@ dialog.modal[open] {
 }
 
 .profile-hero-avatar {
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.14);
+  box-shadow: var(--sl-shadow-md);
 }
 
 .profile-avatar-fab {
@@ -477,15 +464,17 @@ dialog.modal[open] {
   bottom: -2px;
   width: 32px;
   height: 32px;
-  border-radius: 999px;
-  border: 2px solid var(--surface);
-  background: var(--accent);
-  color: var(--accent-on);
+  border-radius: var(--sl-radius-pill);
+  border: 2px solid var(--sl-surface);
+  background: var(--sl-primary);
+  color: var(--sl-on-primary);
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.22);
-  transition: transform 0.18s var(--ease-out-expo), background-color 0.18s ease;
+  box-shadow: var(--sl-shadow-sm);
+  transition:
+    transform var(--sl-duration-fast) var(--sl-ease-emphasized),
+    var(--sl-transition-colors);
 }
 
 .profile-avatar-fab:hover:not(:disabled) {

@@ -1,6 +1,7 @@
 import { translateText as uiText } from "./i18n";
 import React, { useEffect, useRef, useState } from "react";
 import { AlertTriangle } from "lucide-react";
+import { Alert, Button } from "@silsilalabs/ui";
 import { errorMessage, plural, type Account } from "./domain";
 import {
   confirmsAccountDeletion,
@@ -154,22 +155,27 @@ export function DeleteMoneyAccountDialog({
           </p>
         )}
         {error && (
-          <div className="error" role="alert">
+          <Alert tone="danger" className="error">
             {error}
-          </div>
+          </Alert>
         )}
         <div className="confirm-actions">
-          <button
+          <Button
             type="button"
-            className="secondary"
+            variant="secondary"
             onClick={close}
             ref={cancelButton}
           >
             {counting ? `Cancel (${countdown})` : uiText("Cancel")}
-          </button>
-          <button className="primary danger" disabled={counting || !confirmed}>
+          </Button>
+          <Button
+            type="submit"
+            variant="danger"
+            className="primary danger"
+            disabled={counting || !confirmed}
+          >
             {counting ? `Deleting in ${countdown}…` : uiText("Delete account")}
-          </button>
+          </Button>
         </div>
       </form>
     </dialog>

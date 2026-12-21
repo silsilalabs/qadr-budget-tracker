@@ -1,3 +1,4 @@
+import { Badge, Button, IconButton } from "@silsilalabs/ui";
 import { useSheetFocus } from "./useSheetFocus";
 import { ArrowLeftRight, Pencil, Tag, Trash2, X } from "lucide-react";
 import {
@@ -242,14 +243,14 @@ export function MobileTxDetailSheet({
               </div>
             </div>
           </div>
-          <button
-            type="button"
+          <IconButton
+            icon={X}
+            label={uiText("Close")}
+            variant="ghost"
+            size="sm"
             className="m-icon-circle"
-            aria-label={uiText("Close")}
             onClick={onClose}
-          >
-            <X size={16} />
-          </button>
+          />
         </div>
 
         <div
@@ -323,23 +324,18 @@ export function MobileTxDetailSheet({
               }}
             >
               {tx.tags.map((tag) => (
-                <span
-                  key={tag}
-                  className="m-mini-tag"
-                  style={{ display: "inline-flex", alignItems: "center", gap: 3 }}
-                >
-                  <Tag size={10} /> {tag}
-                </span>
+                <Badge key={tag} tone="primary" size="sm" icon={Tag} className="m-mini-tag">
+                  {tag}
+                </Badge>
               ))}
             </div>
           )}
         </div>
 
         {isEst && onConfirmAmount && (
-          <button
-            type="button"
-            className="m-primary-btn"
-            style={{ height: 43, fontSize: 13 }}
+          <Button
+            variant="primary"
+            fullWidth
             disabled={busy}
             onClick={() => {
               onClose();
@@ -347,14 +343,14 @@ export function MobileTxDetailSheet({
             }}
           >
             {uiText("Confirm real amount")}
-          </button>
+          </Button>
         )}
 
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 9 }}>
-          <button
-            type="button"
-            className="m-primary-btn"
-            style={{ height: 43, fontSize: 13 }}
+          <Button
+            variant="primary"
+            leadingIcon={Pencil}
+            fullWidth
             disabled={busy}
             onClick={() => {
               onClose();
@@ -362,12 +358,11 @@ export function MobileTxDetailSheet({
               else onQuickEdit(tx);
             }}
           >
-            <Pencil size={14} /> {uiText("Quick Edit")}
-          </button>
-          <button
-            type="button"
-            className="m-google-btn"
-            style={{ height: 43, fontSize: 13 }}
+            {uiText("Quick Edit")}
+          </Button>
+          <Button
+            variant="secondary"
+            fullWidth
             disabled={busy}
             onClick={() => {
               onClose();
@@ -375,27 +370,21 @@ export function MobileTxDetailSheet({
             }}
           >
             {uiText("Full Details")}
-          </button>
+          </Button>
         </div>
 
-        <button
-          type="button"
-          className="m-google-btn"
-          style={{
-            height: 43,
-            fontSize: 13,
-            borderColor: "transparent",
-            background: "var(--m-exp-soft)",
-            color: "var(--m-exp)",
-          }}
+        <Button
+          variant="danger"
+          leadingIcon={Trash2}
+          fullWidth
           disabled={busy}
           onClick={() => {
             onClose();
             onDelete(tx);
           }}
         >
-          <Trash2 size={14} /> {uiText("Delete Transaction")}
-        </button>
+          {uiText("Delete Transaction")}
+        </Button>
       </div>
     </div>
   );

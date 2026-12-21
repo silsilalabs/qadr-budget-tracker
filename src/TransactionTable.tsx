@@ -20,6 +20,7 @@ import {
   Search,
   Trash2,
 } from "lucide-react";
+import { Button, EmptyState, IconButton } from "@silsilalabs/ui";
 import {
   formatCurrency,
   formatOriginalCurrencyPill,
@@ -728,22 +729,23 @@ export function TransactionsPanel({
           className="tx-card-actions"
           onClick={(ev) => ev.stopPropagation()}
         >
-          <button
-            className="icon-button"
+          <IconButton
+            icon={Pencil}
+            variant="ghost"
+            size="sm"
             disabled={busy}
-            aria-label={`Edit ${label}`}
+            label={`Edit ${label}`}
             onClick={() => onEdit(t)}
-          >
-            <Pencil size={15} />
-          </button>
-          <button
-            className="icon-button delete"
+          />
+          <IconButton
+            icon={Trash2}
+            variant="ghost"
+            size="sm"
+            className="delete"
             disabled={busy}
-            aria-label={`Delete ${label}`}
+            label={`Delete ${label}`}
             onClick={() => onDelete(t)}
-          >
-            <Trash2 size={15} />
-          </button>
+          />
         </span>
       </li>
     );
@@ -769,10 +771,11 @@ export function TransactionsPanel({
               ))}
           </select>
         </label>
-        <button
-          type="button"
-          className="icon-button"
-          aria-label={
+        <IconButton
+          icon={sort.dir === "asc" ? ArrowUp : ArrowDown}
+          variant="ghost"
+          size="sm"
+          label={
             sort.dir === "asc"
               ? uiText("Sorted ascending")
               : uiText("Sorted descending")
@@ -781,9 +784,7 @@ export function TransactionsPanel({
             sort.dir === "asc" ? uiText("Ascending") : uiText("Descending")
           }
           onClick={() => toggleSort(sort.key)}
-        >
-          {sort.dir === "asc" ? <ArrowUp size={16} /> : <ArrowDown size={16} />}
-        </button>
+        />
       </div>
       {sort.key === "date" ? (
         groupByDay(shown).map((g) => (
@@ -1043,8 +1044,10 @@ export function TransactionsPanel({
           {selected.size} {uiText("selected ·")} {selectedOnPage}{" "}
           {uiText("on this page")}{" "}
         </span>
-        <button
-          className="secondary"
+        <Button
+          type="button"
+          variant="secondary"
+          size="sm"
           disabled={busy || loading || !selected.size}
           onClick={() =>
             onEditSelected(
@@ -1052,11 +1055,14 @@ export function TransactionsPanel({
             )
           }
         >
-          {" "}
-          {uiText("Edit selected")}{" "}
-        </button>
-        <button
-          className="secondary danger-outline"
+          {uiText("Edit selected")}
+        </Button>
+        <Button
+          type="button"
+          variant="secondary"
+          size="sm"
+          className="danger-outline"
+          leadingIcon={Trash2}
           disabled={busy || loading || !selected.size}
           onClick={() =>
             onDeleteSelected(
@@ -1064,16 +1070,17 @@ export function TransactionsPanel({
             )
           }
         >
-          <Trash2 size={15} /> {uiText("Delete selected")}{" "}
-        </button>
-        <button
-          className="text-button"
+          {uiText("Delete selected")}
+        </Button>
+        <Button
+          type="button"
+          variant="text"
+          size="sm"
           disabled={busy || !selected.size}
           onClick={() => onSelectionChange(new Set())}
         >
-          {" "}
-          {uiText("Clear selection")}{" "}
-        </button>
+          {uiText("Clear selection")}
+        </Button>
       </div>
       {rows.length && density === "relaxed" ? (
         relaxedView
@@ -1262,33 +1269,33 @@ export function TransactionsPanel({
                       onClick={(ev) => ev.stopPropagation()}
                     >
                       {t.receipt && (
-                        <button
-                          type="button"
-                          className="icon-button"
+                        <IconButton
+                          icon={Paperclip}
+                          variant="ghost"
+                          size="sm"
                           disabled={busy}
                           title={uiText("View receipt")}
-                          aria-label={`View receipt for ${label}`}
+                          label={`View receipt for ${label}`}
                           onClick={() => onEdit(t)}
-                        >
-                          <Paperclip size={14} />
-                        </button>
+                        />
                       )}
-                      <button
-                        className="icon-button"
+                      <IconButton
+                        icon={Pencil}
+                        variant="ghost"
+                        size="sm"
                         disabled={busy}
-                        aria-label={`Edit ${label}`}
+                        label={`Edit ${label}`}
                         onClick={() => onEdit(t)}
-                      >
-                        <Pencil size={14} />
-                      </button>
-                      <button
-                        className="icon-button delete"
+                      />
+                      <IconButton
+                        icon={Trash2}
+                        variant="ghost"
+                        size="sm"
+                        className="delete"
                         disabled={busy}
-                        aria-label={`Delete ${label}`}
+                        label={`Delete ${label}`}
                         onClick={() => onDelete(t)}
-                      >
-                        <Trash2 size={14} />
-                      </button>
+                      />
                     </td>
                   </tr>
                 );
@@ -1298,15 +1305,14 @@ export function TransactionsPanel({
           {more}
         </div>
       ) : (
-        <div className="empty">
-          <ReceiptText size={28} />
-          <h3>{uiText("Nothing here yet")}</h3>
-          <p>
-            {uiText(
-              "Add a transaction, or try a different period, search or filter.",
-            )}
-          </p>
-        </div>
+        <EmptyState
+          className="empty"
+          icon={ReceiptText}
+          title={uiText("Nothing here yet")}
+          description={uiText(
+            "Add a transaction, or try a different period, search or filter.",
+          )}
+        />
       )}
       {assignment && categoryTarget && <OwnedExpenseCategoryDialog
         key={categoryTarget.id} transaction={categoryTarget} categories={assignment.choices}

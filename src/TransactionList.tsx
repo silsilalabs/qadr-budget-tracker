@@ -1,3 +1,4 @@
+import { EmptyState, IconButton } from "@silsilalabs/ui";
 import { compareTxChrono } from "./ordering";
 import { translateText as uiText } from "./i18n";
 import { useMemo } from "react";
@@ -20,11 +21,12 @@ import {
 
 export function Empty({ title, text }: { title: string; text: string }) {
   return (
-    <div className="empty">
-      <ReceiptText size={28} />
-      <h3>{title}</h3>
-      <p>{text}</p>
-    </div>
+    <EmptyState
+      className="empty"
+      icon={ReceiptText}
+      title={title}
+      description={text}
+    />
   );
 }
 
@@ -201,14 +203,15 @@ export function TransactionList({
               </span>
             </button>
             {onDelete && (
-              <button
+              <IconButton
+                icon={Trash2}
+                label={`Delete ${t.payee || "transaction"}`}
+                variant="text"
+                size="sm"
                 disabled={busy}
                 className="icon-button delete"
-                aria-label={`Delete ${t.payee || "transaction"}`}
                 onClick={() => onDelete(t)}
-              >
-                <Trash2 size={15} />
-              </button>
+              />
             )}
           </div>
         );

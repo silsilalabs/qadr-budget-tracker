@@ -47,11 +47,11 @@
 }
 
 .cc-util-fill.is-warn {
-  background: #c88a2e;
+  background: var(--sl-warning-solid);
 }
 
 .cc-util-fill.is-high {
-  background: #b8544b;
+  background: var(--sl-danger-solid);
 }
 
 .cc-details-row {
@@ -69,32 +69,24 @@
   align-items: center;
   gap: 4px;
   padding: 2px 8px;
-  border-radius: 99px;
+  border-radius: var(--sl-radius-pill);
   font-size: var(--sl-text-sm);
   font-weight: 600;
-  background: var(--soft-surface);
-  color: var(--text-soft);
-  border: 1px solid var(--line);
+  background: var(--sl-sunken);
+  color: var(--sl-text);
+  border: 1px solid var(--sl-line);
 }
 
 .cc-due-badge.is-soon {
-  background: rgba(200, 138, 46, 0.14);
-  color: #9e6514;
-  border-color: rgba(200, 138, 46, 0.35);
+  background: var(--sl-warning-bg);
+  color: var(--sl-warning-fg);
+  border-color: color-mix(in srgb, var(--sl-warning-solid) 35%, transparent);
 }
 
 .cc-due-badge.is-urgent {
-  background: color-mix(in srgb, var(--sl-expense) 14%, transparent);
-  color: #a13a32;
-  border-color: color-mix(in srgb, var(--sl-expense) 35%, transparent);
-}
-
-[data-theme="dark"] .cc-due-badge.is-soon {
-  color: #f0b865;
-}
-
-[data-theme="dark"] .cc-due-badge.is-urgent {
-  color: #f2948b;
+  background: var(--sl-danger-bg);
+  color: var(--sl-danger-fg);
+  border-color: color-mix(in srgb, var(--sl-danger-solid) 35%, transparent);
 }
 
 .compact-cc-sub {
@@ -129,9 +121,9 @@
   display: inline-flex;
   gap: 6px;
   padding: 4px;
-  border-radius: 10px;
-  background: var(--soft-surface);
-  border: 1px solid var(--line);
+  border-radius: var(--sl-radius-control);
+  background: var(--sl-sunken);
+  border: 1px solid var(--sl-line);
 }
 
 .debt-strategy-toggle button {
@@ -139,18 +131,18 @@
   align-items: center;
   gap: 6px;
   padding: 7px 12px;
-  border-radius: 7px;
+  border-radius: calc(var(--sl-radius-control) - 4px);
   border: none;
   background: transparent;
-  color: var(--text-soft);
+  color: var(--sl-muted);
   font-size: var(--sl-text-base);
   font-weight: 600;
 }
 
 .debt-strategy-toggle button.selected {
-  background: var(--surface);
-  color: var(--text);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+  background: var(--sl-surface);
+  color: var(--sl-text);
+  box-shadow: var(--sl-shadow-sm);
 }
 
 .debt-extra-field {

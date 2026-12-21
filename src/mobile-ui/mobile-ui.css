@@ -5,7 +5,7 @@
   --m-bg: var(--sl-canvas);
   --m-surface: var(--sl-surface);
   --m-surface-2: var(--sl-secondary);
-  --m-glass: rgba(255, 255, 255, 0.92);
+  --m-glass: color-mix(in srgb, var(--sl-surface) 92%, transparent);
   --m-border: var(--sl-line);
   --m-border-strong: var(--sl-control-border);
   --m-text: var(--sl-text);
@@ -21,7 +21,7 @@
   --m-warn-soft: var(--sl-warning-bg);
   --m-trf: var(--sl-info-fg);
   --m-trf-soft: var(--sl-info-bg);
-  --m-dock-shadow: 0 10px 28px color-mix(in srgb, var(--sl-shadow) 12%, transparent);
+  --m-dock-shadow: var(--sl-shadow-lg);
   --m-grid-line: color-mix(in srgb, var(--sl-shadow) 8%, transparent);
 }
 
@@ -45,7 +45,7 @@
   --m-warn-soft: var(--sl-warning-bg);
   --m-trf: var(--sl-info-fg);
   --m-trf-soft: var(--sl-info-bg);
-  --m-dock-shadow: 0 12px 32px rgba(0, 0, 0, 0.56);
+  --m-dock-shadow: var(--sl-shadow-xl);
   --m-grid-line: color-mix(in srgb, var(--sl-text) 8%, transparent);
 }
 
@@ -705,7 +705,7 @@ body.is-apk-mode dialog.modal .modal-actions {
   border-radius: 18px;
   padding: 11px 13px;
   background: var(--m-warn-soft);
-  border: 1px solid rgba(240, 177, 75, 0.22);
+  border: 1px solid color-mix(in srgb, var(--sl-warning-solid) 30%, transparent);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1276,10 +1276,10 @@ body.is-apk-mode dialog.modal .modal-actions {
 .m-switch-knob {
   width: 18px;
   height: 18px;
-  border-radius: 999px;
-  background: #ffffff;
-  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.28);
-  transition: transform 0.26s cubic-bezier(0.34, 1.4, 0.64, 1);
+  border-radius: var(--sl-radius-pill);
+  background: var(--sl-on-primary);
+  box-shadow: var(--sl-shadow-sm);
+  transition: transform var(--sl-duration-base) var(--sl-ease-emphasized);
 }
 
 .m-switch.is-on .m-switch-knob {
@@ -1295,7 +1295,7 @@ body.is-apk-mode dialog.modal .modal-actions {
 .m-companion-header {
   position: sticky;
   top: 0;
-  z-index: 20;
+  z-index: var(--sl-z-sticky);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1316,17 +1316,17 @@ body.is-apk-mode dialog.modal .modal-actions {
   justify-content: center;
   margin-inline-start: auto;
   gap: 6px;
-  min-height: 48px;
+  min-height: var(--sl-touch-target-android);
   padding-inline: 14px;
   border: 0;
-  border-radius: 12px;
+  border-radius: var(--sl-radius-control);
   background: var(--m-accent);
   color: var(--m-accent-on);
   font-weight: 700;
 }
 .m-dock-pill {
   position: fixed;
-  z-index: 45;
+  z-index: var(--sl-z-sticky);
   inset: auto 0 0;
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
@@ -1351,11 +1351,12 @@ body.is-apk-mode dialog.modal .modal-actions {
   font-size: .75rem;
   line-height: 1.2;
   overflow-wrap: anywhere;
+  transition: var(--sl-transition-colors);
 }
 .m-dock-tab.is-active { color: var(--m-accent); font-weight: 750; }
-.m-dock-tab-icon { display: inline-flex; position: relative; }
-.m-dock-tab.is-active .m-dock-tab-icon { background: var(--m-surface-2); border-radius: 8px; }
-.m-dock-tab-icon { padding: 3px 10px; }
+.m-dock-tab-icon { display: inline-flex; position: relative; padding: 3px 10px; border-radius: var(--sl-radius-pill); transition: var(--sl-transition-colors), transform var(--sl-duration-fast) var(--sl-ease-emphasized); }
+.m-dock-tab:active .m-dock-tab-icon { transform: scale(0.92); }
+.m-dock-tab.is-active .m-dock-tab-icon { background: var(--m-surface-2); }
 
 .m-dock-dot {
   position: absolute;
@@ -1363,7 +1364,7 @@ body.is-apk-mode dialog.modal .modal-actions {
   inset-inline-end: -5px;
   width: 7px;
   height: 7px;
-  border-radius: 999px;
+  border-radius: var(--sl-radius-pill);
   background: var(--m-warn);
   animation: mPulseDot 2.4s ease-in-out infinite;
 }
@@ -1371,12 +1372,13 @@ body.is-apk-mode dialog.modal .modal-actions {
 .m-sheet-backdrop {
   position: fixed;
   inset: 0;
-  z-index: 80;
-  background: rgba(4, 10, 7, 0.6);
+  z-index: var(--sl-z-modal);
+  background: var(--sl-scrim);
+  backdrop-filter: blur(2px);
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  animation: mBackdropTint 0.22s ease both;
+  animation: mBackdropTint var(--sl-duration-fast) var(--sl-ease-standard) both;
 }
 
 .m-sheet {
@@ -1384,21 +1386,22 @@ body.is-apk-mode dialog.modal .modal-actions {
   max-width: 520px;
   max-height: 92dvh;
   overflow-y: auto;
-  background: var(--m-surface);
+  background: var(--sl-surface-raised);
   color: var(--m-text);
   border-top: 1px solid var(--m-border-strong);
-  border-radius: 24px 24px 0 0;
+  border-radius: var(--sl-radius-sheet) var(--sl-radius-sheet) 0 0;
   padding: 12px 16px calc(18px + env(safe-area-inset-bottom, 0px));
   display: flex;
   flex-direction: column;
   gap: 13px;
-  animation: mSheetSpring 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
+  box-shadow: var(--sl-shadow-xl);
+  animation: mSheetSpring var(--sl-duration-base) var(--sl-ease-emphasized) both;
 }
 
 .m-sheet-handle {
   width: 38px;
   height: 4px;
-  border-radius: 999px;
+  border-radius: var(--sl-radius-pill);
   background: var(--m-border-strong);
   margin: 0 auto;
 }
@@ -1406,7 +1409,7 @@ body.is-apk-mode dialog.modal .modal-actions {
 .m-qa-sheet {
   position: fixed;
   inset: 0;
-  z-index: 85;
+  z-index: var(--sl-z-modal);
   background: var(--m-bg);
   color: var(--m-text);
   display: flex;
@@ -1415,7 +1418,7 @@ body.is-apk-mode dialog.modal .modal-actions {
   padding: calc(10px + env(safe-area-inset-top, 0px)) 16px calc(14px + env(safe-area-inset-bottom, 0px));
   max-width: 520px;
   margin: 0 auto;
-  animation: mSheetSpring 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: mSheetSpring var(--sl-duration-base) var(--sl-ease-emphasized) both;
   overflow-y: auto;
   gap: 8px;
 }
@@ -1430,15 +1433,15 @@ body.is-apk-mode dialog.modal .modal-actions {
 .m-qa-kinds {
   display: inline-flex;
   padding: 3px;
-  border-radius: 999px;
-  background: var(--m-surface-2);
+  border-radius: var(--sl-radius-pill);
+  background: var(--sl-sunken);
   border: 1px solid var(--m-border);
   gap: 2px;
 }
 
 .m-qa-kinds button {
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--sl-radius-pill);
   background: transparent;
   color: var(--m-muted);
   font-size: 12px;
@@ -1447,8 +1450,8 @@ body.is-apk-mode dialog.modal .modal-actions {
 }
 
 .m-qa-kinds button.is-expense {
-  background: var(--m-exp);
-  color: #ffffff;
+  background: var(--sl-danger-solid);
+  color: var(--sl-on-danger);
 }
 
 .m-qa-kinds button.is-income {
@@ -1457,8 +1460,8 @@ body.is-apk-mode dialog.modal .modal-actions {
 }
 
 .m-qa-kinds button.is-transfer {
-  background: var(--m-trf);
-  color: #ffffff;
+  background: var(--sl-info-solid);
+  color: var(--sl-on-info);
 }
 
 .m-qa-display {
@@ -1612,9 +1615,9 @@ body.is-apk-mode dialog.modal .modal-actions {
 .m-qa-save-btn {
   width: 100%;
   height: 46px;
-  border-radius: 16px;
+  border-radius: var(--sl-radius-card);
   border: 0;
-  color: #ffffff;
+  color: var(--sl-on-primary);
   font-size: 14.5px;
   font-weight: 800;
   margin-top: 8px;
@@ -1625,7 +1628,8 @@ body.is-apk-mode dialog.modal .modal-actions {
 }
 
 .m-qa-save-btn.is-expense {
-  background: var(--m-exp);
+  background: var(--sl-danger-solid);
+  color: var(--sl-on-danger);
 }
 
 .m-qa-save-btn.is-income {
@@ -1634,7 +1638,8 @@ body.is-apk-mode dialog.modal .modal-actions {
 }
 
 .m-qa-save-btn.is-transfer {
-  background: var(--m-trf);
+  background: var(--sl-info-solid);
+  color: var(--sl-on-info);
 }
 
 /* ---------- SUBPAGE HEADER ---------- */
@@ -1868,10 +1873,10 @@ body.is-apk-mode dialog.modal .modal-actions {
 
 @keyframes mBackdropTint {
   from {
-    background: rgba(4, 10, 7, 0);
+    opacity: 0;
   }
   to {
-    background: rgba(4, 10, 7, 0.6);
+    opacity: 1;
   }
 }
 
@@ -1920,7 +1925,7 @@ body.is-apk-mode dialog.modal .modal-actions {
   align-items: flex-end;
   justify-content: center;
 }
-.m-account-dialog::backdrop { background: rgba(4, 10, 7, 0.6); }
+.m-account-dialog::backdrop { background: var(--sl-scrim); }
 
 .m-app .m-page { gap: 16px; }
 .m-companion-header + div .m-page { padding-top: 12px; }

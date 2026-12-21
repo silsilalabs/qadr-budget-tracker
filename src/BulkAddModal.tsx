@@ -1,3 +1,4 @@
+import { Alert, Button, IconButton } from "@silsilalabs/ui";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Tags, X } from "lucide-react";
 import { translateText as uiText } from "./i18n";
@@ -117,15 +118,15 @@ export function BulkAddModal({
               : uiText("Add budgets")}
           </h2>
         </div>
-        <button
-          type="button"
+        <IconButton
+          icon={X}
+          label={uiText("Close dialog")}
+          variant="text"
+          size="sm"
           disabled={busy}
           className="icon-button"
-          aria-label={uiText("Close dialog")}
           onClick={onClose}
-        >
-          <X size={21} />
-        </button>
+        />
       </div>
       <form onSubmit={submit}>
         <label>
@@ -217,22 +218,18 @@ export function BulkAddModal({
             ))}
           </ul>
         )}
-        {error && (
-          <div className="error" role="alert">
-            {error}
-          </div>
-        )}
+        {error && <Alert tone="danger">{error}</Alert>}
         <div className="modal-actions">
-          <button type="button" className="secondary" disabled={busy} onClick={onClose}>
+          <Button variant="secondary" disabled={busy} onClick={onClose}>
             {uiText("Cancel")}
-          </button>
-          <button className="primary" disabled={busy || !adding}>
+          </Button>
+          <Button type="submit" variant="primary" loading={busy} disabled={busy || !adding} className="primary">
             {busy
               ? uiText("Adding…")
               : adding
                 ? `${uiText("Add")} ${countLabel(adding)}${newCats ? ` (+${newCats} ${newCats === 1 ? "category" : "categories"})` : ""}`
                 : `${uiText("Add")} ${noun === "budget" ? "budgets" : "categories"}`}
-          </button>
+          </Button>
         </div>
       </form>
     </dialog>

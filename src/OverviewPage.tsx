@@ -1,3 +1,5 @@
+import { Alert, Button, IconButton } from "@silsilalabs/ui";
+import { Panel, PanelBody, PanelHeading } from "./ui/Card";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   ArrowDownLeft,
@@ -66,23 +68,29 @@ function ReviewNextCard({ ledger, scopeKey, unparsedCount, fxRevision, onNavigat
     [ledger, todayIso, unparsedCount, dismissed, locale, fxRevision],
   );
   if (!items.length) return null;
-  return <section className="panel review-next" aria-labelledby="review-next-title">
-    <div className="panel-heading"><h2 id="review-next-title">{uiText("Review next")}</h2></div>
-    <div className="panel-body">
+  return <Panel className="review-next" aria-labelledby="review-next-title">
+    <PanelHeading><h2 id="review-next-title">{uiText("Review next")}</h2></PanelHeading>
+    <PanelBody>
       {items.map((item) => <div className="review-next-row" key={item.id}>
         <div className="review-next-copy"><strong>{item.title}</strong><p className="muted">{item.detail}</p></div>
         <div className="review-next-actions">
-          <button type="button" className="secondary" onClick={() => onNavigate(item.target)}>{item.actionLabel}</button>
-          <button type="button" className="icon-button" aria-label={`${uiText("Dismiss for this session")}: ${item.title}`}
+          <Button variant="secondary" size="sm" onClick={() => onNavigate(item.target)}>{item.actionLabel}</Button>
+          <IconButton
+            icon={X}
+            label={`${uiText("Dismiss for this session")}: ${item.title}`}
+            variant="text"
+            size="sm"
+            className="icon-button"
             onClick={() => {
               const next = [...dismissed, item.id];
               setDismissed(next);
               try { sessionStorage.setItem(storageKey, JSON.stringify(next)); } catch { /* Memory-only if storage is unavailable. */ }
-            }}><X size={16} aria-hidden /></button>
+            }}
+          />
         </div>
       </div>)}
-    </div>
-  </section>;
+    </PanelBody>
+  </Panel>;
 }
 
 function DeferredDashboard({
@@ -266,16 +274,15 @@ export function OverviewPage({
             onClick={() => onOpenActivity({})} />
           <div className="stat-label">
             {t("overview.totalNetBalance")} ({repCurr}){" "}
-            <button
-              type="button"
-              className="icon-button"
-              aria-label={
+            <IconButton
+              icon={hidden ? EyeOff : Eye}
+              variant="ghost"
+              size="sm"
+              label={
                 hidden ? t("overview.showBalances") : t("overview.hideBalances")
               }
               onClick={() => setHidden(!hidden)}
-            >
-              {hidden ? <EyeOff size={16} /> : <Eye size={16} />}
-            </button>
+            />
           </div>
           <h2>{concealed(net, repCurr)}</h2>
           <small>
@@ -441,16 +448,39 @@ export function OverviewPage({
               <span className="count">{ledger.accounts.length}</span>
             </h2>
             <div className="home-account-actions">
-              <button type="button" className="text-button" onClick={() => onNavigate("Accounts")}>
-                {t("overview.viewAllAccounts")} <ArrowRight size={15} className="rtl-flip" />
-              </button>
-              {onAddAccount && <button type="button" className="secondary" aria-label={t("home.addAccount")} onClick={onAddAccount}>
-                <Plus size={15} aria-hidden /> {t("home.add")}
-              </button>}
-              <button type="button" className="secondary" aria-label={t("home.editAccounts")} aria-expanded={editingAccounts}
-                disabled={!ledger.accounts.length} onClick={() => setEditingAccountsFor(editingAccounts ? null : homeScopeKey)}>
-                <Pencil size={15} aria-hidden /> {t("home.edit")}
-              </button>
+              <Button
+                type="button"
+                variant="text"
+                size="sm"
+                trailingIcon={ArrowRight}
+                onClick={() => onNavigate("Accounts")}
+              >
+                {t("overview.viewAllAccounts")}
+              </Button>
+              {onAddAccount && (
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  leadingIcon={Plus}
+                  aria-label={t("home.addAccount")}
+                  onClick={onAddAccount}
+                >
+                  {t("home.add")}
+                </Button>
+              )}
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                leadingIcon={Pencil}
+                aria-label={t("home.editAccounts")}
+                aria-expanded={editingAccounts}
+                disabled={!ledger.accounts.length}
+                onClick={() => setEditingAccountsFor(editingAccounts ? null : homeScopeKey)}
+              >
+                {t("home.edit")}
+              </Button>
             </div>
           </div>
           {editingAccounts && (
@@ -490,13 +520,15 @@ export function OverviewPage({
               <h2>{t("overview.recentActivity")}</h2>
               <p>{t("overview.recentSubtitle")}</p>
             </div>
-            <button
-              className="text-button"
+            <Button
+              type="button"
+              variant="text"
+              size="sm"
+              trailingIcon={ArrowRight}
               onClick={() => onNavigate("Transactions")}
             >
-              {t("overview.viewAll")}{" "}
-              <ArrowRight size={15} className="rtl-flip" />
-            </button>
+              {t("overview.viewAll")}
+            </Button>
           </div>
           <TransactionList
             items={recentItems}
@@ -611,33 +643,25 @@ export function OverviewPage({
     <>
       {topBanner}
       {estimatedCount > 0 && onOpenConfirmAmounts && (
-        <div
-          className="notice"
-          style={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            gap: "12px",
-            marginBottom: "16px",
-            flexWrap: "wrap",
-          }}
+        <Alert
+          tone="info"
+          icon={Globe2}
+          style={{ marginBottom: "16px" }}
+          action={
+            <Button
+              type="button"
+              variant="primary"
+              size="sm"
+              onClick={() => onOpenConfirmAmounts()}
+            >
+              {t("fx.confirmAmounts")} ({estimatedCount})
+            </Button>
+          }
         >
-          <span style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-            <Globe2 size={16} />
-            <span>
-              {estimatedCount === 1
-                ? "1 foreign-currency transaction is using an estimated exchange rate."
-                : `${estimatedCount} foreign-currency transactions are using estimated exchange rates.`}
-            </span>
-          </span>
-          <button
-            type="button"
-            className="primary compact-btn"
-            onClick={() => onOpenConfirmAmounts()}
-          >
-            {t("fx.confirmAmounts")} ({estimatedCount})
-          </button>
-        </div>
+          {estimatedCount === 1
+            ? "1 foreign-currency transaction is using an estimated exchange rate."
+            : `${estimatedCount} foreign-currency transactions are using estimated exchange rates.`}
+        </Alert>
       )}
       <HomeEditBar
         editing={editing}

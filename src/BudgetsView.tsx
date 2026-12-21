@@ -24,6 +24,7 @@ import {
   Trash2,
   X,
 } from "lucide-react";
+import { Alert, Button, EmptyState, IconButton } from "@silsilalabs/ui";
 import {
   budgetForMonth,
   budgetReport,
@@ -270,14 +271,28 @@ function BudgetBoard({
               <p>{uiText("Spending against each category's monthly limit")}</p>
             </div>
             {onBulkAdd && (
-              <button type="button" className="secondary" disabled={busy} onClick={onBulkAdd}>
-                <ListPlus size={15} /> {uiText("Add several")}
-              </button>
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                leadingIcon={ListPlus}
+                disabled={busy}
+                onClick={onBulkAdd}
+              >
+                {uiText("Add several")}
+              </Button>
             )}
             {showAddButton && canAdd && hasCategories && (
-              <button type="button" className="secondary" disabled={busy} onClick={() => onAdd({ start_month: month })}>
-                <Plus size={15} /> {uiText("Add budget")}
-              </button>
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                leadingIcon={Plus}
+                disabled={busy}
+                onClick={() => onAdd({ start_month: month })}
+              >
+                {uiText("Add budget")}
+              </Button>
             )}
             <span className="count">{report.rows.length}</span>
           </div>
@@ -315,26 +330,30 @@ function BudgetBoard({
             );
           })}
           {!report.rows.length && (
-            <div className="empty">
-              <PiggyBank size={28} />
-              <h3>
-                {uiText("No budgets for")} {monthLabel(month)}
-              </h3>
-              <p>
-                {hasCategories
+            <EmptyState
+              className="empty"
+              icon={PiggyBank}
+              title={`${uiText("No budgets for")} ${monthLabel(month)}`}
+              description={
+                hasCategories
                   ? uiText("Set a monthly limit for a category to track your spending against it.")
-                  : uiText("Create a category first, then give it a monthly limit.")}
-              </p>
-              {canAdd && hasCategories && (
-                <button
-                  className="primary empty-cta"
-                  disabled={busy}
-                  onClick={() => onAdd({ start_month: month })}
-                >
-                  <Plus size={16} /> {uiText("Add budget")}{" "}
-                </button>
-              )}
-            </div>
+                  : uiText("Create a category first, then give it a monthly limit.")
+              }
+              action={
+                canAdd && hasCategories ? (
+                  <Button
+                    type="button"
+                    variant="primary"
+                    className="empty-cta"
+                    leadingIcon={Plus}
+                    disabled={busy}
+                    onClick={() => onAdd({ start_month: month })}
+                  >
+                    {uiText("Add budget")}
+                  </Button>
+                ) : undefined
+              }
+            />
           )}
         </section>
         <div className="budget-side">
@@ -356,14 +375,16 @@ function BudgetBoard({
                     </p>
                   </div>
                   {canAdd && (
-                    <button
-                      className="text-button"
+                    <Button
+                      type="button"
+                      variant="text"
+                      size="sm"
+                      trailingIcon={ArrowRight}
                       disabled={busy}
                       onClick={() => onAdd({ category_id: category.id, start_month: month })}
                     >
-                      {" "}
-                      {uiText("Set budget")} <ArrowRight size={15} />
-                    </button>
+                      {uiText("Set budget")}
+                    </Button>
                   )}
                 </div>
               ))}
@@ -400,14 +421,12 @@ function BudgetBoard({
               );
             })}
             {!allBudgets.length && (
-              <div className="empty">
-                <PiggyBank size={28} />
-                <h3>{uiText("No budgets yet")}</h3>
-                <p>
-                  {" "}
-                  {uiText("Budgets repeat every month until you give them an end month.")}{" "}
-                </p>
-              </div>
+              <EmptyState
+                className="empty"
+                icon={PiggyBank}
+                title={uiText("No budgets yet")}
+                description={uiText("Budgets repeat every month until you give them an end month.")}
+              />
             )}
           </section>
         </div>
@@ -1037,22 +1056,22 @@ export function BudgetEditorModal({
             {ending ? uiText("End household budget") : owned ? uiText(item ? "Edit household budget" : "Add household budget") : <>{item ? uiText("Edit") : uiText("Add")} {uiText("budget")}</>}
           </h2>
         </div>
-        <button
+        <IconButton
+          icon={X}
+          variant="ghost"
+          size="sm"
           disabled={busy}
-          className="icon-button"
-          aria-label={uiText("Close dialog")}
+          label={uiText("Close dialog")}
           onClick={onClose}
-        >
-          <X size={21} />
-        </button>
+        />
       </div>
       <form onSubmit={submit}>
         {ending && <p>{uiText("Choose the final month this budget applies to. Earlier months and transaction history stay in place.")}</p>}
         <div hidden={ending}>
         {!ledger.categories.length && (
-          <div className="notice">
+          <Alert tone="info">
             {uiText("Create a category first to set a budget.")}
-          </div>
+          </Alert>
         )}
         <label>
           {" "}
@@ -1126,26 +1145,28 @@ export function BudgetEditorModal({
           )}{" "}
         </p>
         {error && (
-          <div className="error" role="alert">
+          <Alert tone="danger" className="error">
             {error}
-          </div>
+          </Alert>
         )}
         <div className="modal-actions">
-          <button
+          <Button
             type="button"
-            className="secondary"
+            variant="secondary"
             disabled={busy}
             onClick={onClose}
           >
-            {" "}
-            {uiText("Cancel")}{" "}
-          </button>
-          <button
+            {uiText("Cancel")}
+          </Button>
+          <Button
+            type="submit"
+            variant="primary"
             className="primary"
+            loading={busy}
             disabled={busy || !ledger.categories.length}
           >
             {busy ? uiText("Saving…") : uiText(ending ? "End budget" : "Save budget")}
-          </button>
+          </Button>
         </div>
       </form>
     </dialog>

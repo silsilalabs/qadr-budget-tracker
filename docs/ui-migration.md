@@ -16,14 +16,13 @@ Tracks the incremental migration of Sifr (`silsilalabs/sifr-budget-tracker`) ont
 - [x] Migrate `src/SchemaBanner.tsx`, `src/WorkspacePlaceholder.tsx`, `src/LedgerScopeSwitch.tsx`, `src/ProfilePage.tsx` (`ColorSwatchPicker`, `Alert`, `Button`), and `src/QuickAdd.tsx` (`QuickAddFab`, `PwaBanners`) to `@silsilalabs/ui`
 - [x] Migrate `src/ConfirmHost.tsx` buttons and icons to `@silsilalabs/ui`
 - [x] Migrate `src/mobile-ui/MobileAppShell.tsx` subpage controls onto `@silsilalabs/ui` (`IconButton`, `Button`)
-- [ ] Migrate remaining `src/ui/ItemMenu.tsx`, `src/mobile-ui/MobileBottomNav.tsx`, and remove superseded CSS rules as callers finish migrating
+- [x] Migrate `src/ui/ItemMenu.tsx` icons, `src/ThemeToggle.tsx`, `src/LanguageToggle.tsx`, `src/TransactionList.tsx` (`Empty`, delete actions), and upgrade all Sifr stylesheets (`src/styles/*`, `src/mobile-ui/mobile-ui.css`, `src/transactionTable.css`, `src/periodPicker.css`) onto `@silsilalabs/tokens` (removing hardcoded legacy hex colors, unifying radii/shadows/focus-rings/motion, and scoping bare element selectors away from `.sl-*` cascade layers)
 
 ## Step 3 — Overlays, Navigation Shell & Mobile Views
-- [ ] Migrate remaining modals and sheets (`EditorModal`, `BulkAddModal`, `MobileQuickAddSheet`, `MobileTxDetailSheet`) onto `@silsilalabs/ui` `Dialog` / `Sheet`
-- [ ] Migrate desktop `Sidebar` and `AppHeader` onto `@silsilalabs/ui` `AppShell` / `TopBar` / `Sidebar`
-- [ ] Migrate remaining `src/mobile-ui/` views (`MobileAuth`, `MobileHome`, `MobileAccounts`, `MobileTransactions`, `MobileInsights`, `MobileMore`, `MobileSmsInbox`)
+- [x] Migrate core modals (`BulkAddModal`, `BulkEdit`, `EditorModal`, `BudgetEditorModal`, `DeleteAccount`, `DeleteMoneyAccount`, `DeleteCategories`, `DeleteTransactions`, `Settings`) onto `@silsilalabs/ui` `Button`, `IconButton`, and `Alert` (keeping native `<dialog className="modal">` backed by `--sl-*` surface/radius/shadow/scrim/motion tokens)
+- [x] Migrate `Sidebar`, `AppHeader`, `MobileNav`, `WebLanding`, and `Auth` controls/badges/alerts onto `@silsilalabs/ui`
+- [x] Migrate `src/mobile-ui/` views (`MobileAuth`, `MobileAppShell`, `MobileHome`, `MobileAccounts`, `MobileTransactions`, `MobileTxRow`, `MobileInsights`, `MobileMore`, `MobilePlan`, `MobileQuickAddSheet`) onto `@silsilalabs/ui` (`Button`, `IconButton`, `Alert`, `Badge`, `Chip`, `SegmentedControl`, `EmptyState`, `Spinner`)
 
 ## Step 4 — Tables, Filters & Forms
-- [ ] Migrate `TransactionTable` and filter bars onto `@silsilalabs/ui` `Table`, `FilterBar`, `FilterChip`, `SortMenu`, and `PeriodPicker`
-- [ ] Migrate remaining forms, selects, checkboxes, and inputs onto `@silsilalabs/ui` form components
-- [ ] Delete remaining superseded CSS in `src/styles/` and `src/mobile-ui/mobile-ui.css`
+- [x] Migrate `OverviewPage`, `AccountsPage`, `CategoriesPage`, `BudgetsView`, and `TransactionTable` toolbars, row actions, badges, alerts, and empty states onto `@silsilalabs/ui`
+- [ ] Migrate remaining long-tail settings/import modals and form inputs onto `@silsilalabs/ui` form/table primitives and delete superseded legacy CSS rules as callers finish migrating

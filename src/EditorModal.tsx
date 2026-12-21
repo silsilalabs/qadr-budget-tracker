@@ -18,6 +18,7 @@ import {
   Wand2,
   X,
 } from "lucide-react";
+import { Alert, Button, IconButton } from "@silsilalabs/ui";
 import { ColorPicker, EmojiField } from "./Appearance";
 import {
   computeImpliedRate,
@@ -1093,14 +1094,14 @@ export function Editor({
             {editId ? uiText("Edit") : uiText("Add")} {modal.kind}
           </h2>
         </div>
-        <button
+        <IconButton
+          icon={X}
+          variant="ghost"
+          size="sm"
           disabled={busy}
-          className="icon-button"
-          aria-label={uiText("Close dialog")}
+          label={uiText("Close dialog")}
           onClick={onClose}
-        >
-          <X size={21} />
-        </button>
+        />
       </div>
       <form onSubmit={submit}>
         {modal.kind === "transaction" ? (
@@ -2390,22 +2391,25 @@ export function Editor({
           </>
         )}
         {error && (
-          <div className="error" role="alert">
+          <Alert tone="danger" className="error">
             {error}
-          </div>
+          </Alert>
         )}
         <div className="modal-actions">
-          <button
+          <Button
             type="button"
-            className="secondary"
+            variant="secondary"
             disabled={busy}
             onClick={onClose}
           >
-            {" "}
-            {uiText("Cancel")}{" "}
-          </button>
-          <button
+            {uiText("Cancel")}
+          </Button>
+          <Button
+            type="submit"
+            variant="primary"
             className="primary"
+            trailingIcon={Check}
+            loading={busy}
             disabled={
               busy || (modal.kind === "transaction" && !ledger.accounts.length)
             }
@@ -2415,8 +2419,7 @@ export function Editor({
               : editId
                 ? uiText("Save changes")
                 : `Add ${modal.kind}`}
-            <Check size={16} />
-          </button>
+          </Button>
         </div>
       </form>
     </dialog>
