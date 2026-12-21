@@ -38,7 +38,14 @@ import { formatCurrencyInput, parseCurrencyMinor } from "./currency";
 import { convertAmountToReporting } from "./multiCurrency";
 import { CategoryOptions } from "./CategoryOptions";
 import { CATEGORY_EMPTY_LABELS } from "./categoryOptions";
-import { Button, IconButton, SegmentedControl, TextArea, TextField } from "@silsilalabs/ui";
+import {
+  Button,
+  IconButton,
+  SegmentedControl,
+  TextArea,
+  TextField,
+  Checkbox,
+} from "@silsilalabs/ui";
 
 export type GoalDraft = Omit<SavingsGoal, "id">;
 
@@ -1152,14 +1159,13 @@ export function GoalContributeModal({
         />
 
         {ledger.accounts.length > 0 && (
-          <label className="budget-check" style={{ marginTop: 8 }}>
-            <input
-              type="checkbox"
-              checked={recordTx}
-              onChange={(e) => setRecordTx(e.target.checked)}
-            />{" "}
-            {uiText("Also record a transaction in your ledger")}{" "}
-          </label>
+          <Checkbox
+            isSelected={recordTx}
+            onChange={(checked) => setRecordTx(checked)}
+            label={uiText("Also record a transaction in your ledger")}
+            className="budget-check"
+            style={{ marginTop: 8 }}
+          />
         )}
 
         {recordTx && (

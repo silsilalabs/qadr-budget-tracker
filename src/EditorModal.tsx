@@ -18,7 +18,15 @@ import {
   Wand2,
   X,
 } from "lucide-react";
-import { Alert, Button, IconButton, SegmentedControl, TextArea, TextField } from "@silsilalabs/ui";
+import {
+  Alert,
+  Button,
+  IconButton,
+  SegmentedControl,
+  TextArea,
+  TextField,
+  Checkbox,
+} from "@silsilalabs/ui";
 import { ColorPicker, EmojiField } from "./Appearance";
 import {
   computeImpliedRate,
@@ -2243,20 +2251,18 @@ export function Editor({
                       <span className="muted">{uiText("Optional")}</span>
                     </span>
                     {personalAccounts.map((a) => (
-                      <label key={a.id} className="checkbox-inline">
-                        <input
-                          type="checkbox"
-                          checked={catShareAccounts.includes(a.id)}
-                          onChange={(e) =>
-                            setCatShareAccounts((ids) =>
-                              e.target.checked
-                                ? [...ids, a.id]
-                                : ids.filter((id) => id !== a.id),
-                            )
-                          }
-                        />
-                        {a.name}
-                      </label>
+                      <Checkbox
+                        key={a.id}
+                        isSelected={catShareAccounts.includes(a.id)}
+                        onChange={(checked) =>
+                          setCatShareAccounts((ids) =>
+                            checked
+                              ? [...ids, a.id]
+                              : ids.filter((id) => id !== a.id),
+                          )}
+                        label={a.name}
+                        className="checkbox-inline"
+                      />
                     ))}
                   </>
                 )}

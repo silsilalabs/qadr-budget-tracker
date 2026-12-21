@@ -35,8 +35,8 @@ select:not([class*="sl-"]):disabled {
 }
 
 /* Checkboxes and radio buttons (":root" outranks the dark theme's input colours). */
-:root input[type="checkbox"]:not([class*="sl-"]),
-:root input[type="radio"]:not([class*="sl-"]) {
+:root input[type="checkbox"]:not([class*="sl-"], .sl-choice input),
+:root input[type="radio"]:not([class*="sl-"], .sl-choice input) {
   appearance: none;
   -webkit-appearance: none;
   flex: 0 0 auto;
@@ -61,41 +61,41 @@ select:not([class*="sl-"]):disabled {
     box-shadow var(--sl-duration-fast) var(--sl-ease-standard),
     transform var(--sl-duration-fast) var(--sl-ease-emphasized);
 }
-:root input[type="radio"]:not([class*="sl-"]) {
+:root input[type="radio"]:not([class*="sl-"], .sl-choice input) {
   border-radius: 50%;
   background-size: var(--sl-checkbox-size) var(--sl-checkbox-size);
 }
-input[type="checkbox"]:not([class*="sl-"]):hover:not(:disabled),
-input[type="radio"]:not([class*="sl-"]):hover:not(:disabled) {
+input[type="checkbox"]:not([class*="sl-"], .sl-choice input):hover:not(:disabled),
+input[type="radio"]:not([class*="sl-"], .sl-choice input):hover:not(:disabled) {
   border-color: var(--sl-primary);
 }
-:root input[type="checkbox"]:not([class*="sl-"]):checked,
-:root input[type="checkbox"]:not([class*="sl-"]):indeterminate,
-:root input[type="radio"]:not([class*="sl-"]):checked {
+:root input[type="checkbox"]:not([class*="sl-"], .sl-choice input):checked,
+:root input[type="checkbox"]:not([class*="sl-"], .sl-choice input):indeterminate,
+:root input[type="radio"]:not([class*="sl-"], .sl-choice input):checked {
   background-color: var(--sl-primary);
   border-color: var(--sl-primary);
 }
-input[type="checkbox"]:not([class*="sl-"]):checked {
+input[type="checkbox"]:not([class*="sl-"], .sl-choice input):checked {
   background-image: var(--control-check);
 }
-input[type="checkbox"]:not([class*="sl-"]):indeterminate {
+input[type="checkbox"]:not([class*="sl-"], .sl-choice input):indeterminate {
   background-image: var(--control-dash);
 }
-input[type="radio"]:not([class*="sl-"]):checked {
+input[type="radio"]:not([class*="sl-"], .sl-choice input):checked {
   background-image: var(--control-dot);
 }
-input[type="checkbox"]:not([class*="sl-"]):focus,
-input[type="radio"]:not([class*="sl-"]):focus {
+input[type="checkbox"]:not([class*="sl-"], .sl-choice input):focus,
+input[type="radio"]:not([class*="sl-"], .sl-choice input):focus {
   box-shadow: none;
 }
-input[type="checkbox"]:not([class*="sl-"]):focus-visible,
-input[type="radio"]:not([class*="sl-"]):focus-visible {
+input[type="checkbox"]:not([class*="sl-"], .sl-choice input):focus-visible,
+input[type="radio"]:not([class*="sl-"], .sl-choice input):focus-visible {
   outline: 2px solid var(--sl-focus-ring);
   outline-offset: 2px;
   box-shadow: none;
 }
-input[type="checkbox"]:not([class*="sl-"]):disabled,
-input[type="radio"]:not([class*="sl-"]):disabled {
+input[type="checkbox"]:not([class*="sl-"], .sl-choice input):disabled,
+input[type="radio"]:not([class*="sl-"], .sl-choice input):disabled {
   cursor: not-allowed;
   opacity: 0.5;
 }

@@ -9,7 +9,6 @@ import {
   Check,
   Link2,
   Plus,
-  Search,
   Unlink,
   X,
 } from "lucide-react";
@@ -55,7 +54,15 @@ import { formatFullDate } from "./RecurringView";
 import { CategoryOptions } from "./CategoryOptions";
 import { CATEGORY_EMPTY_LABELS } from "./categoryOptions";
 import { currencyForAccount } from "./amountCurrency.ts";
-import { Button, IconButton, SegmentedControl, TextArea, TextField } from "@silsilalabs/ui";
+import {
+  Button,
+  IconButton,
+  SegmentedControl,
+  TextArea,
+  TextField,
+  Checkbox,
+  SearchField,
+} from "@silsilalabs/ui";
 
 export function RecurringEditorModal({
   item,
@@ -795,15 +802,13 @@ export function ConfirmOccurrenceModal({
             <p className="form-hint">
               {uiText("Review matching dates on this schedule. Earlier payments can be linked without changing the start date or account balances.")}
             </p>
-            <label className="search">
-              <Search size={16} />
-              <input
-                aria-label={uiText("Search payment history")}
-                placeholder={uiText("Filter unlinked transactions…")}
-                value={linkSearch}
-                onChange={(e) => setLinkSearch(e.target.value)}
-              />
-            </label>
+            <SearchField
+              className="search-field"
+              aria-label={uiText("Search payment history")}
+              placeholder={uiText("Filter unlinked transactions…")}
+              value={linkSearch}
+              onChange={(value) => setLinkSearch(value)}
+            />
             <div className="modal-actions">
               <Button
                 variant="secondary"
@@ -828,23 +833,14 @@ export function ConfirmOccurrenceModal({
                 {visibleHistory.map((candidate) => {
                   const { transaction, occurrenceDate: historicalDate } = candidate;
                   return (
-                    <label className="candidate-item" key={transaction.id}>
-                      <input
-                        type="checkbox"
-                        checked={selectedHistorySet.has(transaction.id)}
-                        onChange={() => toggleHistoryCandidate(candidate)}
-                        disabled={busy}
-                      />
-                      <span className="candidate-meta">
-                        <b>{transaction.payee || uiText("Transaction")}</b>
-                        <small>{uiText("Paid")} {formatFullDate(transaction.date)}</small>
-                        <small>{uiText("Scheduled for")} {formatFullDate(historicalDate)}</small>
-                        {!safeHistoryIds.has(transaction.id) && (
-                          <small>{uiText("More than one payment matches this date. Choose one.")}</small>
-                        )}
-                      </span>
-                      <strong>{money(transaction.amount, accountCurrency(accountById.get(transaction.account_id)))}</strong>
-                    </label>
+                    <Checkbox
+                      key={transaction.id}
+                      isSelected={selectedHistorySet.has(transaction.id)}
+                      onChange={() => toggleHistoryCandidate(candidate)}
+                      isDisabled={busy}
+                      label={<><span className="candidate-meta"> <b>{transaction.payee || uiText("Transaction")}</b> <small>{uiText("Paid")} {formatFullDate(transaction.date)}</small> <small>{uiText("Scheduled for")} {formatFullDate(historicalDate)}</small> {!safeHistoryIds.has(transaction.id) && ( <small>{uiText("More than one payment matches this date. Choose one.")}</small> )} </span> <strong>{money(transaction.amount, accountCurrency(accountById.get(transaction.account_id)))}</strong></>}
+                      className="candidate-item"
+                    />
                   );
                 })}
               </div>
@@ -854,15 +850,13 @@ export function ConfirmOccurrenceModal({
           </div>
         ) : (
           <div className="link-existing-box">
-            <label className="search">
-              <Search size={16} />
-              <input
-                aria-label={uiText("Search existing transactions to link")}
-                placeholder={uiText("Filter unlinked transactions…")}
-                value={linkSearch}
-                onChange={(e) => setLinkSearch(e.target.value)}
-              />
-            </label>
+            <SearchField
+              className="search-field"
+              aria-label={uiText("Search existing transactions to link")}
+              placeholder={uiText("Filter unlinked transactions…")}
+              value={linkSearch}
+              onChange={(value) => setLinkSearch(value)}
+            />
             {candidates.length ? (
               <div className="candidate-list">
                 {(schedule.type === "transfer" || loanHistorySchedule ? candidates : candidates.slice(0, 30)).map((t) => {

@@ -51,7 +51,7 @@ import { CategoryOptions } from "./CategoryOptions";
 import { CATEGORY_EMPTY_LABELS } from "./categoryOptions";
 import { currencyForAccount } from "./amountCurrency";
 import { formatCurrencyInput, parseCurrencyMinor } from "./currency";
-import { Button, IconButton, Chip, TextField } from "@silsilalabs/ui";
+import { Button, IconButton, Chip, TextField, Checkbox } from "@silsilalabs/ui";
 
 interface RowDraft {
   account_id?: string;
@@ -963,17 +963,14 @@ export function CaptureAlertsModal({
 
                 {tokenInfo && (
                   <div className="csv-grid">
-                    <label className="csv-check">
-                      <input
-                        type="checkbox"
-                        checked={tokenInfo.enabled}
-                        disabled={tokenBusy}
-                        onChange={(e) =>
-                          void handleToggleEnabled(e.target.checked)
-                        }
-                      />{" "}
-                      {uiText("Enable inbound webhook")}{" "}
-                    </label>
+                    <Checkbox
+                      isSelected={tokenInfo.enabled}
+                      isDisabled={tokenBusy}
+                      onChange={(checked) =>
+                        void handleToggleEnabled(checked)}
+                      label={uiText("Enable inbound webhook")}
+                      className="csv-check"
+                    />
                     <label>
                       {" "}
                       {uiText("Default account for alerts")}{" "}

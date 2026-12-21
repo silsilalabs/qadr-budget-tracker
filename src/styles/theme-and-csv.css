@@ -359,7 +359,7 @@ button:not([class*="sl-"]) {
   .filters {
     padding: 16px;
   }
-  .search {
+  .search-field {
     flex-basis: 100%;
   }
   .filters select {

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { Account } from "./domain";
 import { useLocale } from "./i18n";
-import { Button } from "@silsilalabs/ui";
+import { Button, Checkbox } from "@silsilalabs/ui";
 
 /** Two full rows of four on a wide screen. */
 export const HOME_ACCOUNT_LIMIT = 8;
@@ -66,23 +66,20 @@ export function HomeAccountPicker({
       <p>{t("home.pickLimit", { count: picks.length, limit: HOME_ACCOUNT_LIMIT })}</p>
       <div className="home-account-picker-list">
         {accounts.map((a) => (
-          <label key={a.id}>
-            <input
-              type="checkbox"
-              checked={picks.includes(a.id)}
-              disabled={
-                !picks.includes(a.id) && picks.length >= HOME_ACCOUNT_LIMIT
-              }
-              onChange={(event) =>
-                setPicks(
-                  event.currentTarget.checked
-                    ? [...picks, a.id]
-                    : picks.filter((id) => id !== a.id),
-                )
-              }
-            />
-            <bdi>{a.name}</bdi>
-          </label>
+          <Checkbox
+            key={a.id}
+            isSelected={picks.includes(a.id)}
+            isDisabled={
+              !picks.includes(a.id) && picks.length >= HOME_ACCOUNT_LIMIT
+            }
+            onChange={(checked) =>
+              setPicks(
+                checked
+                  ? [...picks, a.id]
+                  : picks.filter((id) => id !== a.id),
+              )}
+            label={<><bdi>{a.name}</bdi></>}
+          />
         ))}
       </div>
       <div className="home-account-actions">

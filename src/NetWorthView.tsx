@@ -83,7 +83,15 @@ import {
 import { zewarPieceCount, type ZewarHolding } from "./zewarLink";
 import { buildIntelligentForecast } from "./recurringForecast";
 import { buildCashFlowCommitments } from "./cashFlowCommitments";
-import { Button, IconButton, SegmentedControl, Chip, TextArea, TextField } from "@silsilalabs/ui";
+import {
+  Button,
+  IconButton,
+  SegmentedControl,
+  Chip,
+  TextArea,
+  TextField,
+  Checkbox,
+} from "@silsilalabs/ui";
 
 export type NetWorthItemDraft = Omit<NetWorthItem, "id">;
 
@@ -1900,14 +1908,12 @@ export function NetWorthItemEditorModal({
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
               />
-              <label className="budget-check">
-                <input
-                  type="checkbox"
-                  checked={countIt}
-                  onChange={(e) => setCountIt(e.target.checked)}
-                />{" "}
-                {uiText("Count in Net Worth")}
-              </label>
+              <Checkbox
+                isSelected={countIt}
+                onChange={(checked) => setCountIt(checked)}
+                label={uiText("Count in Net Worth")}
+                className="budget-check"
+              />
               {!countIt && (
                 <p className="form-hint">
                   {uiText(

@@ -14,7 +14,7 @@ import {
   type NotificationBankApp,
   type NotificationCaptureStatus,
 } from "./mobile/platformBridge";
-import { Button } from "@silsilalabs/ui";
+import { Button, Checkbox } from "@silsilalabs/ui";
 
 function errorText(e: unknown): string {
   return e instanceof Error ? e.message : String(e);
@@ -184,14 +184,12 @@ export function NotificationCaptureCard({
             <ul className="capture-app-list">
               {installed.map((app) => (
                 <li key={app.packageName}>
-                  <label className="capture-app-row">
-                    <input
-                      type="checkbox"
-                      checked={picked.has(app.packageName)}
-                      onChange={() => togglePicked(app.packageName)}
-                    />
-                    <span>{app.label}</span>
-                  </label>
+                  <Checkbox
+                    isSelected={picked.has(app.packageName)}
+                    onChange={() => togglePicked(app.packageName)}
+                    label={app.label}
+                    className="capture-app-row"
+                  />
                 </li>
               ))}
             </ul>

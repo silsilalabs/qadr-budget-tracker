@@ -28,7 +28,7 @@ import {
 } from "./transferMatch";
 import { CategoryOptions } from "./CategoryOptions";
 import { CATEGORY_EMPTY_LABELS } from "./categoryOptions";
-import { Button, TextField } from "@silsilalabs/ui";
+import { Button, TextField, Checkbox } from "@silsilalabs/ui";
 
 type Edit = Partial<
   Pick<ImportTransaction, "date" | "payee" | "category_id" | "type">
@@ -438,15 +438,13 @@ export function PdfImport({
               {uiText("possible duplicates")}{" "}
               {invalidCount > 0 ? ` · ${invalidCount} invalid` : ""}
             </p>
-            <label className="csv-check">
-              <input
-                type="checkbox"
-                checked={includeDuplicates}
-                disabled={busy}
-                onChange={(e) => setIncludeDuplicates(e.target.checked)}
-              />{" "}
-              {uiText("Include possible duplicates")}{" "}
-            </label>
+            <Checkbox
+              isSelected={includeDuplicates}
+              isDisabled={busy}
+              onChange={(checked) => setIncludeDuplicates(checked)}
+              label={uiText("Include possible duplicates")}
+              className="csv-check"
+            />
             {rows.length > 0 ? (
               <div className="csv-table">
                 <table>
@@ -478,27 +476,25 @@ export function PdfImport({
                       return (
                         <tr key={r.index}>
                           <td>
-                            <input
-                              type="checkbox"
+                            <Checkbox
                               aria-label={`Include row ${r.index + 1}`}
-                              disabled={
-                                busy ||
-                                !t ||
-                                (r.duplicate && !includeDuplicates)
-                              }
-                              checked={
-                                !!t &&
-                                !excluded.has(r.index) &&
-                                (!r.duplicate || includeDuplicates)
-                              }
-                              onChange={(e) =>
-                                setExcluded((prev) => {
-                                  const next = new Set(prev);
-                                  if (e.target.checked) next.delete(r.index);
-                                  else next.add(r.index);
-                                  return next;
-                                })
-                              }
+                              isDisabled={
+                              busy ||
+                              !t ||
+                              (r.duplicate && !includeDuplicates)
+                            }
+                              isSelected={
+                              !!t &&
+                              !excluded.has(r.index) &&
+                              (!r.duplicate || includeDuplicates)
+                            }
+                              onChange={(checked) =>
+                              setExcluded((prev) => {
+                                const next = new Set(prev);
+                                if (checked) next.delete(r.index);
+                                else next.add(r.index);
+                                return next;
+                              })}
                             />
                           </td>
                           <td>

@@ -9,7 +9,7 @@ import {
   Shuffle,
   X,
 } from "lucide-react";
-import { Alert, Button, IconButton, SegmentedControl } from "@silsilalabs/ui";
+import { Alert, Button, IconButton, SegmentedControl, Checkbox } from "@silsilalabs/ui";
 import { editTransaction, sharedFields, type BulkChanges } from "./bulk";
 import { minor, type Kind, type Ledger, type Transaction } from "./domain";
 import { ImportProgress } from "./ImportProgress";
@@ -560,16 +560,12 @@ export function BulkEdit({
             />
           </label>
           {mixed("notes") && form.notes !== undefined && (
-            <label className="csv-check">
-              <input
-                type="checkbox"
-                checked={appendNotes}
-                onChange={(e) => setAppendNotes(e.target.checked)}
-              />{" "}
-              {uiText(
-                "Add to the end of each note instead of replacing it",
-              )}{" "}
-            </label>
+            <Checkbox
+              isSelected={appendNotes}
+              onChange={(checked) => setAppendNotes(checked)}
+              label={uiText( "Add to the end of each note instead of replacing it", )}
+              className="csv-check"
+            />
           )}
         </fieldset>
         <p className="form-hint" aria-live="polite">

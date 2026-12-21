@@ -58,7 +58,7 @@ import {
   notifyDemoHousehold,
   seedDemoHousehold,
 } from "./demoHousehold";
-import { Button, IconButton, TextField } from "@silsilalabs/ui";
+import { Button, IconButton, TextField, Checkbox } from "@silsilalabs/ui";
 
 // The demo has no server: its households live in one shared store.
 const demoStore = demoHouseholdStore;
@@ -1547,15 +1547,12 @@ export function HouseholdSettings({
                         }
                         return (
                           <div className="household-share-item" key={a.id}>
-                            <label>
-                              <input
-                                type="checkbox"
-                                checked={isShared}
-                                disabled={disabled}
-                                onChange={() => toggleAccount(a, hh.id)}
-                              />
-                              {label}
-                            </label>
+                            <Checkbox
+                              isSelected={isShared}
+                              isDisabled={disabled}
+                              onChange={() => toggleAccount(a, hh.id)}
+                              label={label}
+                            />
                             {isShared && onGiveAccountToHousehold && (
                               <Button
                                 variant="text"
@@ -1662,19 +1659,12 @@ export function HouseholdSettings({
                           const cat = categoryById.get(b.category_id);
                           return (
                             <div className="household-share-item" key={b.id}>
-                              <label>
-                                <input
-                                  type="checkbox"
-                                  checked={isShared}
-                                  disabled={disabled}
-                                  onChange={() => toggleBudget(b, hh.id)}
-                                />
-                                <span>
-                                  {cat
-                                    ? `${cat.emoji ?? ""} ${cat.name}`
-                                    : uiText("Budget")}
-                                </span>
-                              </label>
+                              <Checkbox
+                                isSelected={isShared}
+                                isDisabled={disabled}
+                                onChange={() => toggleBudget(b, hh.id)}
+                                label={<>{cat ? `${cat.emoji ?? ""} ${cat.name}` : uiText("Budget")}</>}
+                              />
                               {isShared && (
                                 <span className="shared-badge">
                                   {uiText("Shared")}

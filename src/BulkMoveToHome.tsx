@@ -20,7 +20,7 @@ import { formatLocalizedDate, formatLocalizedNumber, translateText as uiText } f
 import { ImportProgress } from "./ImportProgress";
 import type { ScopeHousehold } from "./scope";
 import { CategoryOptions } from "./CategoryOptions";
-import { Button } from "@silsilalabs/ui";
+import { Button, Checkbox } from "@silsilalabs/ui";
 
 const MATCH = "__match__";
 const PAGE = 100;
@@ -249,14 +249,12 @@ export function BulkMoveToHome({
             </Button>
           )}
           {moving > 0 && (
-            <label className="selection-label">
-              <input
-                type="checkbox"
-                checked={confirmed}
-                onChange={(e) => setConfirmed(e.target.checked)}
-              />
-              {uiText("Move these expenses to {home}").replace("{home}", homeName)}
-            </label>
+            <Checkbox
+              isSelected={confirmed}
+              onChange={(checked) => setConfirmed(checked)}
+              label={<>{uiText("Move these expenses to {home}").replace("{home}", homeName)}</>}
+              className="selection-label"
+            />
           )}
         </div>
       </fieldset>
