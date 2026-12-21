@@ -68,7 +68,7 @@ test("scoped accounts retain the full transfer legs and editor choices", async (
 
   await nav.getByRole("button", { name: "Activity", exact: true }).click();
   const editor = await openFullEditor(page);
-  await editor.getByRole("button", { name: /^transfer$/i }).click();
+  await editor.getByRole("radio", { name: /^transfer$/i }).click();
   await expect(editor.locator('select[name="account_id"] option[value="private-account"]')).toHaveCount(1);
   await expect(editor.locator('select[name="to_account_id"] option[value="home-account"]')).toHaveCount(1);
 });

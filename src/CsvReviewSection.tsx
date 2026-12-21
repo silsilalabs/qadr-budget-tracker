@@ -15,6 +15,7 @@ import {
   type previewCsv,
 } from "./csv";
 import type { TransferDecision, TransferMatch } from "./transferMatch";
+import { Button } from "@silsilalabs/ui";
 
 type CsvPreviewRow = ReturnType<typeof previewCsv>[number];
 
@@ -212,24 +213,24 @@ export function CsvReviewSection({
                         <MatchDetails match={m} accountById={accountById} />
                       </div>
                       <div className="csv-category-actions">
-                        <button
+                        <Button
+                          variant="primary"
                           type="button"
-                          className="primary"
                           disabled={busy}
                           onClick={() => onDecide([m.index], "accept")}
                         >
                           {" "}
                           {uiText("Confirm")}{" "}
-                        </button>
-                        <button
+                        </Button>
+                        <Button
+                          variant="secondary"
                           type="button"
-                          className="secondary"
                           disabled={busy}
                           onClick={() => onDecide([m.index], "reject")}
                         >
                           {" "}
                           {uiText("Not a transfer")}{" "}
-                        </button>
+                        </Button>
                       </div>
                     </li>
                   );
@@ -237,9 +238,9 @@ export function CsvReviewSection({
               </ul>
               {pendingMatches.length > 1 && (
                 <div className="csv-category-actions">
-                  <button
+                  <Button
+                    variant="primary"
                     type="button"
-                    className="primary"
                     disabled={busy}
                     onClick={() =>
                       onDecide(
@@ -250,10 +251,10 @@ export function CsvReviewSection({
                   >
                     {" "}
                     {uiText("Confirm all")} {pendingMatches.length}
-                  </button>
-                  <button
+                  </Button>
+                  <Button
+                    variant="secondary"
                     type="button"
-                    className="secondary"
                     disabled={busy}
                     onClick={() =>
                       onDecide(
@@ -264,7 +265,7 @@ export function CsvReviewSection({
                   >
                     {" "}
                     {uiText("None are transfers")}{" "}
-                  </button>
+                  </Button>
                 </div>
               )}
             </>
@@ -455,15 +456,15 @@ export function CsvReviewSection({
                               match={appliedByIndex.get(r.index)!}
                               accountById={accountById}
                             />
-                            <button
+                            <Button
+                              variant="text"
                               type="button"
-                              className="text-button"
                               disabled={busy || done}
                               onClick={() => onDecide([r.index], "reject")}
                             >
                               {" "}
                               {uiText("Not a transfer")}{" "}
-                            </button>
+                            </Button>
                           </>
                         ) : matchByIndex.has(r.index) ? (
                           <>
@@ -477,15 +478,15 @@ export function CsvReviewSection({
                               match={matchByIndex.get(r.index)!}
                               accountById={accountById}
                             />
-                            <button
+                            <Button
+                              variant="text"
                               type="button"
-                              className="text-button"
                               disabled={busy || done}
                               onClick={() => onDecide([r.index], "accept")}
                             >
                               {" "}
                               {uiText("Confirm")}{" "}
-                            </button>
+                            </Button>
                           </>
                         ) : r.duplicateKind ? (
                           uiText(DUPLICATE_LABELS[r.duplicateKind].status)

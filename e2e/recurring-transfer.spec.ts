@@ -31,7 +31,7 @@ test("link a scheduled contribution to an existing joint transfer without duplic
   await page
     .getByRole("button", { name: "Edit Spinneys", exact: true })
     .click();
-  await transactionEditor.getByRole("button", { name: /^transfer$/i }).click();
+  await transactionEditor.getByRole("radio", { name: /^transfer$/i }).click();
   await transactionEditor
     .locator('select[name="to_account_id"]')
     .selectOption({ label: "Test joint account (AED)" });
@@ -48,7 +48,7 @@ test("link a scheduled contribution to an existing joint transfer without duplic
     .click();
   const scheduleEditor = page.getByRole("dialog");
   await scheduleEditor
-    .getByRole("button", { name: "Transfer", exact: true })
+    .getByRole("radio", { name: "Transfer", exact: true })
     .click();
   await scheduleEditor.locator('input[name="name"]').fill("Home contribution");
   await scheduleEditor.locator('input[name="amount"]').fill("286.75");
@@ -58,7 +58,7 @@ test("link a scheduled contribution to an existing joint transfer without duplic
   await scheduleEditor
     .locator('select[name="to_account_id"]')
     .selectOption({ label: "Test joint account (AED)" });
-  await scheduleEditor.locator("button.primary").click();
+  await scheduleEditor.locator("button.sl-button--primary").click();
   await expect(scheduleEditor).toHaveCount(0);
 
   await page.getByRole("tab", { name: /^Upcoming\b/i }).click();
@@ -71,9 +71,9 @@ test("link a scheduled contribution to an existing joint transfer without duplic
     .click();
   const confirmation = page.getByRole("dialog");
   await expect(
-    confirmation.getByRole("button", { name: "Record new transaction" }),
+    confirmation.getByRole("radio", { name: "Record new transaction" }),
   ).toHaveCount(0);
-  const candidates = confirmation.getByRole("radio");
+  const candidates = confirmation.locator('input[type="radio"]');
   await expect(candidates).toHaveCount(1);
   await candidates.check();
   await confirmation.getByRole("button", { name: "Link transaction" }).click();

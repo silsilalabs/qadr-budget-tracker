@@ -171,7 +171,6 @@ export function DeleteMoneyAccountDialog({
           <Button
             type="submit"
             variant="danger"
-            className="primary danger"
             disabled={counting || !confirmed}
           >
             {counting ? `Deleting in ${countdown}…` : uiText("Delete account")}

@@ -18,6 +18,7 @@ import {
   unsettledOnTransfer,
   type SettleHome,
 } from "./transferSettleUp";
+import { Button } from "@silsilalabs/ui";
 
 /**
  * On a saved transfer: count it as a household settle-up, see which
@@ -130,14 +131,9 @@ export function TransferSettleUp({
           <div className="household-member-actions">
             <span className="num">{money(s.amount, s.currency)}</span>
             {s.created_by === userId && (
-              <button
-                type="button"
-                className="text-button"
-                disabled={locked}
-                onClick={() => void unlink(s)}
-              >
+              <Button variant="text" type="button" disabled={locked} onClick={() => void unlink(s)}>
                 <Unlink size={13} /> {uiText("Unlink")}
-              </button>
+              </Button>
             )}
           </div>
         </div>
@@ -206,22 +202,17 @@ export function TransferSettleUp({
             </div>
           )}
           <div className="household-card-actions">
-            <button
-              type="button"
-              className="primary"
-              disabled={locked}
-              onClick={() => void link()}
-            >
+            <Button variant="primary" type="button" disabled={locked} onClick={() => void link()}>
               {uiText("Count as settle-up")}
-            </button>
-            <button
+            </Button>
+            <Button
+              variant="secondary"
               type="button"
-              className="secondary"
               disabled={working}
               onClick={() => setForm(null)}
             >
               {uiText("Cancel")}
-            </button>
+            </Button>
           </div>
         </>
       ) : (
@@ -233,16 +224,11 @@ export function TransferSettleUp({
           )}
           {choices.length > 0 && left > 0 && (
             <div className="household-card-actions">
-              <button
-                type="button"
-                className="secondary"
-                disabled={locked}
-                onClick={start}
-              >
+              <Button variant="secondary" type="button" disabled={locked} onClick={start}>
                 {links.length
                   ? uiText("Count the rest for another household")
                   : uiText("Count as a household settle-up")}
-              </button>
+              </Button>
             </div>
           )}
         </>

@@ -80,7 +80,6 @@ function ReviewNextCard({ ledger, scopeKey, unparsedCount, fxRevision, onNavigat
             label={`${uiText("Dismiss for this session")}: ${item.title}`}
             variant="text"
             size="sm"
-            className="icon-button"
             onClick={() => {
               const next = [...dismissed, item.id];
               setDismissed(next);
@@ -547,13 +546,10 @@ export function OverviewPage({
         <section className="panel spending">
           <div className="panel-heading">
             <div>
-              <button
-                className="text-button"
-                onClick={() => onNavigate("Reports")}
-              >
+              <Button variant="text" onClick={() => onNavigate("Reports")}>
                 <h2>{t("overview.whereItWent")}</h2>
                 <ArrowRight size={16} className="rtl-flip" />
-              </button>
+              </Button>
               <p>{t("overview.spendingByCategory")}</p>
             </div>
             <Tags size={18} className="muted" />

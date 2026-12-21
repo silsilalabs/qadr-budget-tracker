@@ -133,62 +133,6 @@ body.is-apk-mode dialog.modal .modal-actions {
   overflow: hidden;
 }
 
-.m-pill-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  border-radius: 999px;
-  border: 1px solid var(--m-border);
-  background: var(--m-surface);
-  color: var(--m-text-2);
-  font-size: 12px;
-  font-weight: 700;
-  padding: 6px 12px;
-  min-height: 34px;
-  white-space: nowrap;
-}
-
-.m-pill-btn:active {
-  transform: scale(0.97);
-}
-
-.m-pill-btn.is-brand {
-  background: var(--m-accent);
-  color: var(--m-accent-on);
-  border-color: transparent;
-}
-
-.m-pill-btn.is-soft {
-  background: var(--m-accent-soft);
-  color: var(--m-accent);
-  border-color: transparent;
-}
-
-.m-pill-btn.is-warn {
-  background: var(--m-warn-soft);
-  color: var(--m-warn);
-  border-color: transparent;
-}
-
-.m-icon-circle {
-  width: 36px;
-  height: 36px;
-  border-radius: 999px;
-  border: 1px solid var(--m-border);
-  background: var(--m-surface);
-  color: var(--m-text-2);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  position: relative;
-  flex-shrink: 0;
-}
-
-.m-icon-circle:active {
-  transform: scale(0.95);
-}
-
 .m-seg-pill {
   display: inline-flex;
   padding: 3px;
@@ -368,15 +312,6 @@ body.is-apk-mode dialog.modal .modal-actions {
   color: var(--m-text-2);
 }
 
-.m-link-btn {
-  border: 0;
-  background: none;
-  color: var(--m-accent);
-  font-size: 12px;
-  font-weight: 700;
-  padding: 0;
-}
-
 .m-input-wrap {
   position: relative;
   display: flex;
@@ -416,25 +351,6 @@ body.is-apk-mode dialog.modal .modal-actions {
   align-items: center;
   justify-content: center;
   border-radius: 10px;
-}
-
-.m-primary-btn {
-  width: 100%;
-  height: 46px;
-  border-radius: 15px;
-  border: 0;
-  background: var(--m-accent);
-  color: var(--m-accent-on);
-  font-size: 14.5px;
-  font-weight: 800;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-}
-
-.m-primary-btn:active {
-  transform: scale(0.98);
 }
 
 .m-google-btn {
@@ -1133,27 +1049,6 @@ body.is-apk-mode dialog.modal .modal-actions {
   justify-content: center;
 }
 
-.m-chip {
-  padding: 6px 13px;
-  border-radius: 999px;
-  border: 1px solid var(--m-border);
-  background: var(--m-surface);
-  color: var(--m-text-2);
-  font-size: 12px;
-  font-weight: 700;
-  white-space: nowrap;
-  flex-shrink: 0;
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-}
-
-.m-chip.is-active {
-  background: var(--m-accent);
-  color: var(--m-accent-on);
-  border-color: transparent;
-}
-
 .m-group-head {
   display: flex;
   align-items: center;
@@ -1561,21 +1456,6 @@ body.is-apk-mode dialog.modal .modal-actions {
   margin-top: 8px;
 }
 
-.m-qa-chip {
-  padding: 7px 12px;
-  border-radius: 13px;
-  border: 1px solid var(--m-border);
-  background: var(--m-surface);
-  color: var(--m-text);
-  font-size: 12px;
-  font-weight: 700;
-  white-space: nowrap;
-  flex-shrink: 0;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-
 .m-qa-dot {
   width: 8px;
   height: 8px;
@@ -1751,10 +1631,7 @@ body.is-apk-mode dialog.modal .modal-actions {
 .m-pref-row,
 .m-seg-pill button,
 .m-filter-chip,
-.m-pill-btn,
-.m-icon-circle,
 .m-key,
-.m-qa-chip,
 .m-qa-kinds button,
 .m-qa-save-btn,
 .m-acct-mini {
@@ -1769,7 +1646,6 @@ body.is-apk-mode dialog.modal .modal-actions {
 .m-tx-row:active,
 .m-pref-row:active,
 .m-acct-mini:active,
-.m-qa-chip:active,
 .m-filter-chip:active,
 .m-qa-save-btn:active {
   transform: scale(0.985);
@@ -1933,9 +1809,9 @@ body.is-apk-mode dialog.modal .modal-actions {
 .m-app .m-arc-hero { background: var(--m-surface-2); }
 .m-app .m-section-head { padding-inline: 0; gap: 8px; }
 .m-app .m-section-title { font-size: 1rem; text-transform: none; letter-spacing: normal; color: var(--m-text); }
-.m-app :is(.m-pill-btn, .m-filter-chip, .m-qa-chip, .m-qa-kinds, .m-qa-kinds button) { border-radius: 12px; }
-.m-app :is(.m-pill-btn, .m-icon-circle, .m-link-btn, .m-month-pill button, .m-filter-chip, .m-qa-chip, .m-qa-kinds button, .m-qa-save-btn) { min-height: 48px; }
-.m-app :is(.m-icon-circle, .m-month-pill button) { min-width: 48px; }
+.m-app :is(.m-filter-chip, .m-qa-kinds, .m-qa-kinds button) { border-radius: 12px; }
+.m-app :is(.m-month-pill button, .m-filter-chip, .m-qa-kinds button, .m-qa-save-btn) { min-height: 48px; }
+.m-app :is(.m-month-pill button) { min-width: 48px; }
 .m-app :is(.m-tx-row, .m-pref-row) { min-height: 60px; padding-block: 12px; }
 .m-app .m-page-head, .m-app .m-arc-hero-head { flex-wrap: wrap; }
 .m-app .m-empty { background: var(--m-surface); padding: 16px; text-align: start; }
@@ -2021,4 +1897,11 @@ body.is-apk-mode dialog.modal :is(input:not([type=checkbox]):not([type=radio]), 
 }
 .m-app .home-block-label {
   color: var(--m-text);
+}
+
+/* Warning-toned button (pending SMS count on Activity). */
+.sl-button.is-warn {
+  background: var(--sl-warning-bg);
+  color: var(--sl-warning-fg);
+  border-color: transparent;
 }

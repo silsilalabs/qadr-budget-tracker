@@ -63,7 +63,6 @@ export function DeleteAccountDialog({
           variant="text"
           size="sm"
           disabled={busy}
-          className="icon-button"
           onClick={close}
         />
       </div>

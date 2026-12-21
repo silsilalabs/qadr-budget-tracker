@@ -46,12 +46,12 @@
   margin-right: auto;
 }
 
-[dir="rtl"] .profile > :is(.icon-button, .sl-button--icon-only) {
+[dir="rtl"] .profile > .sl-button--icon-only {
   margin-left: 0;
   margin-right: auto;
 }
 
-[dir="rtl"] .profile > :is(.icon-button, .sl-button--icon-only) + :is(.icon-button, .sl-button--icon-only) {
+[dir="rtl"] .profile > .sl-button--icon-only + .sl-button--icon-only {
   margin-left: 0;
   margin-right: 0;
 }

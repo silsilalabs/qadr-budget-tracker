@@ -124,7 +124,6 @@ export function BulkAddModal({
           variant="text"
           size="sm"
           disabled={busy}
-          className="icon-button"
           onClick={onClose}
         />
       </div>
@@ -223,7 +222,7 @@ export function BulkAddModal({
           <Button variant="secondary" disabled={busy} onClick={onClose}>
             {uiText("Cancel")}
           </Button>
-          <Button type="submit" variant="primary" loading={busy} disabled={busy || !adding} className="primary">
+          <Button type="submit" variant="primary" loading={busy} disabled={busy || !adding}>
             {busy
               ? uiText("Adding…")
               : adding

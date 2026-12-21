@@ -12,6 +12,7 @@ import {
   type StorageLike,
 } from "./appLockState";
 import { platformBridge } from "./mobile/platformBridge";
+import { Button } from "@silsilalabs/ui";
 
 export function AppLockScreen({
   email,
@@ -135,33 +136,24 @@ export function AppLockScreen({
               {error}
             </div>
           )}
-          <button
-            type="submit"
-            className="primary"
-            disabled={busy || pin.length < 4}
-          >
+          <Button variant="primary" type="submit" disabled={busy || pin.length < 4}>
             {busy ? uiText("Checking…") : uiText("Unlock")}
-          </button>
+          </Button>
           {biometricAvailable && (
-            <button
+            <Button
+              variant="secondary"
               type="button"
-              className="secondary"
               disabled={busy}
               onClick={() => void unlockBiometric()}
             >
               <Fingerprint size={16} /> {uiText("Unlock with biometrics")}
-            </button>
+            </Button>
           )}
         </form>
         <div className="applock-footer">
-          <button
-            type="button"
-            className="secondary"
-            disabled={busy}
-            onClick={onSignOut}
-          >
+          <Button variant="secondary" type="button" disabled={busy} onClick={onSignOut}>
             <LogOut size={15} /> {uiText("Sign out")}{" "}
-          </button>
+          </Button>
           {attempts > 0 && (
             <span className="muted small">
               {" "}

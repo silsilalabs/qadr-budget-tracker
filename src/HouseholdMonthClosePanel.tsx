@@ -19,6 +19,7 @@ import {
 } from "./householdMonthClose";
 import { translateText as uiText } from "./i18n";
 import { oweLine } from "./householdPhrases";
+import { Button } from "@silsilalabs/ui";
 
 /** Month close for one household: spending, who paid, open balances, budgets, export. */
 export function HouseholdMonthClosePanel({
@@ -72,24 +73,28 @@ export function HouseholdMonthClosePanel({
     <div className="shared-expenses">
       <div className="household-section-label">{uiText("Month close")}</div>
       <div className="household-card-actions">
-        <button
+        <Button
+          variant="text"
+          size="sm"
+          iconOnly
           type="button"
-          className="icon-button"
           aria-label={uiText("Previous month")}
           onClick={() => setMonth(shiftMonth(month, -1))}
         >
           <ChevronLeft size={16} className="rtl-flip" />
-        </button>
+        </Button>
         <strong>{month}</strong>
-        <button
+        <Button
+          variant="text"
+          size="sm"
+          iconOnly
           type="button"
-          className="icon-button"
           aria-label={uiText("Next month")}
           disabled={month >= current}
           onClick={() => setMonth(shiftMonth(month, 1))}
         >
           <ChevronRight size={16} className="rtl-flip" />
-        </button>
+        </Button>
         <span className="shared-badge">
           {close.settled ? uiText("Settled") : uiText("Open")}
         </span>
@@ -166,12 +171,12 @@ export function HouseholdMonthClosePanel({
         )}
       </p>
       <div className="household-card-actions">
-        <button type="button" className="secondary" onClick={() => void copy()}>
+        <Button variant="secondary" type="button" onClick={() => void copy()}>
           {copied ? uiText("Copied") : uiText("Copy summary")}
-        </button>
-        <button
+        </Button>
+        <Button
+          variant="secondary"
           type="button"
-          className="secondary"
           onClick={() =>
             downloadBlob(
               monthCloseCsv(close, exportLabels),
@@ -181,7 +186,7 @@ export function HouseholdMonthClosePanel({
           }
         >
           {uiText("Download CSV")}
-        </button>
+        </Button>
       </div>
     </div>
   );

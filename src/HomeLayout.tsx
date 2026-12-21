@@ -23,6 +23,7 @@ import {
 } from "./homeArrangement";
 import { useLocale } from "./i18n";
 import { reorderHandleProps, reorderRowProps } from "./ui/reorder";
+import { Button } from "@silsilalabs/ui";
 
 const STORAGE_PREFIX = "qadr.home.layout.";
 
@@ -163,16 +164,17 @@ export function arrangeHomeItems({
           </button>
           <span className="home-block-label"><bdi>{item.label}</bdi></span>
           {canHide && (
-            <button
+            <Button
+              variant="text"
+              className="home-block-toggle"
               type="button"
-              className="text-button home-block-toggle"
               aria-pressed={!isHidden}
               aria-label={isHidden ? t("home.showItem", { name: item.label }) : t("home.hideItem", { name: item.label })}
               onClick={() => onChange(toggleHomeItem(list, item.id, !isHidden))}
             >
               {isHidden ? <Eye size={15} aria-hidden /> : <EyeOff size={15} aria-hidden />}
               {isHidden ? t("home.show") : t("home.hide")}
-            </button>
+            </Button>
           )}
         </div>
         {!isHidden && (
@@ -206,9 +208,9 @@ export function HomeEditBar({
     if (compact) return null;
     return (
       <div className="home-customize-row">
-        <button type="button" className="text-button" onClick={onStart}>
+        <Button variant="text" type="button" onClick={onStart}>
           <LayoutGrid size={15} aria-hidden /> {t("home.customize")}
-        </button>
+        </Button>
       </div>
     );
   }
@@ -216,12 +218,12 @@ export function HomeEditBar({
     <div className="home-edit-bar" role="region" aria-label={t("home.customize")}>
       <p>{t("home.customizing")}</p>
       <div className="home-edit-actions">
-        <button type="button" className="secondary" disabled={!customized} onClick={onReset}>
+        <Button variant="secondary" type="button" disabled={!customized} onClick={onReset}>
           <RotateCcw size={15} aria-hidden /> {t("home.reset")}
-        </button>
-        <button type="button" className="primary" onClick={onDone}>
+        </Button>
+        <Button variant="primary" type="button" onClick={onDone}>
           {t("home.done")}
-        </button>
+        </Button>
       </div>
     </div>
   );

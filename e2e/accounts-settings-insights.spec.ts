@@ -110,13 +110,13 @@ test.describe("Accounts page", () => {
       planner.getByRole("columnheader", { name: "Min payment (AED)" }),
     ).toBeVisible();
 
-    const strategy = planner.getByRole("group", { name: "Payoff strategy" });
-    const snowball = strategy.getByRole("button", { name: "Snowball (smallest balance)" });
+    const strategy = planner.getByRole("radiogroup", { name: "Payoff strategy" });
+    const snowball = strategy.getByRole("radio", { name: "Snowball (smallest balance)" });
     await snowball.click();
-    await expect(snowball).toHaveClass(/\bselected\b/);
+    await expect(snowball).toHaveAttribute("aria-checked", "true");
     await expect(
-      strategy.getByRole("button", { name: "Avalanche (highest APR)" }),
-    ).not.toHaveClass(/\bselected\b/);
+      strategy.getByRole("radio", { name: "Avalanche (highest APR)" }),
+    ).toHaveAttribute("aria-checked", "false");
 
     await include.uncheck();
     await expect(include).not.toBeChecked();

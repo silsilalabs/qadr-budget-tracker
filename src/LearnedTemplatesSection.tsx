@@ -1,6 +1,7 @@
 import { GraduationCap, ShieldCheck, Trash2 } from "lucide-react";
 import { translateText as uiText } from "./i18n";
 import type { LearnedTemplate } from "./sms/types";
+import { IconButton } from "@silsilalabs/ui";
 
 export function LearnedTemplatesSection({
   templates,
@@ -102,15 +103,15 @@ export function LearnedTemplatesSection({
                       {tpl.txn_type.replace(/_/g, " ")}
                     </span>
                   </div>
-                  <button
+                  <IconButton
+                    icon={Trash2}
+                    label={uiText("Delete learned format")}
+                    variant="text"
+                    size="sm"
                     type="button"
-                    className="icon-button"
-                    aria-label={uiText("Delete learned format")}
                     disabled={busy}
                     onClick={() => onDelete(tpl)}
-                  >
-                    <Trash2 size={15} />
-                  </button>
+                  />
                 </div>
                 <div
                   style={{

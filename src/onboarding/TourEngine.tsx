@@ -66,6 +66,7 @@ import {
   useTourTarget,
 } from "./useTourTarget";
 import "./onboarding.css";
+import { Button, IconButton } from "@silsilalabs/ui";
 
 type TourMode = "idle" | "welcome" | "walkthrough" | "short_tour";
 
@@ -722,28 +723,16 @@ export function TourProvider({
               <span>{t("tour.welcomeEstimate")}</span>
             </div>
             <div className="tour-welcome-actions">
-              <button
-                type="button"
-                className="primary"
-                onClick={startWalkthrough}
-              >
+              <Button variant="primary" type="button" onClick={startWalkthrough}>
                 {t("tour.start")}{" "}
                 <ArrowRight size={15} className="rtl-flip" aria-hidden />
-              </button>
-              <button
-                type="button"
-                className="secondary"
-                onClick={pauseWalkthrough}
-              >
+              </Button>
+              <Button variant="secondary" type="button" onClick={pauseWalkthrough}>
                 {t("tour.later")}
-              </button>
-              <button
-                type="button"
-                className="text-button"
-                onClick={skipWalkthrough}
-              >
+              </Button>
+              <Button variant="text" type="button" onClick={skipWalkthrough}>
                 {t("tour.skipSetup")}
-              </button>
+              </Button>
             </div>
           </div>
         </div>
@@ -873,15 +862,16 @@ export function TourProvider({
                 </div>
 
                 <div className="tour-menu-wrap">
-                  <button
+                  <IconButton
+                    icon={MoreVertical}
+                    label={t("tour.menu")}
+                    variant="text"
+                    size="sm"
+                    className="tour-menu-btn"
                     type="button"
-                    className="icon-button tour-menu-btn"
-                    aria-label={t("tour.menu")}
                     aria-expanded={menuOpen}
                     onClick={() => setMenuOpen((v) => !v)}
-                  >
-                    <MoreVertical size={16} />
-                  </button>
+                  />
                   {menuOpen && (
                     <div className="tour-menu-popover" role="menu">
                       <button
@@ -949,16 +939,16 @@ export function TourProvider({
               {/* Optional Android SMS auto-capture CTA */}
               {currentStep.cta === "sms-auto-capture" && (
                 <div className="tour-cta-row">
-                  <button
+                  <Button
+                    variant="secondary"
                     type="button"
-                    className="secondary"
                     onClick={() =>
                       onOpenSmsAutoCapture(ledger.accounts[0]?.id)
                     }
                   >
                     <MessageSquareText size={15} aria-hidden />{" "}
                     {t("tour.step.txSmsAndroid.cta")}
-                  </button>
+                  </Button>
                 </div>
               )}
 
@@ -1027,24 +1017,26 @@ export function TourProvider({
               {/* Footer controls on every card */}
               <div className="tour-card-footer">
                 <div className="tour-footer-left">
-                  <button
+                  <Button
+                    variant="secondary"
+                    className="tour-nav-btn"
                     type="button"
-                    className="secondary tour-nav-btn"
                     disabled={currentIndex <= 0}
                     onClick={goBack}
                   >
                     <ArrowLeft size={14} className="rtl-flip" aria-hidden />{" "}
                     {t("tour.back")}
-                  </button>
+                  </Button>
                   {mode === "walkthrough" && currentStep.chapter !== "finish" && (
-                    <button
+                    <Button
+                      variant="text"
+                      className="tour-skip-ch-btn"
                       type="button"
-                      className="text-button tour-skip-ch-btn"
                       onClick={skipCurrentChapter}
                     >
                       <SkipForward size={13} aria-hidden />{" "}
                       {t("tour.skipChapter")}
-                    </button>
+                    </Button>
                   )}
                 </div>
 
@@ -1053,16 +1045,12 @@ export function TourProvider({
                     {t("tour.actionHint")}
                   </span>
                 ) : currentStep.kind === "info" ? (
-                  <button
-                    type="button"
-                    className="primary tour-nav-btn"
-                    onClick={goNext}
-                  >
+                  <Button variant="primary" className="tour-nav-btn" type="button" onClick={goNext}>
                     {isLastStep ? t("tour.done") : t("tour.next")}{" "}
                     {!isLastStep && (
                       <ArrowRight size={14} className="rtl-flip" aria-hidden />
                     )}
-                  </button>
+                  </Button>
                 ) : null}
               </div>
             </div>

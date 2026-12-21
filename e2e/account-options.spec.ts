@@ -35,7 +35,7 @@ test("transfer account menus distinguish a personal, joint and shared account", 
   await page
     .getByRole("button", { name: "Edit Spinneys", exact: true })
     .click();
-  await editor.getByRole("button", { name: /^transfer$/i }).click();
+  await editor.getByRole("radio", { name: /^transfer$/i }).click();
   const source = editor.locator('select[name="account_id"]');
   const destination = editor.locator('select[name="to_account_id"]');
   await expect(source).toHaveValue("card");
@@ -66,7 +66,7 @@ test("transfer account menus distinguish a personal, joint and shared account", 
   await page
     .getByRole("button", { name: "Edit Spinneys", exact: true })
     .click();
-  await editor.getByRole("button", { name: /^transfer$/i }).click();
+  await editor.getByRole("radio", { name: /^transfer$/i }).click();
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(
     destination.locator(

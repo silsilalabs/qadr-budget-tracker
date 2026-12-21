@@ -122,7 +122,7 @@ test("edit an expense into a same-currency joint account transfer", async ({ pag
   const expense = page.locator("[data-reorder-id]").filter({ hasText: "Spinneys" });
   await expense.click({ button: "right", position: { x: 200, y: 10 } });
   await page.getByRole("menuitem", { name: "Edit", exact: true }).click();
-  await editor.getByRole("button", { name: /^transfer$/i }).click();
+  await editor.getByRole("radio", { name: /^transfer$/i }).click();
   await editor.locator('select[name="to_account_id"]').selectOption({ label: "Test joint account (AED)" });
   await expect(editor.locator('input[name="to_amount"]')).toHaveCount(0);
   await editor.getByRole("button", { name: "Save changes" }).click();

@@ -1,18 +1,21 @@
 import { useId } from "react";
 import { ShieldCheck } from "lucide-react";
+import { Button, type ButtonProps } from "@silsilalabs/ui";
 import { translateText as uiText } from "./i18n";
 import { captureDisclosure, type CaptureRoute } from "./mobile/captureConsent";
 
 export type CaptureVariant = "desktop" | "mobile";
 
-/** Main button class for the desktop modal or the mobile app shell. */
-export function mainButtonClass(variant: CaptureVariant): string {
-  return variant === "mobile" ? "m-pill-btn is-brand" : "primary";
+type CaptureButtonProps = Pick<ButtonProps, "variant" | "size">;
+
+/** Main button look for the desktop modal or the mobile app shell. */
+export function mainButtonProps(variant: CaptureVariant): CaptureButtonProps {
+  return { variant: "primary", size: variant === "mobile" ? "sm" : "md" };
 }
 
-/** Quiet (second) button class for the desktop modal or the mobile app shell. */
-export function quietButtonClass(variant: CaptureVariant): string {
-  return variant === "mobile" ? "m-pill-btn is-soft" : "secondary";
+/** Quiet (second) button look for the desktop modal or the mobile app shell. */
+export function quietButtonProps(variant: CaptureVariant): CaptureButtonProps {
+  return { variant: "secondary", size: variant === "mobile" ? "sm" : "md" };
 }
 
 /**
@@ -48,22 +51,22 @@ export function CaptureDisclosure({
         ))}
       </ul>
       <div className="capture-actions">
-        <button
+        <Button
           type="button"
-          className={quietButtonClass(variant)}
+          {...quietButtonProps(variant)}
           disabled={busy}
           onClick={onDecline}
         >
           {uiText(content.declineLabel)}
-        </button>
-        <button
+        </Button>
+        <Button
           type="button"
-          className={mainButtonClass(variant)}
+          {...mainButtonProps(variant)}
           disabled={busy}
           onClick={onAccept}
         >
           {uiText(content.acceptLabel)}
-        </button>
+        </Button>
       </div>
     </section>
   );

@@ -85,6 +85,7 @@ import {
 import { HelpContextButton } from "./help/ContextualHelp";
 import { CategoryOptions } from "./CategoryOptions";
 import { CATEGORY_EMPTY_LABELS } from "./categoryOptions";
+import { Button, IconButton, Chip } from "@silsilalabs/ui";
 
 type ModalView = "overview" | "link_form" | "backfill";
 
@@ -1005,14 +1006,14 @@ export function SmsAutoCaptureModal({
               onOpenHelpArticle={onOpenHelpArticle}
             />
           )}
-          <button
-            className="icon-button"
+          <IconButton
+            icon={X}
+            label={uiText("Close SMS Auto-Capture")}
+            variant="text"
+            size="sm"
             disabled={busy}
             onClick={onClose}
-            aria-label={uiText("Close SMS Auto-Capture")}
-          >
-            <X size={18} />
-          </button>
+          />
         </div>
       </div>
 
@@ -1076,14 +1077,14 @@ export function SmsAutoCaptureModal({
                     )}
                   </p>
                 </div>
-                <button
+                <Button
+                  variant="primary"
                   type="button"
-                  className="primary"
                   disabled={busy}
                   onClick={() => setShowSmsDisclosure(true)}
                 >
                   {uiText("Enable SMS Access")}
-                </button>
+                </Button>
               </div>
             )}
 
@@ -1123,23 +1124,23 @@ export function SmsAutoCaptureModal({
               </h3>
               <div className="sms-section-actions">
                 {isAndroid && links.length > 0 && (
-                  <button
+                  <Button
+                    variant="secondary"
                     type="button"
-                    className="secondary"
                     disabled={busy}
                     onClick={() => void handleCatchUpNow()}
                   >
                     <RefreshCw size={14} /> {uiText("Scan missed SMS")}
-                  </button>
+                  </Button>
                 )}
-                <button
+                <Button
+                  variant="primary"
                   type="button"
-                  className="primary"
                   disabled={busy || !ledger.accounts.length}
                   onClick={() => startNewLink()}
                 >
                   <Plus size={15} /> {uiText("Link account")}
-                </button>
+                </Button>
               </div>
             </div>
 
@@ -1186,41 +1187,41 @@ export function SmsAutoCaptureModal({
                       </div>
                       <div className="sms-link-actions">
                         {(canReadNativeSms || demo) && (
-                          <button
+                          <Button
+                            variant="secondary"
                             type="button"
-                            className="secondary"
                             disabled={busy}
                             onClick={() => void runHistoricalScan(link)}
                             title={uiText("Scan all historical SMS from this sender")}
                           >
                             <History size={14} /> {uiText("Backfill")}
-                          </button>
+                          </Button>
                         )}
-                        <button
+                        <Button
+                          variant="secondary"
                           type="button"
-                          className="secondary"
                           disabled={busy}
                           onClick={() => void handleToggleLink(link)}
                         >
                           {link.enabled ? uiText("Pause") : uiText("Resume")}
-                        </button>
-                        <button
+                        </Button>
+                        <Button
+                          variant="secondary"
                           type="button"
-                          className="secondary"
                           disabled={busy}
                           onClick={() => startEditLink(link)}
                         >
                           {uiText("Edit")}
-                        </button>
-                        <button
+                        </Button>
+                        <IconButton
+                          icon={Trash2}
+                          label={uiText("Remove SMS link")}
+                          variant="text"
+                          size="sm"
                           type="button"
-                          className="icon-button"
                           disabled={busy}
-                          aria-label={uiText("Remove SMS link")}
                           onClick={() => { if (window.confirm(uiText("Remove this SMS link? Existing transactions and inbox drafts are kept."))) void handleDeleteLink(link.id); }}
-                        >
-                          <Trash2 size={15} />
-                        </button>
+                        />
                       </div>
                     </div>
                   );
@@ -1231,21 +1232,21 @@ export function SmsAutoCaptureModal({
             <div className="sms-android-settings">
               <h4>{uiText("Android ecosystem & review settings")}</h4>
               <div className="sms-settings-buttons">
-                <button
+                <Button
+                  variant="secondary"
                   type="button"
-                  className="secondary"
                   onClick={() => {
                     onClose();
                     onOpenCaptureAlerts();
                   }}
                 >
                   <MessageSquareText size={15} /> {uiText("Open Review Queue")}
-                </button>
+                </Button>
                 {isAndroid && (
                   <>
-                    <button
+                    <Button
+                      variant="secondary"
                       type="button"
-                      className="secondary"
                       onClick={() =>
                         void platformBridge.openNotificationSettings(
                           "qadr_tx_review",
@@ -1253,10 +1254,10 @@ export function SmsAutoCaptureModal({
                       }
                     >
                       <Bell size={15} /> {uiText("Review Alert Channel")}
-                    </button>
-                    <button
+                    </Button>
+                    <Button
+                      variant="secondary"
                       type="button"
-                      className="secondary"
                       onClick={() =>
                         void platformBridge.openNotificationSettings(
                           "qadr_tx_auto",
@@ -1264,10 +1265,10 @@ export function SmsAutoCaptureModal({
                       }
                     >
                       <Bell size={15} /> {uiText("Auto-Added Channel")}
-                    </button>
-                    <button
+                    </Button>
+                    <Button
+                      variant="secondary"
                       type="button"
-                      className="secondary"
                       onClick={() =>
                         void platformBridge.openBatteryOptimizationSettings()
                       }
@@ -1276,7 +1277,7 @@ export function SmsAutoCaptureModal({
                       {perms?.ignoringBatteryOptimizations
                         ? uiText("Background unrestricted")
                         : uiText("Allow background SMS")}
-                    </button>
+                    </Button>
                   </>
                 )}
               </div>
@@ -1300,15 +1301,15 @@ export function SmsAutoCaptureModal({
               <div className="sms-section-head">
                 <strong>{uiText("Select SMS sender(s)")}</strong>
                 {(canReadNativeSms || demo) && (
-                  <button
+                  <Button
+                    variant="text"
                     type="button"
-                    className="text-button"
                     disabled={loadingSenders}
                     onClick={() => void refreshSenders()}
                   >
                     <RefreshCw size={13} />{" "}
                     {loadingSenders ? uiText("Scanning…") : uiText("Refresh")}
-                  </button>
+                  </Button>
                 )}
               </div>
 
@@ -1365,13 +1366,9 @@ export function SmsAutoCaptureModal({
                     }
                   }}
                 />
-                <button
-                  type="button"
-                  className="secondary"
-                  onClick={addCustomSender}
-                >
+                <Button variant="secondary" type="button" onClick={addCustomSender}>
                   {uiText("Add")}
-                </button>
+                </Button>
               </div>
 
               {mixesSmsAndAppSenders(selectedSenders) && (
@@ -1385,16 +1382,15 @@ export function SmsAutoCaptureModal({
               {selectedSenders.length > 0 && (
                 <div className="sms-quick-chips">
                   {selectedSenders.map((s) => (
-                    <button
+                    <Chip
+                      selected
                       key={s}
-                      type="button"
-                      className="sms-chip is-active"
-                      onClick={() =>
+                      onPress={() =>
                         setSelectedSenders((prev) => prev.filter((x) => x !== s))
                       }
                     >
                       {senderDisplayName(s, bankApps)} ×
-                    </button>
+                    </Chip>
                   ))}
                 </div>
               )}
@@ -1420,22 +1416,13 @@ export function SmsAutoCaptureModal({
                 </span>
                 {availableCardsForSelectedSenders.length > 0 && (
                   <div className="sms-quick-chips">
-                    <button
-                      type="button"
-                      className={`sms-chip ${!cardLast4 ? "is-active" : ""}`}
-                      onClick={() => setCardLast4("")}
-                    >
+                    <Chip selected={!cardLast4} onPress={() => setCardLast4("")}>
                       {uiText("All cards")}
-                    </button>
+                    </Chip>
                     {availableCardsForSelectedSenders.map((c) => (
-                      <button
-                        key={c}
-                        type="button"
-                        className={`sms-chip ${cardLast4 === c ? "is-active" : ""}`}
-                        onClick={() => setCardLast4(c)}
-                      >
+                      <Chip selected={cardLast4 === c} key={c} onPress={() => setCardLast4(c)}>
                         ••{c}
-                      </button>
+                      </Chip>
                     ))}
                   </div>
                 )}
@@ -1494,31 +1481,31 @@ export function SmsAutoCaptureModal({
             </div>
 
             <div className="modal-actions">
-              <button
+              <Button
+                variant="secondary"
                 type="button"
-                className="secondary"
                 disabled={busy}
                 onClick={() => savedGroup || entryAction ? onClose() : setView("overview")}
               >
                 {uiText("Back")}
-              </button>
-              <button
+              </Button>
+              <Button
+                variant="secondary"
                 type="button"
-                className="secondary"
                 disabled={busy}
                 onClick={() => void handleSaveLink(false)}
               >
                 {uiText("Save link only")}
-              </button>
+              </Button>
               {(canReadNativeSms || demo) && (
-                <button
+                <Button
+                  variant="primary"
                   type="button"
-                  className="primary"
                   disabled={busy}
                   onClick={() => void handleSaveLink(true)}
                 >
                   <History size={15} /> {uiText("Save & Scan History")}
-                </button>
+                </Button>
               )}
             </div>
           </div>
@@ -1635,11 +1622,18 @@ export function SmsAutoCaptureModal({
                       <p className="muted small">{group.sender_display} · {group.count} {uiText("messages")}</p>
                       {group.items[0].d.warnings?.includes("ambiguous_dib_debit") && <p className="muted">{uiText("Money left the account. Confirm what it was for before importing.")}</p>}
                       <p>{[...counts].map(([label, count]) => count + " " + label.toLowerCase()).join(" · ")}</p>
-                      {ready.length > 0 && <button type="button" className="secondary" onClick={() => selectRescues(ready, selected !== ready.length)}>
+                      {ready.length > 0 && <Button
+                        variant="secondary"
+                        type="button"
+                        onClick={() => selectRescues(ready, selected !== ready.length)}
+                      >
                         {selected === ready.length ? "Clear selection" : "Select " + ready.length + " ready"} ({selected} selected)
-                      </button>}
-                      {onTeach && backfillAccount && samples.length > 0 && <button type="button" className="secondary"
-                        onClick={() => onTeach({...samples[0], samples, accountId: backfillAccount.id, currency: backfillAccount.currency ?? "AED"})}>{uiText("Teach {app}")}</button>}
+                      </Button>}
+                      {onTeach && backfillAccount && samples.length > 0 && <Button
+                        variant="secondary"
+                        type="button"
+                        onClick={() => onTeach({...samples[0], samples, accountId: backfillAccount.id, currency: backfillAccount.currency ?? "AED"})}
+                      >{uiText("Teach {app}")}</Button>}
                       <details><summary>{uiText("Preview messages")}</summary>
                         {group.items.slice(0, 5).map(({ d, label, body }, i) => <div key={i} className="sms-format-sample">
                           <strong>{label}</strong> {d.skipReason}
@@ -1704,8 +1698,11 @@ export function SmsAutoCaptureModal({
                                 : uiText("Still excluded: no safe transaction amount and format could be verified.")}</p>}
                           </div>;
                         })}
-                        {bucket.count > limit && <button type="button" className="secondary"
-                          onClick={() => setSkipLimits(previous => ({ ...previous, [key]: limit + 12 }))}>{uiText("Show more messages")}</button>}
+                        {bucket.count > limit && <Button
+                          variant="secondary"
+                          type="button"
+                          onClick={() => setSkipLimits(previous => ({ ...previous, [key]: limit + 12 }))}
+                        >{uiText("Show more messages")}</Button>}
                       </div>}
                     </details>;
                   })}
@@ -1750,11 +1747,10 @@ export function SmsAutoCaptureModal({
                             {g.topSuggestions.length > 0 && (
                               <div className="sms-quick-chips">
                                 {g.topSuggestions.map((s) => (
-                                  <button
+                                  <Chip
+                                    selected={selectedCat === s.category_id}
                                     key={s.category_id}
-                                    type="button"
-                                    className={`sms-chip ${selectedCat === s.category_id ? "is-active" : ""}`}
-                                    onClick={() =>
+                                    onPress={() =>
                                       setGroupCategories((prev) => ({
                                         ...prev,
                                         [g.key]: s.category_id,
@@ -1762,7 +1758,7 @@ export function SmsAutoCaptureModal({
                                     }
                                   >
                                     {s.name} ({Math.round(s.confidence * 100)}%)
-                                  </button>
+                                  </Chip>
                                 ))}
                               </div>
                             )}
@@ -1800,17 +1796,17 @@ export function SmsAutoCaptureModal({
                   className="modal-actions"
                   style={{ flexWrap: "wrap", gap: "8px" }}
                 >
-                  <button
+                  <Button
+                    variant="secondary"
                     type="button"
-                    className="secondary"
                     disabled={busy}
                     onClick={() => savedGroup || entryAction ? onClose() : setView("overview")}
                   >
                     {uiText("Back")}
-                  </button>
-                  <button
+                  </Button>
+                  <Button
+                    variant="secondary"
                     type="button"
-                    className="secondary"
                     disabled={busy || totalToInclude === 0}
                     onClick={() => void handleCommitBackfill(true)}
                     title={uiText(
@@ -1818,62 +1814,67 @@ export function SmsAutoCaptureModal({
                     )}
                   >
                     <Upload size={15} /> {uiText("Import all as Uncategorised")}
-                  </button>
+                  </Button>
                   {onStageToInbox ? (
                     <>
-                      <button
+                      <Button
+                        variant="secondary"
                         type="button"
-                        className="secondary"
                         disabled={busy || totalToInclude === 0}
                         onClick={() => void handleCommitBackfill(false)}
                       >
                         <Check size={15} /> {uiText("Import now")}
-                      </button>
-                      <button
+                      </Button>
+                      <Button
+                        variant="primary"
                         type="button"
-                        className="primary"
                         disabled={busy || totalToStage === 0}
                         onClick={() => void handleStageBackfillToInbox()}
                       >
                         <Inbox size={15} /> {uiText("Send")} {totalToStage}{" "}
                         {uiText("to Triage Inbox")}
-                      </button>
+                      </Button>
                     </>
                   ) : (
-                    <button
+                    <Button
+                      variant="primary"
                       type="button"
-                      className="primary"
                       disabled={busy || totalToInclude === 0}
                       onClick={() => void handleCommitBackfill(false)}
                     >
                       <Check size={15} /> {uiText("Import")} {totalToInclude}{" "}
                       {uiText("transactions")}
-                    </button>
+                    </Button>
                   )}
                 </div>
                 {onOpenTriageInbox && statusMsg && (
                   <div style={{ display: "flex", justifyContent: "flex-end", marginTop: "6px" }}>
-                    <button
+                    <Button
+                      variant="primary"
+                      size="sm"
                       type="button"
-                      className="primary compact-btn"
                       onClick={() => {
                         onClose();
                         onOpenTriageInbox();
                       }}
                     >
                       <Inbox size={14} /> {uiText("Open Triage Inbox")}
-                    </button>
+                    </Button>
                   </div>
                 )}
               </>
               );
             })() : entryAction && statusMsg ? (
               <div className="sms-footer-actions">
-                <button type="button" className="secondary" onClick={onClose}>{uiText("Back to Bank Links")}</button>
-                {onOpenTriageInbox && <button type="button" className="primary" onClick={() => {
+                <Button variant="secondary" type="button" onClick={onClose}>{uiText("Back to Bank Links")}</Button>
+                {onOpenTriageInbox && <Button
+                  variant="primary"
+                  type="button"
+                  onClick={() => {
                   onClose();
                   onOpenTriageInbox();
-                }}>{uiText("Open Triage Inbox")}</button>}
+                }}
+                >{uiText("Open Triage Inbox")}</Button>}
               </div>
             ) : null}
           </div>

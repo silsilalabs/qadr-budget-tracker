@@ -77,10 +77,10 @@ test.describe("Inbox (triage) page", () => {
     await expect(page.getByRole("heading", { name: "Inbox", exact: true })).toHaveCount(1);
     await expect(page.getByText("Review 10 imports", { exact: true })).toBeVisible();
 
-    await expect(page.getByRole("button", { name: /Staged Inbox \(7\)/ })).toBeVisible();
-    await expect(page.getByRole("button", { name: /Uncategorised in Ledger \(0\)/ })).toBeVisible();
-    await expect(page.getByRole("button", { name: /Unparsed Formats \(\d+\)/ })).toBeVisible();
-    await expect(page.getByRole("button", { name: /By merchant \(4\)/ })).toBeVisible();
+    await expect(page.getByRole("radio", { name: /Staged Inbox \(7\)/ })).toBeVisible();
+    await expect(page.getByRole("radio", { name: /Uncategorised in Ledger \(0\)/ })).toBeVisible();
+    await expect(page.getByRole("radio", { name: /Unparsed Formats \(\d+\)/ })).toBeVisible();
+    await expect(page.getByRole("radio", { name: /By merchant \(4\)/ })).toBeVisible();
     await expect(page.getByText("4 merchants · 7 transactions")).toBeVisible();
 
     for (const label of [TALABAT, COFFEE, CARD_PAYMENT, CARREFOUR]) {
@@ -119,7 +119,7 @@ test.describe("Inbox (triage) page", () => {
 
     await filter.selectOption({ label: "Everyday credit card (AED)" });
     await expect(page.getByText("2 merchants · 4 transactions")).toBeVisible();
-    await expect(page.getByRole("button", { name: /By merchant \(2\)/ })).toBeVisible();
+    await expect(page.getByRole("radio", { name: /By merchant \(2\)/ })).toBeVisible();
     await expect(merchantName(page, TALABAT)).toBeVisible();
     await expect(merchantName(page, CARD_PAYMENT)).toBeVisible();
     await expect(merchantName(page, COFFEE)).toHaveCount(0);
@@ -137,7 +137,7 @@ test.describe("Inbox (triage) page", () => {
       await expect(merchantName(page, label)).toHaveCount(0);
     }
     // The tab still counts everything staged; the filter only hides groups.
-    await expect(page.getByRole("button", { name: /Staged Inbox \(7\)/ })).toBeVisible();
+    await expect(page.getByRole("radio", { name: /Staged Inbox \(7\)/ })).toBeVisible();
 
     await filter.selectOption({ label: "All accounts" });
     await expect(page.getByText("4 merchants · 7 transactions")).toBeVisible();
@@ -160,14 +160,14 @@ test.describe("Inbox (triage) page", () => {
 
   test("Individual view lists every staged alert and By merchant groups them again", async ({ page }) => {
     await openInbox(page);
-    await page.getByRole("button", { name: "Individual", exact: true }).click();
+    await page.getByRole("radio", { name: "Individual", exact: true }).click();
     await expect(merchantName(page, TALABAT)).toHaveCount(3);
     await expect(merchantName(page, COFFEE)).toHaveCount(2);
     await expect(merchantName(page, CARD_PAYMENT)).toHaveCount(1);
     await expect(merchantName(page, CARREFOUR)).toHaveCount(1);
     await expect(page.getByRole("button", { name: /Approve \(\d+\)/ })).toHaveCount(0);
 
-    await page.getByRole("button", { name: /By merchant \(4\)/ }).click();
+    await page.getByRole("radio", { name: /By merchant \(4\)/ }).click();
     await expect(merchantName(page, TALABAT)).toHaveCount(1);
     await expect(stagedCard(page, TALABAT).getByRole("button", { name: /Approve \(3\)/ })).toBeVisible();
   });
@@ -210,7 +210,7 @@ test.describe("Inbox (triage) page", () => {
 
     await expect(page.getByText(`Approved 3 transactions for ${TALABAT}.`)).toBeVisible();
     await expect(merchantName(page, TALABAT)).toHaveCount(0);
-    await expect(page.getByRole("button", { name: /Staged Inbox \(4\)/ })).toBeVisible();
+    await expect(page.getByRole("radio", { name: /Staged Inbox \(4\)/ })).toBeVisible();
     await expect(
       page.locator("aside nav").getByRole("button", { name: /^Inbox/ }).locator(".web-nav-badge"),
     ).toHaveText("7");
@@ -262,7 +262,7 @@ test.describe("Inbox (triage) page", () => {
 
     await expect(page.getByText(`Recorded 1 transfer for ${CARD_PAYMENT}.`)).toBeVisible();
     await expect(merchantName(page, CARD_PAYMENT)).toHaveCount(0);
-    await expect(page.getByRole("button", { name: /Staged Inbox \(6\)/ })).toBeVisible();
+    await expect(page.getByRole("radio", { name: /Staged Inbox \(6\)/ })).toBeVisible();
   });
 
   test("dismissing a whole group and a single alert", async ({ page }) => {
@@ -270,7 +270,7 @@ test.describe("Inbox (triage) page", () => {
     await stagedCard(page, COFFEE).getByRole("button", { name: "Dismiss", exact: true }).click();
     await expect(page.getByText(`Dismissed 2 staged alerts for ${COFFEE}.`)).toBeVisible();
     await expect(merchantName(page, COFFEE)).toHaveCount(0);
-    await expect(page.getByRole("button", { name: /Staged Inbox \(5\)/ })).toBeVisible();
+    await expect(page.getByRole("radio", { name: /Staged Inbox \(5\)/ })).toBeVisible();
 
     const card = stagedCard(page, TALABAT);
     await card.getByRole("button", { name: "Expand transactions" }).click();
@@ -279,7 +279,7 @@ test.describe("Inbox (triage) page", () => {
     await singles.first().click();
     await expect(card.getByRole("button", { name: /Approve \(2\)/ })).toBeVisible();
     await expect(card.getByRole("button", { name: "Dismiss single alert" })).toHaveCount(2);
-    await expect(page.getByRole("button", { name: /Staged Inbox \(4\)/ })).toBeVisible();
+    await expect(page.getByRole("radio", { name: /Staged Inbox \(4\)/ })).toBeVisible();
   });
 
   test("Approve high-confidence approves the suggested groups and leaves the transfer", async ({ page }) => {
@@ -322,8 +322,8 @@ test.describe("Inbox (triage) page", () => {
     await openInbox(page);
     await page.getByRole("button", { name: "Import all as Uncategorised" }).click();
     await expect(page.getByText(/^Imported 7 transactions as Uncategorised\./)).toBeVisible();
-    await expect(page.getByRole("button", { name: /Staged Inbox \(0\)/ })).toBeVisible();
-    await expect(page.getByRole("button", { name: /Uncategorised in Ledger \(7\)/ })).toBeVisible();
+    await expect(page.getByRole("radio", { name: /Staged Inbox \(0\)/ })).toBeVisible();
+    await expect(page.getByRole("radio", { name: /Uncategorised in Ledger \(7\)/ })).toBeVisible();
     await expect(page.getByPlaceholder("Filter uncategorised merchants…")).toBeVisible();
     for (const label of [TALABAT, COFFEE, CARD_PAYMENT, CARREFOUR]) {
       await expect(merchantName(page, label)).toBeVisible();
@@ -348,7 +348,7 @@ test.describe("Inbox (triage) page", () => {
     await coffee.getByRole("button", { name: /Apply to all \(2\)/ }).click();
     await expect(page.getByText(`Categorised 2 transactions for ${COFFEE}.`)).toBeVisible();
     await expect(merchantName(page, COFFEE)).toHaveCount(0);
-    await expect(page.getByRole("button", { name: /Uncategorised in Ledger \(5\)/ })).toBeVisible();
+    await expect(page.getByRole("radio", { name: /Uncategorised in Ledger \(5\)/ })).toBeVisible();
 
     // Convert the card repayment to a transfer with the From / To selects.
     const payment = uncatCard(page, CARD_PAYMENT);
@@ -379,7 +379,7 @@ test.describe("Inbox (triage) page", () => {
     }
 
     await expect(page.getByRole("heading", { name: "Staged inbox is clear" })).toBeVisible();
-    await expect(page.getByRole("button", { name: /Staged Inbox \(0\)/ })).toBeVisible();
+    await expect(page.getByRole("radio", { name: /Staged Inbox \(0\)/ })).toBeVisible();
     await expect(page.getByLabel("Filter by account")).toHaveCount(0);
     // Only the 3 unparsed formats are left to review.
     await expect(page.locator("aside nav .web-nav-badge")).toHaveText("3");
@@ -387,7 +387,7 @@ test.describe("Inbox (triage) page", () => {
       page.locator("aside nav").getByRole("button", { name: "Inbox: Review 3 imports" }),
     ).toBeVisible();
 
-    await page.getByRole("button", { name: /Uncategorised in Ledger \(0\)/ }).click();
+    await page.getByRole("radio", { name: /Uncategorised in Ledger \(0\)/ }).click();
     await expect(
       page.getByRole("heading", { name: "Every transaction is categorised" }),
     ).toBeVisible();
@@ -395,7 +395,7 @@ test.describe("Inbox (triage) page", () => {
 
   test("Unparsed Formats lists demo clusters and dismissing them all empties the tab", async ({ page }) => {
     await openInbox(page);
-    await page.getByRole("button", { name: /Unparsed Formats \(\d+\)/ }).click();
+    await page.getByRole("radio", { name: /Unparsed Formats \(\d+\)/ }).click();
     await expect(page.getByText(/^Unparsed formats on this device \(/)).toBeVisible();
     await expect(page.getByText("SAMPLE BANK", { exact: true }).first()).toBeVisible();
     await expect(page.getByText("DIB", { exact: true })).toBeVisible();
@@ -413,13 +413,13 @@ test.describe("Inbox (triage) page", () => {
     await expect(
       page.getByRole("heading", { name: "No unparsed SMS formats waiting" }),
     ).toBeVisible();
-    await expect(page.getByRole("button", { name: /Unparsed Formats \(0\)/ })).toBeVisible();
+    await expect(page.getByRole("radio", { name: /Unparsed Formats \(0\)/ })).toBeVisible();
   });
 
   test("Unparsed formats can be encrypted for desktop and unlocked with the passphrase", async ({ page }) => {
     const passphrase = "sample-e2e-pairing-phrase";
     await openInbox(page);
-    await page.getByRole("button", { name: /Unparsed Formats \(\d+\)/ }).click();
+    await page.getByRole("radio", { name: /Unparsed Formats \(\d+\)/ }).click();
     await page.getByRole("button", { name: "Encrypt & send to desktop" }).click();
 
     // The pairing passphrase box (it has no label) sits in the row with "Encrypt & sync".
@@ -511,9 +511,9 @@ test.describe("FX review page", () => {
 
   test("Needs review and All tabs switch which rows are listed", async ({ page }) => {
     await openFxReview(page);
-    const needsReview = page.getByRole("tab", { name: "Needs review", exact: true });
-    const all = page.getByRole("tab", { name: "All", exact: true });
-    await expect(needsReview).toHaveAttribute("aria-selected", "true");
+    const needsReview = page.getByRole("radio", { name: "Needs review", exact: true });
+    const all = page.getByRole("radio", { name: "All", exact: true });
+    await expect(needsReview).toHaveAttribute("aria-checked", "true");
 
     await expect(fxRow(page, "Sample Store London")).toContainText("Awaiting confirmation");
     await expect(fxRow(page, "Sample Bistro Paris")).toContainText("Awaiting confirmation");
@@ -521,8 +521,8 @@ test.describe("FX review page", () => {
     await expect(fxRow(page, "Sample Ramen Tokyo")).toHaveCount(0);
 
     await all.click();
-    await expect(all).toHaveAttribute("aria-selected", "true");
-    await expect(needsReview).toHaveAttribute("aria-selected", "false");
+    await expect(all).toHaveAttribute("aria-checked", "true");
+    await expect(needsReview).toHaveAttribute("aria-checked", "false");
     await expect(fxRow(page, "Sample Ramen Tokyo")).toContainText("Exact");
     await expect(fxRow(page, "Sample Ramen Tokyo")).toContainText("User-confirmed rate");
     await expect(fxRow(page, "Sample Cloud Software")).toBeVisible();
@@ -546,7 +546,7 @@ test.describe("FX review page", () => {
     // The only user-confirmed row is already exact, so it is not under Needs review.
     await source.selectOption({ label: "User-confirmed rate" });
     await expect(page.getByText("Nothing to review for these filters.")).toBeVisible();
-    await page.getByRole("tab", { name: "All", exact: true }).click();
+    await page.getByRole("radio", { name: "All", exact: true }).click();
     await expect(fxRow(page, "Sample Ramen Tokyo")).toBeVisible();
     await expect(fxRow(page, "Sample Store London")).toHaveCount(0);
 
@@ -575,9 +575,9 @@ test.describe("FX review page", () => {
     await openFxReview(page);
     await fxRow(page, "Sample Store London").getByRole("button", { name: "Correct" }).click();
 
-    const amountTab = page.getByRole("tab", { name: "Account amount (AED)" });
-    await expect(amountTab).toHaveAttribute("aria-selected", "true");
-    await expect(page.getByRole("tab", { name: "Rate (1 GBP)" })).toBeVisible();
+    const amountTab = page.getByRole("radio", { name: "Account amount (AED)" });
+    await expect(amountTab).toHaveAttribute("aria-checked", "true");
+    await expect(page.getByRole("radio", { name: "Rate (1 GBP)" })).toBeVisible();
     const input = page.getByRole("textbox", { name: "Account amount", exact: true });
     await expect(input).toHaveValue("55.80");
 
@@ -588,7 +588,7 @@ test.describe("FX review page", () => {
     await expect(fxRow(page, "Sample Store London")).toHaveCount(0);
     await expect(page.getByRole("textbox", { name: "Account amount", exact: true })).toHaveCount(0);
 
-    await page.getByRole("tab", { name: "All", exact: true }).click();
+    await page.getByRole("radio", { name: "All", exact: true }).click();
     const row = fxRow(page, "Sample Store London");
     await expect(row).toContainText("Exact");
     await expect(row).toContainText("User-confirmed rate");
@@ -600,8 +600,8 @@ test.describe("FX review page", () => {
     await openFxReview(page);
     await fxRow(page, "Sample Bistro Paris").getByRole("button", { name: "Correct" }).click();
 
-    await page.getByRole("tab", { name: "Rate (1 EUR)" }).click();
-    await expect(page.getByRole("tab", { name: "Rate (1 EUR)" })).toHaveAttribute("aria-selected", "true");
+    await page.getByRole("radio", { name: "Rate (1 EUR)" }).click();
+    await expect(page.getByRole("radio", { name: "Rate (1 EUR)" })).toHaveAttribute("aria-checked", "true");
     const rate = page.getByRole("textbox", { name: "Rate", exact: true });
     await expect(rate).toHaveValue("3.98");
 
@@ -609,7 +609,7 @@ test.describe("FX review page", () => {
     await rate.press("Enter");
 
     await expect(fxRow(page, "Sample Bistro Paris")).toHaveCount(0);
-    await page.getByRole("tab", { name: "All", exact: true }).click();
+    await page.getByRole("radio", { name: "All", exact: true }).click();
     const row = fxRow(page, "Sample Bistro Paris");
     await expect(row).toContainText("Exact");
     await expect(row).toContainText("74.00");

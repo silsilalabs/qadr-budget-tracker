@@ -17,6 +17,7 @@ import {
 } from "./fxWorkbench";
 import { formatLocalizedDate, translateText as uiText } from "./i18n";
 import { Panel, PanelBody, PanelHeading } from "./ui/Card";
+import { Button, SegmentedControl } from "@silsilalabs/ui";
 
 const QUALITY_LABEL: Record<FxQuality, [string, string]> = {
   unavailable: ["Unavailable", "overdue"],
@@ -117,25 +118,15 @@ export function FxReviewPage({
         </div>
       </PanelHeading>
       <div className="panel-bleed filters">
-        <div className="segmented" role="tablist" aria-label={uiText("Filter by status")}>
-          {(
-            [
-              ["review", "Needs review"],
-              ["all", "All"],
-            ] as const
-          ).map(([key, label]) => (
-            <button
-              key={key}
-              type="button"
-              role="tab"
-              aria-selected={filters.status === key}
-              className={`segmented-btn ${filters.status === key ? "active" : ""}`}
-              onClick={() => set({ status: key })}
-            >
-              {uiText(label)}
-            </button>
-          ))}
-        </div>
+        <SegmentedControl
+          aria-label={uiText("Filter by status")}
+          value={filters.status}
+          onChange={(status) => set({ status })}
+          options={[
+            { value: "review", label: uiText("Needs review") },
+            { value: "all", label: uiText("All") },
+          ]}
+        />
         <select
           aria-label={uiText("Currency")}
           value={filters.currency}
@@ -218,14 +209,14 @@ export function FxReviewPage({
                     <td>{uiText(PROVENANCE_LABEL[row.provenance])}</td>
                     <td>
                       {row.correctable && !hidden && !isEditing && (
-                        <button
+                        <Button
+                          variant="text"
                           type="button"
-                          className="text-button"
                           disabled={busy}
                           onClick={() => startEdit(row)}
                         >
                           {uiText("Correct")}
-                        </button>
+                        </Button>
                       )}
                     </td>
                   </tr>
@@ -236,34 +227,24 @@ export function FxReviewPage({
                   <tr key={`${tx.id}-edit`}>
                     <td colSpan={8}>
                       <div className="filters">
-                        <div className="segmented" role="tablist" aria-label={uiText("Correct by")}>
-                          {(
-                            [
-                              ["amount", `${uiText("Account amount")} (${row.accountCurrency})`],
-                              ["rate", `${uiText("Rate")} (1 ${row.originalCurrency})`],
-                            ] as const
-                          ).map(([key, label]) => (
-                            <button
-                              key={key}
-                              type="button"
-                              role="tab"
-                              aria-selected={mode === key}
-                              className={`segmented-btn ${mode === key ? "active" : ""}`}
-                              onClick={() => {
-                                setMode(key);
-                                setInput(
-                                  key === "rate"
-                                    ? formatFxRate(tx.fx_rate ?? 0)
-                                    : tx.amount > 0
-                                      ? formatCurrencyInput(tx.amount, row.accountCurrency)
-                                      : "",
-                                );
-                              }}
-                            >
-                              {label}
-                            </button>
-                          ))}
-                        </div>
+                        <SegmentedControl
+                          aria-label={uiText("Correct by")}
+                          value={mode}
+                          onChange={(key) => {
+                            setMode(key);
+                            setInput(
+                              key === "rate"
+                                ? formatFxRate(tx.fx_rate ?? 0)
+                                : tx.amount > 0
+                                  ? formatCurrencyInput(tx.amount, row.accountCurrency)
+                                  : "",
+                            );
+                          }}
+                          options={[
+                            { value: "amount", label: `${uiText("Account amount")} (${row.accountCurrency})` },
+                            { value: "rate", label: `${uiText("Rate")} (1 ${row.originalCurrency})` },
+                          ]}
+                        />
                         <input
                           type="text"
                           inputMode="decimal"
@@ -278,12 +259,22 @@ export function FxReviewPage({
                             }
                           }}
                         />
-                        <button type="button" className="primary" disabled={saving || busy} onClick={() => void save(row)}>
+                        <Button
+                          variant="primary"
+                          type="button"
+                          disabled={saving || busy}
+                          onClick={() => void save(row)}
+                        >
                           {uiText("Save")}
-                        </button>
-                        <button type="button" className="secondary" disabled={saving} onClick={() => setEditing(null)}>
+                        </Button>
+                        <Button
+                          variant="secondary"
+                          type="button"
+                          disabled={saving}
+                          onClick={() => setEditing(null)}
+                        >
                           {uiText("Cancel")}
-                        </button>
+                        </Button>
                         {error && <span className="error-text" role="alert">{error}</span>}
                       </div>
                     </td>

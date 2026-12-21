@@ -207,7 +207,7 @@
   .confirm-actions {
     grid-template-columns: 1fr;
   }
-  .confirm-actions .primary {
+  .confirm-actions .sl-button--primary {
     order: -1;
   }
 }
@@ -217,15 +217,6 @@
     animation: none;
   }
 }
-/* Keep destructive buttons red in dark mode (the dark .primary rule won). */
-:root[data-theme="dark"] .primary.danger {
-  color: var(--sl-on-danger);
-  background: var(--sl-danger-solid);
-}
-:root[data-theme="dark"] .primary.danger:hover {
-  background: var(--sl-danger-solid-hover);
-}
-
 /* Typed confirmation for deleting a money account (built on the shared confirm dialog). */
 .typed-confirm {
   width: 440px;

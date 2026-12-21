@@ -20,6 +20,7 @@ import { formatLocalizedDate, formatLocalizedNumber, translateText as uiText } f
 import { ImportProgress } from "./ImportProgress";
 import type { ScopeHousehold } from "./scope";
 import { CategoryOptions } from "./CategoryOptions";
+import { Button } from "@silsilalabs/ui";
 
 const MATCH = "__match__";
 const PAGE = 100;
@@ -243,9 +244,9 @@ export function BulkMoveToHome({
             </ul>
           )}
           {moving > rows.length && (
-            <button type="button" className="text-button" onClick={() => setShown((n) => n + PAGE)}>
+            <Button variant="text" type="button" onClick={() => setShown((n) => n + PAGE)}>
               {withCount("Show more ({count} left)", moving - rows.length)}
-            </button>
+            </Button>
           )}
           {moving > 0 && (
             <label className="selection-label">
@@ -268,15 +269,15 @@ export function BulkMoveToHome({
         <ImportProgress label={uiText("Moving transactions")} value={done} total={moving} />
       )}
       <div className="modal-actions">
-        <button type="button" className="secondary" disabled={busy} onClick={onClose}>
+        <Button variant="secondary" type="button" disabled={busy} onClick={onClose}>
           {uiText("Cancel")}
-        </button>
-        <button className="primary" disabled={busy || !moving || !confirmed}>
+        </Button>
+        <Button variant="primary" type="submit" disabled={busy || !moving || !confirmed}>
           {busy
             ? uiText("Moving…")
             : withCount(moving === 1 ? "Move 1 expense" : "Move {count} expenses", moving)}
           <Check size={16} />
-        </button>
+        </Button>
       </div>
     </form>
   );

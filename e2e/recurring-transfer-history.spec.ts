@@ -63,9 +63,9 @@ test("bulk links 42 past payments to a new loan schedule without creating ledger
     .click();
 
   const confirmation = page.getByRole("dialog");
-  await expect(confirmation.getByRole("radio")).toHaveCount(42);
+  await expect(confirmation.locator('input[type="radio"]')).toHaveCount(42);
   await confirmation
-    .getByRole("button", { name: "Link payment history (42)", exact: true })
+    .getByRole("radio", { name: "Link payment history (42)", exact: true })
     .click();
   const selectAll = confirmation.getByRole("button", {
     name: "Select all unambiguous payments (42)",
@@ -89,7 +89,7 @@ test("bulk links 42 past payments to a new loan schedule without creating ledger
     .getByRole("button", { name: /mark paid|link transfer/i })
     .click();
   await expect(
-    confirmation.getByRole("button", {
+    confirmation.getByRole("radio", {
       name: "Link payment history (0)",
       exact: true,
     }),
@@ -171,9 +171,9 @@ test("bulk links 42 past expenses only after attaching the schedule to a loan pl
     .click();
 
   const confirmation = page.getByRole("dialog");
-  await expect(confirmation.getByRole("radio")).toHaveCount(42);
+  await expect(confirmation.locator('input[type="radio"]')).toHaveCount(42);
   await confirmation
-    .getByRole("button", { name: "Link payment history (42)", exact: true })
+    .getByRole("radio", { name: "Link payment history (42)", exact: true })
     .click();
   const selectAll = confirmation.getByRole("button", {
     name: "Select all unambiguous payments (42)",
@@ -197,7 +197,7 @@ test("bulk links 42 past expenses only after attaching the schedule to a loan pl
     .getByRole("button", { name: /mark paid|link transfer/i })
     .click();
   await expect(
-    confirmation.getByRole("button", {
+    confirmation.getByRole("radio", {
       name: "Link payment history (0)",
       exact: true,
     }),

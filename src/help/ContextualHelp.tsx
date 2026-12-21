@@ -4,6 +4,7 @@ import { getHelpArticleById } from "./articles";
 import { useLocale } from "../i18n";
 import type { ShortTourId } from "../onboarding/tourTypes";
 import { RECOMMENDED_CANONICAL_CATEGORIES } from "../recommendedCategories";
+import { Button, IconButton } from "@silsilalabs/ui";
 
 /** Small contextual "?" button that opens a Help article without leaving the screen. */
 export function HelpContextButton({
@@ -98,14 +99,14 @@ export function ContextualHelpSheet({
             <span className="eyebrow">{t("nav.Help")}</span>
             <h2 id="help-sheet-title">{t(article.titleKey)}</h2>
           </div>
-          <button
+          <IconButton
+            icon={X}
+            label={t("common.close")}
+            variant="text"
+            size="sm"
             type="button"
-            className="icon-button"
-            aria-label={t("common.close")}
             onClick={onClose}
-          >
-            <X size={18} />
-          </button>
+          />
         </div>
 
         <p className="muted">{t(article.summaryKey)}</p>
@@ -129,39 +130,39 @@ export function ContextualHelpSheet({
 
         <div className="help-article-cta-row">
           {article.tourId && (
-            <button
+            <Button
+              variant="primary"
               type="button"
-              className="primary"
               onClick={() => {
                 onClose();
                 onStartShortTour(article.tourId!);
               }}
             >
               <Play size={14} aria-hidden /> {t("tour.showMe")}
-            </button>
+            </Button>
           )}
           {article.showRecommendedCategories && onOpenRecommendedCategories && (
-            <button
+            <Button
+              variant="secondary"
               type="button"
-              className="secondary"
               onClick={() => {
                 onClose();
                 onOpenRecommendedCategories();
               }}
             >
               <Sparkles size={14} aria-hidden /> {t("recCat.button")}
-            </button>
+            </Button>
           )}
-          <button
+          <Button
+            variant="secondary"
             type="button"
-            className="secondary"
             onClick={() => {
               onClose();
               onOpenFullHelp(article.id);
             }}
           >
             <ExternalLink size={14} aria-hidden /> {t("help.openFullPage")}
-          </button>
+          </Button>
         </div>
 
         {article.related.length > 0 && (
@@ -172,14 +173,14 @@ export function ContextualHelpSheet({
                 const rel = getHelpArticleById(relId);
                 if (!rel) return null;
                 return (
-                  <button
+                  <Button
+                    variant="secondary"
                     key={rel.id}
                     type="button"
-                    className="secondary"
                     onClick={() => onSelectArticle(rel.id)}
                   >
                     {t(rel.titleKey)}
-                  </button>
+                  </Button>
                 );
               })}
             </div>

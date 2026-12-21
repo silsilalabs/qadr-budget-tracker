@@ -11,6 +11,7 @@ import {
 } from "./debtTools";
 import { reportingCurrency, type Ledger } from "./domain";
 import { formatCurrencyInput, parseCurrencyMinor } from "./currency";
+import { Button, IconButton, SegmentedControl } from "@silsilalabs/ui";
 
 type EditableDebtRow = DebtPlannerRow;
 
@@ -141,14 +142,14 @@ export function DebtToolsModal({
           <span className="eyebrow">{uiText("DEBT PAYOFF PLANNER")}</span>
           <h2 id="debt-planner-title">{uiText("Payoff simulator")}</h2>
         </div>
-        <button
+        <IconButton
+          icon={X}
+          label={uiText("Close dialog")}
+          variant="text"
+          size="sm"
           type="button"
-          className="icon-button"
-          aria-label={uiText("Close dialog")}
           onClick={onClose}
-        >
-          <X size={21} />
-        </button>
+        />
       </div>
 
       <div className="debt-planner-body">
@@ -162,27 +163,15 @@ export function DebtToolsModal({
         ) : (
           <>
             <div className="debt-controls-bar">
-              <div
-                className="debt-strategy-toggle"
-                role="group"
+              <SegmentedControl
                 aria-label={uiText("Payoff strategy")}
-              >
-                <button
-                  type="button"
-                  className={strategy === "avalanche" ? "selected" : ""}
-                  onClick={() => setStrategy("avalanche")}
-                >
-                  <Flame size={15} /> {uiText("Avalanche (highest APR)")}{" "}
-                </button>
-                <button
-                  type="button"
-                  className={strategy === "snowball" ? "selected" : ""}
-                  onClick={() => setStrategy("snowball")}
-                >
-                  <Snowflake size={15} />{" "}
-                  {uiText("Snowball (smallest balance)")}{" "}
-                </button>
-              </div>
+                value={strategy}
+                onChange={setStrategy}
+                options={[
+                  { value: "avalanche", icon: Flame, label: uiText("Avalanche (highest APR)") },
+                  { value: "snowball", icon: Snowflake, label: uiText("Snowball (smallest balance)") },
+                ]}
+              />
               <label className="debt-extra-field">
                 <span>
                   {uiText("Extra monthly payment")} ({planCurrency})
@@ -445,10 +434,10 @@ export function DebtToolsModal({
       </div>
 
       <div className="modal-actions">
-        <button type="button" className="primary" onClick={onClose}>
+        <Button variant="primary" type="button" onClick={onClose}>
           {" "}
           {uiText("Done")}{" "}
-        </button>
+        </Button>
       </div>
     </dialog>
   );

@@ -209,7 +209,7 @@ export function TransactionList({
                 variant="text"
                 size="sm"
                 disabled={busy}
-                className="icon-button delete"
+                className="delete"
                 onClick={() => onDelete(t)}
               />
             )}

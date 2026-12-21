@@ -16,6 +16,7 @@ import {
   type AppLockConfig,
   type StorageLike,
 } from "./appLockState";
+import { Button } from "@silsilalabs/ui";
 
 export function SecuritySettings({
   session,
@@ -379,18 +380,13 @@ export function SecuritySettings({
           </div>
           <div className="security-actions">
             {session.user.verified === false && (
-              <button
-                type="button"
-                className="secondary"
-                disabled={busy}
-                onClick={sendVerification}
-              >
+              <Button variant="secondary" type="button" disabled={busy} onClick={sendVerification}>
                 <Mail size={14} /> {uiText("Verify email")}{" "}
-              </button>
+              </Button>
             )}
-            <button
+            <Button
+              variant="secondary"
               type="button"
-              className="secondary"
               disabled={busy}
               onClick={() => {
                 backend?.signOut();
@@ -398,30 +394,27 @@ export function SecuritySettings({
               }}
             >
               <LogOut size={14} /> {uiText("Sign out")}{" "}
-            </button>
-            <button
+            </Button>
+            <Button
+              variant="secondary"
+              className="danger-outline"
               type="button"
-              className="secondary danger-outline"
               disabled={busy}
               onClick={handleSignOutEverywhere}
             >
               {" "}
               {uiText("Sign out everywhere")}{" "}
-            </button>
+            </Button>
           </div>
         </div>
 
         {session.user.verified === false && (
           <div className="security-sub">
-            <button
-              type="button"
-              className="text-button"
-              onClick={() => setVerifyOpen((v) => !v)}
-            >
+            <Button variant="text" type="button" onClick={() => setVerifyOpen((v) => !v)}>
               {verifyOpen
                 ? uiText("Hide token entry")
                 : uiText("Have a verification token?")}
-            </button>
+            </Button>
             {verifyOpen && (
               <form
                 onSubmit={submitVerifyToken}
@@ -433,10 +426,10 @@ export function SecuritySettings({
                   onChange={(e) => setVerifyToken(e.target.value)}
                   placeholder={uiText("Paste verification token")}
                 />
-                <button type="submit" className="primary" disabled={busy}>
+                <Button variant="primary" type="submit" disabled={busy}>
                   {" "}
                   {uiText("Confirm")}{" "}
-                </button>
+                </Button>
               </form>
             )}
           </div>
@@ -484,9 +477,9 @@ export function SecuritySettings({
             </p>
           </div>
           {isTotpMfa ? (
-            <button
+            <Button
+              variant="secondary"
               type="button"
-              className="secondary"
               disabled={busy}
               onClick={session.user.mfaEnabled ? disableTotp : startTotpSetup}
             >
@@ -494,19 +487,14 @@ export function SecuritySettings({
               {session.user.mfaEnabled
                 ? uiText("Disable 2FA")
                 : uiText("Set up 2FA")}
-            </button>
+            </Button>
           ) : (
-            <button
-              type="button"
-              className="secondary"
-              disabled={busy}
-              onClick={toggleMfa}
-            >
+            <Button variant="secondary" type="button" disabled={busy} onClick={toggleMfa}>
               <ShieldCheck size={14} />{" "}
               {session.user.mfaEnabled
                 ? uiText("Disable 2FA")
                 : uiText("Enable 2FA")}
-            </button>
+            </Button>
           )}
         </div>
 
@@ -563,13 +551,13 @@ export function SecuritySettings({
               </div>
             </div>
             <div className="security-actions">
-              <button type="submit" className="primary" disabled={busy}>
+              <Button variant="primary" type="submit" disabled={busy}>
                 {" "}
                 {uiText("Verify & enable 2FA")}{" "}
-              </button>
-              <button
+              </Button>
+              <Button
+                variant="secondary"
                 type="button"
-                className="secondary"
                 disabled={busy}
                 onClick={() => {
                   setTotpEnrollment(null);
@@ -578,7 +566,7 @@ export function SecuritySettings({
               >
                 {" "}
                 {uiText("Cancel")}{" "}
-              </button>
+              </Button>
             </div>
           </form>
         )}
@@ -597,9 +585,9 @@ export function SecuritySettings({
           </div>
           <div className="security-actions">
             {lockConfig && (
-              <button
+              <Button
+                variant="secondary"
                 type="button"
-                className="secondary"
                 disabled={busy}
                 onClick={() => {
                   onCloseSettings();
@@ -607,11 +595,11 @@ export function SecuritySettings({
                 }}
               >
                 <Lock size={14} /> {uiText("Lock now")}{" "}
-              </button>
+              </Button>
             )}
-            <button
+            <Button
+              variant="secondary"
               type="button"
-              className="secondary"
               disabled={busy}
               onClick={() => {
                 clearFeedback();
@@ -619,17 +607,18 @@ export function SecuritySettings({
               }}
             >
               {lockConfig ? uiText("Change PIN") : uiText("Set up PIN")}
-            </button>
+            </Button>
             {lockConfig && (
-              <button
+              <Button
+                variant="secondary"
+                className="danger-outline"
                 type="button"
-                className="secondary danger-outline"
                 disabled={busy}
                 onClick={removePin}
               >
                 {" "}
                 {uiText("Remove PIN")}{" "}
-              </button>
+              </Button>
             )}
           </div>
         </div>
@@ -703,18 +692,14 @@ export function SecuritySettings({
               </label>
             </div>
             <div className="security-actions">
-              <button type="submit" className="primary" disabled={busy}>
+              <Button variant="primary" type="submit" disabled={busy}>
                 {" "}
                 {uiText("Save PIN")}{" "}
-              </button>
-              <button
-                type="button"
-                className="secondary"
-                onClick={() => setPinFormOpen(false)}
-              >
+              </Button>
+              <Button variant="secondary" type="button" onClick={() => setPinFormOpen(false)}>
                 {" "}
                 {uiText("Cancel")}{" "}
-              </button>
+              </Button>
             </div>
           </form>
         )}
@@ -732,9 +717,9 @@ export function SecuritySettings({
             </p>
           </div>
           <div className="security-actions">
-            <button
+            <Button
+              variant="secondary"
               type="button"
-              className="secondary"
               disabled={busy}
               onClick={() => {
                 clearFeedback();
@@ -743,10 +728,10 @@ export function SecuritySettings({
               }}
             >
               <KeyRound size={14} /> {uiText("Change password")}{" "}
-            </button>
-            <button
+            </Button>
+            <Button
+              variant="secondary"
               type="button"
-              className="secondary"
               disabled={busy}
               onClick={() => {
                 clearFeedback();
@@ -755,7 +740,7 @@ export function SecuritySettings({
               }}
             >
               <Mail size={14} /> {uiText("Change email")}{" "}
-            </button>
+            </Button>
           </div>
         </div>
 
@@ -800,18 +785,14 @@ export function SecuritySettings({
               </label>
             </div>
             <div className="security-actions">
-              <button type="submit" className="primary" disabled={busy}>
+              <Button variant="primary" type="submit" disabled={busy}>
                 {" "}
                 {uiText("Update password")}{" "}
-              </button>
-              <button
-                type="button"
-                className="secondary"
-                onClick={() => setPwOpen(false)}
-              >
+              </Button>
+              <Button variant="secondary" type="button" onClick={() => setPwOpen(false)}>
                 {" "}
                 {uiText("Cancel")}{" "}
-              </button>
+              </Button>
             </div>
           </form>
         )}
@@ -829,10 +810,10 @@ export function SecuritySettings({
                 onChange={(e) => setNewEmail(e.target.value)}
                 placeholder={uiText("New email address")}
               />
-              <button type="submit" className="primary" disabled={busy}>
+              <Button variant="primary" type="submit" disabled={busy}>
                 {" "}
                 {uiText("Send change link")}{" "}
-              </button>
+              </Button>
             </form>
             <form onSubmit={submitEmailConfirm} className="security-sub-form">
               <p className="muted small">
@@ -866,10 +847,10 @@ export function SecuritySettings({
                   </label>
                 )}
               </div>
-              <button type="submit" className="secondary" disabled={busy}>
+              <Button variant="secondary" type="submit" disabled={busy}>
                 {" "}
                 {uiText("Confirm email change")}{" "}
-              </button>
+              </Button>
             </form>
           </div>
         )}

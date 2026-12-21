@@ -5,13 +5,14 @@ import {
   type CsvPreset,
   type MissingPresetColumn,
 } from "./csvPresets";
+import { Button } from "@silsilalabs/ui";
 
 function PresetNameRow({
   label,
   initial,
   placeholder,
   submitLabel,
-  submitClass,
+  submitVariant,
   onSubmit,
   onEdit,
   children,
@@ -20,7 +21,7 @@ function PresetNameRow({
   initial: string;
   placeholder?: string;
   submitLabel: (name: string) => string;
-  submitClass: string;
+  submitVariant: "primary" | "secondary";
   onSubmit: (name: string) => void;
   onEdit: () => void;
   children?: ReactNode;
@@ -46,13 +47,9 @@ function PresetNameRow({
           }}
         />
       </label>
-      <button
-        type="button"
-        className={submitClass}
-        onClick={() => onSubmit(name)}
-      >
+      <Button variant={submitVariant} type="button" onClick={() => onSubmit(name)}>
         {submitLabel(name)}
-      </button>
+      </Button>
       {children}
     </div>
   );
@@ -121,22 +118,18 @@ export function CsvPresetBar({
               {uiText("Matching preset found:")} <b>{suggestedPreset.name}</b>
             </span>
             <div className="csv-category-actions">
-              <button
+              <Button
+                variant="primary"
                 type="button"
-                className="primary"
                 onClick={() => onApplySuggested(suggestedPreset)}
               >
                 {" "}
                 {uiText("Apply")}{" "}
-              </button>
-              <button
-                type="button"
-                className="secondary"
-                onClick={onDismissSuggested}
-              >
+              </Button>
+              <Button variant="secondary" type="button" onClick={onDismissSuggested}>
                 {" "}
                 {uiText("Dismiss")}{" "}
-              </button>
+              </Button>
             </div>
           </div>
         )}
@@ -162,22 +155,14 @@ export function CsvPresetBar({
           </label>
           {activePreset && !renaming && (
             <>
-              <button
-                type="button"
-                className="secondary"
-                onClick={onStartRename}
-              >
+              <Button variant="secondary" type="button" onClick={onStartRename}>
                 {" "}
                 {uiText("Rename")}{" "}
-              </button>
-              <button
-                type="button"
-                className="secondary"
-                onClick={onDeletePreset}
-              >
+              </Button>
+              <Button variant="secondary" type="button" onClick={onDeletePreset}>
                 {" "}
                 {uiText("Delete")}{" "}
-              </button>
+              </Button>
             </>
           )}
         </div>
@@ -186,20 +171,16 @@ export function CsvPresetBar({
             label="New preset name"
             initial={activePreset.name}
             submitLabel={() => "Save name"}
-            submitClass="primary"
+            submitVariant="primary"
             onSubmit={onRenamePreset}
             onEdit={() => {
               if (presetError) onClearPresetError();
             }}
           >
-            <button
-              type="button"
-              className="secondary"
-              onClick={onCancelRename}
-            >
+            <Button variant="secondary" type="button" onClick={onCancelRename}>
               {" "}
               {uiText("Cancel")}{" "}
-            </button>
+            </Button>
           </PresetNameRow>
         )}
         {canSavePreset && (
@@ -213,7 +194,7 @@ export function CsvPresetBar({
                 : undefined;
               return match ? `Replace "${match.name}"` : "Save preset";
             }}
-            submitClass="secondary"
+            submitVariant="secondary"
             onSubmit={onSavePreset}
             onEdit={() => {
               if (presetError) onClearPresetError();
@@ -236,10 +217,10 @@ export function CsvPresetBar({
         </p>
       )}
       {presetsState === "failed" && (
-        <button type="button" className="secondary" onClick={onRetryLoad}>
+        <Button variant="secondary" type="button" onClick={onRetryLoad}>
           {" "}
           {uiText("Retry loading presets")}{" "}
-        </button>
+        </Button>
       )}
       {presetStatus && (
         <p role="status" className="muted small">

@@ -157,7 +157,6 @@ export function DeleteCategoriesDialog({
           <Button
             type="submit"
             variant="danger"
-            className="primary danger"
             loading={busy}
             disabled={busy || !count}
           >

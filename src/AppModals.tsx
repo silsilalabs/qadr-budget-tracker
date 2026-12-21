@@ -56,6 +56,7 @@ import type {
 } from "./mobile/platformBridge";
 import { normalizeSender, type SmsAccountLink, type SmsLinkAction } from "./mobile/smsLinks";
 import type { LearnedTemplate } from "./sms/types";
+import { Button } from "@silsilalabs/ui";
 
 const CsvImport = lazy(() =>
   import("./CsvImport").then((m) => ({ default: m.CsvImport })),
@@ -791,10 +792,16 @@ export function AppModals({
           onDismissMany={onDismissUnparsedMany}
           reviewAction={items => smsLinks.filter(link => link.enabled &&
             link.senders.some(sender => normalizeSender(sender) === normalizeSender(items[0].sender)))
-            .map(link => <button type="button" className="secondary compact-btn" key={link.id}
-              disabled={busy} onClick={() => { setUnparsedSmsOpen(false); setSavedGroup({ items, link }); setSmsAutoCaptureOpen(true); }}>
+            .map(link => <Button
+              variant="secondary"
+              size="sm"
+              type="button"
+              key={link.id}
+              disabled={busy}
+              onClick={() => { setUnparsedSmsOpen(false); setSavedGroup({ items, link }); setSmsAutoCaptureOpen(true); }}
+            >
               Review for {ledger.accounts.find(a => a.id === link.account_id)?.name ?? link.senders[0]}
-            </button>)}
+            </Button>)}
           onTeach={onTeachUnparsedSms}
           onUploadEncryptedClusters={onUploadEncryptedClusters}
           onClose={() => {

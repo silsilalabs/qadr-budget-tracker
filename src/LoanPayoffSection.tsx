@@ -35,6 +35,7 @@ import {
   type LoanPayoffPlanDraft,
   type LoanRateType,
 } from "./loanPayoff";
+import { Button, IconButton, SegmentedControl } from "@silsilalabs/ui";
 
 function formatMonthLong(month: string): string {
   return new Date(`${month}-15T12:00:00Z`).toLocaleDateString("en-GB", {
@@ -133,16 +134,17 @@ export function LoanAccountCard({
             {concealed(estimate.currentBalanceFils, curr)}
           </strong>
           {off && onToggleInclusion && (
-            <button
+            <Button
+              variant="text"
+              className="nw-inline-action"
               type="button"
-              className="text-button nw-inline-action"
               disabled={busy}
               onClick={() => onToggleInclusion(account, !includedInNetWorth)}
             >
               {includedInNetWorth
                 ? uiText("Exclude from Net Worth")
                 : uiText("Include in Net Worth")}
-            </button>
+            </Button>
           )}
         </div>
       </div>
@@ -332,9 +334,9 @@ export function LoanAccountCard({
       {estimate.currentBalanceFils < 0 && (
         <div className="nw-loan-card-footer">
           <div className="nw-loan-footer-actions">
-            <button
+            <Button
+              variant={estimate.plan ? "secondary" : "primary"}
               type="button"
-              className={estimate.plan ? "secondary" : "primary"}
               disabled={busy}
               onClick={() => onEditPlan(account, estimate.plan)}
             >
@@ -347,22 +349,22 @@ export function LoanAccountCard({
                   <Plus size={14} /> {uiText("Add payoff plan")}
                 </>
               )}
-            </button>
+            </Button>
             {estimate.plan && (
-              <button
+              <Button
+                variant="text"
                 type="button"
-                className="text-button"
                 disabled={busy}
                 onClick={() => onDeletePlan(account)}
               >
                 <Trash2 size={14} /> {uiText("Remove plan")}
-              </button>
+              </Button>
             )}
           </div>
           {estimate.assumptions.length > 0 && (
-            <button
+            <Button
+              variant="text"
               type="button"
-              className="text-button"
               onClick={() => setShowDetails((prev) => !prev)}
               aria-expanded={showDetails}
             >
@@ -375,7 +377,7 @@ export function LoanAccountCard({
                   <ChevronDown size={14} /> {uiText("Assumptions & preview")}
                 </>
               )}
-            </button>
+            </Button>
           )}
         </div>
       )}
@@ -685,14 +687,14 @@ export function LoanPayoffPlanModal({
             {concealed(currentBalanceFils, curr)}
           </p>
         </div>
-        <button
+        <IconButton
+          icon={X}
+          label={uiText("Close")}
+          variant="text"
+          size="sm"
           type="button"
-          className="icon-button"
-          aria-label={uiText("Close")}
           onClick={onClose}
-        >
-          <X size={18} />
-        </button>
+        />
       </div>
 
       <form onSubmit={submit} className="form-grid">
@@ -704,28 +706,15 @@ export function LoanPayoffPlanModal({
 
         <div>
           <span className="field-label">{uiText("Interest terms")}</span>
-          <div
-            className="segmented"
-            role="group"
+          <SegmentedControl
             aria-label={uiText("Interest terms")}
-          >
-            <button
-              type="button"
-              className={`segmented-btn${rateType === "interest_free" ? " active" : ""}`}
-              aria-pressed={rateType === "interest_free"}
-              onClick={() => setRateType("interest_free")}
-            >
-              {uiText("Interest-free (0%)")}
-            </button>
-            <button
-              type="button"
-              className={`segmented-btn${rateType === "fixed_apr" ? " active" : ""}`}
-              aria-pressed={rateType === "fixed_apr"}
-              onClick={() => setRateType("fixed_apr")}
-            >
-              {uiText("Fixed rate (APR)")}
-            </button>
-          </div>
+            value={rateType}
+            onChange={setRateType}
+            options={[
+              { value: "interest_free", label: uiText("Interest-free (0%)") },
+              { value: "fixed_apr", label: uiText("Fixed rate (APR)") },
+            ]}
+          />
         </div>
 
         {rateType === "fixed_apr" && (
@@ -742,38 +731,18 @@ export function LoanPayoffPlanModal({
 
         <div>
           <span className="field-label">{uiText("Payment source")}</span>
-          <div
-            className="segmented"
-            role="group"
+          <SegmentedControl
             aria-label={uiText("Payment source")}
-          >
-            <button
-              type="button"
-              className={`segmented-btn${paymentMode === "link_existing" ? " active" : ""}`}
-              aria-pressed={paymentMode === "link_existing"}
-              onClick={() => setPaymentMode("link_existing")}
-            >
-              {uiText("Existing schedule")}
-            </button>
-            {canCreateRecurringTransfer && onCreateTransferAndSavePlan && (
-              <button
-                type="button"
-                className={`segmented-btn${paymentMode === "create_transfer" ? " active" : ""}`}
-                aria-pressed={paymentMode === "create_transfer"}
-                onClick={() => setPaymentMode("create_transfer")}
-              >
-                {uiText("New recurring payment")}
-              </button>
-            )}
-            <button
-              type="button"
-              className={`segmented-btn${paymentMode === "planned_only" ? " active" : ""}`}
-              aria-pressed={paymentMode === "planned_only"}
-              onClick={() => setPaymentMode("planned_only")}
-            >
-              {uiText("Planned estimate")}
-            </button>
-          </div>
+            value={paymentMode}
+            onChange={setPaymentMode}
+            options={[
+              { value: "link_existing", label: uiText("Existing schedule") },
+              ...(canCreateRecurringTransfer && onCreateTransferAndSavePlan
+                ? [{ value: "create_transfer" as const, label: uiText("New recurring payment") }]
+                : []),
+              { value: "planned_only", label: uiText("Planned estimate") },
+            ]}
+          />
         </div>
 
         {paymentMode === "link_existing" && (
@@ -958,12 +927,12 @@ export function LoanPayoffPlanModal({
         </label>
 
         <div className="modal-actions">
-          <button type="button" className="secondary" onClick={onClose}>
+          <Button variant="secondary" type="button" onClick={onClose}>
             {uiText("Cancel")}
-          </button>
-          <button type="submit" className="primary" disabled={busy}>
+          </Button>
+          <Button variant="primary" type="submit" disabled={busy}>
             {busy ? uiText("Saving…") : uiText("Save payoff plan")}
-          </button>
+          </Button>
         </div>
       </form>
     </dialog>

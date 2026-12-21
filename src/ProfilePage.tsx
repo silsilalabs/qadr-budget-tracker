@@ -4,7 +4,6 @@ import {
   ArrowLeft,
   Camera,
   Check,
-  CheckCircle2,
   Globe2,
   LogOut,
   Mail,
@@ -199,9 +198,10 @@ export function ProfilePage({
               <h2>{preview.displayName}</h2>
               <p className="muted">{preview.subtitle}</p>
               <div className="profile-photo-actions">
-                <button
+                <Button
+                  variant="secondary"
+                  className="profile-mini-btn"
                   type="button"
-                  className="secondary profile-mini-btn"
                   disabled={uploading}
                   onClick={() => fileInputRef.current?.click()}
                 >
@@ -211,11 +211,12 @@ export function ProfilePage({
                     : avatarData
                       ? uiText("Change photo")
                       : uiText("Upload photo")}
-                </button>
+                </Button>
                 {avatarData && (
-                  <button
+                  <Button
+                    variant="secondary"
+                    className="profile-mini-btn is-muted"
                     type="button"
-                    className="secondary profile-mini-btn is-muted"
                     onClick={() => {
                       setAvatarData(null);
                       setNotice("");
@@ -223,17 +224,18 @@ export function ProfilePage({
                   >
                     <Trash2 size={14} />
                     {uiText("Remove")}
-                  </button>
+                  </Button>
                 )}
                 {googleAvatar && (
-                  <button
+                  <Button
+                    variant="secondary"
+                    className="profile-mini-btn"
                     type="button"
-                    className="secondary profile-mini-btn"
                     onClick={() => setAvatarData(googleAvatar)}
                   >
                     <Sparkles size={14} />
                     {uiText("Use Google photo")}
-                  </button>
+                  </Button>
                 )}
               </div>
             </div>
@@ -383,22 +385,19 @@ export function ProfilePage({
               )}
             </p>
             <div className="profile-quick-actions">
-              <button
-                type="button"
-                className="secondary"
-                onClick={onOpenSettings}
-              >
+              <Button variant="secondary" type="button" onClick={onOpenSettings}>
                 <SettingsIcon size={15} />
                 {uiText("Open Settings & Security")}
-              </button>
-              <button
+              </Button>
+              <Button
+                variant="secondary"
+                className="danger-outline"
                 type="button"
-                className="secondary danger-outline"
                 onClick={onSignOut}
               >
                 <LogOut size={15} />
                 {demo ? uiText("Exit Demo") : uiText("Sign Out")}
-              </button>
+              </Button>
             </div>
           </div>
         </div>
@@ -412,14 +411,16 @@ export function ProfilePage({
     <div className="m-subpage-wrap">
       <div className="m-subpage-bar">
         <div className="m-subpage-left">
-          <button
+          <Button
+            variant="ghost"
+            size="sm"
+            iconOnly
             type="button"
-            className="m-icon-circle"
             aria-label={uiText("Back")}
             onClick={onBack}
           >
             <ArrowLeft size={17} className="rtl-flip" />
-          </button>
+          </Button>
           <h1 className="m-page-title" style={{ fontSize: 18 }}>
             {uiText("Profile")}
           </h1>

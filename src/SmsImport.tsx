@@ -26,6 +26,7 @@ import {
 import { ALL_SMS_BANKS as BANK_NAMES } from "./sms/bankTemplates";
 import { CategoryOptions } from "./CategoryOptions";
 import { CATEGORY_EMPTY_LABELS } from "./categoryOptions";
+import { Button } from "@silsilalabs/ui";
 
 type Edit = Partial<Pick<ImportTransaction, "date" | "payee" | "category_id">>;
 
@@ -391,14 +392,16 @@ export function SmsImport({
           <span className="eyebrow">{uiText("FROM YOUR BANK ALERTS")}</span>
           <h2 id="sms-title">{uiText("Import bank SMS")}</h2>
         </div>
-        <button
-          className="icon-button"
+        <Button
+          variant="text"
+          size="sm"
+          iconOnly
           disabled={busy}
           onClick={onClose}
           aria-label={uiText("Close SMS import")}
         >
           ×
-        </button>
+        </Button>
       </div>
       <div className="csv-body">
         <p className="muted">
@@ -451,9 +454,9 @@ export function SmsImport({
             }}
           >
             <span>{uiText("Paste SMS")}</span>
-            <button
+            <Button
+              variant="secondary"
               type="button"
-              className="secondary"
               disabled={!!fileMessages}
               onClick={async () => {
                 setError("");
@@ -480,7 +483,7 @@ export function SmsImport({
             >
               {" "}
               {uiText("Paste from clipboard")}{" "}
-            </button>
+            </Button>
           </div>
           <label>
             <textarea
@@ -509,14 +512,10 @@ export function SmsImport({
           {filename && (
             <p className="muted small">
               {filename}: {messages.length} {uiText("messages.")}{" "}
-              <button
-                type="button"
-                className="secondary"
-                onClick={() => void readFile(undefined)}
-              >
+              <Button variant="secondary" type="button" onClick={() => void readFile(undefined)}>
                 {" "}
                 {uiText("Clear file")}{" "}
-              </button>
+              </Button>
             </p>
           )}
         </fieldset>
@@ -569,35 +568,35 @@ export function SmsImport({
                     "Delete all saved corrections? This can't be undone.",
                   )}{" "}
                 </span>
-                <button
+                <Button
+                  variant="primary"
                   type="button"
-                  className="primary"
                   disabled={learningBusy}
                   onClick={() => void clearLearning()}
                 >
                   {" "}
                   {uiText("Delete learning data")}{" "}
-                </button>
-                <button
+                </Button>
+                <Button
+                  variant="secondary"
                   type="button"
-                  className="secondary"
                   disabled={learningBusy}
                   onClick={() => setConfirmClear(false)}
                 >
                   {" "}
                   {uiText("Keep")}{" "}
-                </button>
+                </Button>
               </div>
             ) : (
-              <button
+              <Button
+                variant="secondary"
                 type="button"
-                className="secondary"
                 disabled={learningBusy}
                 onClick={() => setConfirmClear(true)}
               >
                 {" "}
                 {uiText("Delete learning data…")}{" "}
-              </button>
+              </Button>
             ))}
           {learningError && (
             <p role="alert" className="notice">
@@ -843,19 +842,19 @@ export function SmsImport({
             total={total}
           />
         )}
-        <button className="secondary" disabled={busy} onClick={onClose}>
+        <Button variant="secondary" disabled={busy} onClick={onClose}>
           {done ? uiText("Done") : uiText("Cancel")}
-        </button>
+        </Button>
         {!done && (
-          <button
-            className="primary"
+          <Button
+            variant="primary"
             disabled={busy || !selected.length || !account}
             onClick={() => void submit()}
           >
             {busy
               ? uiText("Importing…")
               : `Import ${selected.length} transactions`}
-          </button>
+          </Button>
         )}
       </div>
     </dialog>

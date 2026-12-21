@@ -245,3 +245,8 @@
     transition: none;
   }
 }
+
+/* Contribute / withdraw switch at the top of the goal entry form. */
+.goal-direction {
+  margin-bottom: 14px;
+}

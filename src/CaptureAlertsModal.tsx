@@ -51,6 +51,7 @@ import { CategoryOptions } from "./CategoryOptions";
 import { CATEGORY_EMPTY_LABELS } from "./categoryOptions";
 import { currencyForAccount } from "./amountCurrency";
 import { formatCurrencyInput, parseCurrencyMinor } from "./currency";
+import { Button, IconButton, Chip } from "@silsilalabs/ui";
 
 interface RowDraft {
   account_id?: string;
@@ -414,14 +415,14 @@ export function CaptureAlertsModal({
             {pending.length})
           </h2>
         </div>
-        <button
-          className="icon-button"
+        <IconButton
+          icon={X}
+          label={uiText("Close captured alerts")}
+          variant="text"
+          size="sm"
           disabled={!!busyId}
           onClick={onClose}
-          aria-label={uiText("Close captured alerts")}
-        >
-          <X size={18} />
-        </button>
+        />
       </div>
 
       <div className="csv-body">
@@ -458,16 +459,18 @@ export function CaptureAlertsModal({
               {uiText("Remember this for similar messages?")}
             </span>
             <div style={{ display: "flex", gap: "8px" }}>
-              <button
+              <Button
+                variant="secondary"
+                size="sm"
                 type="button"
-                className="secondary compact-btn"
                 onClick={() => setRememberPrompt(null)}
               >
                 {uiText("Not now")}
-              </button>
-              <button
+              </Button>
+              <Button
+                variant="primary"
+                size="sm"
                 type="button"
-                className="primary compact-btn"
                 onClick={() => {
                   const target = rememberPrompt;
                   setRememberPrompt(null);
@@ -476,7 +479,7 @@ export function CaptureAlertsModal({
                 }}
               >
                 <GraduationCap size={14} /> {uiText("Teach format")}
-              </button>
+              </Button>
             </div>
           </div>
         )}
@@ -500,14 +503,14 @@ export function CaptureAlertsModal({
             }}
           >
             <strong>{uiText("Clipboard & Quick-Parse")}</strong>
-            <button
+            <Button
+              variant="secondary"
               type="button"
-              className="secondary"
               disabled={pasteBusy || !ledger.accounts.length}
               onClick={() => void handlePasteFromClipboard()}
             >
               <ClipboardPaste size={15} /> {uiText("Paste from clipboard")}{" "}
-            </button>
+            </Button>
           </div>
           <textarea
             rows={2}
@@ -520,16 +523,16 @@ export function CaptureAlertsModal({
           />
           {pasteText.trim() && (
             <div style={{ marginTop: "8px" }}>
-              <button
+              <Button
+                variant="primary"
                 type="button"
-                className="primary"
                 disabled={pasteBusy || !ledger.accounts.length}
                 onClick={() => void addAlertFromText(pasteText)}
               >
                 {pasteBusy
                   ? uiText("Parsing…")
                   : uiText("Parse & add to queue")}
-              </button>
+              </Button>
             </div>
           )}
         </section>
@@ -679,19 +682,18 @@ export function CaptureAlertsModal({
                     <div className="sms-quick-chips">
                       <span className="small muted">{uiText("Quick pick:")}</span>
                       {quickChoices.slice(0, 3).map((choice) => (
-                        <button
+                        <Chip
+                          selected={categoryId === choice.category_id}
                           key={choice.category_id}
-                          type="button"
                           disabled={isBusy}
-                          className={`sms-chip ${categoryId === choice.category_id ? "is-active" : ""}`}
-                          onClick={() =>
+                          onPress={() =>
                             setDraft(alert.id, {
                               category_id: choice.category_id,
                             })
                           }
                         >
                           {choice.name} ({Math.round(choice.confidence * 100)}%)
-                        </button>
+                        </Chip>
                       ))}
                     </div>
                   )}
@@ -846,17 +848,17 @@ export function CaptureAlertsModal({
                       gap: "8px",
                     }}
                   >
-                    <button
+                    <Button
+                      variant="secondary"
                       type="button"
-                      className="secondary"
                       disabled={isBusy}
                       onClick={() => void handleDismiss(alert.id)}
                     >
                       <Trash2 size={14} /> {uiText("Dismiss")}{" "}
-                    </button>
-                    <button
+                    </Button>
+                    <Button
+                      variant="primary"
                       type="button"
-                      className="primary"
                       disabled={isBusy || !ledger.accounts.length}
                       onClick={() => void handleImport(alert)}
                     >
@@ -864,7 +866,7 @@ export function CaptureAlertsModal({
                       {isBusy
                         ? uiText("Importing…")
                         : uiText("Confirm & import")}
-                    </button>
+                    </Button>
                   </div>
                 </div>
               );
@@ -901,14 +903,14 @@ export function CaptureAlertsModal({
                     style={{ display: "flex", gap: "6px", marginTop: "4px" }}
                   >
                     <input type="text" readOnly value={webhookUrl} />
-                    <button
+                    <Button
+                      variant="secondary"
                       type="button"
-                      className="secondary"
                       onClick={() => copyText("url", webhookUrl)}
                     >
                       <Copy size={14} />{" "}
                       {copiedKey === "url" ? uiText("Copied") : uiText("Copy")}
-                    </button>
+                    </Button>
                   </div>
                 </div>
 
@@ -920,9 +922,9 @@ export function CaptureAlertsModal({
                     flexWrap: "wrap",
                   }}
                 >
-                  <button
+                  <Button
+                    variant="secondary"
                     type="button"
-                    className="secondary"
                     disabled={tokenBusy}
                     onClick={() => void handleRotateToken()}
                   >
@@ -937,7 +939,7 @@ export function CaptureAlertsModal({
                         {uiText("Generate capture token")}{" "}
                       </>
                     )}
-                  </button>
+                  </Button>
                   {tokenInfo && (
                     <span className="small muted">
                       {" "}
@@ -954,16 +956,16 @@ export function CaptureAlertsModal({
                       style={{ display: "flex", gap: "6px", marginTop: "4px" }}
                     >
                       <input type="text" readOnly value={revealedToken} />
-                      <button
+                      <Button
+                        variant="secondary"
                         type="button"
-                        className="secondary"
                         onClick={() => copyText("token", revealedToken)}
                       >
                         <Copy size={14} />{" "}
                         {copiedKey === "token"
                           ? uiText("Copied")
                           : uiText("Copy")}
-                      </button>
+                      </Button>
                     </div>
                   </div>
                 )}
@@ -1042,10 +1044,10 @@ export function CaptureAlertsModal({
       </div>
 
       <div className="modal-actions">
-        <button className="primary" disabled={!!busyId} onClick={onClose}>
+        <Button variant="primary" disabled={!!busyId} onClick={onClose}>
           {" "}
           {uiText("Done")}{" "}
-        </button>
+        </Button>
       </div>
     </dialog>
   );

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { errorMessage, type Category } from "./domain";
 import type { QadrBackend } from "./backendTypes";
 import { translateText as uiText } from "./i18n";
+import { Button } from "@silsilalabs/ui";
 
 export type OwnedCategoryBackend = Pick<QadrBackend, "loadOwnedCategories" | "saveOwnedCategory">;
 type Capability = NonNullable<Awaited<ReturnType<NonNullable<QadrBackend["loadOwnedCategories"]>>>>;
@@ -41,19 +42,28 @@ export function OwnedHouseholdCategories({ backend, householdId }: {
         {uiText("These categories belong to this household, not to a member. Use them for household accounts or household expenses paid on your personal card.")}
       </p>
       {canWrite && (
-        <button type="button" className="secondary" disabled={busy} onClick={() => { setTarget("new"); setError(""); }}>
+        <Button
+          variant="secondary"
+          type="button"
+          disabled={busy}
+          onClick={() => { setTarget("new"); setError(""); }}
+        >
           {uiText("Create household category")}
-        </button>
+        </Button>
       )}
       {data.categories.map((category) => (
         <div className="household-share-item" key={category.id}>
           <span>{category.name}</span>
           {canWrite && (
-            <button type="button" className="text-button" disabled={busy}
+            <Button
+              variant="text"
+              type="button"
+              disabled={busy}
               aria-label={`${uiText("Rename household category")}: ${category.name}`}
-              onClick={() => { setTarget(category); setError(""); }}>
+              onClick={() => { setTarget(category); setError(""); }}
+            >
               {uiText("Rename")}
-            </button>
+            </Button>
           )}
         </div>
       ))}
@@ -84,8 +94,13 @@ export function OwnedHouseholdCategories({ backend, householdId }: {
           }
         }}>
           <label>{uiText("Category name")} <input name="name" maxLength={80} required defaultValue={target === "new" ? "" : target.name} /></label>
-          <button type="submit" className="primary" disabled={busy}>{uiText("Save category")}</button>
-          <button type="button" className="secondary" disabled={busy} onClick={() => { setTarget(null); setError(""); }}>{uiText("Cancel")}</button>
+          <Button variant="primary" type="submit" disabled={busy}>{uiText("Save category")}</Button>
+          <Button
+            variant="secondary"
+            type="button"
+            disabled={busy}
+            onClick={() => { setTarget(null); setError(""); }}
+          >{uiText("Cancel")}</Button>
         </form>
       )}
       {error && <p role="alert">{error}</p>}

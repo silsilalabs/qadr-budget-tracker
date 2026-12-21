@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, type ReactNode } from "react";
 import { X } from "lucide-react";
 import { translateText as uiText } from "./i18n";
+import { IconButton } from "@silsilalabs/ui";
 
 export function AccountActionSheet({
   name,
@@ -56,14 +57,14 @@ export function AccountActionSheet({
               {description}
             </div>
           </div>
-          <button
+          <IconButton
+            icon={X}
+            label={uiText("Close")}
+            variant="ghost"
+            size="sm"
             type="button"
-            className="m-icon-circle"
-            aria-label={uiText("Close")}
             onClick={onClose}
-          >
-            <X size={16} />
-          </button>
+          />
         </div>
 
         {children}

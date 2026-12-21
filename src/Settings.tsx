@@ -153,7 +153,6 @@ export function SettingsDialog({
           label={t("common.close")}
           variant="text"
           size="sm"
-          className="icon-button"
           onClick={onClose}
         />
       </div>
@@ -461,7 +460,7 @@ export function SettingsDialog({
         </div>
       )}
       <div className="modal-actions">
-        <Button variant="primary" className="primary" onClick={onClose}>
+        <Button variant="primary" onClick={onClose}>
           {t("common.done")}
         </Button>
       </div>

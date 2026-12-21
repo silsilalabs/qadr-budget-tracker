@@ -17,6 +17,7 @@ import { CategoryOptions } from "./CategoryOptions";
 import { CATEGORY_EMPTY_LABELS } from "./categoryOptions";
 import { confirmDialog } from "./dialogStore";
 import { formatCurrencyInput, parseCurrencyMinor } from "./currency";
+import { Button, IconButton } from "@silsilalabs/ui";
 
 type RuleDraft = Omit<TransactionRule, "id">;
 
@@ -188,15 +189,15 @@ export function RulesManagerModal({
           <span className="eyebrow">{uiText("AUTOMATION")}</span>
           <h2 id="rules-modal-title">{uiText("Transaction rules")}</h2>
         </div>
-        <button
+        <IconButton
+          icon={X}
+          label={uiText("Close")}
+          variant="text"
+          size="sm"
           type="button"
-          className="icon-button"
-          aria-label={uiText("Close")}
           disabled={busy}
           onClick={onClose}
-        >
-          <X size={18} />
-        </button>
+        />
       </div>
 
       <p className="muted small">
@@ -363,9 +364,9 @@ export function RulesManagerModal({
           )}
 
           <div className="modal-actions">
-            <button
+            <Button
+              variant="secondary"
               type="button"
-              className="secondary"
               disabled={busy}
               onClick={() => {
                 setEditingId(null);
@@ -374,13 +375,13 @@ export function RulesManagerModal({
             >
               {" "}
               {uiText("Back")}{" "}
-            </button>
-            <button type="submit" className="primary" disabled={busy}>
+            </Button>
+            <Button variant="primary" type="submit" disabled={busy}>
               <Check size={15} />{" "}
               {editingId === "new"
                 ? uiText("Create rule")
                 : uiText("Save rule")}
-            </button>
+            </Button>
           </div>
         </form>
       ) : (
@@ -389,14 +390,15 @@ export function RulesManagerModal({
             <span className="muted small">
               {rules.length} {rules.length === 1 ? "rule" : "rules"}
             </span>
-            <button
+            <Button
+              variant="primary"
+              size="sm"
               type="button"
-              className="primary compact-btn"
               disabled={busy}
               onClick={() => startEdit()}
             >
               <Plus size={14} /> {uiText("New rule")}{" "}
-            </button>
+            </Button>
           </div>
 
           {error && (
@@ -454,40 +456,41 @@ export function RulesManagerModal({
                       </div>
                     </div>
                     <div className="rule-btns">
-                      <button
+                      <IconButton
+                        icon={Power}
+                        label={
+                          r.enabled ? `Pause ${r.name}` : `Enable ${r.name}`
+                        }
+                        variant="text"
+                        size="sm"
                         type="button"
-                        className="icon-button"
                         disabled={busy}
                         title={
                           r.enabled
                             ? uiText("Pause rule")
                             : uiText("Enable rule")
                         }
-                        aria-label={
-                          r.enabled ? `Pause ${r.name}` : `Enable ${r.name}`
-                        }
                         onClick={() => void handleToggle(r)}
-                      >
-                        <Power size={15} />
-                      </button>
-                      <button
+                      />
+                      <IconButton
+                        icon={Pencil}
+                        label={`Edit ${r.name}`}
+                        variant="text"
+                        size="sm"
                         type="button"
-                        className="icon-button"
                         disabled={busy}
-                        aria-label={`Edit ${r.name}`}
                         onClick={() => startEdit(r)}
-                      >
-                        <Pencil size={15} />
-                      </button>
-                      <button
+                      />
+                      <IconButton
+                        icon={Trash2}
+                        label={`Delete ${r.name}`}
+                        variant="text"
+                        size="sm"
+                        className="delete"
                         type="button"
-                        className="icon-button delete"
                         disabled={busy}
-                        aria-label={`Delete ${r.name}`}
                         onClick={() => void deleteRule(r.id, r.name)}
-                      >
-                        <Trash2 size={15} />
-                      </button>
+                      />
                     </div>
                   </li>
                 );
@@ -496,10 +499,10 @@ export function RulesManagerModal({
           )}
 
           <div className="modal-actions">
-            <button type="button" className="primary" onClick={onClose}>
+            <Button variant="primary" type="button" onClick={onClose}>
               {" "}
               {uiText("Done")}{" "}
-            </button>
+            </Button>
           </div>
         </>
       )}

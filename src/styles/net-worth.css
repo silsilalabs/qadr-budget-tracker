@@ -32,29 +32,6 @@
   gap: 12px;
   flex-wrap: wrap;
 }
-.nw-range-pills {
-  display: inline-flex;
-  gap: 4px;
-  padding: 4px;
-  border-radius: 10px;
-  background: var(--soft-surface);
-  border: 1px solid var(--line);
-}
-.nw-range-pills button {
-  padding: 5px 11px;
-  border-radius: 7px;
-  border: none;
-  background: transparent;
-  color: var(--text-soft);
-  font-size: var(--sl-text-base);
-  font-weight: 600;
-  cursor: pointer;
-}
-.nw-range-pills button.active {
-  background: var(--sl-surface);
-  color: var(--sl-text);
-  box-shadow: var(--sl-shadow-sm);
-}
 .nw-svg-wrap {
   width: 100%;
   overflow-x: auto;
@@ -102,21 +79,6 @@
   display: inline-flex;
   gap: 6px;
   flex-wrap: wrap;
-}
-.nw-filter-pills button {
-  padding: 7px 13px;
-  border-radius: var(--sl-radius-pill);
-  border: 1px solid var(--sl-control-border);
-  background: var(--sl-surface);
-  color: var(--sl-text);
-  font-size: var(--sl-text-base);
-  font-weight: 600;
-  cursor: pointer;
-}
-.nw-filter-pills button.active {
-  background: var(--sl-primary);
-  border-color: var(--sl-primary);
-  color: var(--sl-on-primary);
 }
 .nw-grid {
   display: grid;

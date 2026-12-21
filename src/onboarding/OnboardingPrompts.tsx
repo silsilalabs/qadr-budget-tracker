@@ -7,6 +7,7 @@ import {
   PAUSE_CHIP_DISMISSED_TIP,
   type OnboardingState,
 } from "./onboardingState";
+import { Button, IconButton } from "@silsilalabs/ui";
 
 /** Small, dismissible "Continue setup (X of 3 done)" chip shown when paused. */
 export function OnboardingPauseChip({
@@ -30,14 +31,15 @@ export function OnboardingPauseChip({
         <span>{t("tour.pauseChip", { done })}</span>
         <ArrowRight size={14} className="rtl-flip" aria-hidden />
       </button>
-      <button
+      <IconButton
+        icon={X}
+        label={t("tour.dismiss")}
+        variant="text"
+        size="sm"
+        className="tour-pause-chip-close"
         type="button"
-        className="icon-button tour-pause-chip-close"
-        aria-label={t("tour.dismiss")}
         onClick={onDismiss}
-      >
-        <X size={14} />
-      </button>
+      />
     </div>
   );
 }
@@ -61,17 +63,17 @@ export function ExistingUserTourBanner({
         <span>{t("tour.existingBannerText")}</span>
       </div>
       <div className="tour-existing-banner-actions">
-        <button type="button" className="secondary" onClick={onOpenHelp}>
+        <Button variant="secondary" type="button" onClick={onOpenHelp}>
           <CircleHelp size={14} aria-hidden /> {t("tour.existingBannerCta")}
-        </button>
-        <button
+        </Button>
+        <IconButton
+          icon={X}
+          label={t("tour.dismiss")}
+          variant="text"
+          size="sm"
           type="button"
-          className="icon-button"
-          aria-label={t("tour.dismiss")}
           onClick={onDismiss}
-        >
-          <X size={15} />
-        </button>
+        />
       </div>
     </div>
   );
@@ -98,12 +100,12 @@ export function SkippedEmptyAccountsCard({
         <p className="muted">{t("tour.emptyBody")}</p>
       </div>
       <div className="tour-skipped-empty-actions">
-        <button type="button" className="primary" onClick={onAddAccount}>
+        <Button variant="primary" type="button" onClick={onAddAccount}>
           <Plus size={15} aria-hidden /> {t("tour.emptyAddAccount")}
-        </button>
-        <button type="button" className="secondary" onClick={onStartWalkthrough}>
+        </Button>
+        <Button variant="secondary" type="button" onClick={onStartWalkthrough}>
           {t("tour.emptyStartTour")}
-        </button>
+        </Button>
       </div>
     </section>
   );

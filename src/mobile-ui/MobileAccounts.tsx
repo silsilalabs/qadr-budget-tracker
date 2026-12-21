@@ -252,7 +252,6 @@ export function MobileAccounts({
             variant="primary"
             size="sm"
             leadingIcon={Plus}
-            className="m-pill-btn is-brand"
             data-tour="apk-accounts-add"
             onClick={onAddAccount}
           >
@@ -276,7 +275,6 @@ export function MobileAccounts({
                 variant="primary"
                 size="sm"
                 leadingIcon={Plus}
-                className="m-pill-btn is-brand"
                 onClick={onAddAccount}
               >
                 {uiText("Add account")}

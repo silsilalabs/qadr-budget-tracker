@@ -368,9 +368,9 @@ export function CategoriesPage({
             <div className="household-list">
               {canWrite && (
                 <div className="household-card-actions">
-                  <button
+                  <Button
+                    variant="secondary"
                     type="button"
-                    className="secondary"
                     disabled={busy || ownedSaving}
                     onClick={() => {
                       setOwnedTarget({ householdId: home.id, category: "new" });
@@ -378,7 +378,7 @@ export function CategoriesPage({
                     }}
                   >
                     <Plus size={15} /> {uiText("Add household category")}
-                  </button>
+                  </Button>
                 </div>
               )}
               {!data.enabled && data.categories.length > 0 && (
@@ -447,16 +447,12 @@ export function CategoriesPage({
                     </p>
                   )}
                   <div className="household-card-actions">
-                    <button
-                      type="submit"
-                      className="primary"
-                      disabled={busy || ownedSaving}
-                    >
+                    <Button variant="primary" type="submit" disabled={busy || ownedSaving}>
                       {uiText("Save category")}
-                    </button>
-                    <button
+                    </Button>
+                    <Button
+                      variant="secondary"
                       type="button"
-                      className="secondary"
                       disabled={ownedSaving}
                       onClick={() => {
                         setOwnedTarget(null);
@@ -464,7 +460,7 @@ export function CategoriesPage({
                       }}
                     >
                       {uiText("Cancel")}
-                    </button>
+                    </Button>
                   </div>
                 </form>
               )}

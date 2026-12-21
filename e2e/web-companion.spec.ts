@@ -61,7 +61,7 @@ test("narrow Arabic dark phone web shows all destinations and no horizontal over
   await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
   await expect(page.locator(".public-qadr")).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
-  await page.locator(".public-qadr .text-button").click();
+  await page.locator(".public-qadr .sl-button--text").click();
   const bottomNav = page.locator(".mobile-bottom-nav");
   await expect(bottomNav.getByRole("button")).toHaveCount(5);
   for (const label of [/^الرئيسية$/, /النشاط$/, /^الحسابات$/, /^التحليلات$/]) {

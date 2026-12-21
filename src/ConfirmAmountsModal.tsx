@@ -19,6 +19,7 @@ import {
   estimatedTransactions,
 } from "./multiCurrency";
 import { formatLocalizedDate, translateText as uiText } from "./i18n";
+import { Button, IconButton } from "@silsilalabs/ui";
 
 export function ConfirmAmountsModal({
   ledger,
@@ -149,14 +150,14 @@ export function ConfirmAmountsModal({
             )}
           </h2>
         </div>
-        <button
+        <IconButton
+          icon={X}
+          label={uiText("Close dialog")}
+          variant="text"
+          size="sm"
           type="button"
-          className="icon-button"
-          aria-label={uiText("Close dialog")}
           onClick={onClose}
-        >
-          <X size={20} />
-        </button>
+        />
       </div>
 
       {pending.length === 0 ? (
@@ -172,9 +173,9 @@ export function ConfirmAmountsModal({
             Every foreign-currency transaction has a confirmed account amount.
           </p>
           <div className="modal-actions" style={{ justifyContent: "center", marginTop: "16px" }}>
-            <button type="button" className="primary" onClick={onClose}>
+            <Button variant="primary" type="button" onClick={onClose}>
               {uiText("Done")}
-            </button>
+            </Button>
           </div>
         </div>
       ) : (
@@ -347,23 +348,25 @@ export function ConfirmAmountsModal({
                         </span>
                         <div style={{ display: "flex", gap: "8px" }}>
                           {tx.amount > 0 && (
-                            <button
+                            <Button
+                              variant="secondary"
+                              size="sm"
                               type="button"
-                              className="secondary compact-btn"
                               disabled={isSaving}
                               onClick={() => void handleLooksRight(tx)}
                             >
                               {uiText("Looks right")}
-                            </button>
+                            </Button>
                           )}
-                          <button
+                          <Button
+                            variant="primary"
+                            size="sm"
                             type="button"
-                            className="primary compact-btn"
                             disabled={isSaving}
                             onClick={() => void handleConfirmInput(tx)}
                           >
                             <Check size={14} /> {uiText("Confirm")}
-                          </button>
+                          </Button>
                         </div>
                       </div>
                     </div>

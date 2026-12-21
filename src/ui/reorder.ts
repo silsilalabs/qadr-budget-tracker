@@ -150,7 +150,7 @@ export function reorderHandleProps(options: ReorderHandleOptions) {
   const { id, group, axis = "y", label, disabled, onDrop, onStep } = options;
   return {
     type: "button" as const,
-    className: "icon-button reorder-handle",
+    className: "reorder-handle",
     "data-reorder-handle": "",
     "aria-label": label,
     title: label,

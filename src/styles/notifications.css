@@ -79,8 +79,8 @@
   align-items: center;
 }
 
-.notifications-actions .secondary,
-.notifications-actions .primary {
+.notifications-actions .sl-button--secondary,
+.notifications-actions .sl-button--primary {
   display: inline-flex;
   align-items: center;
   gap: 6px;

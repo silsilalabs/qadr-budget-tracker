@@ -234,7 +234,6 @@ export function MobileMore({
                     key={ch.id}
                     variant="secondary"
                     size="sm"
-                    className="m-pill-btn is-soft"
                     onClick={() => {
                       setChapterPickerOpen(false);
                       onStartChapter(ch.id);

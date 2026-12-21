@@ -248,7 +248,6 @@ export function MobileTxDetailSheet({
             label={uiText("Close")}
             variant="ghost"
             size="sm"
-            className="m-icon-circle"
             onClick={onClose}
           />
         </div>

@@ -115,6 +115,6 @@ test.describe("Home in the Android app", () => {
     await expect(bankMessages).toHaveCount(0);
 
     await page.locator(".m-cf-open").first().click();
-    await expect(page.locator(".m-chip.is-active")).toHaveText("Income");
+    await expect(page.locator(".sl-chip.sl-chip--selected")).toHaveText("Income");
   });
 });

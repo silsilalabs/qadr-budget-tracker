@@ -180,42 +180,6 @@ body {
   transform: scale(0.96);
 }
 
-.primary,
-.secondary {
-  border-radius: var(--sl-radius-control);
-  transition:
-    var(--sl-transition-colors),
-    transform var(--sl-duration-fast) var(--sl-ease-emphasized),
-    var(--sl-transition-shadow);
-}
-
-.primary {
-  background: var(--sl-primary);
-  color: var(--sl-on-primary);
-  box-shadow: var(--sl-shadow-sm);
-}
-
-.primary:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--sl-primary) 88%, var(--sl-text));
-  box-shadow: var(--sl-shadow-md);
-}
-
-.primary:active:not(:disabled),
-.secondary:active:not(:disabled) {
-  transform: scale(0.97);
-}
-
-.secondary {
-  background: var(--sl-secondary);
-  color: var(--sl-on-secondary);
-  border: 1px solid color-mix(in srgb, var(--sl-primary) 24%, transparent);
-}
-
-.secondary:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--sl-secondary) 82%, var(--sl-primary));
-  border-color: var(--sl-control-border);
-}
-
 .stat,
 .panel,
 .account-card,

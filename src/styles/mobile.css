@@ -514,22 +514,6 @@
   margin-top: 4px;
 }
 
-.sms-chip {
-  border: 1px solid var(--line);
-  background: var(--soft-surface);
-  color: var(--text-soft);
-  border-radius: 999px;
-  padding: 4px 10px;
-  font-size: var(--sl-text-sm);
-  font-weight: 550;
-}
-
-.sms-chip.is-active {
-  background: var(--sl-primary);
-  border-color: var(--sl-primary);
-  color: var(--sl-on-primary);
-}
-
 .sms-backfill-stats {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));

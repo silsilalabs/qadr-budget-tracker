@@ -1,4 +1,4 @@
-import { Alert, Button, Icon as UiIcon } from "@silsilalabs/ui";
+import { Alert, Button, Icon as UiIcon, SegmentedControl } from "@silsilalabs/ui";
 import { translateText as uiText } from "./i18n";
 import React, { useEffect, useState } from "react";
 import { ArrowRight, ChartNoAxesCombined, ReceiptText, Wallet } from "lucide-react";
@@ -538,30 +538,21 @@ export function Auth({
             )
           ) : (
             <>
-              <div className="auth-tabs">
-                <button
-                  type="button"
-                  className={!signup ? "selected" : ""}
-                  onClick={() => {
-                    setSignup(false);
-                    setError("");
-                    setNotice("");
-                  }}
-                >
-                  {t("auth.signIn")}
-                </button>
-                <button
-                  type="button"
-                  className={signup ? "selected" : ""}
-                  onClick={() => {
-                    setSignup(true);
-                    setError("");
-                    setNotice("");
-                  }}
-                >
-                  {t("auth.signUp")}
-                </button>
-              </div>
+              <SegmentedControl
+                fullWidth
+                className="auth-tabs"
+                aria-label={uiText("Account mode")}
+                value={signup ? "signup" : "signin"}
+                onChange={(mode) => {
+                  setSignup(mode === "signup");
+                  setError("");
+                  setNotice("");
+                }}
+                options={[
+                  { value: "signin", label: t("auth.signIn") },
+                  { value: "signup", label: t("auth.signUp") },
+                ]}
+              />
               <form onSubmit={submit}>
                 <label>
                   {t("auth.email")}

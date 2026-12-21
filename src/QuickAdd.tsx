@@ -1,4 +1,4 @@
-import { Banner, Button, Fab } from "@silsilalabs/ui";
+import { Banner, Button, Fab, IconButton } from "@silsilalabs/ui";
 import { AccountOptions } from "./AccountOptions";
 import { isReadOnlyAccount } from "./accountOptionGroups";
 import { translateText as uiText } from "./i18n";
@@ -533,14 +533,14 @@ export function QuickAddModal({
           </span>
           <h2 id="quick-add-title">{uiText("Add transaction")}</h2>
         </div>
-        <button
+        <IconButton
+          icon={X}
+          label={uiText("Close")}
+          variant="text"
+          size="sm"
           type="button"
-          className="icon-button"
-          aria-label={uiText("Close")}
           onClick={onClose}
-        >
-          <X size={18} />
-        </button>
+        />
       </div>
 
       {offlineLocked && (
@@ -558,12 +558,12 @@ export function QuickAddModal({
             )}
           </p>
           <div className="modal-actions">
-            <button type="button" className="secondary" onClick={onClose}>
+            <Button variant="secondary" type="button" onClick={onClose}>
               {uiText("Cancel")}
-            </button>
-            <button
+            </Button>
+            <Button
+              variant="primary"
               type="button"
-              className="primary"
               disabled={offlineLocked}
               onClick={() => {
                 onClose();
@@ -571,7 +571,7 @@ export function QuickAddModal({
               }}
             >
               {uiText("Add account")}
-            </button>
+            </Button>
           </div>
         </div>
       ) : (
@@ -886,9 +886,10 @@ export function QuickAddModal({
 
           <div className="modal-actions">
             {onMoreDetails && (
-              <button
+              <Button
+                variant="secondary"
+                className="modal-actions-lead"
                 type="button"
-                className="secondary modal-actions-lead"
                 disabled={busy}
                 onClick={() =>
                   onMoreDetails(
@@ -921,21 +922,12 @@ export function QuickAddModal({
                 }
               >
                 {uiText("More details")}
-              </button>
+              </Button>
             )}
-            <button
-              type="button"
-              className="secondary"
-              disabled={busy}
-              onClick={onClose}
-            >
+            <Button variant="secondary" type="button" disabled={busy} onClick={onClose}>
               {uiText("Cancel")}
-            </button>
-            <button
-              type="submit"
-              className="primary"
-              disabled={busy || offlineLocked}
-            >
+            </Button>
+            <Button variant="primary" type="submit" disabled={busy || offlineLocked}>
               {busy
                 ? uiText("Saving…")
                 : offlineLocked
@@ -946,7 +938,7 @@ export function QuickAddModal({
                       ? uiText("Add transfer")
                       : uiText("Add expense")}
               <Check size={16} />
-            </button>
+            </Button>
           </div>
         </form>
       )}
