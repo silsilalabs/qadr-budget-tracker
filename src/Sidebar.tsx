@@ -1,3 +1,4 @@
+import { Badge, IconButton } from "@silsilalabs/ui";
 import { capturedAlertQueueLabel, summarizeCapturedAlertQueue } from "./triageInbox";
 import type { CapturedAlert } from "./domain";
 import {
@@ -113,7 +114,9 @@ export function Sidebar({
                 <Icon size={18} aria-hidden />
                 {t(webPageLabelKey(name))}
                 {name === "Inbox" && inboxCount > 0 && (
-                  <span className="web-nav-badge">{inboxCount}</span>
+                  <Badge tone="primary" size="sm" className="web-nav-badge">
+                    {inboxCount}
+                  </Badge>
                 )}
               </button>
               );
@@ -142,18 +145,22 @@ export function Sidebar({
             <small>{display.subtitle}</small>
           </div>
         </button>
-        <button
+        <IconButton
+          icon={SettingsIcon}
+          label={t("common.settings")}
+          variant="text"
+          size="sm"
           className="icon-button"
           data-tour="nav-settings"
-          aria-label={t("common.settings")}
           title={t("common.settings")}
           onClick={onOpenSettings}
-        >
-          <SettingsIcon size={18} />
-        </button>
-        <button
+        />
+        <IconButton
+          icon={LogOut}
+          label={t("common.signOut")}
+          variant="text"
+          size="sm"
           className="icon-button"
-          aria-label={t("common.signOut")}
           title={t("common.signOut")}
           onClick={async () => {
             if (demo) {
@@ -162,9 +169,7 @@ export function Sidebar({
               backend?.signOut();
             }
           }}
-        >
-          <LogOut size={18} />
-        </button>
+        />
       </div>
       <button
         type="button"

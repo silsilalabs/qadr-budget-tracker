@@ -1,3 +1,4 @@
+import { Badge, IconButton } from "@silsilalabs/ui";
 import { useLayoutEffect, useRef, useState } from "react";
 import {
   BarChart3,
@@ -152,14 +153,14 @@ export function MobileNav({
                     : session?.user.email?.split("@")[0] || t("brand.name")}
                 </h3>
               </div>
-              <button
-                type="button"
+              <IconButton
+                icon={X}
+                label={t("common.close")}
+                variant="text"
+                size="sm"
                 className="icon-button"
-                aria-label={t("common.close")}
                 onClick={() => setMoreOpen(false)}
-              >
-                <X size={18} />
-              </button>
+              />
             </div>
 
             <div className="mobile-sheet-grid">
@@ -212,7 +213,9 @@ export function MobileNav({
                 <Inbox size={18} />
                 <span>{t("settings.capturedAlerts")}</span>
                 {pendingAlertCount > 0 && (
-                  <span className="mobile-sheet-pill">{pendingAlertCount}</span>
+                  <Badge tone="primary" variant="solid" size="sm" className="mobile-sheet-pill">
+                    {pendingAlertCount}
+                  </Badge>
                 )}
               </button>
 

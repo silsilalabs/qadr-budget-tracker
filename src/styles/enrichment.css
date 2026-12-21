@@ -40,10 +40,10 @@
   font-size: var(--sl-text-sm);
   line-height: 1.2;
   padding: 0.16rem 0.45rem;
-  border-radius: 999px;
-  background: var(--surface-2, rgba(29, 91, 72, 0.08));
-  color: var(--ink, inherit);
-  border: 1px solid var(--line, rgba(0, 0, 0, 0.1));
+  border-radius: var(--sl-radius-pill);
+  background: var(--sl-secondary);
+  color: var(--sl-on-secondary);
+  border: 1px solid var(--sl-line);
 }
 
 .tag-chip-remove {
@@ -84,9 +84,9 @@
   flex-direction: column;
   gap: 0.5rem;
   padding: 0.65rem 0.75rem;
-  border-radius: 10px;
-  border: 1px solid var(--line, rgba(0, 0, 0, 0.1));
-  background: var(--surface-2, rgba(0, 0, 0, 0.02));
+  border-radius: var(--sl-radius-control);
+  border: 1px solid var(--sl-line);
+  background: var(--sl-sunken);
 }
 
 .enrichment-section-head {
@@ -133,8 +133,8 @@
 .receipt-thumb {
   max-width: 100%;
   max-height: 180px;
-  border-radius: 8px;
-  border: 1px solid var(--line, rgba(0, 0, 0, 0.1));
+  border-radius: calc(var(--sl-radius-control) - 4px);
+  border: 1px solid var(--sl-line);
   object-fit: contain;
 }
 
@@ -172,8 +172,8 @@
   align-items: flex-start;
   gap: 0.75rem;
   padding: 0.65rem 0.75rem;
-  border-radius: 10px;
-  border: 1px solid var(--line, rgba(0, 0, 0, 0.1));
+  border-radius: var(--sl-radius-control);
+  border: 1px solid var(--sl-line);
 }
 
 .rule-row.is-disabled {
@@ -197,8 +197,8 @@
 .rule-badge {
   font-size: var(--sl-text-xs);
   padding: 0.1rem 0.4rem;
-  border-radius: 6px;
-  background: var(--surface-2, rgba(0, 0, 0, 0.06));
+  border-radius: var(--sl-radius-pill);
+  background: var(--sl-sunken);
 }
 
 .rule-btns {

@@ -1,3 +1,4 @@
+import { Button, Icon as UiIcon } from "@silsilalabs/ui";
 import { ArrowDownToLine, ArrowRight, ChartNoAxesCombined, ReceiptText, Wallet } from "lucide-react";
 import { LanguageToggle } from "./LanguageToggle";
 import { ThemeToggle } from "./ThemeToggle";
@@ -42,10 +43,12 @@ export function WebLanding({ onDemo }: { onDemo: () => void }) {
             <h1>{t("web.landingTitle")}</h1>
             <p>{t("web.landingBody")}</p>
             <div className="public-qadr-actions">
-              <a className="primary" href={WEB_LOGIN_URL}>{t("web.openQadr")} <ArrowRight size={17} className="rtl-flip" aria-hidden /></a>
-              <a className="secondary" href={RELEASES}><ArrowDownToLine size={17} aria-hidden /> {t("web.downloadAndroid")}</a>
+              <a className="primary" href={WEB_LOGIN_URL}>{t("web.openQadr")} <UiIcon icon={ArrowRight} size="sm" flipInRtl /></a>
+              <a className="secondary" href={RELEASES}><UiIcon icon={ArrowDownToLine} size="sm" /> {t("web.downloadAndroid")}</a>
             </div>
-            <button type="button" className="text-button" onClick={onDemo}>{t("auth.exploreDemo")} <ArrowRight size={15} className="rtl-flip" aria-hidden /></button>
+            <Button variant="text" className="text-button" onClick={onDemo}>
+              {t("auth.exploreDemo")} <UiIcon icon={ArrowRight} size="sm" flipInRtl />
+            </Button>
           </div>
           <section className="public-qadr-preview" aria-labelledby="public-qadr-preview-title">
             <div className="eyebrow">{t("web.landingPreview")}</div>

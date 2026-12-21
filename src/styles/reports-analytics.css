@@ -75,7 +75,7 @@
 .reports-toggle button.is-active {
   background: var(--surface);
   color: var(--text);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+  box-shadow: var(--sl-shadow-sm);
 }
 
 .reports-table-wrap {

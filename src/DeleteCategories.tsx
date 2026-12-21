@@ -1,6 +1,7 @@
 import { translateText as uiText } from "./i18n";
 import React, { useEffect, useRef, useState } from "react";
 import { AlertTriangle } from "lucide-react";
+import { Alert, Button } from "@silsilalabs/ui";
 import { errorMessage, plural, type Category } from "./domain";
 import type { CategoryDeletionPlan } from "./categoryDeletion";
 import { CategoryOptions } from "./CategoryOptions";
@@ -140,27 +141,32 @@ export function DeleteCategoriesDialog({
           </p>
         </div>
         {error && (
-          <div className="error" role="alert">
+          <Alert tone="danger" className="error">
             {error}
-          </div>
+          </Alert>
         )}
         <div className="confirm-actions">
-          <button
+          <Button
             type="button"
-            className="secondary"
+            variant="secondary"
             disabled={busy}
             onClick={close}
           >
-            {" "}
-            {uiText("Cancel")}{" "}
-          </button>
-          <button className="primary danger" disabled={busy || !count}>
+            {uiText("Cancel")}
+          </Button>
+          <Button
+            type="submit"
+            variant="danger"
+            className="primary danger"
+            loading={busy}
+            disabled={busy || !count}
+          >
             {busy
               ? uiText("Deleting…")
               : single
                 ? uiText("Delete category")
                 : `Delete ${count} categories`}
-          </button>
+          </Button>
         </div>
       </form>
     </dialog>

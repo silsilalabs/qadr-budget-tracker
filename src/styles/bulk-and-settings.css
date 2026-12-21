@@ -337,7 +337,7 @@
   white-space: nowrap;
 }
 button.compact-name:hover b {
-  color: #327453;
+  color: var(--sl-primary);
   text-decoration: underline;
   text-underline-offset: 3px;
 }
@@ -364,9 +364,6 @@ button.compact-name:hover b {
 }
 [data-theme="dark"] .compact-row .is-negative {
   color: var(--sl-expense);
-}
-[data-theme="dark"] button.compact-name:hover b {
-  color: #d4e9bc;
 }
 .category-cards .account-card h3 {
   margin-bottom: 8px;
@@ -452,11 +449,8 @@ button.compact-name:hover b {
   font-size: var(--sl-text-base);
 }
 .secondary.danger {
-  color: var(--sl-expense);
+  color: var(--sl-danger-fg);
   white-space: nowrap;
-}
-[data-theme="dark"] .secondary.danger {
-  color: #efb1a5;
 }
 .tx-relaxed-sort label {
   white-space: nowrap;

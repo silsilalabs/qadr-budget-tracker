@@ -1,3 +1,4 @@
+import { Badge, Button } from "@silsilalabs/ui";
 import { capturedAlertQueueLabel, type CapturedAlertQueueSummary } from "../triageInbox";
 import { BRAND } from "../brand.ts";
 import { useState } from "react";
@@ -120,16 +121,13 @@ export function MobileMore({
   return (
     <div className="m-page">
       <div className="m-page-head">
-        <span
+        <Badge
+          tone={!demo && !online ? "danger" : demo ? "info" : "success"}
+          size="sm"
           className="m-mini-tag"
-          style={
-            !demo && !online
-              ? { background: "var(--m-exp-soft)", color: "var(--m-exp)" }
-              : undefined
-          }
         >
           {demo ? uiText("Demo") : online ? uiText("Synced") : uiText("Offline")}
-        </span>
+        </Badge>
       </div>
 
       {/* Profile Header Card */}
@@ -232,9 +230,10 @@ export function MobileMore({
                 }}
               >
                 {TOUR_CHAPTERS.map((ch) => (
-                  <button
+                  <Button
                     key={ch.id}
-                    type="button"
+                    variant="secondary"
+                    size="sm"
                     className="m-pill-btn is-soft"
                     onClick={() => {
                       setChapterPickerOpen(false);
@@ -242,7 +241,7 @@ export function MobileMore({
                     }}
                   >
                     {t(ch.titleKey)}
-                  </button>
+                  </Button>
                 ))}
               </div>
             )}

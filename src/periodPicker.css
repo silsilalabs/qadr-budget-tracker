@@ -11,10 +11,10 @@
   align-items: center;
   gap: 2px;
   padding: 3px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--surface);
-  box-shadow: 0 1px 2px #20402d0a;
+  border: 1px solid var(--sl-line);
+  border-radius: var(--sl-radius-control);
+  background: var(--sl-surface);
+  box-shadow: var(--sl-shadow-sm);
 }
 .period-step {
   display: inline-flex;
@@ -24,12 +24,13 @@
   height: 32px;
   padding: 0;
   border: 0;
-  border-radius: 7px;
+  border-radius: calc(var(--sl-radius-control) - 4px);
   background: none;
-  color: var(--muted);
+  color: var(--sl-muted);
+  transition: var(--sl-transition-colors);
 }
 .period-step:hover:not(:disabled) {
-  color: var(--text);
+  color: var(--sl-text);
   background: var(--hover-surface);
 }
 .period-step:disabled {
@@ -44,27 +45,29 @@
   min-width: 170px;
   padding: 0 10px 0 12px;
   border: 0;
-  border-radius: 7px;
-  background: var(--soft-surface);
-  color: var(--text);
+  border-radius: calc(var(--sl-radius-control) - 4px);
+  background: var(--sl-sunken);
+  color: var(--sl-text);
   font-size: 14px;
   font-weight: 650;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+  transition: var(--sl-transition-colors);
 }
 .period-trigger > svg:first-child {
-  color: var(--link);
+  color: var(--sl-primary);
 }
 .period-trigger-text {
   flex: 1;
-  text-align: left;
+  text-align: start;
 }
 .period-caret {
-  color: var(--muted);
-  transition: transform 0.16s;
+  color: var(--sl-muted);
+  transition: transform var(--sl-duration-fast) var(--sl-ease-standard);
 }
 .period-trigger[aria-expanded="true"] {
-  background: var(--active-surface);
+  background: var(--sl-secondary);
+  color: var(--sl-on-secondary);
 }
 .period-trigger[aria-expanded="true"] .period-caret {
   transform: rotate(180deg);
@@ -73,15 +76,16 @@
   background: var(--hover-surface);
 }
 .period-today {
-  height: 30px;
+  height: 32px;
   padding: 0 12px;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  background: none;
-  color: var(--link);
+  border: 1px solid var(--sl-control-border);
+  border-radius: var(--sl-radius-pill);
+  background: var(--sl-surface);
+  color: var(--sl-primary);
   font-size: 13px;
   font-weight: 600;
   white-space: nowrap;
+  transition: var(--sl-transition-colors);
 }
 .period-today:hover {
   background: var(--hover-surface);
@@ -89,21 +93,21 @@
 
 .period-panel {
   position: absolute;
-  top: calc(100% + 8px);
-  left: 0;
-  z-index: 25;
+  inset-block-start: calc(100% + 8px);
+  inset-inline-start: 0;
+  z-index: var(--sl-z-dropdown);
   width: 300px;
   padding: 14px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: var(--surface);
-  box-shadow: 0 16px 40px #1a2e2229;
-  animation: period-in 0.16s ease-out;
+  border: 1px solid var(--sl-line);
+  border-radius: var(--sl-radius-card);
+  background: var(--sl-surface-raised);
+  box-shadow: var(--sl-shadow-lg);
+  animation: period-in var(--sl-duration-fast) var(--sl-ease-enter);
 }
 @keyframes period-in {
   from {
     opacity: 0;
-    transform: translateY(-4px);
+    transform: translateY(-4px) scale(0.98);
   }
 }
 .period-spans {
@@ -112,26 +116,28 @@
   gap: 2px;
   padding: 3px;
   margin-bottom: 12px;
-  border-radius: 9px;
-  background: var(--soft-surface);
+  border: 1px solid var(--sl-line);
+  border-radius: var(--sl-radius-control);
+  background: var(--sl-sunken);
 }
 .period-span {
   height: 28px;
   padding: 0;
   border: 0;
-  border-radius: 6px;
+  border-radius: calc(var(--sl-radius-control) - 4px);
   background: none;
-  color: var(--text-soft);
+  color: var(--sl-muted);
   font-size: 12px;
   font-weight: 650;
+  transition: var(--sl-transition-colors), var(--sl-transition-shadow);
 }
 .period-span:hover {
-  color: var(--text);
+  color: var(--sl-text);
 }
 .period-span.is-active {
-  background: var(--surface);
-  color: var(--text);
-  box-shadow: 0 1px 3px color-mix(in srgb, var(--sl-shadow) 12%, transparent);
+  background: var(--sl-surface);
+  color: var(--sl-text);
+  box-shadow: var(--sl-shadow-sm);
 }
 .period-year {
   display: flex;
@@ -151,48 +157,50 @@
   height: 40px;
   padding: 0;
   border: 0;
-  border-radius: 8px;
+  border-radius: calc(var(--sl-radius-control) - 4px);
   background: none;
-  color: var(--text);
+  color: var(--sl-text);
   font-size: 14px;
   font-weight: 550;
+  transition: var(--sl-transition-colors);
 }
 .period-month:hover {
   background: var(--hover-surface);
 }
 .period-month.is-future {
-  color: var(--muted);
+  color: var(--sl-muted);
 }
 .period-month.in-band {
   border-radius: 0;
-  background: var(--active-surface);
+  background: var(--sl-secondary);
+  color: var(--sl-on-secondary);
 }
 .period-month.band-start,
 .period-months > .period-month.in-band:nth-child(3n + 1) {
-  border-top-left-radius: 8px;
-  border-bottom-left-radius: 8px;
+  border-start-start-radius: calc(var(--sl-radius-control) - 4px);
+  border-end-start-radius: calc(var(--sl-radius-control) - 4px);
 }
 .period-month.band-end,
 .period-months > .period-month.in-band:nth-child(3n) {
-  border-top-right-radius: 8px;
-  border-bottom-right-radius: 8px;
+  border-start-end-radius: calc(var(--sl-radius-control) - 4px);
+  border-end-end-radius: calc(var(--sl-radius-control) - 4px);
 }
 .period-month.is-selected,
 .period-month.is-preview {
-  border-radius: 8px;
-  background: #205b45;
-  color: #ffffff;
+  border-radius: calc(var(--sl-radius-control) - 4px);
+  background: var(--sl-primary);
+  color: var(--sl-on-primary);
   font-weight: 700;
 }
 .period-month.is-preview {
-  background: #3d7a5f;
+  background: color-mix(in srgb, var(--sl-primary) 78%, var(--sl-surface));
 }
 .period-month.is-current::after {
   content: "";
   position: absolute;
   inset: 4px;
-  border: 1.5px solid var(--link);
-  border-radius: 6px;
+  border: 1.5px solid var(--sl-primary);
+  border-radius: calc(var(--sl-radius-control) - 6px);
   pointer-events: none;
 }
 .period-month.is-selected.is-current::after,
@@ -207,37 +215,21 @@
   height: 4px;
   margin-left: -2px;
   border-radius: 50%;
-  background: var(--link);
+  background: var(--sl-primary);
 }
 .period-month.is-selected .period-dot,
 .period-month.is-preview .period-dot {
-  background: #ffffffb0;
+  background: color-mix(in srgb, var(--sl-on-primary) 72%, transparent);
 }
 .period-hint,
 .period-all-note {
   margin-top: 10px;
-  color: var(--muted);
+  color: var(--sl-muted);
   font-size: 12px;
   line-height: 1.5;
 }
 .period-all-note {
   margin: 4px 2px 2px;
-}
-
-[data-theme="dark"] .period-panel {
-  box-shadow: 0 20px 50px #00000080;
-}
-[data-theme="dark"] .period-month.is-selected,
-[data-theme="dark"] .period-month.is-preview {
-  background: var(--brand);
-  color: #142019;
-}
-[data-theme="dark"] .period-month.is-preview {
-  background: #9fbb8c;
-}
-[data-theme="dark"] .period-month.is-selected .period-dot,
-[data-theme="dark"] .period-month.is-preview .period-dot {
-  background: #142019a0;
 }
 
 @media (max-width: 650px) {

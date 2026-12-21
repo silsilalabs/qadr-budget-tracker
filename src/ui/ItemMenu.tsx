@@ -5,6 +5,7 @@ import React, {
   useState,
   useSyncExternalStore,
 } from "react";
+import { Icon as UiIcon } from "@silsilalabs/ui";
 import type { LucideIcon } from "lucide-react";
 import { translateText as uiText } from "../i18n";
 
@@ -290,7 +291,7 @@ function ItemMenuPopup({ request }: { request: MenuRequest }) {
                 action.onSelect();
               }}
             >
-              {Icon && <Icon size={16} aria-hidden />}
+              {Icon && <UiIcon icon={Icon} size="sm" />}
               <span>{uiText(action.label)}</span>
             </button>
           );

@@ -416,7 +416,9 @@ test.describe("Review regression browser flows", () => {
       .getByRole("button", { name: "Create household", exact: true })
       .click();
     await expect(
-      main.getByText("Regression home", { exact: true }),
+      main
+        .getByRole("region", { name: "Household" })
+        .getByText("Regression home", { exact: true }),
     ).toBeVisible();
     await openHouseholdTab(page, "Joint accounts");
     await page.getByRole("button", { name: "Create household account" }).click();

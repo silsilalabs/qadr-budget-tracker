@@ -51,9 +51,9 @@
   cursor: pointer;
 }
 .nw-range-pills button.active {
-  background: var(--surface);
-  color: var(--text);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+  background: var(--sl-surface);
+  color: var(--sl-text);
+  box-shadow: var(--sl-shadow-sm);
 }
 .nw-svg-wrap {
   width: 100%;
@@ -105,18 +105,18 @@
 }
 .nw-filter-pills button {
   padding: 7px 13px;
-  border-radius: 99px;
-  border: 1px solid var(--line);
-  background: var(--surface);
-  color: var(--text-soft);
+  border-radius: var(--sl-radius-pill);
+  border: 1px solid var(--sl-control-border);
+  background: var(--sl-surface);
+  color: var(--sl-text);
   font-size: var(--sl-text-base);
   font-weight: 600;
   cursor: pointer;
 }
 .nw-filter-pills button.active {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: #fff;
+  background: var(--sl-primary);
+  border-color: var(--sl-primary);
+  color: var(--sl-on-primary);
 }
 .nw-grid {
   display: grid;

@@ -315,7 +315,7 @@
   cursor: pointer;
 }
 .stat-open:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--sl-focus-ring);
   outline-offset: -2px;
 }
 /* The label, amount and footer sit above the overlay in base.css, so let
@@ -323,7 +323,7 @@
 .stat.is-openable :is(.stat-label, h2, small) {
   pointer-events: none;
 }
-.stat.is-openable .stat-label .icon-button {
+.stat.is-openable .stat-label :is(.icon-button, .sl-button--icon-only) {
   position: relative;
   z-index: 2;
   pointer-events: auto;

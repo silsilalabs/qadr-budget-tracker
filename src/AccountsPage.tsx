@@ -1,3 +1,4 @@
+import { Badge, Button, IconButton } from "@silsilalabs/ui";
 import { translateText as uiText } from "./i18n";
 import { useState } from "react";
 import {
@@ -139,11 +140,15 @@ export function AccountsPage({
     ) : null;
   function phoneActions(account: Account) {
     return (
-      <button className="icon-button phone-account-trigger" type="button"
-        aria-haspopup="dialog" aria-label={`${uiText("Actions")} · ${account.name}`}
-        onClick={() => setActionAccount(account)}>
-        <Ellipsis size={20} />
-      </button>
+      <IconButton
+        icon={Ellipsis}
+        label={`${uiText("Actions")} · ${account.name}`}
+        variant="text"
+        size="sm"
+        className="icon-button phone-account-trigger"
+        aria-haspopup="dialog"
+        onClick={() => setActionAccount(account)}
+      />
     );
   }
   const todayIso = today();
@@ -156,12 +161,14 @@ export function AccountsPage({
     : 0;
   const offBudgetBadge = (a: Account) =>
     isOffBudget(a) && (
-      <span
+      <Badge
+        tone="neutral"
+        size="sm"
         className="off-budget-badge"
         title={uiText("Left out of net worth, totals and reports")}
       >
         {uiText("Off budget")}
-      </span>
+      </Badge>
     );
 
   const onBudgetAccounts = accounts.filter((a) => !isOffBudget(a) && !a.is_loan);
@@ -178,7 +185,11 @@ export function AccountsPage({
         ? uiText("Owned by this household")
         : `${uiText("Owned by")} ${homeName}`
       : uiText("Shared from a personal workspace");
-    return <span className="shared-badge">{label}</span>;
+    return (
+      <Badge tone="primary" size="sm" className="shared-badge">
+        {label}
+      </Badge>
+    );
   };
   const trackingAccounts = offBudgetAccounts.filter((a) => !a.is_loan);
   const loanAccounts = accounts.filter((a) => a.is_loan);
@@ -267,34 +278,34 @@ export function AccountsPage({
                 {phoneActions(a)}
                 <span className="compact-actions desktop-account-actions">
                   {onOpenSmsAutoCapture && (
-                    <button
-                      className="icon-button"
+                    <IconButton
+                      icon={MessageSquareText}
+                      variant="ghost"
+                      size="sm"
                       title={
                         smsLinks.some((l) => l.account_id === a.id)
                           ? "Manage linked SMS sender"
                           : "Link SMS sender"
                       }
-                      aria-label={`Link SMS for ${a.name}`}
+                      label={`Link SMS for ${a.name}`}
                       onClick={() => onOpenSmsAutoCapture(a.id)}
-                    >
-                      <MessageSquareText size={14} />
-                    </button>
+                    />
                   )}
-                  <button
-                    className="icon-button"
-                    aria-label={`Edit ${a.name}`}
+                  <IconButton
+                    icon={Pencil}
+                    variant="ghost"
+                    size="sm"
+                    label={`Edit ${a.name}`}
                     onClick={() => onOpenModal({ kind: "account", item: a })}
-                  >
-                    <Pencil size={14} />
-                  </button>
-                  <button
-                    className="icon-button"
+                  />
+                  <IconButton
+                    icon={Trash2}
+                    variant="ghost"
+                    size="sm"
                     disabled={busy}
-                    aria-label={`Delete ${a.name}`}
+                    label={`Delete ${a.name}`}
                     onClick={() => onDeleteAccount(a)}
-                  >
-                    <Trash2 size={14} />
-                  </button>
+                  />
                 </span>
               </div>
             );
@@ -345,34 +356,34 @@ export function AccountsPage({
                   {phoneActions(a)}
                   <div className="row-actions desktop-account-actions">
                     {onOpenSmsAutoCapture && (
-                      <button
-                        className="icon-button"
+                      <IconButton
+                        icon={MessageSquareText}
+                        variant="ghost"
+                        size="sm"
                         title={
                           linked.length
                             ? "Manage linked SMS sender"
                             : "Link SMS sender"
                         }
-                        aria-label={`Link SMS for ${a.name}`}
+                        label={`Link SMS for ${a.name}`}
                         onClick={() => onOpenSmsAutoCapture(a.id)}
-                      >
-                        <MessageSquareText size={15} />
-                      </button>
+                      />
                     )}
-                    <button
-                      className="icon-button"
-                      aria-label={`Edit ${a.name}`}
+                    <IconButton
+                      icon={Pencil}
+                      variant="ghost"
+                      size="sm"
+                      label={`Edit ${a.name}`}
                       onClick={() => onOpenModal({ kind: "account", item: a })}
-                    >
-                      <Pencil size={15} />
-                    </button>
-                    <button
-                      className="icon-button"
+                    />
+                    <IconButton
+                      icon={Trash2}
+                      variant="ghost"
+                      size="sm"
                       disabled={busy}
-                      aria-label={`Delete ${a.name}`}
+                      label={`Delete ${a.name}`}
                       onClick={() => onDeleteAccount(a)}
-                    >
-                      <Trash2 size={15} />
-                    </button>
+                    />
                   </div>
                 </div>
                 <h3>
@@ -450,13 +461,15 @@ export function AccountsPage({
                     </div>
                   </div>
                 )}
-                <button
-                  className="text-button"
+                <Button
+                  type="button"
+                  variant="text"
+                  size="sm"
+                  trailingIcon={ArrowRight}
                   onClick={() => onSelectAccount(a.id)}
                 >
-                  {" "}
-                  {uiText("View transactions")} <ArrowRight size={15} />
-                </button>
+                  {uiText("View transactions")}
+                </Button>
               </article>
             );
           })}
@@ -501,22 +514,26 @@ export function AccountsPage({
         </div>
         <div className="accounts-summary-actions">
           {onOpenSmsAutoCapture && (
-            <button
+            <Button
               type="button"
-              className="secondary"
+              variant="secondary"
+              size="sm"
+              leadingIcon={MessageSquareText}
               onClick={() => onOpenSmsAutoCapture()}
             >
-              <MessageSquareText size={16} /> {uiText("SMS Auto-Capture")}
+              {uiText("SMS Auto-Capture")}
               {smsLinks.length > 0 ? ` (${smsLinks.length})` : ""}
-            </button>
+            </Button>
           )}
-          <button
+          <Button
             type="button"
-            className="secondary"
+            variant="secondary"
+            size="sm"
+            leadingIcon={Calculator}
             onClick={() => setDebtToolsOpen(true)}
           >
-            <Calculator size={16} /> {uiText("Debt payoff planner")}{" "}
-          </button>
+            {uiText("Debt payoff planner")}
+          </Button>
         </div>
       </div>
       {homeSplit ? (

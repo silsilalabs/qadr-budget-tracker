@@ -135,8 +135,8 @@
 .web-workspace :is(.stat, .panel, .account-card):hover { transform: none; box-shadow: none; }
 .web-workspace .stat { padding: 13px 15px; min-width: 0; }
 .web-workspace .stat h2 { font-size: clamp(19px, 2.48vw, 32px); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-.web-workspace .stat.net :is(.stat-label, small, h2, .icon-button) { color: var(--text); }
-.web-workspace .stat.net .icon-button { background: var(--hover-surface); }
+.web-workspace .stat.net :is(.stat-label, small, h2, .icon-button, .sl-button--icon-only) { color: var(--text); }
+.web-workspace .stat.net :is(.icon-button, .sl-button--icon-only) { background: var(--hover-surface); }
 .web-workspace .stat small { color: var(--web-muted); }
 .web-workspace .overview-bottom { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); align-items: start; gap: 15px; }
 .web-workspace .panel { min-inline-size: 0; }

@@ -1,3 +1,4 @@
+import { Alert, Button, IconButton } from "@silsilalabs/ui";
 import { translateText as uiText } from "./i18n";
 import React, { useEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
@@ -56,23 +57,23 @@ export function DeleteAccountDialog({
           <span className="eyebrow">{uiText("ACCOUNT")}</span>
           <h2 id="delete-account-title">{uiText("Delete my account")}</h2>
         </div>
-        <button
+        <IconButton
+          icon={X}
+          label={uiText("Close dialog")}
+          variant="text"
+          size="sm"
           disabled={busy}
           className="icon-button"
-          aria-label={uiText("Close dialog")}
           onClick={close}
-        >
-          <X size={21} />
-        </button>
+        />
       </div>
       <form onSubmit={submit}>
-        <div className="error">
-          {" "}
+        <Alert tone="danger">
           {uiText("This permanently deletes")} <b>{email}</b>{" "}
           {uiText(
             "and everything in it: accounts, categories, transactions, recurring schedules, budgets, CSV presets and AI suggestion data. It can't be undone.",
-          )}{" "}
-        </div>
+          )}
+        </Alert>
         <label>
           {" "}
           {uiText("Type")} {CONFIRM_WORD} {uiText("to confirm")}{" "}
@@ -85,27 +86,19 @@ export function DeleteAccountDialog({
           />
         </label>
         {step && <p className="form-hint">{step}</p>}
-        {error && (
-          <div className="error" role="alert">
-            {error}
-          </div>
-        )}
+        {error && <Alert tone="danger">{error}</Alert>}
         <div className="modal-actions">
-          <button
-            type="button"
-            className="secondary"
-            disabled={busy}
-            onClick={close}
-          >
-            {" "}
-            {uiText("Cancel")}{" "}
-          </button>
-          <button
-            className="primary danger"
+          <Button variant="secondary" disabled={busy} onClick={close}>
+            {uiText("Cancel")}
+          </Button>
+          <Button
+            type="submit"
+            variant="danger"
+            loading={busy}
             disabled={busy || typed.trim() !== CONFIRM_WORD}
           >
             {busy ? uiText("Deleting…") : uiText("Delete everything")}
-          </button>
+          </Button>
         </div>
       </form>
     </dialog>

@@ -47,25 +47,21 @@ select,
 textarea {
   -webkit-tap-highlight-color: transparent;
 }
-button {
+button:not([class*="sl-"]) {
   cursor: pointer;
-}
-button:disabled {
-  cursor: wait;
-  opacity: 0.5;
-}
-button {
   color: inherit;
-}
-button:focus-visible,
-a:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 3px;
-}
-button {
   transition:
-    background 0.16s,
-    transform 0.16s;
+    var(--sl-transition-colors),
+    transform var(--sl-duration-fast) var(--sl-ease-emphasized);
+}
+button:not([class*="sl-"]):disabled {
+  cursor: not-allowed;
+  opacity: 0.52;
+}
+button:not([class*="sl-"]):focus-visible,
+a:not([class*="sl-"]):focus-visible {
+  outline: 2px solid var(--sl-focus-ring);
+  outline-offset: 2px;
 }
 a {
   color: inherit;
@@ -96,7 +92,7 @@ h3,
   display: flex;
   flex-direction: column;
   padding: 35px 23px 0;
-  z-index: 10;
+  z-index: var(--sl-z-sticky);
 }
 .brand {
   display: flex;
@@ -127,7 +123,7 @@ h3,
   font-weight: 700;
   margin: 57px 12px 16px;
 }
-nav {
+.sidebar nav {
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -224,10 +220,10 @@ nav {
   display: block;
   margin-top: 5px;
 }
-.profile > .icon-button {
+.profile > :is(.icon-button, .sl-button--icon-only) {
   margin-left: auto;
 }
-.profile > .icon-button + .icon-button {
+.profile > :is(.icon-button, .sl-button--icon-only) + :is(.icon-button, .sl-button--icon-only) {
   margin-left: 0;
 }
 .primary.danger {
@@ -331,10 +327,10 @@ h1 {
 .primary {
   color: var(--sl-on-primary);
   background: var(--sl-primary);
-  box-shadow: 0 3px 4px rgba(56, 20, 66, 0.08);
+  box-shadow: var(--sl-shadow-sm);
 }
 .primary:hover {
-  background: var(--accent-2);
+  background: color-mix(in srgb, var(--sl-primary) 88%, var(--sl-text));
 }
 .secondary {
   background: var(--soft-surface);
@@ -366,7 +362,7 @@ h1 {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: 8px;
+  border-radius: var(--sl-radius-control);
   padding: 6px;
   color: var(--muted);
 }
@@ -404,10 +400,10 @@ h1 {
   color: var(--muted);
 }
 .net .stat-label {
-  color: rgba(253, 248, 240, 0.85);
+  color: color-mix(in srgb, var(--sl-on-primary) 85%, transparent);
 }
 .net .icon-button {
-  color: rgba(253, 248, 240, 0.78);
+  color: color-mix(in srgb, var(--sl-on-primary) 78%, transparent);
 }
 .stat h2 {
   font-size: 30px;
@@ -430,10 +426,10 @@ h1 {
   font-size: var(--sl-text-xs);
 }
 .net small {
-  color: rgba(253, 248, 240, 0.8);
+  color: color-mix(in srgb, var(--sl-on-primary) 80%, transparent);
 }
 .net small span {
-  color: rgba(253, 248, 240, 0.7);
+  color: color-mix(in srgb, var(--sl-on-primary) 70%, transparent);
 }
 .round-icon {
   width: 29px;
@@ -457,14 +453,14 @@ h1 {
   position: absolute;
   width: 200px;
   height: 200px;
-  border: 1px solid #ffffff08;
+  border: 1px solid color-mix(in srgb, var(--sl-on-primary) 6%, transparent);
   border-radius: 50%;
   top: 45px;
   right: -65px;
   box-shadow:
-    0 0 0 23px #ffffff03,
-    0 0 0 48px #ffffff03,
-    0 0 0 75px #ffffff02;
+    0 0 0 23px color-mix(in srgb, var(--sl-on-primary) 2.5%, transparent),
+    0 0 0 48px color-mix(in srgb, var(--sl-on-primary) 2.5%, transparent),
+    0 0 0 75px color-mix(in srgb, var(--sl-on-primary) 1.5%, transparent);
 }
 .section {
   margin-bottom: 31px;
@@ -687,10 +683,10 @@ h2 {
   flex-direction: row;
   align-items: center;
   gap: var(--sl-space-1);
-  background: var(--soft-surface);
-  padding: var(--sl-space-1);
-  border-radius: 9px;
-  border: 1px solid var(--line);
+  background: var(--sl-sunken);
+  padding: 3px;
+  border-radius: var(--sl-radius-control);
+  border: 1px solid var(--sl-line);
   flex-wrap: wrap;
 }
 .segmented-btn {
@@ -698,27 +694,27 @@ h2 {
   background: none;
   min-height: 36px;
   padding: var(--sl-space-2) 14px;
-  border-radius: 7px;
+  border-radius: calc(var(--sl-radius-control) - 3px);
   font-size: var(--sl-text-base);
   font-weight: 550;
-  color: var(--muted);
+  color: var(--sl-muted);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: var(--sl-space-2);
-  transition: background-color 0.15s ease, color 0.15s ease;
+  transition: var(--sl-transition-colors), var(--sl-transition-shadow);
 }
 .segmented-btn:hover:not(.active) {
-  color: var(--text);
+  color: var(--sl-text);
   background: var(--hover-surface);
 }
 .segmented-btn.active,
 .segmented-btn[aria-selected="true"],
 .segmented-btn[aria-pressed="true"] {
-  background: var(--surface);
-  color: var(--brand);
+  background: var(--sl-surface);
+  color: var(--sl-text);
   font-weight: 650;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+  box-shadow: var(--sl-shadow-sm);
 }
 .segmented.full {
   display: flex;
@@ -728,29 +724,29 @@ h2 {
 }
 
 /* Progress bars: same look as the goal and budget bars. */
-progress {
+progress:not([class*="sl-"]) {
   appearance: none;
   -webkit-appearance: none;
   display: block;
   width: 100%;
   height: 6px;
   border: 0;
-  border-radius: 99px;
+  border-radius: var(--sl-radius-pill);
   overflow: hidden;
-  background: var(--soft-surface);
+  background: var(--sl-sunken);
   color: var(--sl-primary);
 }
-progress::-webkit-progress-bar {
-  background: var(--soft-surface);
-  border-radius: 99px;
+progress:not([class*="sl-"])::-webkit-progress-bar {
+  background: var(--sl-sunken);
+  border-radius: var(--sl-radius-pill);
 }
-progress::-webkit-progress-value {
+progress:not([class*="sl-"])::-webkit-progress-value {
   background: var(--sl-primary);
-  border-radius: 99px;
+  border-radius: var(--sl-radius-pill);
 }
-progress::-moz-progress-bar {
+progress:not([class*="sl-"])::-moz-progress-bar {
   background: var(--sl-primary);
-  border-radius: 99px;
+  border-radius: var(--sl-radius-pill);
 }
 .donut {
   width: 153px;

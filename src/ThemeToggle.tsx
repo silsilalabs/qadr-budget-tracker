@@ -1,3 +1,4 @@
+import { Button } from "@silsilalabs/ui";
 import { translateText as uiText } from "./i18n";
 import { useEffect, useState } from "react";
 import { Moon, Sun } from "lucide-react";
@@ -53,16 +54,17 @@ export function ThemeToggle() {
     }
   }
   return (
-    <button
-      type="button"
+    <Button
+      variant="ghost"
+      size="sm"
+      leadingIcon={theme === "dark" ? Sun : Moon}
       className="theme-toggle"
       onClick={toggle}
       aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
       aria-pressed={theme === "dark"}
       title={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
     >
-      {theme === "dark" ? <Sun size={18} /> : <Moon size={18} />}
-      <span>{theme === "dark" ? uiText("Light") : uiText("Dark")}</span>
-    </button>
+      {theme === "dark" ? uiText("Light") : uiText("Dark")}
+    </Button>
   );
 }

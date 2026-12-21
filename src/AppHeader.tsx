@@ -1,3 +1,4 @@
+import { Alert, Button, Icon as UiIcon, IconButton, Spinner } from "@silsilalabs/ui";
 import { mainCurrency } from "./currency";
 import { ArrowRight, Plus, Settings as SettingsIcon } from "lucide-react";
 import type { Session } from "./client";
@@ -58,15 +59,15 @@ export function AppTopbar({
         <span className="currency-pill">
           {currency} <span>{t("topbar.country")}</span>
         </span>
-        <button
-          type="button"
+        <IconButton
+          icon={SettingsIcon}
+          label={t("common.settings")}
+          variant="text"
+          size="sm"
           className="icon-button"
-          aria-label={t("common.settings")}
           title={t("common.settings")}
           onClick={onOpenSettings}
-        >
-          <SettingsIcon size={17} />
-        </button>
+        />
         <button
           type="button"
           className="small-avatar-btn"
@@ -157,9 +158,14 @@ export function AppPageHeader({
       {demo && (
         <div className="demo-banner">
           <span>{t("demo.banner")}</span>
-          <button onClick={onExitDemo}>
-            {t("demo.signInToSave")} <ArrowRight size={14} className="rtl-flip" />
-          </button>
+          <Button
+            variant="text"
+            size="sm"
+            onClick={onExitDemo}
+          >
+            {t("demo.signInToSave")}{" "}
+            <UiIcon icon={ArrowRight} size="sm" flipInRtl />
+          </Button>
         </div>
       )}
       <div className="page-heading" id="workspace-heading">
@@ -168,25 +174,34 @@ export function AppPageHeader({
           <p>{subtitle}</p>
         </div>
         {showPrimaryAction && !PAGES_WITHOUT_PRIMARY_ACTION.has(page) && !page.startsWith("Household") && (
-          <button
+          <Button
+            variant="primary"
+            leadingIcon={Plus}
             className="primary"
             data-tour={page === "Accounts" ? "accounts-add" : undefined}
             disabled={loading || busy}
             onClick={onPrimaryAction}
           >
-            <Plus size={18} />
             {primaryActionLabel}
-          </button>
+          </Button>
         )}
       </div>
       {error && (
-        <div className="error" role="alert">
-          {error} <button onClick={onRetry}>{t("common.retry")}</button>
-        </div>
+        <Alert
+          tone="danger"
+          className="error"
+          action={
+            <Button variant="text" size="sm" onClick={onRetry}>
+              {t("common.retry")}
+            </Button>
+          }
+        >
+          {error}
+        </Alert>
       )}
       {loading && (
         <div className="loading-inline" role="status">
-          {t("common.refreshingWorkspace")}
+          <Spinner size="sm" /> {t("common.refreshingWorkspace")}
         </div>
       )}
       <LedgerScopeSwitch page={page} households={scopes} scope={scope} onChange={onScopeChange} />

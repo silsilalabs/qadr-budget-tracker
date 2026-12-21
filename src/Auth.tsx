@@ -1,3 +1,4 @@
+import { Alert, Button, Icon as UiIcon } from "@silsilalabs/ui";
 import { translateText as uiText } from "./i18n";
 import React, { useEffect, useState } from "react";
 import { ArrowRight, ChartNoAxesCombined, ReceiptText, Wallet } from "lucide-react";
@@ -374,34 +375,29 @@ export function Auth({
                 />
               </label>
               {(error || externalError) && (
-                <div className="error" role="alert">
-                  {error || externalError}
-                </div>
+                <Alert tone="danger">{error || externalError}</Alert>
               )}
               {notice && (
-                <div className="notice" role="status">
-                  {notice}
-                </div>
+                <Alert tone="info">{notice}</Alert>
               )}
-              <button className="primary auth-submit" disabled={busy}>
+              <Button type="submit" variant="primary" fullWidth loading={busy} className="auth-submit">
                 {busy ? uiText("Verifying…") : uiText("Verify and sign in")}
-                <ArrowRight size={17} />
-              </button>
+                <UiIcon icon={ArrowRight} size="sm" flipInRtl />
+              </Button>
               <div className="auth-aux-actions">
                 {mfa.method === "email_otp" && (
-                  <button
-                    type="button"
-                    className="text-button"
+                  <Button
+                    variant="text"
+                    size="sm"
                     disabled={busy}
                     onClick={resendOtp}
                   >
-                    {" "}
-                    {uiText("Resend code")}{" "}
-                  </button>
+                    {uiText("Resend code")}
+                  </Button>
                 )}
-                <button
-                  type="button"
-                  className="text-button"
+                <Button
+                  variant="text"
+                  size="sm"
                   disabled={busy}
                   onClick={() => {
                     const wasTotp = mfa.method === "totp";
@@ -413,9 +409,8 @@ export function Auth({
                     if (wasTotp) backend?.signOut();
                   }}
                 >
-                  {" "}
-                  {uiText("Back to sign in")}{" "}
-                </button>
+                  {uiText("Back to sign in")}
+                </Button>
               </div>
             </form>
           ) : resetMode !== "none" ? (
@@ -440,23 +435,19 @@ export function Auth({
                   />
                 </label>
                 {(error || externalError) && (
-                  <div className="error" role="alert">
-                    {error || externalError}
-                  </div>
+                  <Alert tone="danger">{error || externalError}</Alert>
                 )}
                 {notice && (
-                  <div className="notice" role="status">
-                    {notice}
-                  </div>
+                  <Alert tone="info">{notice}</Alert>
                 )}
-                <button className="primary auth-submit" disabled={busy}>
+                <Button type="submit" variant="primary" fullWidth loading={busy} className="auth-submit">
                   {busy ? uiText("Sending…") : uiText("Send reset email")}
-                  <ArrowRight size={17} />
-                </button>
+                  <UiIcon icon={ArrowRight} size="sm" flipInRtl />
+                </Button>
                 <div className="auth-aux-actions">
-                  <button
-                    type="button"
-                    className="text-button"
+                  <Button
+                    variant="text"
+                    size="sm"
                     disabled={busy}
                     onClick={() => {
                       setResetMode("confirm");
@@ -464,12 +455,11 @@ export function Auth({
                       setNotice("");
                     }}
                   >
-                    {" "}
-                    {uiText("I have a reset token")}{" "}
-                  </button>
-                  <button
-                    type="button"
-                    className="text-button"
+                    {uiText("I have a reset token")}
+                  </Button>
+                  <Button
+                    variant="text"
+                    size="sm"
                     disabled={busy}
                     onClick={() => {
                       setResetMode("none");
@@ -477,9 +467,8 @@ export function Auth({
                       setNotice("");
                     }}
                   >
-                    {" "}
-                    {uiText("Back to sign in")}{" "}
-                  </button>
+                    {uiText("Back to sign in")}
+                  </Button>
                 </div>
               </form>
             ) : (
@@ -522,23 +511,19 @@ export function Auth({
                   />
                 </label>
                 {(error || externalError) && (
-                  <div className="error" role="alert">
-                    {error || externalError}
-                  </div>
+                  <Alert tone="danger">{error || externalError}</Alert>
                 )}
                 {notice && (
-                  <div className="notice" role="status">
-                    {notice}
-                  </div>
+                  <Alert tone="info">{notice}</Alert>
                 )}
-                <button className="primary auth-submit" disabled={busy}>
+                <Button type="submit" variant="primary" fullWidth loading={busy} className="auth-submit">
                   {busy ? uiText("Updating…") : uiText("Update password")}
-                  <ArrowRight size={17} />
-                </button>
+                  <UiIcon icon={ArrowRight} size="sm" flipInRtl />
+                </Button>
                 <div className="auth-aux-actions">
-                  <button
-                    type="button"
-                    className="text-button"
+                  <Button
+                    variant="text"
+                    size="sm"
                     disabled={busy}
                     onClick={() => {
                       setResetMode("none");
@@ -546,9 +531,8 @@ export function Auth({
                       setNotice("");
                     }}
                   >
-                    {" "}
-                    {uiText("Back to sign in")}{" "}
-                  </button>
+                    {uiText("Back to sign in")}
+                  </Button>
                 </div>
               </form>
             )
@@ -556,6 +540,7 @@ export function Auth({
             <>
               <div className="auth-tabs">
                 <button
+                  type="button"
                   className={!signup ? "selected" : ""}
                   onClick={() => {
                     setSignup(false);
@@ -566,6 +551,7 @@ export function Auth({
                   {t("auth.signIn")}
                 </button>
                 <button
+                  type="button"
                   className={signup ? "selected" : ""}
                   onClick={() => {
                     setSignup(true);
@@ -605,28 +591,24 @@ export function Auth({
                   />
                 </label>
                 {(error || externalError) && (
-                  <div className="error" role="alert">
-                    {error || externalError}
-                  </div>
+                  <Alert tone="danger">{error || externalError}</Alert>
                 )}
                 {notice && (
-                  <div className="notice" role="status">
-                    {notice}
-                  </div>
+                  <Alert tone="info">{notice}</Alert>
                 )}
-                <button className="primary auth-submit" disabled={busy}>
+                <Button type="submit" variant="primary" fullWidth loading={busy} className="auth-submit">
                   {busy
                     ? t("auth.pleaseWait")
                     : signup
                       ? t("auth.createAccount")
                       : t("auth.signIn")}
-                  <ArrowRight size={17} className="rtl-flip" />
-                </button>
+                  <UiIcon icon={ArrowRight} size="sm" flipInRtl />
+                </Button>
                 {!signup && backend && (
                   <div className="auth-aux-actions">
-                    <button
-                      type="button"
-                      className="text-button"
+                    <Button
+                      variant="text"
+                      size="sm"
                       disabled={busy}
                       onClick={() => {
                         setResetMode("request");
@@ -635,7 +617,7 @@ export function Auth({
                       }}
                     >
                       {t("auth.forgotPassword")}
-                    </button>
+                    </Button>
                   </div>
                 )}
               </form>
@@ -644,10 +626,10 @@ export function Auth({
           <div className="auth-divider">
             <span>{t("auth.orDivider")}</span>
           </div>
-          <button className="demo-button" onClick={onDemo}>
+          <Button variant="ghost" fullWidth className="demo-button" onClick={onDemo}>
             {t("auth.exploreDemo")}{" "}
-            <ArrowRight size={16} className="rtl-flip" />
-          </button>
+            <UiIcon icon={ArrowRight} size="sm" flipInRtl />
+          </Button>
           {!backend && <p className="setup-note">{t("auth.previewNote")}</p>}
           <small className="auth-footnote">{t("auth.footnote")}</small>
         </div>

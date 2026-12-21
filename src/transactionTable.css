@@ -324,18 +324,18 @@
   width: 40px;
   height: 40px;
   flex-shrink: 0;
-  border-radius: 11px;
-  background: #f3f4ef;
-  color: #7a8975;
+  border-radius: var(--sl-radius-control);
+  background: var(--sl-secondary);
+  color: var(--sl-on-secondary);
   font-size: 19px;
 }
 .tx-card-icon.income {
-  background: #edf3e9;
-  color: #659160;
+  background: var(--sl-success-bg);
+  color: var(--sl-success-fg);
 }
 .tx-card-icon.transfer {
-  background: #f0f2f7;
-  color: #8693a9;
+  background: var(--sl-info-bg);
+  color: var(--sl-info-fg);
 }
 .tx-card-main {
   display: flex;
@@ -426,16 +426,13 @@
 [data-theme="dark"] .tx-card-value small.is-negative {
   color: var(--sl-expense);
 }
-[data-theme="dark"] .tx-card-icon {
-  filter: brightness(1.65) saturate(0.75);
-}
 [data-theme="dark"] .tx-card-icon.income {
-  background: #25442e;
-  color: #b0d3a3;
+  background: var(--sl-success-bg);
+  color: var(--sl-success-fg);
 }
 [data-theme="dark"] .tx-card-icon.transfer {
-  background: #2a3445;
-  color: #b3c0db;
+  background: var(--sl-info-bg);
+  color: var(--sl-info-fg);
 }
 @media (max-width: 650px) {
   .tx-relaxed {
