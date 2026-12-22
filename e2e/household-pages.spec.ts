@@ -288,21 +288,22 @@ test("Add transaction lists category groups as personal, then the home's own, th
     `${HOME} · Owned by this household`,
     "Shared from a personal workspace",
   ];
-  // Each choice names its group under it; groups keep their order.
+  // Choices sit under their group's heading; groups keep their order.
   await dialog.locator('.sifr-select:has(select[name="category_id"]) button').click();
-  const choices = page.getByRole("listbox").getByRole("option");
-  await expect(choices.first()).toBeVisible();
-  const descriptions = await choices.locator(".sl-listbox-option__desc").allTextContents();
-  const labels = [...new Set(descriptions.map((d) => d.trim()))];
+  const listbox = page.getByRole("listbox");
+  await expect(listbox.getByRole("option").first()).toBeVisible();
+  const headings = await listbox.locator(".sl-listbox-section__header").allTextContents();
+  const labels = [...new Set(headings.map((d) => d.trim()))];
   expect(labels[0]).toBe(order[0]);
   for (const label of labels) expect(order).toContain(label);
   const positions = labels.map((label) => order.indexOf(label));
   expect(positions).toEqual([...new Set(positions)].sort((a, b) => a - b));
   expect(labels).toContain("Shared from a personal workspace");
+  const group = (name: string) => listbox.getByRole("group", { name, exact: true });
   await expect(
-    choices.filter({ hasText: "Shared from a personal workspace" }).filter({ hasText: "Transport" }),
+    group("Shared from a personal workspace").getByRole("option").filter({ hasText: "Transport" }),
   ).toHaveCount(1);
   await expect(
-    choices.filter({ hasText: "Personal categories" }).filter({ hasText: "Transport" }),
+    group("Personal categories").getByRole("option").filter({ hasText: "Transport" }),
   ).toHaveCount(0);
 });

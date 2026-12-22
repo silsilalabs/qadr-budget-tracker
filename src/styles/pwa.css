@@ -57,8 +57,10 @@
   margin-bottom: 14px;
 }
 
+/* Wide enough that account and category names fit side by side. */
 .quick-add-modal {
-  max-width: 440px;
+  width: min(560px, calc(100vw - 30px));
+  max-width: calc(100vw - 30px);
 }
 
 .quick-add-form {

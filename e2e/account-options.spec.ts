@@ -39,22 +39,23 @@ test("transfer account menus distinguish a personal, joint and shared account", 
   const source = editor.locator('select[name="account_id"]');
   const destination = editor.locator('select[name="to_account_id"]');
   await expect(source).toHaveValue("card");
-  // The dropdown names each account's group under it, so two "Cash wallet"
-  // accounts stay distinguishable.
+  // The dropdown lists accounts under their group's heading, so two
+  // "Cash wallet" accounts stay distinguishable.
   const destinationTrigger = editor.locator(
     '.sifr-select:has(select[name="to_account_id"]) button',
   );
   await destinationTrigger.click();
-  const choices = page.getByRole("listbox").getByRole("option");
+  const group = (name: string) =>
+    page.getByRole("listbox").getByRole("group", { name, exact: true });
   await expect(
-    choices.filter({ hasText: "Shared personal accounts" }).filter({ hasText: "USD Travel & Savings" }),
+    group("Shared personal accounts").getByRole("option").filter({ hasText: "USD Travel & Savings" }),
   ).toHaveCount(1);
-  const personal = choices
-    .filter({ hasText: "Cash wallet (AED)" })
-    .filter({ hasText: "Personal accounts" });
-  const joint = choices
-    .filter({ hasText: "Cash wallet (AED)" })
-    .filter({ hasText: "Joint accounts" });
+  const personal = group("Personal accounts")
+    .getByRole("option")
+    .filter({ hasText: "Cash wallet (AED)" });
+  const joint = group("Joint accounts")
+    .getByRole("option")
+    .filter({ hasText: "Cash wallet (AED)" });
   await expect(personal).toHaveCount(1);
   await expect(joint).toHaveCount(1);
   await joint.click();
