@@ -2,7 +2,7 @@ import { translateText as uiText } from "./i18n";
 import { useMemo, useState } from "react";
 import { Search, Smile } from "lucide-react";
 import { emojiGroups, searchEmojis } from "./emojiData";
-import { Button, TextField } from "@silsilalabs/ui";
+import { Button, ColorInput, TextField } from "@silsilalabs/ui";
 
 const palette = [
   "#1d5b48",
@@ -59,16 +59,11 @@ export function ColorPicker({
         {" "}
         {uiText("Shuffle colors")}{" "}
       </Button>
-      <label className="custom-color">
-        {" "}
-        {uiText("Full color picker")}{" "}
-        <input
-          aria-label={uiText("Custom color")}
-          type="color"
-          value={color}
-          onChange={(e) => setColor(e.target.value)}
-        />
-      </label>
+      <ColorInput
+        label={uiText("Full color picker")}
+        value={color}
+        onChange={(hex) => setColor(hex.toLowerCase())}
+      />
     </div>
   );
 }

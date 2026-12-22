@@ -321,10 +321,6 @@
   margin-top: 2px;
 }
 
-.sms-auto-modal input[type="range"] {
-  accent-color: var(--brand);
-}
-
 .sms-sender-option,
 .sms-sender-row {
   max-width: 100%;

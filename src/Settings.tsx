@@ -1,4 +1,11 @@
-import { Alert, Button, IconButton, TextField } from "@silsilalabs/ui";
+import {
+  Alert,
+  Button,
+  ChoiceCard,
+  ChoiceCardGroup,
+  IconButton,
+  TextField,
+} from "@silsilalabs/ui";
 import { BRAND } from "./brand.ts";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
@@ -182,15 +189,19 @@ export function SettingsDialog({
               }
             />
           </div>
-          <label style={{ display: "block", marginBottom: "6px" }}>
-            <strong style={{ fontSize: "0.88rem" }}>
-              {t("fx.confirmMode")}
-            </strong>
-          </label>
-          <p className="muted small" style={{ marginTop: 0, marginBottom: "8px" }}>
-            {t("fx.confirmModeHint")}
-          </p>
-          <div className="language-options">
+          <ChoiceCardGroup
+            label={t("fx.confirmMode")}
+            hint={t("fx.confirmModeHint")}
+            name="confirm_foreign_mode"
+            minCardWidth="9rem"
+            value={activeSettings.confirm_foreign_mode}
+            onChange={(value) =>
+              onSaveUserSettings({
+                ...activeSettings,
+                confirm_foreign_mode: value as ConfirmForeignMode,
+              })
+            }
+          >
             {(
               [
                 ["always", t("fx.confirmAlways")],
@@ -198,26 +209,9 @@ export function SettingsDialog({
                 ["never", t("fx.confirmNever")],
               ] as Array<[ConfirmForeignMode, string]>
             ).map(([modeVal, label]) => (
-              <label
-                key={modeVal}
-                className={`language-option ${activeSettings.confirm_foreign_mode === modeVal ? "is-selected" : ""}`}
-              >
-                <span>{label}</span>
-                <input
-                  type="radio"
-                  name="confirm_foreign_mode"
-                  value={modeVal}
-                  checked={activeSettings.confirm_foreign_mode === modeVal}
-                  onChange={() =>
-                    onSaveUserSettings({
-                      ...activeSettings,
-                      confirm_foreign_mode: modeVal,
-                    })
-                  }
-                />
-              </label>
+              <ChoiceCard key={modeVal} value={modeVal} title={label} />
             ))}
-          </div>
+          </ChoiceCardGroup>
           {activeSettings.confirm_foreign_mode === "above_threshold" && (
             <div style={{ display: "block", marginTop: "10px" }}>
               <TextField
@@ -258,23 +252,17 @@ export function SettingsDialog({
           {t("settings.appearance")} · {t("settings.language")}
         </legend>
         <p className="muted small">{t("settings.languageHint")}</p>
-        <div className="language-options">
+        <ChoiceCardGroup
+          aria-label={t("settings.language")}
+          name="locale"
+          minCardWidth="9rem"
+          value={locale}
+          onChange={(value) => setLocale(value as Locale)}
+        >
           {languages.map((lang) => (
-            <label
-              key={lang.value}
-              className={`language-option ${locale === lang.value ? "is-selected" : ""}`}
-            >
-              <span>{lang.label}</span>
-              <input
-                type="radio"
-                name="locale"
-                value={lang.value}
-                checked={locale === lang.value}
-                onChange={() => setLocale(lang.value)}
-              />
-            </label>
+            <ChoiceCard key={lang.value} value={lang.value} title={lang.label} />
           ))}
-        </div>
+        </ChoiceCardGroup>
       </fieldset>
       <fieldset className="density-field">
         <legend>{t("settings.layout")}</legend>

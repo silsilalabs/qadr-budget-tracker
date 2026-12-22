@@ -21,8 +21,13 @@ function savedDensity(): Density {
   }
 }
 
+/**
+ * Sifr's list layout lives in data-sifr-density, not data-density: the
+ * library's ThemeProvider owns data-density (its compact mode tightens every
+ * spacing token) and clears it when no density is passed.
+ */
 function applyDensity(density: Density) {
-  document.documentElement.dataset.density = density;
+  document.documentElement.dataset.sifrDensity = density;
 }
 
 const listeners = new Set<(d: Density) => void>();

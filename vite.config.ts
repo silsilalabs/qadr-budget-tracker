@@ -1,5 +1,6 @@
 import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
+import { silsilaLocales } from "@silsilalabs/ui/vite-plugin";
 import { fillHtml, htmlValues, readBrand, readThemeColors } from "./scripts/brand/brandAssets.ts";
 import { buildLegalPages } from "./scripts/store/legalPages.ts";
 
@@ -35,6 +36,6 @@ function legalPages(): Plugin {
 }
 
 export default defineConfig({
-  plugins: [react(), brandHtml(), legalPages()],
+  plugins: [silsilaLocales(), react(), brandHtml(), legalPages()],
   server: { allowedHosts: ["terminal.local"] },
 });

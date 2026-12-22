@@ -15,7 +15,7 @@ import { formatLocalizedDate, formatLocalizedNumber, translateText as uiText } f
 import type { ScopeHousehold } from "./scope";
 import { CategoryOptions } from "./CategoryOptions";
 import { CATEGORY_EMPTY_LABELS } from "./categoryOptions";
-import { Button, IconButton, TextField, Checkbox } from "@silsilalabs/ui";
+import { Button, ColorInput, IconButton, TextField, Checkbox } from "@silsilalabs/ui";
 import { SelectField } from "./ui/SelectField";
 
 export type CategoryBatchEdit = {
@@ -414,15 +414,12 @@ export function WorkspaceItemEditor(
               label={uiText("Set one color for all selected")}
               className="selection-label"
             />
-            <label>
-              {uiText("Color")}
-              <input
-                type="color"
-                name="color"
-                disabled={saving || !replaceColor}
-                defaultValue="#54245f"
-              />
-            </label>
+            <ColorInput
+              label={uiText("Color")}
+              name="color"
+              disabled={saving || !replaceColor}
+              defaultValue="#54245f"
+            />
           </>
         )}
         {error && (

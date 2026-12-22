@@ -197,11 +197,6 @@ textarea:not([class*="sl-"])::placeholder {
   color: var(--sl-muted);
   font-size: var(--sl-text-md);
 }
-input[type="color"]:not([class*="sl-"]) {
-  height: 40px;
-  width: 66px;
-  padding: 5px;
-}
 textarea:not([class*="sl-"]) {
   min-height: 75px;
   resize: vertical;

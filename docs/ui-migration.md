@@ -3,6 +3,7 @@
 Tracks the incremental migration of Sifr (`silsilalabs/sifr-budget-tracker`) onto `@silsilalabs/ui` and `@silsilalabs/tokens`. Each PR keeps unit tests (`npm test`), `npm run build`, Playwright layout checks (`e2e/layout-spacing.spec.ts`), and Capacitor Android sync (`npm run mobile:android`) green.
 
 ## Step 1 — Foundation & Tokens
+- [x] `silsilaLocales()` from `@silsilalabs/ui/vite-plugin` in `vite.config.ts` drops react-aria strings for languages Sifr does not ship
 - [x] Install `@silsilalabs/ui` and `@silsilalabs/tokens`
 - [x] Import `@silsilalabs/ui/styles.css` ahead of `./style.css` (cascade-layered `@layer sl.*`)
 - [x] Mount `<ThemeProvider brand="sifr" ...>` bridged to Sifr's locale and theme mode
@@ -27,13 +28,14 @@ Tracks the incremental migration of Sifr (`silsilalabs/sifr-budget-tracker`) ont
 - [x] Migrate `OverviewPage`, `AccountsPage`, `CategoriesPage`, `BudgetsView`, and `TransactionTable` toolbars, row actions, badges, alerts, and empty states onto `@silsilalabs/ui`
 - [x] Convert every remaining standard button (`primary`, `secondary`, `text-button`, `icon-button`, `compact-btn`, and the mobile `m-pill-btn`, `m-link-btn`, `m-primary-btn`, `m-icon-circle`) to `Button` / `IconButton`, strip legacy classes left on library buttons, and delete the legacy button CSS (contextual layout rules now target `.sl-button--*`)
 - [x] Replace hand-rolled two- and three-way switches (`.segmented` groups, `.type-switch`, status/horizon/view tabs, payoff strategy, reports toggle, auth tabs, inbox tabs) with `SegmentedControl`; filter pills and pick-one chips (`sms-chip`, `m-chip`, `m-qa-chip`, `tour-chip`, net worth filters) with `Chip`
-- [x] Links that look like buttons use the library classes (`sl-button sl-button--primary`), since the library has no link-style `Button`
+- [x] Links that look like buttons use the library `ButtonLink`
 - [x] Migrate labelled text fields and text areas onto `TextField` / `TextArea` (required fields add a visually hidden "required" to the label, so e2e finds them by role and a name regex)
 - [x] Migrate checkboxes onto `Checkbox`, on/off toggles onto `Switch`, list searches onto `SearchField`, and bare inputs (with icon wrappers) onto `TextField` `leading` / `trailing`, `PasswordField` and `TextArea`
-- [ ] Still native on purpose: checkboxes with shift-click range selection or a ref-driven indeterminate state, radio rows that are whole cards, file, colour and range inputs, and the mobile sign-in password box with its own show/hide button
+- [x] Colour inputs use `ColorInput`, file inputs use `FileInput`, the SMS confidence threshold uses `Slider`, the mobile sign-in password uses `PasswordField`, and the language, foreign-currency confirmation and restore-mode choices use `ChoiceCardGroup` (library 1.0.0-beta.8)
+- [ ] Still native on purpose: checkboxes with shift-click range selection or a ref-driven indeterminate state in the custom tables (the library `Table` has range selection, but these tables are not on `Table` yet), the density choice cards with their layout previews, the recurring "link existing" candidate list (a divided scroll list, not cards), the hidden profile photo input behind its camera button, and the Home net worth scrubber over its chart
 - [x] Move dropdowns onto the library `Select` through `src/ui/SelectField.tsx`, which takes the same `<option>` / `<optgroup>` / `CategoryOptions` / `AccountOptions` children, shows option groups as each option's description, hands native-style change events to existing handlers, and opens its list inside modal `<dialog>`s (`UNSAFE_PortalProvider` from `react-aria`)
 - [x] Dialogs close only on a real backdrop click (`src/ui/backdropClick.ts`), since an open list makes the rest of a dialog inert
-- [ ] Still native on purpose: the inline Categorize picker in the transactions table (it opens focused and closes on blur, which the library `Select` has no props for)
+- [x] The inline Categorize picker in the transactions table uses `InlineCombobox` (opens focused, filters as you type, closes on blur or Escape)
 - [ ] Decide on native `<dialog className="modal">` vs `Dialog`, and the custom tables vs `Table`
 
 Kept on purpose for now: the Household section tabs (`nav.segmented`, real navigation with `aria-current`), Recurring view tabs (real tabs with counts), quick-add kind picker (its disabled Transfer option explains itself with a tooltip the library control can't show), drag handles (`reorder-handle`), and domain rows/cards that happen to be buttons (`m-pref-row`, `mobile-sheet-row`, `account-card`, `tour-choice-card`, period picker parts).

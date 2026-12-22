@@ -155,11 +155,9 @@
 .tx-categorize:hover {
   color: var(--brand);
 }
-.tx-categorize-select {
-  width: 100%;
-  font-size: 13px;
-  padding: 5px 6px;
-  margin: 0;
+.tx-categorize-picker {
+  display: block;
+  min-width: 0;
 }
 .tx-deposit {
   color: var(--sl-income);
@@ -371,8 +369,7 @@
   margin-right: 12px;
   color: var(--muted);
 }
-.tx-card-meta .tx-categorize-select {
-  width: auto;
+.tx-card-meta .tx-categorize-picker {
   max-width: 220px;
 }
 .tx-card-notes {
