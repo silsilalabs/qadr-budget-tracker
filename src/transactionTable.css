@@ -495,10 +495,3 @@
   white-space: nowrap;
   vertical-align: middle;
 }
-/* Leave room on the pill's line for the small confirm button after it. */
-.tx-table td.num > .fx-pill:has(+ button.fx-pill) {
-  max-inline-size: calc(100% - 2rem);
-}
-.tx-table td.num > button.fx-pill {
-  max-inline-size: none;
-}
