@@ -349,3 +349,11 @@
     border: 1px solid #d4d4d4;
   }
 }
+
+/* Edge cells line up with the card's own inset instead of 10px from the edge. */
+.reports-table :is(th, td):first-child {
+  padding-inline-start: var(--panel-inset);
+}
+.reports-table :is(th, td):last-child {
+  padding-inline-end: var(--panel-inset);
+}

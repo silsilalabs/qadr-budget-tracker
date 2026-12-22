@@ -14,6 +14,10 @@
   outline: 2px solid var(--accent);
   outline-offset: 3px;
 }
+/* A library field draws its own focus ring around the whole control. */
+:is(.web-auth, .web-workspace) .sl-control .sl-control__input:focus-visible {
+  outline: none;
+}
 .web-auth {
   background: var(--canvas);
   width: min(100%, 1440px);
@@ -156,6 +160,8 @@
 .web-workspace .stat small { color: var(--web-muted); }
 .web-workspace .overview-bottom { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); align-items: start; gap: 15px; }
 .web-workspace .panel { min-inline-size: 0; }
+/* Cards stacked straight in the page keep a gap between them. */
+.web-workspace .content > .panel + .panel { margin-block-start: var(--sl-space-4); }
 .web-workspace .recent .transaction-row { border-radius: 0; border-color: var(--web-line); }
 .web-workspace .mobile-bottom-nav { height: auto; box-shadow: none; }
 [dir="rtl"] :is(.web-auth .auth-story h1, .web-workspace .page-heading h1, .web-workspace .topbar, .web-workspace .sidebar .workspace-label) { letter-spacing: 0; }
@@ -178,6 +184,12 @@
   .web-workspace .content { padding: 15px 14px 9px; }
   .web-workspace .web-home-first { grid-template-columns: minmax(0, 1fr); gap: 12px; }
   .web-workspace .mobile-nav-btn { min-block-size: 49px; }
+}
+/* On a phone the page title already names the page, so the breadcrumb goes
+   and the top bar's buttons keep to one row. */
+@media (max-width: 520px) {
+  .web-workspace .topbar { justify-content: flex-end; }
+  .web-workspace .topbar > span:first-child { display: none; }
 }
 @media (max-width: 400px) {
   .web-workspace .topbar > span .slash, .web-workspace .topbar .currency-pill { display: none; }

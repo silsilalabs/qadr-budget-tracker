@@ -241,6 +241,12 @@
   scrollbar-width: thin;
   padding-block-end: var(--sl-space-4);
 }
+/* Stacked on a narrow screen there is no card beside it to match. */
+@media (max-width: 1000px) {
+  .home-layout .panel.spending > .category-legend {
+    min-block-size: 14rem;
+  }
+}
 
 /* Upcoming: when the card is narrow, Mark paid moves under the amount
    instead of pressing against it. */
@@ -380,4 +386,13 @@
    clicks on them fall through to it. */
 .stat.is-openable :is(.stat-label, h2, small) {
   pointer-events: none;
+}
+/* Upcoming's header: View all and the overdue count keep their own line
+   rather than squeezing into one word per line. */
+.recurring-upcoming-panel > .panel-heading {
+  flex-wrap: wrap;
+  row-gap: var(--sl-space-2);
+}
+.recurring-upcoming-panel .recurring-head-actions {
+  flex-shrink: 0;
 }

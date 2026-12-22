@@ -29,6 +29,14 @@ import {
 import { Button, SegmentedControl, TextField } from "@silsilalabs/ui";
 import { SelectField } from "./ui/SelectField";
 
+/** "14 Dec 2026" for a stored yyyy-mm-dd date. */
+function shortDate(iso: string) {
+  const d = new Date(`${iso}T12:00:00Z`);
+  return Number.isNaN(d.getTime())
+    ? iso
+    : d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+}
+
 /**
  * Shared expenses for one household: who owes whom (by paying account when
  * names are shared), the latest shared expenses, and settling up.
@@ -667,7 +675,7 @@ export function SharedExpensesPanel({
                   {e.payee || uiText("Expense")}
                 </span>
                 <span className="muted small">
-                  {e.date} ·{" "}
+                  {shortDate(e.date)} ·{" "}
                   {e.paid_by === userId
                     ? uiText("you")
                     : memberLabel(e.paid_by)}
@@ -726,7 +734,7 @@ export function SharedExpensesPanel({
                         .replace("{payee}", s.to_user === userId ? uiText("you") : memberLabel(s.to_user))}
                 </span>
                 <span className="muted small">
-                  {s.date}
+                  {shortDate(s.date)}
                   {s.linked_transfer
                     ? ` · ${uiText("Counted from a transfer in Activity")}`
                     : ""}
