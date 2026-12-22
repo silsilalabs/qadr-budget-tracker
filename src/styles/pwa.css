@@ -63,8 +63,13 @@
   max-width: calc(100vw - 30px);
 }
 
-.quick-add-form .form-row {
-  row-gap: var(--sl-space-3);
+/* The currency picker spaces itself like the library fields beside it. */
+.quick-add-currency {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 18px;
 }
 
 .quick-add-form {

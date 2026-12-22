@@ -75,12 +75,12 @@ test("transfer account menus distinguish a personal, joint and shared account", 
   await page.setViewportSize({ width: 390, height: 844 });
   await destinationTrigger.click();
   await expect(
-    choices.filter({ hasText: "Cash wallet" }).filter({ hasText: "الحسابات الشخصية" }),
+    group("الحسابات الشخصية").getByRole("option").filter({ hasText: "Cash wallet" }),
   ).not.toHaveCount(0);
   await expect(
-    choices.filter({ hasText: "Cash wallet" }).filter({ hasText: "الحسابات المشتركة" }),
+    group("الحسابات المشتركة").getByRole("option").filter({ hasText: "Cash wallet" }),
   ).toHaveCount(1);
   await expect(
-    choices.filter({ hasText: "الحسابات الشخصية التي تمت مشاركتها" }),
+    group("الحسابات الشخصية التي تمت مشاركتها").getByRole("option"),
   ).not.toHaveCount(0);
 });
