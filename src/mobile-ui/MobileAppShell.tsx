@@ -124,6 +124,8 @@ export function MobileAppShell({
   workspacePending,
   refreshingWorkspace,
   homeTopBanner,
+  syncBanner,
+  canSave,
   onboardingState,
   onContinueWalkthrough,
   onRestartWalkthrough,
@@ -219,6 +221,10 @@ export function MobileAppShell({
   workspacePending?: WorkspacePending | null;
   refreshingWorkspace?: boolean;
   homeTopBanner?: React.ReactNode;
+  /** Offline and sync status, shown above every page. */
+  syncBanner?: React.ReactNode;
+  /** Saving works: online, or offline with a copy of the workspace on the device. */
+  canSave?: boolean;
   onboardingState?: OnboardingState;
   onContinueWalkthrough?: () => void;
   onRestartWalkthrough?: () => void;
@@ -300,6 +306,7 @@ export function MobileAppShell({
         <WorkspacePlaceholder page={page} state={workspacePending} onRetry={onRetry} />
       ) : (<>
       {!isSubpage || page === "Accounts" ? scopePicker : null}
+      {syncBanner}
       {refreshingWorkspace && (
         <p className="workspace-refresh-note" role="status">
           <Spinner size="sm" /> {uiText("Refreshing workspace…")}
@@ -310,7 +317,7 @@ export function MobileAppShell({
           ledger={displayLedger}
           statsLedger={statsLedger}
           demo={demo}
-          online={online}
+          online={canSave ?? online}
           month={month}
           homeScopeKey={homeScopeKey}
           fxRevision={fxRevision}
@@ -563,7 +570,7 @@ export function MobileAppShell({
           initialDraft={quickAdd ?? undefined}
           editingTx={editingQuickTx}
           busy={busy}
-          online={online}
+          online={canSave ?? online}
           demo={demo}
           onClose={onCloseQuickAdd}
           onSave={onSaveTransaction}

@@ -2,7 +2,7 @@
  * Never caches authenticated API / Supabase / PocketBase responses or any financial data.
  */
 const CACHE_PREFIX = "qadr-shell-";
-const CACHE_VERSION = "qadr-shell-v4";
+const CACHE_VERSION = "qadr-shell-v5";
 const BRAND_NAME = "Sifr"; // Written by `npm run brand`.
 const SHELL_ASSETS = [
   "/",
@@ -36,11 +36,37 @@ function isAppShellNavigation(pathname) {
   return pathname === "/" || pathname === "/index.html";
 }
 
+/**
+ * Every built script, style and font, listed at build time (vite.config.ts),
+ * so pages the person hasn't opened yet still work offline.
+ */
+function precacheBuildAssets(cache) {
+  return fetch("/precache.json", { cache: "no-store" })
+    .then((response) => (response.ok ? response.json() : []))
+    .then((files) =>
+      Promise.all(
+        (Array.isArray(files) ? files : [])
+          .filter((f) => typeof f === "string" && f.startsWith("/assets/"))
+          .map((f) =>
+            cache.match(f).then((hit) => hit || cache.add(f).catch(() => undefined)),
+          ),
+      ),
+    )
+    .catch(() => undefined);
+}
+
 self.addEventListener("install", (event) => {
   event.waitUntil(
-    caches.open(CACHE_VERSION).then((cache) => cache.addAll(SHELL_ASSETS)),
+    caches
+      .open(CACHE_VERSION)
+      .then((cache) =>
+        cache.addAll(SHELL_ASSETS).then(() => precacheBuildAssets(cache)),
+      ),
   );
 });
+
+/** Network first for the page, but don't keep a slow connection waiting. */
+const NAVIGATION_TIMEOUT_MS = 3500;
 
 self.addEventListener("activate", (event) => {
   event.waitUntil(
@@ -77,28 +103,26 @@ self.addEventListener("fetch", (event) => {
 
   // Navigation requests: network-first, falling back to cached shell HTML.
   if (request.mode === "navigate") {
-    event.respondWith(
-      fetch(request)
-        .then((response) => {
-          if (
-            response &&
-            response.ok &&
-            response.type === "basic" &&
-            isAppShellNavigation(url.pathname)
-          ) {
-            const copy = response.clone();
-            caches
-              .open(CACHE_VERSION)
-              .then((cache) => cache.put("/index.html", copy));
-          }
-          return response;
-        })
-        .catch(() =>
-          caches
-            .match("/index.html")
-            .then((cached) => cached || caches.match("/")),
+    const appShell = isAppShellNavigation(url.pathname);
+    const cachedShell = () =>
+      caches.match("/index.html").then((cached) => cached || caches.match("/"));
+    const network = fetch(request).then((response) => {
+      if (response && response.ok && response.type === "basic" && appShell) {
+        const copy = response.clone();
+        caches.open(CACHE_VERSION).then((cache) => cache.put("/index.html", copy));
+      }
+      return response;
+    });
+    const attempts = [network];
+    if (appShell) {
+      // On a slow connection, open the saved app; the network copy still updates the cache.
+      attempts.push(
+        new Promise((resolve) => setTimeout(resolve, NAVIGATION_TIMEOUT_MS)).then(() =>
+          cachedShell().then((cached) => cached || network),
         ),
-    );
+      );
+    }
+    event.respondWith(Promise.race(attempts).catch(() => cachedShell()));
     return;
   }
 

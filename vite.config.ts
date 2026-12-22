@@ -35,7 +35,25 @@ function legalPages(): Plugin {
   };
 }
 
+/**
+ * Lists every built file under /assets in precache.json, so the service worker
+ * (public/sw.js) can keep the whole app for offline use, not only pages visited.
+ */
+function precacheList(): Plugin {
+  return {
+    name: "precache-list",
+    apply: "build",
+    generateBundle(_options, bundle) {
+      const files = Object.keys(bundle)
+        .filter((name) => name.startsWith("assets/") && !name.endsWith(".map"))
+        .map((name) => `/${name}`)
+        .sort();
+      this.emitFile({ type: "asset", fileName: "precache.json", source: JSON.stringify(files) });
+    },
+  };
+}
+
 export default defineConfig({
-  plugins: [silsilaLocales(), react(), brandHtml(), legalPages()],
+  plugins: [silsilaLocales(), react(), brandHtml(), legalPages(), precacheList()],
   server: { allowedHosts: ["terminal.local"] },
 });

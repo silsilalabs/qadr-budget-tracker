@@ -70,10 +70,14 @@ import {
   IMPORT_BATCH_SIZE,
   MfaRequiredError,
   MissingCollectionError,
+  NetworkError,
   normalizeRecord,
   serializeDismissedKeys,
   validateBackendOrigin,
   type CsvPresetRecord,
+  type SyncRow,
+  type SyncSource,
+  type SyncTombstone,
   type QadrBackend,
   type PushSubscriptionRecord,
   type RecordTypes,
@@ -269,6 +273,11 @@ interface SupabaseLikeError {
   status?: number;
 }
 
+/** A timestamp quoted for a PostgREST or() filter (it contains ":" and "+"). */
+function pgrstValue(value: string): string {
+  return `"${value.replace(/"/g, '\\"')}"`;
+}
+
 function isMissingRelationError(
   err: SupabaseLikeError | null | undefined,
   status?: number,
@@ -337,7 +346,7 @@ function extractSupabaseUserMeta(user: SupabaseSession["user"]): {
   };
 }
 
-export class SupabaseBackend implements QadrBackend {
+export class SupabaseBackend implements QadrBackend, SyncSource {
   readonly kind = "supabase" as const;
   readonly mfaMethod = "totp" as const;
   readonly url: string;
@@ -470,7 +479,7 @@ export class SupabaseBackend implements QadrBackend {
           "Could not confirm the batch result. It may have been saved. Reload the ledger before retrying.",
         );
       }
-      return new Error(
+      return new NetworkError(
         "Could not reach Supabase. Check the connection and try again.",
       );
     }
@@ -1069,7 +1078,7 @@ export class SupabaseBackend implements QadrBackend {
         body: body ? JSON.stringify(body) : "{}",
       });
     } catch {
-      throw new Error(
+      throw new NetworkError(
         "Could not reach Supabase. Check the connection and try again.",
       );
     }
@@ -1712,6 +1721,173 @@ export class SupabaseBackend implements QadrBackend {
       .delete()
       .eq("id", id);
     if (error) throw this.toError(error, status, { table });
+  }
+
+  // ---- Offline sync primitives (see src/offline/) ----------------------------
+
+  private syncRow(table: Table, row: unknown): SyncRow {
+    return normalizeRecord(table, row as RecordTypes[typeof table]) as unknown as SyncRow;
+  }
+
+  async syncChangedRows(
+    table: Table,
+    since: string,
+    limit: number,
+    after?: { updated: string; id: string },
+  ): Promise<SyncRow[]> {
+    if (!this.session) throw new Error("Please sign in.");
+    let query = this.client.from(`qadr_${table}`).select("*").gte("updated", since);
+    if (after) {
+      query = query.or(
+        `updated.gt.${pgrstValue(after.updated)},and(updated.eq.${pgrstValue(after.updated)},id.gt.${after.id})`,
+      );
+    }
+    const { data, error, status } = await query
+      .order("updated", { ascending: true })
+      .order("id", { ascending: true })
+      .limit(limit);
+    if (error) throw this.toError(error, status, { table });
+    return (data ?? []).map((row) => this.syncRow(table, row));
+  }
+
+  async syncAllRows(table: Table): Promise<SyncRow[]> {
+    if (!this.session) throw new Error("Please sign in.");
+    const rows = await this.rows<SyncRow>(table);
+    return rows.map((row) => this.syncRow(table, row));
+  }
+
+  async syncIds(table: Table): Promise<string[]> {
+    if (!this.session) throw new Error("Please sign in.");
+    const rows = await readAllByKeyset<{ id: string }>(async (bounds, limit) => {
+      let query = this.client.from(`qadr_${table}`).select("id");
+      if (bounds.after) query = query.gt("id", bounds.after);
+      if (bounds.from) query = query.gte("id", bounds.from);
+      if (bounds.before) query = query.lt("id", bounds.before);
+      const { data, error, status } = await query
+        .order("id", { ascending: true })
+        .limit(limit);
+      if (error) throw this.toError(error, status, { table });
+      return (data ?? []) as Array<{ id: string }>;
+    }, { pageSize: 1000 });
+    return rows.map((r) => r.id);
+  }
+
+  async syncRowsById(table: Table, ids: string[]): Promise<SyncRow[]> {
+    if (!this.session) throw new Error("Please sign in.");
+    const out: SyncRow[] = [];
+    for (let i = 0; i < ids.length; i += 200) {
+      const chunk = ids.slice(i, i + 200);
+      const { data, error, status } = await this.client
+        .from(`qadr_${table}`)
+        .select("*")
+        .in("id", chunk);
+      if (error) throw this.toError(error, status, { table });
+      for (const row of data ?? []) out.push(this.syncRow(table, row));
+    }
+    return out;
+  }
+
+  async syncTombstones(since: string): Promise<SyncTombstone[] | null> {
+    if (!this.session) throw new Error("Please sign in.");
+    const out: SyncTombstone[] = [];
+    let after: { deleted_at: string; id: number } | null = null;
+    for (;;) {
+      let query = this.client
+        .from("qadr_sync_tombstones")
+        .select("id,table_name,row_id,deleted_at")
+        .gte("deleted_at", since);
+      if (after) {
+        const at = pgrstValue(after.deleted_at);
+        query = query.or(`deleted_at.gt.${at},and(deleted_at.eq.${at},id.gt.${after.id})`);
+      }
+      const { data, error, status } = await query
+        .order("deleted_at", { ascending: true })
+        .order("id", { ascending: true })
+        .limit(1000);
+      if (error) {
+        if (isMissingRelationError(error, status)) return null;
+        throw this.toError(error, status);
+      }
+      const rows = (data ?? []) as Array<SyncTombstone & { id: number }>;
+      if (!rows.length) break;
+      for (const { id: _id, ...rest } of rows) out.push(rest);
+      const last = rows[rows.length - 1];
+      after = { deleted_at: last.deleted_at, id: last.id };
+    }
+    return out;
+  }
+
+  async syncLatestTombstone(): Promise<string | null> {
+    if (!this.session) throw new Error("Please sign in.");
+    const { data, error, status } = await this.client
+      .from("qadr_sync_tombstones")
+      .select("deleted_at")
+      .order("deleted_at", { ascending: false })
+      .limit(1);
+    if (error) {
+      if (isMissingRelationError(error, status)) return null;
+      throw this.toError(error, status);
+    }
+    return (data?.[0] as { deleted_at?: string } | undefined)?.deleted_at ?? null;
+  }
+
+  async syncInsert(table: Table, id: string, value: Record<string, unknown>): Promise<SyncRow> {
+    if (!this.session) throw new Error("Please sign in.");
+    const body = this.prepareBody(table, { ...value, id }, this.session.user.id);
+    delete body.created;
+    delete body.updated;
+    const { data, error, status } = await this.client
+      .from(`qadr_${table}`)
+      .insert(body)
+      .select("*")
+      .single();
+    if (error) {
+      // A retry after a lost response: the first attempt already stored it.
+      if ((error as { code?: string }).code === "23505") {
+        const [existing] = await this.syncRowsById(table, [id]);
+        if (existing) return existing;
+      }
+      throw this.toError(error, status, { table });
+    }
+    return this.syncRow(table, data);
+  }
+
+  async syncUpdateIfUnchanged(
+    table: Table,
+    id: string,
+    patch: Record<string, unknown>,
+    expectedUpdated: string,
+  ): Promise<SyncRow | null> {
+    if (!this.session) throw new Error("Please sign in.");
+    const body = this.prepareBody(table, patch, this.session.user.id, true);
+    delete body.id;
+    delete body.created;
+    delete body.updated;
+    const { data, error, status } = await this.client
+      .from(`qadr_${table}`)
+      .update(body)
+      .eq("id", id)
+      .eq("updated", expectedUpdated)
+      .select("*");
+    if (error) throw this.toError(error, status, { table });
+    const row = (data ?? [])[0];
+    return row ? this.syncRow(table, row) : null;
+  }
+
+  async syncDeleteIfUnchanged(
+    table: Table,
+    id: string,
+    expectedUpdated: string | null,
+  ): Promise<boolean> {
+    if (!this.session) throw new Error("Please sign in.");
+    let query = this.client.from(`qadr_${table}`).delete().eq("id", id);
+    if (expectedUpdated) query = query.eq("updated", expectedUpdated);
+    const { data, error, status } = await query.select("id");
+    if (error) throw this.toError(error, status, { table });
+    if ((data ?? []).length) return true;
+    // Nothing matched: either it is already gone (fine) or it changed.
+    const [still] = await this.syncRowsById(table, [id]);
+    return !still;
   }
 
   async loadNotificationPrefs(): Promise<{

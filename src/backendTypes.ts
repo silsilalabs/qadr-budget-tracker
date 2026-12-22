@@ -248,6 +248,71 @@ export class BackendError extends Error {
 
 export class MissingCollectionError extends BackendError {}
 
+/** The server could not be reached (offline, DNS, timeout). Nothing was confirmed. */
+export class NetworkError extends Error {
+  constructor(message = "Could not reach the server. Check the connection and try again.") {
+    super(message);
+    this.name = "NetworkError";
+  }
+}
+
+/** True for errors that mean "no connection", not "the server said no". */
+export function isNetworkError(e: unknown): boolean {
+  if (e instanceof NetworkError) return true;
+  if (e instanceof BackendError) return e.status === 0;
+  const message = e instanceof Error ? e.message : String(e ?? "");
+  return /Failed to fetch|NetworkError|fetch failed|Load failed|Could not reach|ERR_INTERNET|network request failed/i.test(
+    message,
+  );
+}
+
+/** A row as the offline sync layer reads it: the record plus its server timestamp. */
+export type SyncRow = Record<string, unknown> & { id: string; updated?: string };
+
+/** One deletion the server recorded, so other devices can drop the row too. */
+export type SyncTombstone = { table_name: string; row_id: string; deleted_at: string };
+
+/**
+ * Low-level reads and writes the offline layer needs. Only the Supabase client
+ * offers them; without them the app works online-only as before.
+ */
+export interface SyncSource {
+  /**
+   * Rows of `table` changed at or after `since` (ISO time), ordered by
+   * (updated, id), at most `limit`; with `after`, only rows past that position.
+   */
+  syncChangedRows(
+    table: Table,
+    since: string,
+    limit: number,
+    after?: { updated: string; id: string },
+  ): Promise<SyncRow[]>;
+  /** Every row of `table`, read in keyset pages. */
+  syncAllRows(table: Table): Promise<SyncRow[]>;
+  /** Every visible id of `table`, without row data. */
+  syncIds(table: Table): Promise<string[]>;
+  /** Rows by id (missing or hidden ids are left out). */
+  syncRowsById(table: Table, ids: string[]): Promise<SyncRow[]>;
+  /** Deletions at or after `since`; `null` when the server has no tombstone table yet. */
+  syncTombstones(since: string): Promise<SyncTombstone[] | null>;
+  /** The newest tombstone time, or null when there are none (or no table). */
+  syncLatestTombstone(): Promise<string | null>;
+  /** Insert a row with a client-made id. Returns the stored row. */
+  syncInsert(table: Table, id: string, value: Record<string, unknown>): Promise<SyncRow>;
+  /**
+   * Update only if the row's `updated` still equals `expectedUpdated`.
+   * Returns the stored row, or null when it changed meanwhile (or is gone).
+   */
+  syncUpdateIfUnchanged(
+    table: Table,
+    id: string,
+    patch: Record<string, unknown>,
+    expectedUpdated: string,
+  ): Promise<SyncRow | null>;
+  /** Delete only if unchanged since `expectedUpdated`. True when deleted (or already gone). */
+  syncDeleteIfUnchanged(table: Table, id: string, expectedUpdated: string | null): Promise<boolean>;
+}
+
 export class MfaRequiredError extends BackendError {
   readonly mfaId: string;
   readonly method: MfaMethod;
