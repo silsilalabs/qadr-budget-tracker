@@ -375,33 +375,33 @@ button.compact-name:hover b {
 }
 
 /* Compact density tightens shared list rows elsewhere in the app */
-[data-density="compact"] .transaction-main {
+[data-sifr-density="compact"] .transaction-main {
   padding: 10px 0;
 }
-[data-density="compact"] .transaction-icon {
+[data-sifr-density="compact"] .transaction-icon {
   width: 30px;
   height: 30px;
   border-radius: 8px;
 }
-[data-density="compact"] .transaction-icon svg {
+[data-sifr-density="compact"] .transaction-icon svg {
   width: 16px;
   height: 16px;
 }
-[data-density="compact"] .transaction-description,
-[data-density="compact"] .transaction-value {
+[data-sifr-density="compact"] .transaction-description,
+[data-sifr-density="compact"] .transaction-value {
   gap: 3px;
 }
-[data-density="compact"] .category-item {
+[data-sifr-density="compact"] .category-item {
   padding: 10px 23px;
 }
-[data-density="compact"] .category-symbol {
+[data-sifr-density="compact"] .category-symbol {
   width: 30px;
   height: 30px;
 }
-[data-density="compact"] .category-item p {
+[data-sifr-density="compact"] .category-item p {
   margin-top: 3px;
 }
-[data-density="relaxed"] .transaction-main {
+[data-sifr-density="relaxed"] .transaction-main {
   padding: 20px 0;
 }
 

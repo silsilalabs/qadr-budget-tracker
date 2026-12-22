@@ -189,7 +189,7 @@ test.describe("Settings", () => {
 
   test("the Relaxed layout choice switches the accounts list to cards", async ({ page }) => {
     await enterDemo(page);
-    await expect(page.locator("html")).toHaveAttribute("data-density", "compact");
+    await expect(page.locator("html")).toHaveAttribute("data-sifr-density", "compact");
 
     const settings = await openSettings(page);
     const relaxed = settings.getByRole("radio", { name: /^Relaxed/ });
@@ -197,7 +197,7 @@ test.describe("Settings", () => {
     // The radio itself is hidden behind its card, so click the card's title.
     await settings.locator("label.density-option").filter({ hasText: "Relaxed" }).click();
     await expect(relaxed).toBeChecked();
-    await expect(page.locator("html")).toHaveAttribute("data-density", "relaxed");
+    await expect(page.locator("html")).toHaveAttribute("data-sifr-density", "relaxed");
     expect(await page.evaluate(() => localStorage.getItem("qadr-density"))).toBe("relaxed");
     await settings.getByRole("button", { name: "Done", exact: true }).click();
     await expect(settings).toBeHidden();
