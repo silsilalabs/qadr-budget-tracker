@@ -26,7 +26,7 @@
     "@capacitor/status-bar": "^9.0.2",
     "@silsilalabs/tokens": "^1.0.0-beta.8",
     "@silsilalabs/ui": "^1.0.0-beta.8",
-    "@supabase/supabase-js": "^2.119.2",
+    "@supabase/supabase-js": "^2.120.1",
     "lucide-react": "1.87.0",
     "pdfjs-dist": "6.5.438",
     "pocketbase": "0.29.0",
