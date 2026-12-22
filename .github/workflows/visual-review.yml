@@ -1,0 +1,25 @@
+name: Visual review (temporary)
+on:
+  push:
+    branches: [fix/layout-polish]
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build
+      - run: mkdir -p review-shots && npx playwright test -c review/playwright.config.ts
+        continue-on-error: true
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: review-shots
+          path: review-shots/
+          retention-days: 3
