@@ -17,9 +17,14 @@ jobs:
       - run: npm run build
       - run: mkdir -p review-shots && npx playwright test -c review/playwright.config.ts
         continue-on-error: true
-      - uses: actions/upload-artifact@v7
+      - name: Print shots
         if: always()
-        with:
-          name: review-shots
-          path: review-shots/
-          retention-days: 3
+        run: |
+          sudo apt-get install -y --no-install-recommends imagemagick >/dev/null
+          for f in review-shots/*.png; do
+            n=$(basename "$f" .png)
+            convert "$f" -resize '1100x>' -quality 62 "/tmp/$n.jpg"
+            echo "===SHOT $n"
+            base64 -w 0 "/tmp/$n.jpg"; echo
+            echo "===END $n"
+          done

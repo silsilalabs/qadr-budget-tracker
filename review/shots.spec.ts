@@ -2,7 +2,7 @@ import { test, type Page } from "@playwright/test";
 import { enterDemo, navTo } from "../e2e/demoHelpers";
 
 const OUT = "review-shots";
-const PAGES = ["Home", "Activity", "Accounts", "Insights", "Inbox", "FX review", "Budgets", "Recurring", "Goals", "Net Worth", "Categories", "Household"];
+const PAGES = ["Home", "Activity", "Accounts", "Insights", /^Inbox/, "FX review", "Budgets", "Recurring", "Goals", "Net Worth", "Categories", "Household"];
 
 async function shot(page: Page, name: string, fullPage = true) {
   await page.waitForTimeout(400);
@@ -12,9 +12,10 @@ async function shot(page: Page, name: string, fullPage = true) {
 async function allPages(page: Page, prefix: string) {
   for (const name of PAGES) {
     try {
-      await navTo(page, name);
+      if (typeof name === "string") await navTo(page, name);
+      else await page.locator("aside nav").getByRole("button", { name }).click();
       await page.waitForTimeout(800);
-      await shot(page, `${prefix}-${name.replace(/ /g, "-").toLowerCase()}`);
+      await shot(page, `${prefix}-${String(name).replace(/[^a-zA-Z]+/g, "-").toLowerCase()}`);
     } catch (e) {
       console.log(`skip ${prefix} ${name}: ${e}`);
     }
