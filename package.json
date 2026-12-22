@@ -32,6 +32,7 @@
     "pocketbase": "0.29.0",
     "react": "19.3.1",
     "react-aria": "3.54.0",
+    "react-aria-components": "1.23.0",
     "react-dom": "19.3.1"
   },
   "devDependencies": {

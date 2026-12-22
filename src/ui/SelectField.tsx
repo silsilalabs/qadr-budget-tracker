@@ -8,8 +8,19 @@ import {
   type ReactElement,
   type ReactNode,
 } from "react";
-import { Select, type SelectOption } from "@silsilalabs/ui";
+import { Icon, Select, type SelectItem, type SelectOption } from "@silsilalabs/ui";
 import { UNSAFE_PortalProvider } from "react-aria";
+import {
+  Button as AriaButton,
+  ComboBox as AriaComboBox,
+  Header as AriaHeader,
+  Input as AriaInput,
+  ListBox as AriaListBox,
+  ListBoxItem as AriaListBoxItem,
+  ListBoxSection as AriaListBoxSection,
+  Popover as AriaPopover,
+} from "react-aria-components";
+import { Check, ChevronDown } from "lucide-react";
 import {
   AccountOptions,
   accountOptionGroupLabel,
@@ -49,6 +60,13 @@ export interface SelectFieldProps {
   readonly id?: string;
   /** Native-style `<option>` / `<optgroup>` children, `CategoryOptions` or `AccountOptions`. */
   readonly children?: ReactNode;
+  /**
+   * Show option groups as divided sections with a heading, instead of naming
+   * each option's group under it.
+   */
+  readonly grouped?: boolean;
+  /** Let people type to narrow a long list. Groups show as sections. */
+  readonly searchable?: boolean;
 }
 
 type Viewer = Parameters<typeof isReadOnlyAccount>[1];
@@ -155,6 +173,142 @@ function collect(
   return out;
 }
 
+/** Turns each run of options that share a group description into a section. */
+function toSections(options: readonly SelectOption[]): SelectItem[] {
+  const out: SelectItem[] = [];
+  let current: { label: string; options: SelectOption[] } | null = null;
+  for (const option of options) {
+    if (!option.description) {
+      current = null;
+      out.push(option);
+      continue;
+    }
+    const { description, ...rest } = option;
+    if (!current || current.label !== description) {
+      current = { label: description, options: [] };
+      out.push(current);
+    }
+    current.options.push(rest);
+  }
+  // A group name that shows twice would make two sections with one key.
+  const seen = new Map<string, number>();
+  return out.map((item) => {
+    if (!("options" in item)) return item;
+    const n = seen.get(item.label) ?? 0;
+    seen.set(item.label, n + 1);
+    return n ? { ...item, id: `${item.label}#${n}` } : item;
+  });
+}
+
+/** Native `<option>` values may be "", which a list key cannot be. */
+const EMPTY_KEY = "\u0000empty";
+const toKey = (value: string) => (value === "" ? EMPTY_KEY : value);
+const fromKey = (key: string) => (key === EMPTY_KEY ? "" : key);
+
+function SearchSelect({
+  options,
+  value,
+  onChange,
+  label,
+  placeholder,
+  disabled,
+  name,
+}: {
+  options: readonly SelectOption[];
+  value: string;
+  onChange: (value: string) => void;
+  label: string;
+  placeholder?: string;
+  disabled?: boolean;
+  name?: string;
+}) {
+  const items = toSections(options);
+  const renderOption = (option: SelectOption) => (
+    <AriaListBoxItem
+      key={toKey(option.value)}
+      id={toKey(option.value)}
+      textValue={option.label}
+      isDisabled={option.disabled ?? false}
+      className="sl-listbox-option"
+    >
+      {({ isSelected }) => (
+        <>
+          <span className="sl-listbox-option__text">
+            <span>{option.label}</span>
+          </span>
+          {isSelected && <Icon icon={Check} size="sm" tone="primary" />}
+        </>
+      )}
+    </AriaListBoxItem>
+  );
+  return (
+    <>
+      <AriaComboBox
+        aria-label={label}
+        className="sl-field"
+        menuTrigger="focus"
+        isDisabled={disabled ?? false}
+        selectedKey={toKey(value)}
+        onSelectionChange={(key) => {
+          if (key !== null) onChange(fromKey(String(key)));
+        }}
+      >
+        <div className={`sl-control${disabled ? " sl-control--disabled" : ""}`}>
+          <AriaInput
+            className="sl-control__input"
+            {...(placeholder ? { placeholder } : {})}
+            onFocus={(e) => e.currentTarget.select()}
+          />
+          <AriaButton className="sl-control__action">
+            <Icon icon={ChevronDown} size="sm" />
+          </AriaButton>
+        </div>
+        <AriaPopover className="sl-listbox-popover sifr-search-select-popover" offset={6}>
+          <AriaListBox
+            className="sl-listbox"
+            renderEmptyState={() => (
+              <div className="sl-listbox-empty">{uiText("No matches")}</div>
+            )}
+          >
+            {items.map((item) =>
+              "options" in item ? (
+                <AriaListBoxSection
+                  key={`group:${item.id ?? item.label}`}
+                  id={`group:${item.id ?? item.label}`}
+                  className="sl-listbox-section"
+                >
+                  <AriaHeader className="sl-listbox-section__header">{item.label}</AriaHeader>
+                  {item.options.map(renderOption)}
+                </AriaListBoxSection>
+              ) : (
+                renderOption(item)
+              ),
+            )}
+          </AriaListBox>
+        </AriaPopover>
+      </AriaComboBox>
+      {/* A plain select kept in step, as the library Select keeps one, so
+          forms and tests can read and set the value. */}
+      <div className="sl-visually-hidden" aria-hidden="true">
+        <select
+          className="sifr-search-select-native"
+          tabIndex={-1}
+          {...(name === undefined ? {} : { name })}
+          value={value}
+          disabled={disabled}
+          onChange={(e) => onChange(e.target.value)}
+        >
+          {options.map((option) => (
+            <option key={toKey(option.value)} value={option.value} disabled={option.disabled}>
+              {option.label}
+            </option>
+          ))}
+        </select>
+      </div>
+    </>
+  );
+}
+
 /**
  * Sifr's dropdown: the library `Select`, fed with the same `<option>` /
  * `<optgroup>` / `CategoryOptions` / `AccountOptions` children a native
@@ -171,6 +325,8 @@ export function SelectField({
   id,
   value,
   defaultValue,
+  grouped = false,
+  searchable = false,
   ...rest
 }: SelectFieldProps) {
   const { locale } = useLocale();
@@ -192,17 +348,32 @@ export function SelectField({
       <UNSAFE_PortalProvider
         getContainer={() => hostRef.current?.closest("dialog") ?? document.body}
       >
+        {searchable ? (
+          <SearchSelect
+            options={options}
+            value={value === undefined || value === null ? String(defaultValue ?? "") : String(value)}
+            label={fieldLabel}
+            {...(rest.placeholder === undefined ? {} : { placeholder: rest.placeholder })}
+            {...(rest.disabled === undefined ? {} : { disabled: rest.disabled })}
+            {...(name === undefined ? {} : { name })}
+            onChange={(next) => {
+              const target = { value: next, name: name ?? "" };
+              onChange?.({ target, currentTarget: target });
+            }}
+          />
+        ) : (
         <Select
           {...rest}
           {...(name === undefined ? {} : { name })}
           {...(value === undefined ? {} : { value: value === null ? null : String(value) })}
           {...(defaultValue === undefined ? {} : { defaultValue: String(defaultValue) })}
-          options={options}
+          options={grouped ? toSections(options) : options}
           onChange={(value) => {
             const target = { value, name: name ?? "" };
             onChange?.({ target, currentTarget: target });
           }}
         />
+        )}
       </UNSAFE_PortalProvider>
     </div>
   );

@@ -5,8 +5,6 @@ import {
   ArrowDownLeft,
   ArrowRight,
   ArrowUpRight,
-  Eye,
-  EyeOff,
   Globe2,
   X,
   Plus,
@@ -156,7 +154,6 @@ export function OverviewPage({
   summary,
   rangeLabel,
   hidden,
-  setHidden,
   concealed,
   spending,
   monthly,
@@ -187,7 +184,6 @@ export function OverviewPage({
   summary: { income: number; expense: number; estimatedCount?: number };
   rangeLabel: string;
   hidden: boolean;
-  setHidden: (v: boolean) => void;
   concealed: (v: number, currency?: string) => string;
   spending: SpendingItem[];
   monthly: Transaction[];
@@ -272,16 +268,7 @@ export function OverviewPage({
           <button type="button" className="stat-open" aria-label={t("home.openAll")}
             onClick={() => onOpenActivity({})} />
           <div className="stat-label">
-            {t("overview.totalNetBalance")} ({repCurr}){" "}
-            <IconButton
-              icon={hidden ? EyeOff : Eye}
-              variant="ghost"
-              size="sm"
-              label={
-                hidden ? t("overview.showBalances") : t("overview.hideBalances")
-              }
-              onClick={() => setHidden(!hidden)}
-            />
+            {t("overview.totalNetBalance")} ({repCurr})
           </div>
           <h2>{concealed(net, repCurr)}</h2>
           <small>

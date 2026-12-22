@@ -75,8 +75,8 @@ test("summary cards open Activity with the matching filter", async ({ page }) =>
   await expect(selectField(page, "Filter type")).toHaveValue("expense");
 
   await openDemo(page);
-  await page.getByRole("button", { name: "Hide balances" }).click();
-  await expect(page.getByRole("button", { name: "Show balances" })).toBeVisible();
+  await page.getByRole("button", { name: "Hide amounts" }).click();
+  await expect(page.getByRole("button", { name: "Show amounts" })).toBeVisible();
   await page.getByRole("button", { name: "See this period's activity" }).click();
   await expect(selectField(page, "Filter type")).toHaveValue("");
 });

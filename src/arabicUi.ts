@@ -305,6 +305,7 @@ export const ARABIC_UI: Record<string, string> = {
   "All expenses": "جميع المصروفات",
   "All spending budgeted": "جميع المصروفات ضمن الميزانية",
   "All tags": "جميع الوسوم",
+  "No matches": "لا توجد نتائج",
   "All types": "جميع الأنواع",
   "Also record a transaction in your ledger": "تسجيل معاملة في السجل أيضاً",
   Amount: "المبلغ",

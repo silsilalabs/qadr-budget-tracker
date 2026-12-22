@@ -151,7 +151,8 @@ input[type="radio"]:not([class*="sl-"], .sl-choice input):disabled {
   position: relative;
 }
 
-.sifr-select [data-testid="hidden-select-container"] :is(label, select) {
+.sifr-select [data-testid="hidden-select-container"] :is(label, select),
+.sifr-select .sifr-search-select-native {
   display: block !important;
   width: 1px !important;
   min-width: 0 !important;
@@ -160,4 +161,13 @@ input[type="radio"]:not([class*="sl-"], .sl-choice input):disabled {
   margin: 0 !important;
   padding: 0 !important;
   border: 0 !important;
+}
+
+/* A searchable dropdown's plain select only mirrors the value. */
+.sifr-search-select-native {
+  appearance: none;
+}
+/* Wide enough for an account name and its currency. */
+.sifr-search-select-popover {
+  min-inline-size: 16rem;
 }

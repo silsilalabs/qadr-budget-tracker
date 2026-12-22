@@ -193,18 +193,76 @@
 .home-layout {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-start;
+  align-items: stretch;
   gap: var(--sl-space-4) 15px;
 }
 .home-layout > .home-block {
   flex: 1 1 100%;
   min-inline-size: 0;
 }
-.home-layout > .home-block.is-half-wide {
-  flex: 3 1 22rem;
+/* Paired cards split a row 3 to 2 whatever their content, so the Recent
+   activity and Where it went pair lines up with the recurring pair below. */
+.home-layout > .home-block.is-half-wide,
+.home-layout .recurring-overview > .recurring-forecast-panel {
+  flex: 3 1 0;
+  min-inline-size: min(100%, 22rem);
 }
-.home-layout > .home-block.is-half-narrow {
-  flex: 2 1 18rem;
+.home-layout > .home-block.is-half-narrow,
+.home-layout .recurring-overview > .recurring-upcoming-panel {
+  flex: 2 1 0;
+  min-inline-size: min(100%, 18rem);
+}
+.home-layout .recurring-overview {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: var(--sl-space-4) 15px;
+}
+.home-layout > .home-block:is(.is-half-wide, .is-half-narrow):not(.is-editing) > .panel {
+  block-size: 100%;
+}
+
+/* Where it went keeps the height of the card beside it: the donut stays put
+   and the category list scrolls. */
+.home-layout .panel.spending {
+  display: flex;
+  flex-direction: column;
+}
+.home-layout .panel.spending > .donut {
+  flex-shrink: 0;
+  margin-block: var(--sl-space-4);
+}
+.home-layout .panel.spending > .category-legend {
+  flex: 1 1 0;
+  block-size: 0;
+  min-block-size: 7.5rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  padding-block-end: var(--sl-space-4);
+}
+
+/* Upcoming: when the card is narrow, Mark paid moves under the amount
+   instead of pressing against it. */
+.recurring-upcoming-panel {
+  container-type: inline-size;
+}
+.recurring-occ-row {
+  gap: var(--sl-space-3);
+}
+@container (max-width: 30rem) {
+  .recurring-occ-row {
+    flex-wrap: wrap;
+    row-gap: 0;
+  }
+  .recurring-occ-row > .transaction-main {
+    flex: 1 1 100%;
+    padding-block-end: var(--sl-space-2);
+  }
+  .recurring-occ-row > .sl-button {
+    margin-inline-start: auto;
+    margin-block-end: var(--sl-space-3);
+  }
 }
 .home-layout.home-layout > .home-block > *,
 .home-layout.home-layout .home-block-body > * {
@@ -319,12 +377,7 @@
   outline-offset: -2px;
 }
 /* The label, amount and footer sit above the overlay in base.css, so let
-   clicks on them fall through to it. The balance toggle stays clickable. */
+   clicks on them fall through to it. */
 .stat.is-openable :is(.stat-label, h2, small) {
   pointer-events: none;
-}
-.stat.is-openable .stat-label .sl-button--icon-only {
-  position: relative;
-  z-index: 2;
-  pointer-events: auto;
 }

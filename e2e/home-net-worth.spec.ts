@@ -31,7 +31,7 @@ test("Home shows a dated net-worth chart, conceals it when hidden and remembers 
   await slider.press("ArrowLeft");
   await expect(slider).toHaveAttribute("aria-valuetext", /2 Dec 2026.*AED/);
 
-  await page.getByRole("button", { name: "Hide balances" }).click();
+  await page.getByRole("button", { name: "Hide amounts" }).click();
   await expect(slider).toHaveCount(0);
   await expect(page.locator(".home-worth-trend")).toHaveCount(0);
 
