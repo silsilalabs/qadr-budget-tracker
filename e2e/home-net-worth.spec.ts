@@ -34,6 +34,10 @@ test("Home shows a dated net-worth chart, conceals it when hidden and remembers 
   await page.getByRole("button", { name: "Hide amounts" }).click();
   await expect(slider).toHaveCount(0);
   await expect(page.locator(".home-worth-trend")).toHaveCount(0);
+  // Hiding is one switch for the whole app and is kept between visits.
+  await page.evaluate(() => localStorage.getItem("qadr.hideAmounts")).then((v) => expect(v).toBe("1"));
+  await page.getByRole("button", { name: "Show amounts" }).click();
+  await expect(slider).toBeVisible();
 
   const home = page.getByRole("region", { name: /your accounts/i });
   await expect(home.locator(".account-card")).toHaveCount(4);

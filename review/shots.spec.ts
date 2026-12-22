@@ -25,7 +25,6 @@ test("desktop light", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await enterDemo(page);
   await allPages(page, "d");
-  await navTo(page, "Help").catch(() => {});
   await page.locator("aside").getByRole("button", { name: "Help", exact: true }).click().catch(() => {});
   await shot(page, "d-help");
   // Sidebar in a short window, scrolled.

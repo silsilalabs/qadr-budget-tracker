@@ -131,7 +131,7 @@ test("overdue recurring occurrences disappear on confirmation and paused schedul
   const data = ledger({ recurring: [schedule] });
   const [item] = buildReviewNext(data, date);
   assert.equal(item.id, "recurring:rent:2026-06-01");
-  assert.equal(item.detail, "Overdue since 2026-06-01");
+  assert.equal(item.detail, "Overdue since 1 Jun");
   data.recurring_occurrences = [
     {
       id: "paid",

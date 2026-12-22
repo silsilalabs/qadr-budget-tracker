@@ -1437,6 +1437,7 @@ export const ARABIC_UI: Record<string, string> = {
   "on this account": "في هذا الحساب",
   "on this page": "في هذه الصفحة",
   "recurring pattern": "نمط متكرر",
+  "recurring patterns": "أنماط متكررة",
   "remains after": "يتبقى بعد",
   "rows found": "صفوف مكتشفة",
   saves: "يوفر",
