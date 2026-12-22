@@ -271,6 +271,8 @@ import {
   useOnlineStatus,
 } from "./pwa";
 import { PwaBanners, QuickAddFab, QuickAddModal } from "./QuickAdd";
+import { SyncBanner, useSyncStatus } from "./SyncStatus";
+import { offlineEngineOf } from "./offline/offlineBackend";
 import { parseQuickAddUrl, type QuickAddDraft } from "./quickAddLogic";
 import { LocaleProvider, useLocale } from "./i18n";
 import { useMetalPrices } from "./useMetalPrices";
@@ -562,6 +564,12 @@ function App() {
     plan?: LoanPayoffPlan | null;
   } | null>(null);
   const online = useOnlineStatus();
+  // With a copy of the workspace on this device, core changes save offline
+  // and sync later (src/offline/).
+  const offlineEngine = demo ? null : offlineEngineOf(backend);
+  const syncStatus = useSyncStatus(offlineEngine);
+  const offlineReady = !demo && syncStatus.hasLocalCopy;
+  const canSave = online || offlineReady;
   useEffect(() => suppressInstallPrompt(), []);
   const [swUpdate, setSwUpdate] = useState<(() => void) | null>(null);
   const [quickAdd, setQuickAdd] = useState<Partial<QuickAddDraft> | null>(
@@ -1089,8 +1097,9 @@ function App() {
     }));
   }
 
-  async function load() {
+  async function load(options: { quiet?: boolean } = {}) {
     if (!backend || !session) return;
+    const quiet = Boolean(options.quiet);
     const api = backend;
     const current = ++generation.current;
     const userId = session.user.id;
@@ -1101,10 +1110,11 @@ function App() {
     if (!sameOwner) readyWorkspaceParts.current.clear();
     workspacePartRequests.current.clear();
     setWorkspaceParts(Object.fromEntries(previouslyLoaded.map((part) => [part, "ready"])));
-    setLoading(true);
+    // A quiet reload picks up changes the offline copy fetched in the background.
+    if (!quiet) setLoading(true);
     setWorkspaceLoadFailure(null);
     if (!sameOwner) setOnboardingReady(false);
-    setError("");
+    if (!quiet) setError("");
     // Real loading stages drive the progress line and the loading caption.
     const progressParts = {
       transactions: 0,
@@ -1116,7 +1126,7 @@ function App() {
     // Reads still in flight after a failure must not bring the line back.
     let finished = false;
     const showProgress = () => {
-      if (!finished && belongsToOwner()) {
+      if (!quiet && !finished && belongsToOwner()) {
         setLoadProgress(combineLoadProgress(progressParts));
       }
     };
@@ -1356,7 +1366,7 @@ function App() {
         }
       }
     } catch (e) {
-      if (belongsToOwner()) {
+      if (belongsToOwner() && !(quiet && sameOwner)) {
         const message = errorMessage(e);
         setError(message);
         setWorkspaceLoadFailure({ owner: session.user.id, message });
@@ -1456,6 +1466,18 @@ function App() {
   useEffect(() => {
     if (session && !demo) void load();
   }, [session?.user.id, demo]);
+  const loadRef = useRef(load);
+  loadRef.current = load;
+  const quietReloadState = useRef({ loading, owner: loadedWorkspaceOwner, user: session?.user.id });
+  quietReloadState.current = { loading, owner: loadedWorkspaceOwner, user: session?.user.id };
+  useEffect(() => {
+    if (!offlineEngine) return;
+    // The device copy changed behind the scenes (server changes, a settled clash).
+    return offlineEngine.onChange(() => {
+      const st = quietReloadState.current;
+      if (st.user && st.owner === st.user && !st.loading) void loadRef.current({ quiet: true });
+    });
+  }, [offlineEngine]);
   useEffect(() => {
     if (
       demo ||
@@ -1569,7 +1591,7 @@ function App() {
     id?: string,
     options?: { receiptFile?: File | null; removeReceipt?: boolean },
   ) {
-    if (!demo && !online) {
+    if (!demo && !canSave) {
       throw new Error("You're offline. Reconnect to save changes.");
     }
     if (busy) throw new Error("Another operation is running.");
@@ -1674,7 +1696,7 @@ function App() {
     }
   }
   async function saveRule(value: Omit<TransactionRule, "id">, id?: string) {
-    if (!demo && !online) {
+    if (!demo && !canSave) {
       throw new Error("You're offline. Reconnect to save rules.");
     }
     if (busy) throw new Error("Another operation is running.");
@@ -1701,7 +1723,7 @@ function App() {
     }
   }
   async function deleteRule(id: string) {
-    if (!demo && !online) {
+    if (!demo && !canSave) {
       throw new Error("You're offline. Reconnect to delete rules.");
     }
     if (busy) return;
@@ -4716,6 +4738,8 @@ function App() {
                   else if (page === "Categories") setModal({ kind: "category" });
                 }}
                 homeTopBanner={renderHomePrompts(tour)}
+                syncBanner={<SyncBanner engine={offlineEngine} status={syncStatus} online={online} />}
+                canSave={canSave}
                 onboardingState={onboardingState}
                 onContinueWalkthrough={tour.resumeWalkthrough}
                 onRestartWalkthrough={tour.restartWalkthrough}
@@ -4783,11 +4807,12 @@ function App() {
         />
         <div className="content">
           <PwaBanners
-            online={online}
+            online={online || offlineReady}
             demo={demo}
             updateAvailable={Boolean(swUpdate)}
             onApplyUpdate={() => swUpdate?.()}
           />
+          <SyncBanner engine={offlineEngine} status={syncStatus} online={online} />
           <AppPageHeader
             page={page}
             demo={demo}
@@ -5089,7 +5114,7 @@ function App() {
           ledger={ledger}
           initialDraft={quickAdd}
           busy={busy}
-          online={online}
+          online={canSave}
           demo={demo}
           scope={scope}
           userId={session?.user.id}

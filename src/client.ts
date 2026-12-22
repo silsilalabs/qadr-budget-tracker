@@ -10,6 +10,7 @@ import {
   type NativeAuthRegistration,
 } from "./mobile/platformBridge";
 import { createNativeAuthStorage } from "./mobile/nativeAuthStorage";
+import { withOfflineCache } from "./offline/offlineBackend";
 import {
   createAccountLearningStore,
   createSessionLearningStore,
@@ -33,7 +34,7 @@ const config = resolveBackendConfig(import.meta.env);
 /** In the Android app, Supabase keeps its session in the Keystore, shared with background SMS sync. */
 const nativeAuth =
   config?.kind === "supabase" && platformBridge.hasNativeAuthStorage();
-export const backend: QadrBackend | null =
+const rawBackend: QadrBackend | null =
   config?.kind === "supabase"
     ? new SupabaseBackend(
         config.url,
@@ -50,6 +51,13 @@ export const backend: QadrBackend | null =
     : config?.kind === "pocketbase"
       ? new PocketBaseBackend(config.url, storage)
       : null;
+/**
+ * The app's backend. With Supabase it keeps a copy of the workspace on this
+ * device, opens from it, and queues changes made offline (src/offline/).
+ */
+export const backend: QadrBackend | null = rawBackend
+  ? withOfflineCache(rawBackend, { storage })
+  : null;
 
 /** Fired with the Error when an app-link sign-in (Google, email link) fails or needs MFA. */
 export const AUTH_REDIRECT_ERROR_EVENT = "qadr:auth-redirect-error";

@@ -1,0 +1,59 @@
+/* Offline and sync status (src/SyncStatus.tsx). */
+.sync-banners {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sl-space-2);
+  margin-block-end: var(--sl-space-4);
+}
+
+.sync-banners:empty {
+  display: none;
+}
+
+.sync-review-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sl-space-4);
+}
+
+.sync-review-item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sl-space-2);
+  padding-block-end: var(--sl-space-4);
+  border-block-end: 1px solid var(--sl-line);
+}
+
+.sync-review-item:last-child {
+  border-block-end: 0;
+  padding-block-end: 0;
+}
+
+.sync-review-item p {
+  margin: 0;
+}
+
+.sync-review-fields {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--sl-text-sm);
+}
+
+.sync-review-fields th,
+.sync-review-fields td {
+  text-align: start;
+  padding-block: var(--sl-space-1);
+  padding-inline-end: var(--sl-space-3);
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+
+.sync-review-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--sl-space-2);
+}
