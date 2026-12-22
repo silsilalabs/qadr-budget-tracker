@@ -634,14 +634,7 @@ export function QuickAddModal({
               />
             </div>
             {!isTransfer && (
-              <div
-                style={{
-                  flex: 1,
-                  display: "flex",
-                  flexDirection: "column",
-                  gap: "6px",
-                }}
-              >
+              <div className="quick-add-currency">
                 <span className="field-label">{uiText("Currency")}</span>
                 <CurrencyPicker
                   value={txCurrency}

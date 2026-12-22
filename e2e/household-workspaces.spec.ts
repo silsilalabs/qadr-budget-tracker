@@ -293,11 +293,18 @@ test("full household workspace flow: ownership separation, personal-card attribu
   await expect(categorySelect.locator('option[value="cat-personal-groceries"]')).toHaveCount(1);
   await expect(categorySelect.locator('option[value="cat-owned-groceries"]')).toHaveCount(1);
   await editor.locator('.sifr-select:has(select[name="category_id"]) button').click();
-  const choices = page.getByRole("listbox").getByRole("option");
-  await expect(choices.filter({ hasText: "Personal categories" }).filter({ hasText: "Groceries" })).toHaveCount(1);
-  await expect(choices.filter({ hasText: /Home/ }).filter({ hasText: "Groceries" })).not.toHaveCount(0);
-  await expect(choices.filter({ hasText: "Second Home" })).toHaveCount(0);
-  await choices.filter({ hasText: /Home/ }).filter({ hasText: "Groceries" }).first().click();
+  const listbox = page.getByRole("listbox");
+  const groups = listbox.getByRole("group");
+  await expect(
+    listbox.getByRole("group", { name: "Personal categories", exact: true })
+      .getByRole("option").filter({ hasText: "Groceries" }),
+  ).toHaveCount(1);
+  const headed = (text: string | RegExp) =>
+    groups.filter({ has: page.locator(".sl-listbox-section__header", { hasText: text }) });
+  const homeGroceries = headed(/Home/).getByRole("option").filter({ hasText: "Groceries" });
+  await expect(homeGroceries).not.toHaveCount(0);
+  await expect(headed("Second Home")).toHaveCount(0);
+  await homeGroceries.first().click();
   await expect(categorySelect).toHaveValue("cat-owned-groceries");
 
   // Pre-save sharing preview is clearly shown, and split button is disabled with an honest note.

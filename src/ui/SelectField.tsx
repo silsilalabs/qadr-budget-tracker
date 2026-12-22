@@ -4,6 +4,7 @@ import {
   isValidElement,
   useContext,
   useRef,
+  useState,
   type CSSProperties,
   type ReactElement,
   type ReactNode,
@@ -15,6 +16,7 @@ import {
   ComboBox as AriaComboBox,
   Header as AriaHeader,
   Input as AriaInput,
+  Label as AriaLabel,
   ListBox as AriaListBox,
   ListBoxItem as AriaListBoxItem,
   ListBoxSection as AriaListBoxSection,
@@ -65,7 +67,10 @@ export interface SelectFieldProps {
    * each option's group under it.
    */
   readonly grouped?: boolean;
-  /** Let people type to narrow a long list. Groups show as sections. */
+  /**
+   * Let people type to narrow a long list; groups show as sections. On by
+   * default when the options include accounts or categories.
+   */
   readonly searchable?: boolean;
 }
 
@@ -208,20 +213,39 @@ const fromKey = (key: string) => (key === EMPTY_KEY ? "" : key);
 function SearchSelect({
   options,
   value,
+  defaultValue,
   onChange,
   label,
+  ariaLabel,
+  hint,
+  error,
+  required,
   placeholder,
   disabled,
   name,
 }: {
   options: readonly SelectOption[];
-  value: string;
+  /** Controlled value; leave undefined for a field that keeps its own. */
+  value?: string;
+  defaultValue?: string;
   onChange: (value: string) => void;
-  label: string;
+  label?: ReactNode;
+  ariaLabel: string;
+  hint?: ReactNode;
+  error?: ReactNode;
+  required?: boolean;
   placeholder?: string;
   disabled?: boolean;
   name?: string;
 }) {
+  const [own, setOwn] = useState(defaultValue ?? "");
+  const fieldRef = useRef<HTMLDivElement>(null);
+  const layer = dialogLayer(fieldRef.current);
+  const current = value ?? own;
+  const choose = (next: string) => {
+    if (value === undefined) setOwn(next);
+    onChange(next);
+  };
   const items = toSections(options);
   const renderOption = (option: SelectOption) => (
     <AriaListBoxItem
@@ -244,16 +268,37 @@ function SearchSelect({
   return (
     <>
       <AriaComboBox
-        aria-label={label}
+        ref={fieldRef}
+        {...(label === undefined || label === null || label === "" ? { "aria-label": ariaLabel } : {})}
         className="sl-field"
         menuTrigger="focus"
         isDisabled={disabled ?? false}
-        selectedKey={toKey(value)}
+        isRequired={required ?? false}
+        isInvalid={Boolean(error)}
+        selectedKey={toKey(current)}
         onSelectionChange={(key) => {
-          if (key !== null) onChange(fromKey(String(key)));
+          if (key !== null) choose(fromKey(String(key)));
         }}
       >
-        <div className={`sl-control${disabled ? " sl-control--disabled" : ""}`}>
+        {label !== undefined && label !== null && label !== "" && (
+          <AriaLabel className="sl-field__label-row">
+            <span>{label}</span>
+            {required && (
+              <span className="sl-field__required" aria-hidden="true">
+                *
+              </span>
+            )}
+          </AriaLabel>
+        )}
+        <div
+          className={[
+            "sl-control",
+            error ? "sl-control--invalid" : "",
+            disabled ? "sl-control--disabled" : "",
+          ]
+            .filter(Boolean)
+            .join(" ")}
+        >
           <AriaInput
             className="sl-control__input"
             {...(placeholder ? { placeholder } : {})}
@@ -263,7 +308,11 @@ function SearchSelect({
             <Icon icon={ChevronDown} size="sm" />
           </AriaButton>
         </div>
-        <AriaPopover className="sl-listbox-popover sifr-search-select-popover" offset={6}>
+        <AriaPopover
+          className="sl-listbox-popover sifr-search-select-popover"
+          offset={6}
+          {...(layer ? { UNSTABLE_portalContainer: layer } : {})}
+        >
           <AriaListBox
             className="sl-listbox"
             renderEmptyState={() => (
@@ -286,6 +335,13 @@ function SearchSelect({
             )}
           </AriaListBox>
         </AriaPopover>
+        {error ? (
+          <p role="alert" className="sl-field__error">
+            {error}
+          </p>
+        ) : (
+          hint && <p className="sl-field__hint">{hint}</p>
+        )}
       </AriaComboBox>
       {/* A plain select kept in step, as the library Select keeps one, so
           forms and tests can read and set the value. */}
@@ -294,10 +350,13 @@ function SearchSelect({
           className="sifr-search-select-native"
           tabIndex={-1}
           {...(name === undefined ? {} : { name })}
-          value={value}
+          value={current}
           disabled={disabled}
-          onChange={(e) => onChange(e.target.value)}
+          required={required}
+          onChange={(e) => choose(e.target.value)}
         >
+          {/* Like the library's hidden select, a blank first option. */}
+          <option value="">{"\u00a0"}</option>
           {options.map((option) => (
             <option key={toKey(option.value)} value={option.value} disabled={option.disabled}>
               {option.label}
@@ -307,6 +366,36 @@ function SearchSelect({
       </div>
     </>
   );
+}
+
+/**
+ * Inside an open modal <dialog>, a popover has to render in the dialog (the
+ * rest of the page is inert) but must not be clipped by its scrolling. Use the
+ * same fixed, full-screen layer the library's own popovers use.
+ */
+function dialogLayer(from: Element | null): Element | undefined {
+  const dialog = from?.closest("dialog[open]");
+  if (!dialog) return undefined;
+  let root = Array.from(dialog.children).find((c) => c.hasAttribute("data-sl-portal-root"));
+  if (!root) {
+    root = dialog.ownerDocument.createElement("div");
+    root.setAttribute("data-sl-portal-root", "");
+    root.className = "sl-portal-root";
+    dialog.appendChild(root);
+  }
+  return root;
+}
+
+/** True when the options include accounts or categories, which can run long. */
+function hasPicker(children: ReactNode): boolean {
+  let found = false;
+  Children.forEach(children, (child) => {
+    if (found || !isValidElement(child)) return;
+    const el = child as ReactElement<{ children?: ReactNode }>;
+    if (el.type === CategoryOptions || el.type === AccountOptions) found = true;
+    else if (el.type === Fragment || el.type === "optgroup") found = hasPicker(el.props.children);
+  });
+  return found;
 }
 
 /**
@@ -326,7 +415,7 @@ export function SelectField({
   value,
   defaultValue,
   grouped = false,
-  searchable = false,
+  searchable,
   ...rest
 }: SelectFieldProps) {
   const { locale } = useLocale();
@@ -348,11 +437,16 @@ export function SelectField({
       <UNSAFE_PortalProvider
         getContainer={() => hostRef.current?.closest("dialog") ?? document.body}
       >
-        {searchable ? (
+        {(searchable ?? hasPicker(children)) ? (
           <SearchSelect
             options={options}
-            value={value === undefined || value === null ? String(defaultValue ?? "") : String(value)}
-            label={fieldLabel}
+            {...(value === undefined ? {} : { value: value === null ? "" : String(value) })}
+            {...(defaultValue === undefined ? {} : { defaultValue: String(defaultValue) })}
+            ariaLabel={fieldLabel}
+            {...(rest.label === undefined ? {} : { label: rest.label })}
+            {...(rest.hint === undefined ? {} : { hint: rest.hint })}
+            {...(rest.error === undefined ? {} : { error: rest.error })}
+            {...(rest.required === undefined ? {} : { required: rest.required })}
             {...(rest.placeholder === undefined ? {} : { placeholder: rest.placeholder })}
             {...(rest.disabled === undefined ? {} : { disabled: rest.disabled })}
             {...(name === undefined ? {} : { name })}
