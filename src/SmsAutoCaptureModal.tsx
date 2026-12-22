@@ -85,7 +85,7 @@ import {
 import { HelpContextButton } from "./help/ContextualHelp";
 import { CategoryOptions } from "./CategoryOptions";
 import { CATEGORY_EMPTY_LABELS } from "./categoryOptions";
-import { Button, IconButton, Chip, Checkbox, TextField } from "@silsilalabs/ui";
+import { Button, IconButton, Chip, Checkbox, Slider, TextField } from "@silsilalabs/ui";
 import { SelectField } from "./ui/SelectField";
 
 type ModalView = "overview" | "link_form" | "backfill";
@@ -1454,22 +1454,23 @@ export function SmsAutoCaptureModal({
               </SelectField>
 
               {autoAddMode === "auto_high_confidence" && (
-                <label>
-                  {uiText("Auto-add confidence threshold")}: {confidencePct}%
-                  <input
-                    type="range"
-                    min={40}
-                    max={90}
+                <div>
+                  <Slider
+                    label={uiText("Auto-add confidence threshold")}
+                    minValue={40}
+                    maxValue={90}
                     step={5}
+                    marks
                     value={confidencePct}
-                    onChange={(e) => setConfidencePct(Number(e.target.value))}
+                    formatValue={(value) => `${value}%`}
+                    onChange={(value) => setConfidencePct(value)}
                   />
                   <span className="muted small">
                     {uiText(
                       "Below this confidence, {app} sends a quick-categorize notification and syncs a draft to your {app} account.",
                     )}
                   </span>
-                </label>
+                </div>
               )}
             </div>
 

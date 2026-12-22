@@ -65,6 +65,18 @@ const NOT_A_CATEGORY = new Set([
   "Split across categories",
 ]);
 
+/** Option labels of the open inline combobox list, without their section descriptions. */
+async function inlineOptionTexts(page: Page) {
+  const list = page.getByRole("listbox");
+  await expect(list).toBeVisible();
+  const texts = await list
+    .locator(".sl-listbox-option__text > span:first-child")
+    .allTextContents();
+  return texts
+    .map((text) => text.replace(/\s+/g, " ").trim())
+    .filter((text) => text && !NOT_A_CATEGORY.has(text));
+}
+
 async function categoryOptionTexts(select: Locator) {
   const texts = await select.locator("option").allTextContents();
   return texts
@@ -323,8 +335,10 @@ test.describe("Activity page", () => {
     await expect(page.getByRole("dialog")).toHaveCount(0);
 
     await categorize.click();
-    await expect(picker.locator("option:checked")).toHaveText(/Choose a category…/);
-    await picker.selectOption({ label: "Food & dining" });
+    await expect(picker).toHaveAttribute("placeholder", /Choose a category…/);
+    await expect(picker).toHaveValue("");
+    await picker.fill("Food");
+    await page.getByRole("option", { name: "Food & dining", exact: true }).click();
     await expect(picker).toHaveCount(0);
     // It is no longer uncategorized, so it leaves this filtered list.
     await expect(rowFor(page, payee)).toHaveCount(0);
@@ -706,7 +720,9 @@ test.describe("Activity page", () => {
     // 3. The inline Categorize picker.
     await rowFor(page, payee).getByRole("button", { name: "Categorize", exact: true }).click();
     const picker = page.getByRole("combobox", { name: `Category for ${payee}` });
-    const inline = await categoryOptionTexts(picker);
+    await expect(picker).toBeFocused();
+    await picker.press("ArrowDown");
+    const inline = await inlineOptionTexts(page);
     await picker.press("Escape");
     await expect(picker).toHaveCount(0);
 

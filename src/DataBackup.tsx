@@ -1,7 +1,7 @@
 import { readCompleteWorkspace } from "./workspaceData";
 import { translateText as uiText } from "./i18n";
 import { backend } from "./client";
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { Download, FileJson, FileSpreadsheet, Upload } from "lucide-react";
 import {
   assertPortableBackupSupported,
@@ -19,7 +19,13 @@ import { errorMessage, plural, today, type Ledger } from "./domain";
 import { downloadBlob, transactionsToCsv } from "./export";
 import { brandFilePrefix } from "./brand";
 import { withoutHouseholdOwned } from "./demoHousehold";
-import { Button, Checkbox } from "@silsilalabs/ui";
+import {
+  Button,
+  Checkbox,
+  ChoiceCard,
+  ChoiceCardGroup,
+  FileInput,
+} from "@silsilalabs/ui";
 
 export function DataBackup({
   ledger,
@@ -36,7 +42,7 @@ export function DataBackup({
   busy?: boolean;
   onRestore: (backup: QadrBackup, mode: RestoreMode) => Promise<void>;
 }) {
-  const fileInput = useRef<HTMLInputElement>(null);
+  const [backupFile, setBackupFile] = useState<File | null>(null);
   const [exporting, setExporting] = useState(false);
   const [restoring, setRestoring] = useState(false);
   const [status, setStatus] = useState("");
@@ -184,7 +190,7 @@ export function DataBackup({
       setParsed(null);
       setFileName("");
       setConfirmed(false);
-      if (fileInput.current) fileInput.current.value = "";
+      setBackupFile(null);
     } catch (e) {
       setError(errorMessage(e));
     } finally {
@@ -228,16 +234,17 @@ export function DataBackup({
       </div>
 
       <div className="data-backup-restore">
-        <label className="data-backup-file">
-          <span>{uiText("Restore from JSON backup")}</span>
-          <input
-            ref={fileInput}
-            type="file"
-            accept=".json,application/json"
-            disabled={disabled}
-            onChange={(e) => void handleFileSelect(e.target.files?.[0])}
-          />
-        </label>
+        <FileInput
+          label={uiText("Restore from JSON backup")}
+          accept=".json,application/json"
+          disabled={disabled}
+          value={backupFile}
+          clearable={false}
+          onChange={(file) => {
+            setBackupFile(file);
+            void handleFileSelect(file ?? undefined);
+          }}
+        />
 
         {parsed && (
           <div className="data-backup-preview">
@@ -293,47 +300,33 @@ export function DataBackup({
               )}
             </ul>
 
-            <fieldset className="data-backup-modes">
-              <legend>{uiText("Restore mode")}</legend>
-              <label className={!workspaceEmpty ? "is-disabled" : ""}>
-                <input
-                  type="radio"
-                  name="restore-mode"
-                  value="empty"
-                  disabled={disabled || !workspaceEmpty}
-                  checked={mode === "empty"}
-                  onChange={() => setMode("empty")}
-                />
-                <span>
-                  {" "}
-                  {uiText("Restore into empty account only")}{" "}
-                  {!workspaceEmpty && (
-                    <small className="muted">
-                      {" "}
-                      {uiText(
+            <ChoiceCardGroup
+              label={uiText("Restore mode")}
+              name="restore-mode"
+              value={mode}
+              disabled={disabled}
+              minCardWidth="100%"
+              onChange={(value) => setMode(value as RestoreMode)}
+            >
+              <ChoiceCard
+                value="empty"
+                disabled={!workspaceEmpty}
+                title={uiText("Restore into empty account only")}
+                {...(!workspaceEmpty
+                  ? {
+                      description: uiText(
                         "(Unavailable — workspace already has data)",
-                      )}{" "}
-                    </small>
-                  )}
-                </span>
-              </label>
-              <label>
-                <input
-                  type="radio"
-                  name="restore-mode"
-                  value="merge"
-                  disabled={disabled}
-                  checked={mode === "merge"}
-                  onChange={() => setMode("merge")}
-                />
-                <span>
-                  {" "}
-                  {uiText(
-                    "Merge with existing data (reuses matching accounts & categories, skips duplicate transactions)",
-                  )}{" "}
-                </span>
-              </label>
-            </fieldset>
+                      ),
+                    }
+                  : {})}
+              />
+              <ChoiceCard
+                value="merge"
+                title={uiText(
+                  "Merge with existing data (reuses matching accounts & categories, skips duplicate transactions)",
+                )}
+              />
+            </ChoiceCardGroup>
 
             <Checkbox
               isSelected={confirmed}
@@ -362,7 +355,7 @@ export function DataBackup({
                   setFileName("");
                   setConfirmed(false);
                   setError("");
-                  if (fileInput.current) fileInput.current.value = "";
+                  setBackupFile(null);
                 }}
               >
                 {" "}

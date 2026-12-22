@@ -646,12 +646,6 @@ button.small-avatar:hover {
   display: grid;
   gap: 10px;
 }
-.data-backup-file {
-  display: grid;
-  gap: 6px;
-  font-size: var(--sl-text-base);
-  font-weight: 500;
-}
 .data-backup-preview {
   display: grid;
   gap: 10px;
@@ -677,28 +671,12 @@ button.small-avatar:hover {
   font-size: var(--sl-text-base);
   color: var(--muted);
 }
-.data-backup-modes {
-  border: 0;
-  padding: 0;
-  margin: 0;
-  display: grid;
-  gap: 6px;
-}
-.data-backup-modes legend {
-  font-size: var(--sl-text-base);
-  font-weight: 600;
-  margin-bottom: 4px;
-}
-.data-backup-modes label,
 .data-backup-confirm {
   display: flex;
   align-items: flex-start;
   gap: 8px;
   font-size: var(--sl-text-base);
   margin: 0;
-}
-.data-backup-modes label.is-disabled {
-  opacity: 0.65;
 }
 
 /* A category's name opens its transactions. */

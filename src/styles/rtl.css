@@ -195,40 +195,6 @@
   transform: scaleX(-1);
 }
 
-/* Language switcher in Settings */
-.language-options {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
-}
-
-.language-option {
-  display: flex !important;
-  flex-direction: row !important;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 11px 14px;
-  border: 1px solid var(--line);
-  border-radius: 9px;
-  background: var(--surface);
-  cursor: pointer;
-  margin-bottom: 0 !important;
-  font-weight: 500 !important;
-}
-
-.language-option.is-selected {
-  border-color: var(--brand);
-  background: var(--active-surface);
-  color: var(--brand);
-  font-weight: 650 !important;
-}
-
-.language-option input {
-  width: auto;
-  margin: 0;
-}
-
 /* Responsive RTL breakpoints */
 @media (max-width: 1200px) {
   [dir="rtl"] main {

@@ -28,7 +28,7 @@ import {
 } from "./transferMatch";
 import { CategoryOptions } from "./CategoryOptions";
 import { CATEGORY_EMPTY_LABELS } from "./categoryOptions";
-import { Button, TextField, Checkbox } from "@silsilalabs/ui";
+import { Button, TextField, Checkbox, FileInput } from "@silsilalabs/ui";
 import { SelectField } from "./ui/SelectField";
 
 type Edit = Partial<
@@ -58,6 +58,7 @@ export function PdfImport({
   const [filename, setFilename] = useState("");
   const [password, setPassword] = useState("");
   const [chosenFile, setChosenFile] = useState<File | null>(null);
+  const [pdfFile, setPdfFile] = useState<File | null>(null);
   const [reading, setReading] = useState(false);
   const [error, setError] = useState("");
   const [edits, setEdits] = useState<Record<number, Edit>>({});
@@ -307,15 +308,16 @@ export function PdfImport({
           )}{" "}
         </p>
         <fieldset disabled={busy || reading}>
-          <label>
-            {" "}
-            {uiText("PDF statement file")}{" "}
-            <input
-              type="file"
-              accept=".pdf,application/pdf"
-              onChange={(e) => void handleFile(e.target.files?.[0])}
-            />
-          </label>
+          <FileInput
+            label={uiText("PDF statement file")}
+            accept=".pdf,application/pdf"
+            value={pdfFile}
+            clearable={false}
+            onChange={(file) => {
+              setPdfFile(file);
+              void handleFile(file ?? undefined);
+            }}
+          />
           {reading && (
             <p className="muted small" role="status">
               {" "}

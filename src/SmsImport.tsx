@@ -26,7 +26,7 @@ import {
 import { ALL_SMS_BANKS as BANK_NAMES } from "./sms/bankTemplates";
 import { CategoryOptions } from "./CategoryOptions";
 import { CATEGORY_EMPTY_LABELS } from "./categoryOptions";
-import { Button, TextArea, TextField, Checkbox } from "@silsilalabs/ui";
+import { Button, TextArea, TextField, Checkbox, FileInput } from "@silsilalabs/ui";
 import { SelectField } from "./ui/SelectField";
 
 type Edit = Partial<Pick<ImportTransaction, "date" | "payee" | "category_id">>;
@@ -63,6 +63,7 @@ export function SmsImport({
   const [pasted, setPasted] = useState("");
   const [fileMessages, setFileMessages] = useState<RawSms[] | null>(null);
   const [filename, setFilename] = useState("");
+  const [smsFile, setSmsFile] = useState<File | null>(null);
   const [initialMap] = useState(() => loadMap(owner, ledger.categories));
   const [map, setMap] = useState<CategoryMap>(initialMap.map);
   const [mapOpen, setMapOpen] = useState(!initialMap.saved);
@@ -493,19 +494,26 @@ export function SmsImport({
               setPasted(e.target.value);
             }}
           />
-          <label>
-            {" "}
-            {uiText("Or upload SMS backup (.xml) or text file")}{" "}
-            <input
-              type="file"
-              accept=".xml,.txt,text/xml,text/plain"
-              onChange={(e) => void readFile(e.target.files?.[0])}
-            />
-          </label>
+          <FileInput
+            label={uiText("Or upload SMS backup (.xml) or text file")}
+            accept=".xml,.txt,text/xml,text/plain"
+            value={smsFile}
+            onChange={(file) => {
+              setSmsFile(file);
+              void readFile(file ?? undefined);
+            }}
+          />
           {filename && (
             <p className="muted small">
               {filename}: {messages.length} {uiText("messages.")}{" "}
-              <Button variant="secondary" type="button" onClick={() => void readFile(undefined)}>
+              <Button
+                variant="secondary"
+                type="button"
+                onClick={() => {
+                  setSmsFile(null);
+                  void readFile(undefined);
+                }}
+              >
                 {" "}
                 {uiText("Clear file")}{" "}
               </Button>

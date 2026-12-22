@@ -85,6 +85,7 @@ import { buildIntelligentForecast } from "./recurringForecast";
 import { buildCashFlowCommitments } from "./cashFlowCommitments";
 import {
   Button,
+  ColorInput,
   IconButton,
   SegmentedControl,
   Chip,
@@ -1869,15 +1870,11 @@ export function NetWorthItemEditorModal({
                   value={emoji}
                   onChange={(e) => setEmoji(e.target.value)}
                 />
-                <label>
-                  {" "}
-                  {uiText("Color")}{" "}
-                  <input
-                    type="color"
-                    value={color}
-                    onChange={(e) => setColor(e.target.value)}
-                  />
-                </label>
+                <ColorInput
+                  label={uiText("Color")}
+                  value={color}
+                  onChange={(hex) => setColor(hex.toLowerCase())}
+                />
               </div>
               <TextArea
                 label={uiText("Notes")}

@@ -1,4 +1,4 @@
-import { Button, Icon as UiIcon } from "@silsilalabs/ui";
+import { Button, ButtonLink, Icon as UiIcon } from "@silsilalabs/ui";
 import { ArrowDownToLine, ArrowRight, ChartNoAxesCombined, ReceiptText, Wallet } from "lucide-react";
 import { LanguageToggle } from "./LanguageToggle";
 import { ThemeToggle } from "./ThemeToggle";
@@ -33,7 +33,7 @@ export function WebLanding({ onDemo }: { onDemo: () => void }) {
         <div className="public-qadr-tools">
           <LanguageToggle />
           <ThemeToggle />
-          <a className="sl-button sl-button--secondary sl-button--md" href={WEB_LOGIN_URL}>{t("web.logIn")}</a>
+          <ButtonLink variant="secondary" href={WEB_LOGIN_URL}>{t("web.logIn")}</ButtonLink>
         </div>
       </header>
       <main className="public-qadr-main">
@@ -43,8 +43,8 @@ export function WebLanding({ onDemo }: { onDemo: () => void }) {
             <h1>{t("web.landingTitle")}</h1>
             <p>{t("web.landingBody")}</p>
             <div className="public-qadr-actions">
-              <a className="sl-button sl-button--primary sl-button--md" href={WEB_LOGIN_URL}>{t("web.openQadr")} <UiIcon icon={ArrowRight} size="sm" flipInRtl /></a>
-              <a className="sl-button sl-button--secondary sl-button--md" href={RELEASES}><UiIcon icon={ArrowDownToLine} size="sm" /> {t("web.downloadAndroid")}</a>
+              <ButtonLink variant="primary" href={WEB_LOGIN_URL} trailingIcon={ArrowRight} flipTrailingIconInRtl>{t("web.openQadr")}</ButtonLink>
+              <ButtonLink variant="secondary" href={RELEASES} leadingIcon={ArrowDownToLine}>{t("web.downloadAndroid")}</ButtonLink>
             </div>
             <Button variant="text" onClick={onDemo}>
               {t("auth.exploreDemo")} <UiIcon icon={ArrowRight} size="sm" flipInRtl />

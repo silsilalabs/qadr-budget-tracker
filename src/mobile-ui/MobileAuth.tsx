@@ -8,7 +8,7 @@ import {
   TextField,
 } from "@silsilalabs/ui";
 import React, { useEffect, useState } from "react";
-import { ArrowRight, Eye, EyeOff, Moon, Sun } from "lucide-react";
+import { ArrowRight, Moon, Sun } from "lucide-react";
 import { BackendError, MfaRequiredError } from "../backend";
 import { AUTH_REDIRECT_ERROR_EVENT, backend } from "../client";
 import { errorMessage } from "../domain";
@@ -56,7 +56,6 @@ export function MobileAuth({
   const [signup, setSignup] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -606,35 +605,19 @@ export function MobileAuth({
                     </Button>
                   )}
                 </div>
-                <div className="m-input-wrap">
-                  <input
-                    id="m-password"
-                    className="m-input has-suffix"
-                    required
-                    type={showPassword ? "text" : "password"}
-                    minLength={8}
-                    autoComplete={signup ? "new-password" : "current-password"}
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder={
-                      signup
-                        ? t("auth.passwordPlaceholderSignUp")
-                        : t("auth.passwordPlaceholderSignIn")
-                    }
-                  />
-                  <IconButton
-                    icon={showPassword ? EyeOff : Eye}
-                    label={
-                      showPassword
-                        ? uiText("Hide password")
-                        : uiText("Show password")
-                    }
-                    variant="text"
-                    size="sm"
-                    className="m-input-eye"
-                    onClick={() => setShowPassword((v) => !v)}
-                  />
-                </div>
+                <PasswordField
+                  id="m-password"
+                  required
+                  minLength={8}
+                  autoComplete={signup ? "new-password" : "current-password"}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder={
+                    signup
+                      ? t("auth.passwordPlaceholderSignUp")
+                      : t("auth.passwordPlaceholderSignIn")
+                  }
+                />
               </div>
 
               {activeError && <Alert tone="danger">{activeError}</Alert>}

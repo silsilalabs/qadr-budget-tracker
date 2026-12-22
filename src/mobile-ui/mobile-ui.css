@@ -327,47 +327,6 @@ body.is-apk-mode dialog.modal .modal-actions {
   color: var(--m-text-2);
 }
 
-.m-input-wrap {
-  position: relative;
-  display: flex;
-  align-items: center;
-}
-
-.m-input {
-  width: 100%;
-  height: 44px;
-  padding: 0 14px;
-  border-radius: 14px;
-  border: 1px solid var(--m-border);
-  background: var(--m-surface);
-  color: var(--m-text);
-  font-size: 14.5px;
-  outline: none;
-}
-
-.m-input:focus {
-  border-color: var(--m-accent);
-  box-shadow: 0 0 0 3px var(--m-accent-soft);
-}
-
-.m-input.has-suffix {
-  padding-inline-end: 44px;
-}
-
-.m-input-eye {
-  position: absolute;
-  inset-inline-end: 5px;
-  width: 34px;
-  height: 34px;
-  border: 0;
-  background: transparent;
-  color: var(--m-muted);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 10px;
-}
-
 .m-google-btn {
   width: 100%;
   height: 46px;

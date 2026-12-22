@@ -26,6 +26,7 @@ import {
   SegmentedControl,
   Checkbox,
   SearchField,
+  InlineCombobox,
 } from "@silsilalabs/ui";
 import {
   formatCurrency,
@@ -69,7 +70,7 @@ import {
   type ReportTransactionDrillThrough,
 } from "./reportsDrillThrough";
 import { brandFilePrefix } from "./brand";
-import { CategoryOptions } from "./CategoryOptions";
+import { CategoryOptions, useCategoryChoiceOptions } from "./CategoryOptions";
 import { CATEGORY_EMPTY_LABELS } from "./categoryOptions";
 import { settlementsByTransaction, transferSettleUpBadge } from "./transferSettleUp";
 import { SelectField } from "./ui/SelectField";
@@ -227,7 +228,11 @@ export function TransactionsPanel({
     return choices?.length ? { home, choices } : null;
   };
   const assignment = categoryTarget ? assignmentChoices(categoryTarget) : null;
-  const legacyCategories = ledger.categories.filter((category) => !category.household_owned);
+  const legacyCategories = useMemo(
+    () => ledger.categories.filter((category) => !category.household_owned),
+    [ledger.categories],
+  );
+  const legacyCategoryOptions = useCategoryChoiceOptions({ categories: legacyCategories });
   const [localCategoryFilter, setLocalCategoryFilter] = useState("");
   const categoryFilter = controlledCategoryFilter ?? localCategoryFilter;
   const setCategoryFilter = onCategoryFilter ?? setLocalCategoryFilter;
@@ -504,29 +509,28 @@ export function TransactionsPanel({
       );
     if (categorizing === e.key && legacyCategories.length)
       return (
-        <select
-          className="tx-categorize-select"
-          autoFocus
-          aria-label={`Category for ${e.tx.payee || e.tx.notes || "transaction"}`}
-          defaultValue=""
-          disabled={busy}
+        <span
+          className="tx-categorize-picker"
           onClick={(ev) => ev.stopPropagation()}
           onKeyDown={(ev) => {
             ev.stopPropagation();
             if (ev.key === "Escape") setCategorizing(null);
           }}
-          onBlur={() => setCategorizing(null)}
-          onChange={(ev) => {
-            if (ev.target.value) onCategorize(e.tx, ev.target.value);
-            setCategorizing(null);
-          }}
         >
-          <option value="" disabled>
-            {" "}
-            {uiText(CATEGORY_EMPTY_LABELS.choose)}{" "}
-          </option>
-          <CategoryOptions categories={legacyCategories} />
-        </select>
+          <InlineCombobox
+            autoFocus
+            aria-label={`Category for ${e.tx.payee || e.tx.notes || "transaction"}`}
+            placeholder={uiText(CATEGORY_EMPTY_LABELS.choose)}
+            options={legacyCategoryOptions}
+            value={null}
+            disabled={busy}
+            onBlur={() => setCategorizing(null)}
+            onChange={(categoryId) => {
+              onCategorize(e.tx, categoryId);
+              setCategorizing(null);
+            }}
+          />
+        </span>
       );
     return (
       <button

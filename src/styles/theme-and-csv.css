@@ -609,26 +609,6 @@ button:not([class*="sl-"]) {
   outline: 2px solid var(--text);
   outline-offset: 3px;
 }
-.custom-color {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-.custom-color input {
-  width: 56px;
-  height: 38px;
-  padding: 3px;
-}
-.csv-body input[type="file"]::file-selector-button {
-  border: 1px solid var(--line);
-  border-radius: 7px;
-  padding: 10px 16px;
-  margin-right: 12px;
-  background: var(--soft-surface);
-  color: inherit;
-  cursor: pointer;
-  font: inherit;
-}
 .missing-categories {
   padding: 16px;
   border: 1px solid var(--line);

@@ -38,7 +38,7 @@ import { CsvReviewSection } from "./CsvReviewSection";
 import { CsvMissingCategories } from "./CsvMissingCategories";
 import { findEstimatedStatementMatches } from "./multiCurrency";
 import { HelpContextButton } from "./help/ContextualHelp";
-import { Button, TextField, Checkbox } from "@silsilalabs/ui";
+import { Button, TextField, Checkbox, FileInput } from "@silsilalabs/ui";
 import { SelectField } from "./ui/SelectField";
 
 export function CsvImport({
@@ -77,6 +77,7 @@ export function CsvImport({
   const dialog = useRef<HTMLDialogElement>(null);
   const [text, setText] = useState(""),
     [filename, setFilename] = useState(""),
+    [csvFile, setCsvFile] = useState<File | null>(null),
     [delimiter, setDelimiter] = useState(","),
     [header, setHeader] = useState(true),
     [skip, setSkip] = useState(0),
@@ -794,15 +795,16 @@ export function CsvImport({
             onClearPresetError={() => setPresetError("")}
             onRetryLoad={loadPresetList}
           />
-          <label>
-            {" "}
-            {uiText("CSV file")}{" "}
-            <input
-              type="file"
-              accept=".csv,text/csv,text/plain"
-              onChange={(e) => void upload(e.target.files?.[0])}
-            />
-          </label>
+          <FileInput
+            label={uiText("CSV file")}
+            accept=".csv,text/csv,text/plain"
+            value={csvFile}
+            clearable={false}
+            onChange={(file) => {
+              setCsvFile(file);
+              void upload(file ?? undefined);
+            }}
+          />
           {filename && (
             <p>
               {filename} · {data.length} {uiText("rows")}{" "}

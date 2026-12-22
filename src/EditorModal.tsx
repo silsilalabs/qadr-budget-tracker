@@ -21,11 +21,13 @@ import {
 import {
   Alert,
   Button,
+  ButtonLink,
   IconButton,
   SegmentedControl,
   TextArea,
   TextField,
   Checkbox,
+  FileInput,
 } from "@silsilalabs/ui";
 import { ColorPicker, EmojiField } from "./Appearance";
 import {
@@ -1742,13 +1744,16 @@ export function Editor({
                   </span>
                 </span>
               </div>
-              <input
-                type="file"
+              <FileInput
+                aria-label={uiText("Receipt")}
                 accept="image/jpeg,image/png,image/webp,application/pdf"
                 disabled={busy}
-                onChange={(e) => {
-                  const file = e.target.files?.[0];
-                  if (!file) return;
+                value={receiptFile}
+                onChange={(file) => {
+                  if (!file) {
+                    setReceiptFile(null);
+                    return;
+                  }
                   try {
                     validateReceiptFile(file);
                     setError("");
@@ -1756,7 +1761,6 @@ export function Editor({
                     setRemoveReceipt(false);
                   } catch (err) {
                     setError(errorMessage(err));
-                    e.target.value = "";
                   }
                 }}
               />
@@ -1781,17 +1785,19 @@ export function Editor({
                   )}
                   <div className="receipt-actions">
                     {receiptPreviewUrl && (
-                      <a
+                      <ButtonLink
+                        variant="secondary"
+                        size="sm"
                         href={receiptPreviewUrl}
                         download={
                           receiptFile?.name ?? txItem?.receipt ?? "receipt"
                         }
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="sl-button sl-button--secondary sl-button--sm"
+                        leadingIcon={Download}
                       >
-                        <Download size={13} /> {uiText("Open / Download")}{" "}
-                      </a>
+                        {uiText("Open / Download")}
+                      </ButtonLink>
                     )}
                     <Button
                       variant="secondary"
