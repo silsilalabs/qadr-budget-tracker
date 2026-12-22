@@ -174,9 +174,9 @@ export function DashboardRecurring({
               </span>
               <div>
                 <b>
-                  {pendingAttentionCount} {uiText("recurring pattern")}{" "}
-                  {pendingAttentionCount > 1 ? "s" : ""}{" "}
-                  {uiText("to review")}{" "}
+                  {pendingAttentionCount}{" "}
+                  {uiText(pendingAttentionCount === 1 ? "recurring pattern" : "recurring patterns")}{" "}
+                  {uiText("to review")}
                 </b>
                 <p>
                   {detected.length > 0 &&

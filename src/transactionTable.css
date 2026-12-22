@@ -479,3 +479,19 @@
     opacity: 1;
   }
 }
+
+/* A foreign-currency pill sits under the amount and never runs into the
+   next column; the full rate shows on hover. */
+.tx-table td.num:has(> .fx-pill) {
+  white-space: normal;
+  line-height: 1.25;
+  padding-block: 4px;
+}
+.tx-table td.num > .fx-pill {
+  display: inline-block;
+  max-inline-size: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: middle;
+}

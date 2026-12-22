@@ -59,6 +59,15 @@ export function buildReviewNext(
       target: "Inbox",
     });
 
+  // "1 Dec", with the year only when it isn't this year.
+  const shortDate = (iso: string) =>
+    new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-GB", {
+      day: "numeric",
+      month: "short",
+      ...(iso.slice(0, 4) === todayIso.slice(0, 4) ? {} : { year: "numeric" }),
+      timeZone: "UTC",
+    });
+
   // One row per schedule keeps a long overdue history from crowding out other work.
   const schedules = new Set<string>();
   const dueSoon = addDaysIso(todayIso, 7);
@@ -83,7 +92,7 @@ export function buildReviewNext(
         item.status === "overdue"
           ? "Overdue since {date}"
           : "Unconfirmed · due {date}",
-      ).replace("{date}", item.scheduledDate),
+      ).replace("{date}", shortDate(item.scheduledDate)),
       actionLabel: text("Review recurring"),
       target: "Recurring",
     });

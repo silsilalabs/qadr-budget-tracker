@@ -836,131 +836,137 @@ export function TransactionsPanel({
           </Button>
         </div>
       )}
-      <div className="panel-bleed filters" data-tour="tx-search-filters">
-        {estimatedCount > 0 && onOpenConfirmAmounts && (
-          <Button
-            variant="primary"
-            type="button"
-            disabled={busy || loading}
-            onClick={() => onOpenConfirmAmounts()}
-          >
-            ≈ {tr("fx.confirmAmounts")} ({estimatedCount})
-          </Button>
-        )}
-        <div
-          data-tour="tx-import-actions"
-          style={{ display: "inline-flex", gap: "8px", flexWrap: "wrap" }}
-        >
-          <Button
-            variant="secondary"
-            disabled={busy || loading || !ledger.accounts.length}
-            onClick={onImport}
-          >
-            {" "}
-            {uiText("Import CSV")}{" "}
-          </Button>
-          <Button
-            variant="secondary"
-            disabled={busy || loading || !ledger.accounts.length}
-            onClick={onImportSms}
-          >
-            {tr("tx.importSms")}
-          </Button>
-          {onOpenCaptureAlerts && (
+      <div className="panel-bleed filters filters-stacked" data-tour="tx-search-filters">
+        <div className="filters-actions">
+          {estimatedCount > 0 && onOpenConfirmAmounts && (
             <Button
-              variant="secondary"
+              variant="primary"
               type="button"
               disabled={busy || loading}
-              onClick={onOpenCaptureAlerts}
+              onClick={() => onOpenConfirmAmounts()}
             >
-              {tr("settings.capturedAlerts")}
-              {pendingAlertCount > 0 ? ` (${pendingAlertCount})` : ""}
+              ≈ {tr("fx.confirmAmounts")} ({estimatedCount})
             </Button>
           )}
+          <div
+            data-tour="tx-import-actions"
+            style={{ display: "inline-flex", gap: "8px", flexWrap: "wrap" }}
+          >
+            <Button
+              variant="secondary"
+              disabled={busy || loading || !ledger.accounts.length}
+              onClick={onImport}
+            >
+              {" "}
+              {uiText("Import CSV")}{" "}
+            </Button>
+            <Button
+              variant="secondary"
+              disabled={busy || loading || !ledger.accounts.length}
+              onClick={onImportSms}
+            >
+              {tr("tx.importSms")}
+            </Button>
+            {onOpenCaptureAlerts && (
+              <Button
+                variant="secondary"
+                type="button"
+                disabled={busy || loading}
+                onClick={onOpenCaptureAlerts}
+              >
+                {tr("settings.capturedAlerts")}
+                {pendingAlertCount > 0 ? ` (${pendingAlertCount})` : ""}
+              </Button>
+            )}
+            <Button
+              variant="secondary"
+              disabled={busy || loading || !ledger.accounts.length}
+              onClick={onImportPdf}
+            >
+              {tr("tx.importPdf")}
+            </Button>
+          </div>
           <Button
             variant="secondary"
-            disabled={busy || loading || !ledger.accounts.length}
-            onClick={onImportPdf}
+            type="button"
+            disabled={busy || loading || !visibleIds.length}
+            onClick={() => {
+              const seen = new Set<string>();
+              const filtered = rows.flatMap((r) => {
+                if (seen.has(r.tx.id)) return [];
+                seen.add(r.tx.id);
+                return [r.tx];
+              });
+              downloadBlob(
+                transactionsToCsv(filtered, ledger),
+                `${brandFilePrefix()}-transactions-${today()}.csv`,
+                "text/csv;charset=utf-8",
+              );
+            }}
           >
-            {tr("tx.importPdf")}
+            {tr("tx.exportCsv")}
           </Button>
         </div>
-        <Button
-          variant="secondary"
-          type="button"
-          disabled={busy || loading || !visibleIds.length}
-          onClick={() => {
-            const seen = new Set<string>();
-            const filtered = rows.flatMap((r) => {
-              if (seen.has(r.tx.id)) return [];
-              seen.add(r.tx.id);
-              return [r.tx];
-            });
-            downloadBlob(
-              transactionsToCsv(filtered, ledger),
-              `${brandFilePrefix()}-transactions-${today()}.csv`,
-              "text/csv;charset=utf-8",
-            );
-          }}
-        >
-          {tr("tx.exportCsv")}
-        </Button>
-        <SearchField
-          className="search-field"
-          aria-label={uiText("Search transactions")}
-          placeholder={tr("tx.searchPlaceholder")}
-          value={search}
-          onChange={(value) => onSearch(value)}
-        />
-        <SelectField
-          aria-label={uiText("Filter account")}
-          value={accountFilter}
-          onChange={(e) => onAccountFilter(e.target.value)}
-        >
-          <option value="">{tr("tx.allAccounts")}</option>
-          <AccountOptions accounts={ledger.accounts} includeReadOnly />
-        </SelectField>
-        <SelectField
-          aria-label={uiText("Filter type")}
-          value={kindFilter}
-          onChange={(e) => onKindFilter(e.target.value)}
-        >
-          <option value="">{tr("tx.allTypes")}</option>
-          <option value="expense">{tr("tx.expense")}</option>
-          <option value="income">{tr("tx.income")}</option>
-          <option value="transfer">{tr("tx.transfer")}</option>
-        </SelectField>
-        <SelectField
-          aria-label={uiText("Filter category")}
-          value={categoryFilter}
-          onChange={(e) => setCategoryFilter(e.target.value)}
-        >
-          <option value="">{tr("tx.allCategories")}</option>
-          <option value="uncategorized">{uiText(CATEGORY_EMPTY_LABELS.none)}</option>
-          <CategoryOptions
-            categories={allDisplayCategories}
-            households={households}
-            includeOwned
+        <div className="filters-row">
+          <SearchField
+            className="search-field"
+            aria-label={uiText("Search transactions")}
+            placeholder={tr("tx.searchPlaceholder")}
+            value={search}
+            onChange={(value) => onSearch(value)}
           />
-        </SelectField>
-        {ledgerTags.length > 0 && (
           <SelectField
-            aria-label={uiText("Filter tag")}
-            value={tagFilter}
-            onChange={(e) => setTagFilter(e.target.value)}
+            searchable
+            aria-label={uiText("Filter account")}
+            value={accountFilter}
+            onChange={(e) => onAccountFilter(e.target.value)}
           >
-            <option value="">{uiText("All tags")}</option>
-            {ledgerTags.map((tag) => (
-              <option key={tag} value={tag}>
-                #{tag}
-              </option>
-            ))}
+            <option value="">{tr("tx.allAccounts")}</option>
+            <AccountOptions accounts={ledger.accounts} includeReadOnly />
           </SelectField>
-        )}
-        <span className="muted small">
-          {visibleIds.length} {uiText("transaction")}
-          {visibleIds.length === 1 ? "" : "s"}
-        </span>
+          <SelectField
+            aria-label={uiText("Filter type")}
+            value={kindFilter}
+            onChange={(e) => onKindFilter(e.target.value)}
+          >
+            <option value="">{tr("tx.allTypes")}</option>
+            <option value="expense">{tr("tx.expense")}</option>
+            <option value="income">{tr("tx.income")}</option>
+            <option value="transfer">{tr("tx.transfer")}</option>
+          </SelectField>
+          <SelectField
+            searchable
+            aria-label={uiText("Filter category")}
+            value={categoryFilter}
+            onChange={(e) => setCategoryFilter(e.target.value)}
+          >
+            <option value="">{tr("tx.allCategories")}</option>
+            <option value="uncategorized">{uiText(CATEGORY_EMPTY_LABELS.none)}</option>
+            <CategoryOptions
+              categories={allDisplayCategories}
+              households={households}
+              includeOwned
+            />
+          </SelectField>
+          {ledgerTags.length > 0 && (
+            <SelectField
+              aria-label={uiText("Filter tag")}
+              value={tagFilter}
+              onChange={(e) => setTagFilter(e.target.value)}
+            >
+              <option value="">{uiText("All tags")}</option>
+              {ledgerTags.map((tag) => (
+                <option key={tag} value={tag}>
+                  #{tag}
+                </option>
+              ))}
+            </SelectField>
+          )}
+          <span className="muted small filters-count">
+            {visibleIds.length} {uiText("transaction")}
+            {visibleIds.length === 1 ? "" : "s"}
+          </span>
+        </div>
       </div>
       {account &&
         !account.household_owned &&
@@ -1183,7 +1189,12 @@ export function TransactionsPanel({
                           {showForeignPill && (
                             <span
                               className="tag-badge fx-pill"
-                              style={{ marginLeft: 6 }}
+                              style={{ marginInlineStart: 6 }}
+                              title={hidden ? undefined : formatOriginalCurrencyPill(
+                                t.original_amount!,
+                                origCurr,
+                                t.fx_rate,
+                              )}
                             >
                               {hidden
                                 ? `${origCurr} ••••`
@@ -1223,7 +1234,12 @@ export function TransactionsPanel({
                           {showForeignPill && (
                             <span
                               className="tag-badge fx-pill"
-                              style={{ marginLeft: 6 }}
+                              style={{ marginInlineStart: 6 }}
+                              title={hidden ? undefined : formatOriginalCurrencyPill(
+                                t.original_amount!,
+                                origCurr,
+                                t.fx_rate,
+                              )}
                             >
                               {hidden
                                 ? `${origCurr} ••••`

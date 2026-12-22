@@ -14,6 +14,10 @@
   outline: 2px solid var(--accent);
   outline-offset: 3px;
 }
+/* A library field draws its own focus ring around the whole control. */
+:is(.web-auth, .web-workspace) .sl-control .sl-control__input:focus-visible {
+  outline: none;
+}
 .web-auth {
   background: var(--canvas);
   width: min(100%, 1440px);
@@ -83,15 +87,28 @@
 .web-workspace .sl-button--primary { box-shadow: none; }
 .web-auth .sl-button--primary:hover:not(:disabled),
 .web-workspace .sl-button--primary:hover:not(:disabled) { box-shadow: none; transform: none; }
-.web-workspace { --web-rail-width: 218px; }
+.web-workspace { --web-rail-width: 264px; }
+/* The brand stays at the top and the profile and Help at the bottom; only
+   the page list between them scrolls when the window is short. */
 .web-workspace .sidebar {
   width: var(--web-rail-width);
   inset-inline: 0 auto;
   border-inline-end: 1px solid var(--web-line);
   border-inline-start: 0;
-  padding: 25px 14px 0;
+  padding: 25px 16px var(--sl-space-2);
   background: var(--canvas);
+  overflow: hidden;
 }
+.web-workspace .sidebar > .brand { flex-shrink: 0; }
+.web-workspace .sidebar > nav {
+  flex: 1 1 auto;
+  min-block-size: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  padding-block-end: var(--sl-space-3);
+}
+.web-workspace .sidebar > .nav-item { flex-shrink: 0; }
 .web-workspace .sidebar .brand { font-size: 24px; letter-spacing: -.045em; }
 .web-workspace .sidebar nav { gap: 18px; margin-block-start: 23px; }
 .web-workspace .sidebar .workspace-label { margin: 0 8px 6px; color: var(--web-muted); letter-spacing: .08em; font-size: var(--sl-text-xs); }
@@ -105,6 +122,8 @@
 .web-workspace > main { margin-inline: var(--web-rail-width) 0; }
 .web-workspace .topbar { height: 67px; padding-inline: clamp(20px, 3vw, 42px); background: var(--canvas); backdrop-filter: none; -webkit-backdrop-filter: none; gap: 9px; }
 .web-workspace .topbar-right { gap: 10px; }
+/* Hide amounts sits with the language and theme pills, as a round button. */
+.topbar-amounts-toggle.sl-button { border-radius: var(--sl-radius-pill); }
 .web-workspace .topbar .currency-pill span { display: none; }
 .web-workspace .content { max-inline-size: 1320px; padding: 27px clamp(20px, 3vw, 42px) 12px; }
 .web-workspace .page-heading { margin-block-end: 19px; align-items: flex-start; }
@@ -137,16 +156,17 @@
 .web-workspace :is(.stat, .panel, .account-card):hover { transform: none; box-shadow: none; }
 .web-workspace .stat { padding: 13px 15px; min-width: 0; }
 .web-workspace .stat h2 { font-size: clamp(19px, 2.48vw, 32px); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-.web-workspace .stat.net :is(.stat-label, small, h2, .sl-button--icon-only) { color: var(--text); }
-.web-workspace .stat.net .sl-button--icon-only { background: var(--hover-surface); }
+.web-workspace .stat.net :is(.stat-label, small, h2) { color: var(--text); }
 .web-workspace .stat small { color: var(--web-muted); }
 .web-workspace .overview-bottom { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); align-items: start; gap: 15px; }
 .web-workspace .panel { min-inline-size: 0; }
+/* Cards stacked straight in the page keep a gap between them. */
+.web-workspace .content > .panel + .panel { margin-block-start: var(--sl-space-4); }
 .web-workspace .recent .transaction-row { border-radius: 0; border-color: var(--web-line); }
 .web-workspace .mobile-bottom-nav { height: auto; box-shadow: none; }
 [dir="rtl"] :is(.web-auth .auth-story h1, .web-workspace .page-heading h1, .web-workspace .topbar, .web-workspace .sidebar .workspace-label) { letter-spacing: 0; }
 @media (max-width: 1000px) {
-  .web-workspace { --web-rail-width: 185px; }
+  .web-workspace { --web-rail-width: 216px; }
   .web-workspace .overview-bottom { grid-template-columns: 1fr; }
 }
 @media (max-width: 780px) {
@@ -164,6 +184,12 @@
   .web-workspace .content { padding: 15px 14px 9px; }
   .web-workspace .web-home-first { grid-template-columns: minmax(0, 1fr); gap: 12px; }
   .web-workspace .mobile-nav-btn { min-block-size: 49px; }
+}
+/* On a phone the page title already names the page, so the breadcrumb goes
+   and the top bar's buttons keep to one row. */
+@media (max-width: 520px) {
+  .web-workspace .topbar { justify-content: flex-end; }
+  .web-workspace .topbar > span:first-child { display: none; }
 }
 @media (max-width: 400px) {
   .web-workspace .topbar > span .slash, .web-workspace .topbar .currency-pill { display: none; }

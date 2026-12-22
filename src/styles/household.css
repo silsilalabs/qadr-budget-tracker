@@ -703,3 +703,12 @@ button.account-breakdown-cell:focus-visible {
 .household-currency p {
   margin: 0;
 }
+
+/* Month close: a shared budget's bar uses the room beside its name. */
+.household-member-info:has(> progress) {
+  flex: 1 1 auto;
+}
+.household-member-info > progress {
+  flex: 1 1 8rem;
+  max-inline-size: 18rem;
+}

@@ -196,8 +196,8 @@ const en = {
 
   // Overview Cards & Sections
   "overview.totalNetBalance": "Total net balance",
-  "overview.showBalances": "Show balances",
-  "overview.hideBalances": "Hide balances",
+  "overview.showBalances": "Show amounts",
+  "overview.hideBalances": "Hide amounts",
   "overview.acrossAccounts": "Across {count} accounts",
   "overview.includingCredit": "Including credit balances",
   "overview.income": "Income",
@@ -524,8 +524,8 @@ const ar: Record<TranslationKey, string> = {
 
   // Overview Cards & Sections
   "overview.totalNetBalance": "إجمالي الرصيد الصافي",
-  "overview.showBalances": "إظهار الأرصدة",
-  "overview.hideBalances": "إخفاء الأرصدة",
+  "overview.showBalances": "إظهار المبالغ",
+  "overview.hideBalances": "إخفاء المبالغ",
   "overview.acrossAccounts": "عبر {count} حسابات",
   "overview.includingCredit": "شاملاً أرصدة البطاقات الائتمانية",
   "overview.income": "الدخل",

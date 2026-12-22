@@ -1,6 +1,6 @@
 import { Alert, Button, Icon as UiIcon, IconButton, Spinner } from "@silsilalabs/ui";
 import { mainCurrency } from "./currency";
-import { ArrowRight, Plus, Settings as SettingsIcon } from "lucide-react";
+import { ArrowRight, Eye, EyeOff, Plus, Settings as SettingsIcon } from "lucide-react";
 import type { Session } from "./client";
 import { LedgerScopeSwitch } from "./LedgerScopeSwitch";
 import { today } from "./domain";
@@ -29,6 +29,8 @@ export function AppTopbar({
   session,
   userProfile,
   currency = mainCurrency(),
+  hidden = false,
+  onToggleHidden,
   onOpenProfile,
   onOpenSettings,
 }: {
@@ -37,6 +39,9 @@ export function AppTopbar({
   session: Session | null;
   userProfile?: UserProfile | null;
   currency?: string;
+  /** Whether amounts are hidden across the app. */
+  hidden?: boolean;
+  onToggleHidden?: () => void;
   onOpenProfile?: () => void;
   onOpenSettings: () => void;
 }) {
@@ -54,6 +59,18 @@ export function AppTopbar({
         <b>{t(webPageLabelKey(page))}</b>
       </span>
       <div className="topbar-right">
+        {onToggleHidden && (
+          <IconButton
+            icon={hidden ? EyeOff : Eye}
+            label={hidden ? t("overview.showBalances") : t("overview.hideBalances")}
+            title={hidden ? t("overview.showBalances") : t("overview.hideBalances")}
+            variant="ghost"
+            size="sm"
+            className="topbar-amounts-toggle"
+            aria-pressed={hidden}
+            onClick={onToggleHidden}
+          />
+        )}
         <LanguageToggle />
         <ThemeToggle />
         <span className="currency-pill">

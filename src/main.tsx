@@ -304,6 +304,27 @@ const ZEWAR_ITEM = {
   emoji: "💍",
   linked_account_id: null,
 } as const;
+/** Hide amounts is one switch for the whole app, kept between visits. */
+const HIDE_AMOUNTS_KEY = "qadr.hideAmounts";
+function useHiddenAmounts() {
+  const [hidden, setHidden] = useState(() => {
+    try {
+      return localStorage.getItem(HIDE_AMOUNTS_KEY) === "1";
+    } catch {
+      return false;
+    }
+  });
+  useEffect(() => {
+    try {
+      if (hidden) localStorage.setItem(HIDE_AMOUNTS_KEY, "1");
+      else localStorage.removeItem(HIDE_AMOUNTS_KEY);
+    } catch {
+      // The switch still works for this visit when storage is unavailable.
+    }
+  }, [hidden]);
+  return [hidden, setHidden] as const;
+}
+
 function demoId() {
   const bytes = crypto.getRandomValues(new Uint8Array(16));
   bytes[6] = (bytes[6] & 15) | 64;
@@ -357,7 +378,7 @@ function App() {
     [month, setMonth] = useState(today().slice(0, 7)),
     [view, setView] = useState("month"),
     [rangeFrom, setRangeFrom] = useState(today().slice(0, 7)),
-    [hidden, setHidden] = useState(false);
+    [hidden, setHidden] = useHiddenAmounts();
   // Everything that formats or defaults a currency reads the main currency,
   // so set it before anything below renders.
   setMainCurrency(ledger.user_settings?.reporting_currency);
@@ -4755,6 +4776,8 @@ function App() {
           session={session}
           userProfile={userProfile}
           currency={repCurr}
+          hidden={hidden}
+          onToggleHidden={() => setHidden((v) => !v)}
           onOpenProfile={() => navigatePage("Profile")}
           onOpenSettings={() => setSettingsOpen(true)}
         />
@@ -4866,7 +4889,6 @@ function App() {
               summary={summary}
               rangeLabel={rangeLabel}
               hidden={hidden}
-              setHidden={setHidden}
               concealed={concealed}
               spending={spending}
               monthly={scopedMonthly}

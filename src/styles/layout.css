@@ -533,3 +533,28 @@ textarea:not([class*="sl-"]) {
   flex: 1 1 auto;
   padding-inline: var(--sl-space-2);
 }
+
+/* Activity's filter bar: the import and export buttons on one row, then the
+   search box and every filter together on the next. */
+.filters.filters-stacked {
+  flex-direction: column;
+  align-items: stretch;
+}
+.filters-actions,
+.filters-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--sl-space-3);
+}
+.filters-row .search-field {
+  flex: 2 1 18rem;
+}
+.filters-row .sifr-select {
+  flex: 1 1 10rem;
+  min-width: 9rem;
+}
+.filters-count {
+  flex: none;
+  white-space: nowrap;
+}
