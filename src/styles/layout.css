@@ -558,8 +558,3 @@ textarea:not([class*="sl-"]) {
   flex: none;
   white-space: nowrap;
 }
-@media (min-width: 1100px) {
-  .filters-row {
-    flex-wrap: nowrap;
-  }
-}
