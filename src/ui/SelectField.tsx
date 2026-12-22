@@ -239,6 +239,8 @@ function SearchSelect({
   name?: string;
 }) {
   const [own, setOwn] = useState(defaultValue ?? "");
+  const fieldRef = useRef<HTMLDivElement>(null);
+  const layer = dialogLayer(fieldRef.current);
   const current = value ?? own;
   const choose = (next: string) => {
     if (value === undefined) setOwn(next);
@@ -266,6 +268,7 @@ function SearchSelect({
   return (
     <>
       <AriaComboBox
+        ref={fieldRef}
         {...(label === undefined || label === null || label === "" ? { "aria-label": ariaLabel } : {})}
         className="sl-field"
         menuTrigger="focus"
@@ -305,7 +308,11 @@ function SearchSelect({
             <Icon icon={ChevronDown} size="sm" />
           </AriaButton>
         </div>
-        <AriaPopover className="sl-listbox-popover sifr-search-select-popover" offset={6}>
+        <AriaPopover
+          className="sl-listbox-popover sifr-search-select-popover"
+          offset={6}
+          {...(layer ? { UNSTABLE_portalContainer: layer } : {})}
+        >
           <AriaListBox
             className="sl-listbox"
             renderEmptyState={() => (
@@ -359,6 +366,24 @@ function SearchSelect({
       </div>
     </>
   );
+}
+
+/**
+ * Inside an open modal <dialog>, a popover has to render in the dialog (the
+ * rest of the page is inert) but must not be clipped by its scrolling. Use the
+ * same fixed, full-screen layer the library's own popovers use.
+ */
+function dialogLayer(from: Element | null): Element | undefined {
+  const dialog = from?.closest("dialog[open]");
+  if (!dialog) return undefined;
+  let root = Array.from(dialog.children).find((c) => c.hasAttribute("data-sl-portal-root"));
+  if (!root) {
+    root = dialog.ownerDocument.createElement("div");
+    root.setAttribute("data-sl-portal-root", "");
+    root.className = "sl-portal-root";
+    dialog.appendChild(root);
+  }
+  return root;
 }
 
 /** True when the options include accounts or categories, which can run long. */

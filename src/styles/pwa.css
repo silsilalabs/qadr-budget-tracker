@@ -59,8 +59,12 @@
 
 /* Wide enough that account and category names fit side by side. */
 .quick-add-modal {
-  width: min(560px, calc(100vw - 30px));
+  width: min(640px, calc(100vw - 30px));
   max-width: calc(100vw - 30px);
+}
+
+.quick-add-form .form-row {
+  row-gap: var(--sl-space-3);
 }
 
 .quick-add-form {

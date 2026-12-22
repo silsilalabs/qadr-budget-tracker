@@ -145,6 +145,11 @@ footer:not([class*="sl-"]) {
   color: var(--sl-text);
   box-shadow: var(--sl-shadow-xl);
 }
+/* A form with dropdowns side by side needs room for account and category
+   names. :where keeps this as weak as .modal, so a dialog's own width wins. */
+.modal:where(:has(.form-row .sifr-select)) {
+  width: 620px;
+}
 .modal::backdrop {
   background: var(--sl-scrim);
   backdrop-filter: blur(4px);
