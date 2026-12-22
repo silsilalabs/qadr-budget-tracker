@@ -1189,7 +1189,12 @@ export function TransactionsPanel({
                           {showForeignPill && (
                             <span
                               className="tag-badge fx-pill"
-                              style={{ marginLeft: 6 }}
+                              style={{ marginInlineStart: 6 }}
+                              title={hidden ? undefined : formatOriginalCurrencyPill(
+                                t.original_amount!,
+                                origCurr,
+                                t.fx_rate,
+                              )}
                             >
                               {hidden
                                 ? `${origCurr} ••••`
@@ -1229,7 +1234,12 @@ export function TransactionsPanel({
                           {showForeignPill && (
                             <span
                               className="tag-badge fx-pill"
-                              style={{ marginLeft: 6 }}
+                              style={{ marginInlineStart: 6 }}
+                              title={hidden ? undefined : formatOriginalCurrencyPill(
+                                t.original_amount!,
+                                origCurr,
+                                t.fx_rate,
+                              )}
                             >
                               {hidden
                                 ? `${origCurr} ••••`
