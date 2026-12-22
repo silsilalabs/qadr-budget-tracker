@@ -7,7 +7,6 @@
   "currency-picker-compact": "Modifier hook; the compact picker currently shares the base .currency-picker look.",
   "delete-transactions": "Dialog root hook; inner parts use the shared dialog classes.",
   "form-grid": "Form wrapper in the Net Worth editors; fields are styled by the shared modal form rules.",
-  "fx-pill": "Modifier on .tag-badge, which carries the styling.",
   "goal-dashboard-actions": "Wrapper around a single .text-button in the section title.",
   "highlight": "Modifier on .tab-count for the Suggestions tab badge.",
   "history-row": "Row hook in the recurring history table.",
