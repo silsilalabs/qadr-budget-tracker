@@ -51,7 +51,9 @@ import {
 /** Bump to make every device download its copy again (e.g. after a shape change). */
 const CORE_VERSION = 1;
 /** A "changed since" read this long means it's quicker to read the table again. */
-const DELTA_LIMIT = 2000;
+const DELTA_LIMIT = 5000;
+/** Rows per "changed since" page, at or under Supabase's default response cap. */
+const DELTA_PAGE = 1000;
 /** How often to compare ids with the server, which also finds rows newly shared with you. */
 const RECONCILE_EVERY_MS = 24 * 60 * 60_000;
 /** Don't re-read the same unchanged answer more often than this. */
@@ -161,6 +163,8 @@ export class OfflineEngine {
   private statusListeners = new Set<() => void>();
   private changeListeners = new Set<() => void>();
   private syncRun: Promise<void> | null = null;
+  /** The outbox change being sent right now. */
+  private inFlight: number | null = null;
   private syncAgain = false;
   private dirty = false;
   private served = new Set<string>();
@@ -468,9 +472,19 @@ export class OfflineEngine {
     await this.store?.deleteRows(table, ids);
   }
 
-  private async finishOp(op: OutboxOp) {
+  /**
+   * Drop a sent change. Later changes to the same row were made on top of it,
+   * so their starting point becomes the row the server now holds.
+   */
+  private async finishOp(op: OutboxOp, stored?: SyncRow | null) {
     this.ops = this.ops.filter((o) => o.seq !== op.seq);
     await this.store?.removeOp(op.seq!);
+    if (!stored) return;
+    for (const later of this.ops) {
+      if (later.table === op.table && later.id === op.id && later.status === "pending") {
+        await this.markOp(later, { base: stored });
+      }
+    }
   }
   private async markOp(op: OutboxOp, patch: Partial<OutboxOp>) {
     const next = { ...op, ...patch };
@@ -483,7 +497,10 @@ export class OfflineEngine {
     this.ops = await this.store.listOps();
     const blocked = new Set<string>();
     let changed = false;
-    for (const op of this.ops) {
+    for (const seq of this.ops.map((o) => o.seq!)) {
+      // Read the op afresh: an edit made since the loop started may have folded into it.
+      const op = this.ops.find((o) => o.seq === seq);
+      if (!op) continue;
       const key = `${op.table}:${op.id}`;
       if (op.status !== "pending") {
         blocked.add(key);
@@ -492,11 +509,12 @@ export class OfflineEngine {
       // A later change to a row waits behind that row's unsettled clash.
       if (blocked.has(key)) continue;
       const table = op.table as SyncTable;
+      this.inFlight = seq;
       try {
         if (op.kind === "insert") {
           const row = await this.inner.syncInsert(op.table, op.id, op.patch ?? {});
           await this.putRow(table, row);
-          await this.finishOp(op);
+          await this.finishOp(op, row);
         } else if (op.kind === "update") {
           await this.flushUpdate(op, table);
         } else {
@@ -513,6 +531,8 @@ export class OfflineEngine {
           error: e instanceof Error ? e.message : String(e),
         });
         blocked.add(key);
+      } finally {
+        this.inFlight = null;
       }
       this.refreshOpStatus();
     }
@@ -535,7 +555,7 @@ export class OfflineEngine {
       }
       if (decision.kind === "noop") {
         if (server) await this.putRow(table, server);
-        await this.finishOp(op);
+        await this.finishOp(op, server ?? null);
         return;
       }
       const row = await this.inner.syncUpdateIfUnchanged(
@@ -546,7 +566,7 @@ export class OfflineEngine {
       );
       if (row) {
         await this.putRow(table, row);
-        await this.finishOp(op);
+        await this.finishOp(op, row);
         return;
       }
       // Someone saved in between: look again.
@@ -588,8 +608,8 @@ export class OfflineEngine {
     await Promise.all(
       SYNC_TABLES.map(async (t) => {
         const local = this.table(t);
-        let rows = await this.inner.syncChangedRows(t, sinceWithOverlap(meta.cursors[t] ?? null), DELTA_LIMIT);
-        if (rows.length >= DELTA_LIMIT) {
+        let rows = await this.changedRows(t, sinceWithOverlap(meta.cursors[t] ?? null));
+        if (rows === null) {
           rows = await this.inner.syncAllRows(t);
           const fresh = new Map(rows.map((r) => [r.id, r]));
           const pendingInserts = new Set(this.ops.filter((o) => o.table === t && o.kind === "insert").map((o) => o.id));
@@ -642,6 +662,25 @@ export class OfflineEngine {
     if (changed) this.emitChange();
   }
 
+  /**
+   * Rows changed since `since`, page by page on (updated, id) so a server row
+   * cap or many rows sharing one timestamp can't stall the read. null when there
+   * are so many that reading the whole table is cheaper.
+   */
+  private async changedRows(t: SyncTable, since: string): Promise<SyncRow[] | null> {
+    const out: SyncRow[] = [];
+    let after: { updated: string; id: string } | undefined;
+    for (;;) {
+      const page = await this.inner.syncChangedRows(t, since, DELTA_PAGE, after);
+      out.push(...page);
+      if (!page.length || out.length >= DELTA_LIMIT) break;
+      const last = page[page.length - 1];
+      if (!last.updated) break;
+      after = { updated: last.updated, id: last.id };
+    }
+    return out.length >= DELTA_LIMIT ? null : out;
+  }
+
   /** Compare ids with the server: drop rows deleted there, fetch rows we're missing. */
   private async reconcile(): Promise<boolean> {
     let changed = false;
@@ -692,7 +731,8 @@ export class OfflineEngine {
 
   private async enqueue(op: OutboxOp) {
     const store = this.store!;
-    const plan = coalesce(this.ops, op);
+    // Never fold into the change being sent right now: its result would drop the new edit.
+    const plan = coalesce(this.ops.filter((o) => o.seq !== this.inFlight), op);
     for (const r of plan.replace) await store.putOp(r);
     for (const seq of plan.remove) await store.removeOp(seq);
     if (plan.add) await store.addOp(plan.add);
@@ -703,11 +743,14 @@ export class OfflineEngine {
 
   async save(table: Table, value: Record<string, unknown>, id?: string): Promise<SyncRow> {
     const t = table as SyncTable;
+    // One id for the record however many tries it takes, so a retry after a
+    // lost response finds the first attempt instead of adding a second copy.
+    const newId = id ? undefined : this.newId();
     if (!this.shouldQueue()) {
       try {
         const row = id
           ? ((await this.inner.save(table, value, id)) as unknown as SyncRow)
-          : await this.inner.syncInsert(table, this.newId(), value);
+          : await this.inner.syncInsert(table, newId!, value);
         await this.putRow(t, row);
         return row;
       } catch (e) {
@@ -715,13 +758,18 @@ export class OfflineEngine {
         this.setStatus({ online: false });
       }
     }
-    return this.queueSave(t, value, id);
+    return this.queueSave(t, value, id, newId);
   }
 
-  private async queueSave(table: SyncTable, value: Record<string, unknown>, id?: string) {
+  private async queueSave(
+    table: SyncTable,
+    value: Record<string, unknown>,
+    id?: string,
+    insertId?: string,
+  ) {
     const createdAt = new Date().toISOString();
     if (!id) {
-      const newId = this.newId();
+      const newId = insertId ?? this.newId();
       const patch = { ...value };
       delete patch.id;
       delete patch.created;
@@ -752,22 +800,20 @@ export class OfflineEngine {
     receiptFile: File | null | undefined,
     removeReceipt: boolean | undefined,
   ): Promise<Transaction> {
-    const withFiles = Boolean(receiptFile) || Boolean(removeReceipt);
-    if (!this.shouldQueue() || withFiles) {
-      try {
-        const row = await this.inner.saveTransactionWithReceipt(value, id, receiptFile, removeReceipt);
-        await this.putRow("transactions", row as unknown as SyncRow);
-        return row;
-      } catch (e) {
-        if (!isNetworkError(e)) throw e;
-        if (withFiles) {
-          throw new NetworkError("Receipts need a connection. Save without the receipt, or try again online.");
-        }
-        this.setStatus({ online: false });
-      }
+    // Without a file, a transaction saves like any other record (client id, queued on failure).
+    if (!receiptFile && !removeReceipt) {
+      return (await this.save("transactions", value, id)) as unknown as Transaction;
     }
-    return (await this.queueSave("transactions", value, id)) as unknown as Transaction;
+    try {
+      const row = await this.inner.saveTransactionWithReceipt(value, id, receiptFile, removeReceipt);
+      await this.putRow("transactions", row as unknown as SyncRow);
+      return row;
+    } catch (e) {
+      if (!isNetworkError(e)) throw e;
+      throw new NetworkError("Receipts need a connection. Save without the receipt, or try again online.");
+    }
   }
+
 
   async remove(table: Table, id: string) {
     const t = table as SyncTable;

@@ -76,12 +76,21 @@ class FakeServer {
   }
 
   // SyncSource.
-  async syncChangedRows(t: Table, since: string, limit: number) {
+  /** Like Supabase's default, no response holds more than this many rows. */
+  rowCap = 1000;
+  async syncChangedRows(t: Table, since: string, limit: number, after?: { updated: string; id: string }) {
     this.check("syncChangedRows");
+    const key = (r: SyncRow) => [Date.parse(r.updated!), r.id] as const;
+    const past = (r: SyncRow) => {
+      if (!after) return true;
+      const [u, id] = key(r);
+      const au = Date.parse(after.updated);
+      return u > au || (u === au && id > after.id);
+    };
     return [...this.table(t).values()]
-      .filter((r) => Date.parse(r.updated!) >= Date.parse(since))
-      .sort((a, b) => Date.parse(a.updated!) - Date.parse(b.updated!))
-      .slice(0, limit)
+      .filter((r) => Date.parse(r.updated!) >= Date.parse(since) && past(r))
+      .sort((a, b) => key(a)[0] - key(b)[0] || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
+      .slice(0, Math.min(limit, this.rowCap))
       .map((r) => ({ ...r }));
   }
   async syncAllRows(t: Table) {
@@ -393,6 +402,68 @@ test("signing out forgets the device copy unless changes still wait", async () =
   await engine.save("transactions", { ...tx("t-1"), amount: 5 }, "t-1");
   await engine.signOut();
   assert.equal((await store.listOps()).length, 1, "the waiting change is kept for next sign-in");
+});
+
+test("an edit made while an earlier change is uploading is still sent", async () => {
+  const { server, engine, goOffline, goOnline } = setup();
+  server.put("transactions", tx("t-1"));
+  await engine.loadCore(USER);
+  goOffline();
+  await engine.save("transactions", { ...tx("t-1"), amount: 2000 }, "t-1");
+  goOnline();
+  // Hold the first upload until a second edit has been made.
+  const realUpdate = server.syncUpdateIfUnchanged.bind(server);
+  let release!: () => void;
+  const gate = new Promise<void>((r) => (release = r));
+  let held = false;
+  server.syncUpdateIfUnchanged = async (...args) => {
+    if (!held) {
+      held = true;
+      await gate;
+    }
+    return realUpdate(...args);
+  };
+  const running = engine.sync();
+  await new Promise((r) => setTimeout(r, 10));
+  await engine.save("transactions", { ...tx("t-1"), amount: 3000 }, "t-1");
+  release();
+  await running;
+  await engine.sync();
+  assert.equal(server.table("transactions").get("t-1")?.amount, 3000);
+  assert.equal(engine.getStatus().pending, 0);
+});
+
+test("a save whose response is lost is retried with the same id, not added twice", async () => {
+  const { server, engine } = setup();
+  await engine.loadCore(USER);
+  const realInsert = server.syncInsert.bind(server);
+  let first = true;
+  server.syncInsert = async (t, id, value) => {
+    const row = await realInsert(t, id, value);
+    if (first) {
+      first = false;
+      throw new NetworkError(); // stored, but the answer never arrived
+    }
+    return row;
+  };
+  const saved = await engine.save("transactions", { ...tx(""), id: undefined, payee: "Once" });
+  await engine.sync();
+  const copies = [...server.table("transactions").values()].filter((r) => r.payee === "Once");
+  assert.equal(copies.length, 1);
+  assert.equal(copies[0].id, saved.id);
+});
+
+test("more changed rows than one response holds, all with one timestamp, all arrive", async () => {
+  const { server, engine } = setup();
+  await engine.loadCore(USER);
+  const stamp = new Date(server.clock + 1000).toISOString();
+  for (let i = 0; i < 1500; i++) {
+    const id = `20000000-0000-4000-8000-${String(i).padStart(12, "0")}`;
+    server.table("transactions").set(id, { ...tx(id), updated: stamp } as SyncRow);
+  }
+  await engine.sync();
+  const ledger = await engine.loadCore(USER);
+  assert.equal(ledger.transactions.length, 1500);
 });
 
 test("helpers: patch, coalesce, overlay, merge", () => {

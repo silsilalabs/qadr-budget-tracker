@@ -55,7 +55,11 @@ const FAKE_BACKEND = `
     async saveTransactionWithReceipt(value, id) { return this.save("transactions", value, id); },
     async remove(t, id) { call("remove"); write(t, (list, db) => { db.tombstones.push({ table_name: "qadr_" + t, row_id: id, deleted_at: tick(db) }); return list.filter((r) => r.id !== id); }); },
     async removeMany(t, ids, progress) { for (const id of ids) await this.remove(t, id); progress?.(ids); },
-    async syncChangedRows(t, since) { call("syncChangedRows"); return rows(t).filter((r) => Date.parse(r.updated) >= Date.parse(since)); },
+    async syncChangedRows(t, since, limit, after) {
+      call("syncChangedRows");
+      if (after) return [];
+      return rows(t).filter((r) => Date.parse(r.updated) >= Date.parse(since));
+    },
     async syncAllRows(t) { call("syncAllRows"); return rows(t); },
     async syncIds(t) { call("syncIds"); return rows(t).map((r) => r.id); },
     async syncRowsById(t, ids) { call("syncRowsById"); return rows(t).filter((r) => ids.includes(r.id)); },

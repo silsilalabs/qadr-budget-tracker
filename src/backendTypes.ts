@@ -277,8 +277,16 @@ export type SyncTombstone = { table_name: string; row_id: string; deleted_at: st
  * offers them; without them the app works online-only as before.
  */
 export interface SyncSource {
-  /** Rows of `table` changed at or after `since` (ISO time), oldest first, at most `limit`. */
-  syncChangedRows(table: Table, since: string, limit: number): Promise<SyncRow[]>;
+  /**
+   * Rows of `table` changed at or after `since` (ISO time), ordered by
+   * (updated, id), at most `limit`; with `after`, only rows past that position.
+   */
+  syncChangedRows(
+    table: Table,
+    since: string,
+    limit: number,
+    after?: { updated: string; id: string },
+  ): Promise<SyncRow[]>;
   /** Every row of `table`, read in keyset pages. */
   syncAllRows(table: Table): Promise<SyncRow[]>;
   /** Every visible id of `table`, without row data. */

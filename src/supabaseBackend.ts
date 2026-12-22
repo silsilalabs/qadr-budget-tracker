@@ -273,6 +273,11 @@ interface SupabaseLikeError {
   status?: number;
 }
 
+/** A timestamp quoted for a PostgREST or() filter (it contains ":" and "+"). */
+function pgrstValue(value: string): string {
+  return `"${value.replace(/"/g, '\\"')}"`;
+}
+
 function isMissingRelationError(
   err: SupabaseLikeError | null | undefined,
   status?: number,
@@ -1724,12 +1729,20 @@ export class SupabaseBackend implements QadrBackend, SyncSource {
     return normalizeRecord(table, row as RecordTypes[typeof table]) as unknown as SyncRow;
   }
 
-  async syncChangedRows(table: Table, since: string, limit: number): Promise<SyncRow[]> {
+  async syncChangedRows(
+    table: Table,
+    since: string,
+    limit: number,
+    after?: { updated: string; id: string },
+  ): Promise<SyncRow[]> {
     if (!this.session) throw new Error("Please sign in.");
-    const { data, error, status } = await this.client
-      .from(`qadr_${table}`)
-      .select("*")
-      .gte("updated", since)
+    let query = this.client.from(`qadr_${table}`).select("*").gte("updated", since);
+    if (after) {
+      query = query.or(
+        `updated.gt.${pgrstValue(after.updated)},and(updated.eq.${pgrstValue(after.updated)},id.gt.${after.id})`,
+      );
+    }
+    const { data, error, status } = await query
       .order("updated", { ascending: true })
       .order("id", { ascending: true })
       .limit(limit);
@@ -1777,25 +1790,29 @@ export class SupabaseBackend implements QadrBackend, SyncSource {
   async syncTombstones(since: string): Promise<SyncTombstone[] | null> {
     if (!this.session) throw new Error("Please sign in.");
     const out: SyncTombstone[] = [];
-    let from = since;
-    let seen = new Set<string>();
+    let after: { deleted_at: string; id: number } | null = null;
     for (;;) {
-      const { data, error, status } = await this.client
+      let query = this.client
         .from("qadr_sync_tombstones")
-        .select("table_name,row_id,deleted_at")
-        .gte("deleted_at", from)
+        .select("id,table_name,row_id,deleted_at")
+        .gte("deleted_at", since);
+      if (after) {
+        const at = pgrstValue(after.deleted_at);
+        query = query.or(`deleted_at.gt.${at},and(deleted_at.eq.${at},id.gt.${after.id})`);
+      }
+      const { data, error, status } = await query
         .order("deleted_at", { ascending: true })
+        .order("id", { ascending: true })
         .limit(1000);
       if (error) {
         if (isMissingRelationError(error, status)) return null;
         throw this.toError(error, status);
       }
-      const rows = (data ?? []) as SyncTombstone[];
-      const fresh = rows.filter((r) => !seen.has(`${r.table_name}:${r.row_id}`));
-      out.push(...fresh);
-      if (rows.length < 1000 || !fresh.length) break;
-      from = rows[rows.length - 1].deleted_at;
-      seen = new Set(rows.filter((r) => r.deleted_at === from).map((r) => `${r.table_name}:${r.row_id}`));
+      const rows = (data ?? []) as Array<SyncTombstone & { id: number }>;
+      if (!rows.length) break;
+      for (const { id: _id, ...rest } of rows) out.push(rest);
+      const last = rows[rows.length - 1];
+      after = { deleted_at: last.deleted_at, id: last.id };
     }
     return out;
   }
