@@ -63,13 +63,12 @@
   max-width: calc(100vw - 30px);
 }
 
-/* The currency picker spaces itself like the library fields beside it. */
+/* The currency label sits over its dropdown like the library fields' labels. */
 .quick-add-currency {
   flex: 1;
   display: flex;
   flex-direction: column;
   gap: 6px;
-  margin-bottom: 18px;
 }
 
 .quick-add-form {
