@@ -138,6 +138,8 @@ export const helpEn = {
     "Each budget bar compares this month's expenses in your main currency against your target, showing the remaining amount or how much you are over.",
   "help.art.budgets-vs-actual.b2":
     "If you have foreign-currency transactions with estimated rates, Budgets notes how many estimated amounts are included until you confirm them.",
+  "help.art.budgets-vs-actual.b3":
+    "Tick \"Carry what's left into next month\" on a budget to roll its leftovers forward. Unspent money is added to next month's limit and overspending is taken from it. The carry continues while each month has a budget with this on, and starts fresh after a gap.",
 
   "help.art.recurring.title": "Recurring bills & suggestions",
   "help.art.recurring.summary":
@@ -443,6 +445,8 @@ export const helpAr: Record<keyof typeof helpEn, string> = {
     "يقارن كل شريط ميزانية مصروفات هذا الشهر بالعملة الرئيسية مع سقفك المحدد ويعرض المتبقي أو مقدار التجاوز.",
   "help.art.budgets-vs-actual.b2":
     "إذا كانت لديك معاملات بعملات أجنبية بأسعار تقديرية، يوضح قسم الميزانيات عدد المبالغ التقديرية المشمولة حتى تؤكدها.",
+  "help.art.budgets-vs-actual.b3":
+    "فعّل \"ترحيل المتبقي إلى الشهر التالي\" في الميزانية لنقل ما تبقى منها. يُضاف المبلغ غير المصروف إلى حد الشهر التالي، ويُخصم منه ما تجاوزته. يستمر الترحيل ما دامت لكل شهر ميزانية مفعّل فيها هذا الخيار، ويبدأ من جديد بعد أي انقطاع.",
 
   "help.art.recurring.title": "المدفوعات المتكررة والاقتراحات",
   "help.art.recurring.summary":

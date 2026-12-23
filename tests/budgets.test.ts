@@ -9,6 +9,7 @@ import {
   budgetStatus,
   isMonth,
   monthsBetween,
+  rolloverChain,
   unbudgetedCategories,
   validateBudget,
 } from "../src/budgets.ts";
@@ -221,6 +222,98 @@ test("budgetReport sums budgets per month and counts only expenses in budgeted m
   );
   assert.equal(over.rows[0].status, "over");
   assert.equal(over.rows[0].remaining, -1);
+});
+
+test("rollover carries leftovers and overspending into the next month", () => {
+  const budgets: Budget[] = [
+    { id: "r1", category_id: "food", amount: 100000, start_month: "2026-01", end_month: "2026-02", rollover: true },
+    // A new amount from March keeps the run going because it also rolls over.
+    { id: "r2", category_id: "food", amount: 50000, start_month: "2026-03", end_month: null, rollover: true },
+    { id: "plain", category_id: "fun", amount: 20000, start_month: "2026-01", end_month: null },
+  ];
+  const l = ledger(budgets, [
+    tx("t1", "expense", 60000, "food", "2026-01-10"), // 40,000 left
+    tx("t2", "expense", 130000, "food", "2026-02-03"), // 30,000 over
+    tx("t3", "expense", 5000, "food", "2026-03-03"),
+    tx("t4", "expense", 5000, "fun", "2026-01-03"),
+    tx("t5", "income", 999999, "food", "2026-01-04"),
+  ]);
+  const jan = budgetReport(l, "2026-01", "2026-01").rows.find((r) => r.category.id === "food")!;
+  assert.equal(jan.carried, 0);
+  assert.equal(jan.budget, 100000);
+
+  const feb = budgetReport(l, "2026-02", "2026-02").rows.find((r) => r.category.id === "food")!;
+  assert.equal(feb.carried, 40000);
+  assert.equal(feb.budget, 140000);
+  assert.equal(feb.remaining, 10000);
+  assert.equal(feb.status, "near");
+
+  const mar = budgetReport(l, "2026-03", "2026-03");
+  const food = mar.rows.find((r) => r.category.id === "food")!;
+  assert.equal(food.carried, 10000); // 40,000 left in Jan, then 30,000 over in Feb
+  assert.equal(food.budget, 60000);
+  assert.equal(food.actual, 5000);
+  // A budget without rollover never carries anything.
+  assert.equal(mar.rows.find((r) => r.category.id === "fun")!.carried, 0);
+  assert.equal(mar.rows.find((r) => r.category.id === "fun")!.budget, 20000);
+  // Earlier months only feed the carry; they never count as this month's spending.
+  assert.equal(mar.totalActual, 5000);
+  assert.equal(mar.unbudgeted, 0);
+  assert.equal(mar.totalBudget, 80000);
+
+  // A range carries into its first month only; later months are inside it.
+  const febMar = budgetReport(l, "2026-02", "2026-03").rows.find((r) => r.category.id === "food")!;
+  assert.equal(febMar.carried, 40000);
+  assert.equal(febMar.budget, 40000 + 100000 + 50000);
+
+  // Overspending can leave nothing to spend.
+  const deep = ledger(
+    [{ id: "d", category_id: "food", amount: 1000, start_month: "2026-01", end_month: null, rollover: true }],
+    [tx("x", "expense", 5000, "food", "2026-01-02"), tx("y", "expense", 10, "food", "2026-02-02")],
+  );
+  const deepFeb = budgetReport(deep, "2026-02", "2026-02").rows[0];
+  assert.equal(deepFeb.carried, -4000);
+  assert.equal(deepFeb.budget, -3000);
+  assert.equal(deepFeb.status, "over");
+});
+
+test("estimated amounts that feed a carried leftover are counted", () => {
+  const budgets: Budget[] = [
+    { id: "r", category_id: "food", amount: 1000, start_month: "2026-01", end_month: null, rollover: true },
+    { id: "p", category_id: "fun", amount: 1000, start_month: "2026-01", end_month: null },
+  ];
+  const est = (t: Transaction): Transaction => ({ ...t, fx_status: "estimated" });
+  const l = ledger(budgets, [
+    est(tx("a", "expense", 100, "food", "2026-01-05")), // feeds February's carry
+    est(tx("b", "expense", 100, "fun", "2026-01-05")), // no rollover, so it doesn't
+  ]);
+  assert.equal(budgetReport(l, "2026-02", "2026-02").estimatedCount, 1);
+});
+
+test("a gap or a budget without rollover starts the carry fresh", () => {
+  const budgets: Budget[] = [
+    { id: "a", category_id: "food", amount: 100, start_month: "2026-01", end_month: "2026-01", rollover: true },
+    // No budget in February.
+    { id: "b", category_id: "food", amount: 100, start_month: "2026-03", end_month: "2026-04", rollover: true },
+    { id: "c", category_id: "food", amount: 100, start_month: "2026-05", end_month: "2026-05" },
+    { id: "d", category_id: "food", amount: 100, start_month: "2026-06", end_month: null, rollover: true },
+  ];
+  assert.deepEqual(rolloverChain(budgets, "food", "2026-03"), []);
+  assert.deepEqual(rolloverChain(budgets, "food", "2026-04").map((x) => x.month), ["2026-03"]);
+  assert.deepEqual(rolloverChain(budgets, "food", "2026-05"), []); // rollover off this month
+  assert.deepEqual(rolloverChain(budgets, "food", "2026-06"), []); // May had it off
+  assert.deepEqual(rolloverChain(budgets, "food", "2026-08").map((x) => x.month), ["2026-07", "2026-06"]);
+  const l = ledger(budgets, [tx("t", "expense", 30, "food", "2026-03-05")]);
+  assert.equal(budgetReport(l, "2026-04", "2026-04").rows[0].carried, 70);
+  assert.equal(budgetReport(l, "2026-05", "2026-05").rows[0].carried, 0);
+});
+
+test("budget rollover migration adds an off-by-default column", async () => {
+  const sql = await readFile(
+    new URL("../supabase/migrations/20261229000100_budget_rollover.sql", import.meta.url),
+    "utf8",
+  );
+  assert.match(sql, /add column if not exists rollover boolean not null default false/);
 });
 
 test("budgetStatus thresholds and unbudgeted categories", () => {

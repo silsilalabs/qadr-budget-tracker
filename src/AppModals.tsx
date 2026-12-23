@@ -710,6 +710,7 @@ export function AppModals({
           ledger={ledger}
           item={budgetModal.item}
           draft={budgetModal.draft}
+          allowRollover={demo || backend?.kind === "supabase"}
           busy={busy}
           onClose={() => {
             if (!busy) setBudgetModal(null);

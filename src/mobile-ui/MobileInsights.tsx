@@ -568,6 +568,8 @@ export function MobileInsights({
                           </div>
                           <div className="m-num" style={{ fontSize: 11, color: "var(--m-muted)" }}>
                             {fmt(row.actual)} / {fmt(row.budget)}
+                            {row.carried > 0 && ` · ${fmt(row.carried)} ${uiText("carried over")}`}
+                            {row.carried < 0 && ` · ${fmt(-row.carried)} ${uiText("overspent earlier, taken from this month")}`}
                           </div>
                         </div>
                       </div>

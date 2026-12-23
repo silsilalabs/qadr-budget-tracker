@@ -1059,6 +1059,8 @@ export function normalizeRecord<K extends Table>(
       end_month: b.end_month || null,
       ...(b.household_id ? { household_id: b.household_id } : {}),
       ...(typeof b.sort_order === "number" ? { sort_order: b.sort_order } : {}),
+      // A false value still tells the editor the rollover column exists.
+      ...(typeof b.rollover === "boolean" ? { rollover: b.rollover } : {}),
     } as RecordTypes[K];
   }
   if (table === "household_members") {
