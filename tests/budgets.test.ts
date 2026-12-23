@@ -277,6 +277,19 @@ test("rollover carries leftovers and overspending into the next month", () => {
   assert.equal(deepFeb.status, "over");
 });
 
+test("estimated amounts that feed a carried leftover are counted", () => {
+  const budgets: Budget[] = [
+    { id: "r", category_id: "food", amount: 1000, start_month: "2026-01", end_month: null, rollover: true },
+    { id: "p", category_id: "fun", amount: 1000, start_month: "2026-01", end_month: null },
+  ];
+  const est = (t: Transaction): Transaction => ({ ...t, fx_status: "estimated" });
+  const l = ledger(budgets, [
+    est(tx("a", "expense", 100, "food", "2026-01-05")), // feeds February's carry
+    est(tx("b", "expense", 100, "fun", "2026-01-05")), // no rollover, so it doesn't
+  ]);
+  assert.equal(budgetReport(l, "2026-02", "2026-02").estimatedCount, 1);
+});
+
 test("a gap or a budget without rollover starts the carry fresh", () => {
   const budgets: Budget[] = [
     { id: "a", category_id: "food", amount: 100, start_month: "2026-01", end_month: "2026-01", rollover: true },

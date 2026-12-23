@@ -194,12 +194,16 @@ export function budgetReport(
   // Earlier months whose leftovers carry into the first month of the range.
   const chains = new Map<string, { month: string; budget: Budget }[]>();
   const carryMonths = new Set<string>();
+  const carryKeys = new Set<string>();
   if (months.length) {
     for (const category of ledger.categories) {
       const chain = rolloverChain(budgets, category.id, months[0]);
       if (!chain.length) continue;
       chains.set(category.id, chain);
-      for (const link of chain) carryMonths.add(link.month);
+      for (const link of chain) {
+        carryMonths.add(link.month);
+        carryKeys.add(`${category.id}|${link.month}`);
+      }
     }
   }
   const expenses = ledger.transactions.filter(
@@ -223,7 +227,15 @@ export function budgetReport(
     const included = options?.includePart
       ? converted.parts.filter((part) => options.includePart!(t, part.category_id))
       : converted.parts;
-    if (inRange && converted.estimated && included.length) estimatedCount++;
+    // An estimated amount counts when it is in the range, or when it feeds
+    // a carried leftover, since both change what the page shows.
+    if (
+      converted.estimated &&
+      included.some(
+        (part) => inRange || carryKeys.has(`${part.category_id ?? ""}|${monthKey}`),
+      )
+    )
+      estimatedCount++;
     for (const part of included) {
       const key = `${part.category_id ?? ""}|${monthKey}`;
       spentByKey.set(key, (spentByKey.get(key) ?? 0) + part.amount);
