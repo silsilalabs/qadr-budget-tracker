@@ -147,7 +147,7 @@
 }
 .web-workspace :is(.web-net-worth-card, .web-review-card) h2 { font-size: var(--sl-text-xl); color: var(--text); font-weight: 750; }
 .web-workspace :is(.web-net-worth-card, .web-review-card) p { color: var(--web-muted); font-size: var(--sl-text-base); line-height: 1.5; }
-.web-workspace .web-net-worth-card .web-net-worth-gap { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; margin-block-start: 6px; font-size: var(--sl-text-sm); }
+.web-workspace .web-net-worth-card .web-net-worth-gap { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sl-space-1) var(--sl-space-2); margin-block-start: var(--sl-space-2); font-size: var(--sl-text-sm); }
 .web-workspace .web-net-worth-amount { display: block; margin-block: 4px; font: 800 clamp(25px, 3.7vw, 51px)/1.08 var(--sl-font-ui); letter-spacing: -.055em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .web-workspace .web-review-heading { display: flex; align-items: center; gap: 8px; }
 .web-workspace .web-review-heading svg { flex: none; color: var(--accent); }

@@ -341,6 +341,7 @@ export function MobileAppShell({
           onAddAccount={onAddScopedAccount}
           onOpenSmsReview={() => onNavigate("SmsReview")}
           onOpenNetWorth={() => onNavigate("Net Worth")}
+          householdScope={householdScope}
           onSelectTransaction={onSelectTx}
           onExitDemo={onSignOut}
           onRetry={onRetry}

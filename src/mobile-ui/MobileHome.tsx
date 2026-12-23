@@ -64,6 +64,7 @@ export function MobileHome({
   onOpenInsights,
   onOpenAccounts,
   onOpenNetWorth,
+  householdScope = false,
   onAddAccount,
   onOpenSmsReview,
   onSelectTransaction,
@@ -94,6 +95,8 @@ export function MobileHome({
   onOpenInsights: () => void;
   onOpenAccounts: () => void;
   onOpenNetWorth?: () => void;
+  /** A household workspace: its Net Worth page leaves out personal tracked items, so this does too. */
+  householdScope?: boolean;
   onAddAccount?: () => void;
   onOpenSmsReview: () => void;
   onSelectTransaction: (tx: Transaction) => void;
@@ -140,13 +143,14 @@ export function MobileHome({
   // Say why this differs from the Net Worth page, which adds tracked assets and off-budget accounts.
   const worthGap = useMemo(() => {
     if (hidden || !latestBalance || latestBalance.unavailable || !ledger.net_worth_items) return null;
-    const full = computeNetWorthSummary(ledger.accounts, ledger.transactions, ledger.net_worth_items, today(), {
+    const items = householdScope ? [] : ledger.net_worth_items;
+    const full = computeNetWorthSummary(ledger.accounts, ledger.transactions, items, today(), {
       reportingCurrency: repCurr,
       inclusions: ledger.net_worth_account_inclusions ?? [],
     });
-    return netWorthGap(latestBalance.amount, full.netWorth, ledger.net_worth_items.length,
+    return netWorthGap(latestBalance.amount, full.netWorth, items.length,
       Math.max(0, ledger.accounts.length - stats.accounts.length));
-  }, [hidden, latestBalance, ledger, stats.accounts.length, repCurr]);
+  }, [hidden, latestBalance, ledger, householdScope, stats.accounts.length, repCurr]);
 
   const netDelta = summary.income - summary.expense;
   const savingsRatePct =

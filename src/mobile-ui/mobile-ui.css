@@ -1840,7 +1840,7 @@ body.is-apk-mode dialog.modal :is(input:not([type=checkbox]):not([type=radio]), 
 .m-worth-gap {
   display: block;
   inline-size: 100%;
-  margin-block: 6px 2px;
+  margin-block: var(--sl-space-2) var(--sl-space-1);
   padding: 0;
   border: 0;
   background: none;
