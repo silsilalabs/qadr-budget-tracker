@@ -12,6 +12,8 @@ async function openDemo(page: Page) {
 async function goTo(page: Page, name: string) {
   await page.locator("aside").getByRole("button", { name, exact: true }).first().click();
   await expect(page.getByRole("heading", { name, exact: true }).first()).toBeVisible();
+  // Pages load their code on first visit; wait until the page itself is drawn.
+  await expect(page.locator(".loading-inline")).toHaveCount(0);
 }
 
 // The demo uses the compact layout: one row per category.

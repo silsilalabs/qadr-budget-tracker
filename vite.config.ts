@@ -56,4 +56,36 @@ function precacheList(): Plugin {
 export default defineConfig({
   plugins: [silsilaLocales(), react(), brandHtml(), legalPages(), precacheList()],
   server: { allowedHosts: ["terminal.local"] },
+  build: {
+    rolldownOptions: {
+      output: {
+        // Libraries change far less often than the app, so they get their own
+        // files and stay cached in the browser across app updates.
+        codeSplitting: {
+          groups: [
+            {
+              name: "vendor-react",
+              test: /node_modules[\\/](react|react-dom|scheduler)[\\/]/,
+              priority: 30,
+            },
+            {
+              name: "vendor-ui",
+              test: /node_modules[\\/](react-aria|react-aria-components|react-stately|@react-aria|@react-stately|@react-types|@internationalized|@silsilalabs)[\\/]/,
+              priority: 20,
+            },
+            {
+              name: "vendor-icons",
+              test: /node_modules[\\/]lucide-react[\\/]/,
+              priority: 20,
+            },
+            {
+              name: "vendor-supabase",
+              test: /node_modules[\\/]@supabase[\\/]/,
+              priority: 20,
+            },
+          ],
+        },
+      },
+    },
+  },
 });

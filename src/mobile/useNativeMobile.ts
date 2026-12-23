@@ -9,10 +9,7 @@ import { loadMap } from "../ledger/mapping";
 import type { LearningStore } from "../ledger/learningStore";
 import { platformBridge, type NativeAuthRegistration } from "./platformBridge";
 import type { SmsAccountLink } from "./smsLinks";
-import {
-  collectExistingDedupeKeys,
-  type SmsEngineContext,
-} from "./smsPipeline";
+import type { SmsEngineContext } from "./smsPipeline";
 
 /**
  * Coordinates Capacitor native mobile lifecycle hooks:
@@ -84,10 +81,12 @@ export function useNativeMobile({
 
     void (async () => {
       try {
-        const [modelState, learnData, learnedTemplates] = await Promise.all([
+        // The SMS engine only runs on the phone, so it stays out of the web download.
+        const [modelState, learnData, learnedTemplates, { collectExistingDedupeKeys }] = await Promise.all([
           loadLedgerModel(),
           learningStore.load(categoryIds).catch(() => null),
           platformBridge.getLearnedTemplates(ownerKey).catch(() => []),
+          import("./smsPipeline"),
         ]);
         if (!active) return;
         const baseMap = loadMap(owner, ledger.categories).map;

@@ -1,0 +1,45 @@
+/* Recovery screen shown when part of the app crashes or can't load (src/CrashScreen.tsx). */
+.crash-screen {
+  display: grid;
+  gap: var(--sl-space-4);
+  justify-items: center;
+  max-inline-size: 36rem;
+  margin-inline: auto;
+  padding-block: var(--sl-space-6);
+  padding-inline: var(--sl-space-4);
+}
+
+.crash-screen-full {
+  min-block-size: 100dvh;
+  align-content: center;
+}
+
+.crash-state {
+  inline-size: 100%;
+}
+
+.crash-details {
+  inline-size: 100%;
+  display: grid;
+  gap: var(--sl-space-2);
+  justify-items: start;
+  color: var(--sl-muted);
+}
+
+.crash-details summary {
+  cursor: pointer;
+}
+
+.crash-details pre {
+  inline-size: 100%;
+  max-block-size: 14rem;
+  overflow: auto;
+  margin: 0;
+  padding: var(--sl-space-3);
+  border-radius: var(--sl-radius-control);
+  background: var(--sl-sunken);
+  font-size: 0.75rem;
+  white-space: pre-wrap;
+  word-break: break-word;
+  text-align: start;
+}

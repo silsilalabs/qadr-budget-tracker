@@ -1,9 +1,11 @@
 import { Suspense, lazy, useState, useEffect, type ComponentProps, type ReactNode } from "react";
+import { lazyComponent } from "./lazyComponent";
 import type { ChapterId } from "./onboarding/onboardingState";
 import { planAccountDeletion } from "./accountDeletion";
-import { BulkEdit } from "./BulkEdit";
+const BulkEdit = lazyComponent(() => import("./BulkEdit").then((m) => m.BulkEdit));
 import type { MoveRequest } from "./moveToHomePlan";
-import { BudgetEditorModal, type BudgetDraft } from "./BudgetsView";
+import type { BudgetDraft } from "./BudgetsView";
+const BudgetEditorModal = lazyComponent(() => import("./BudgetsView").then((m) => m.BudgetEditorModal));
 import { planCategoryDeletion } from "./categoryDeletion";
 import {
   backend,
@@ -12,14 +14,14 @@ import {
   type Session,
 } from "./client";
 import type { ImportTransaction } from "./csv";
-import { DataBackup } from "./DataBackup";
-import { ImportHistory } from "./ImportHistory";
+const DataBackup = lazyComponent(() => import("./DataBackup").then((m) => m.DataBackup));
+const ImportHistory = lazyComponent(() => import("./ImportHistory").then((m) => m.ImportHistory));
 import type { ImportBatchInfo } from "./useImportAndBulk";
 import type { QadrBackup, RestoreMode } from "./backup";
-import { DeleteAccountDialog } from "./DeleteAccount";
-import { DeleteCategoriesDialog } from "./DeleteCategories";
-import { DeleteMoneyAccountDialog } from "./DeleteMoneyAccount";
-import { DeleteTransactionsDialog } from "./DeleteTransactions";
+const DeleteAccountDialog = lazyComponent(() => import("./DeleteAccount").then((m) => m.DeleteAccountDialog));
+const DeleteCategoriesDialog = lazyComponent(() => import("./DeleteCategories").then((m) => m.DeleteCategoriesDialog));
+const DeleteMoneyAccountDialog = lazyComponent(() => import("./DeleteMoneyAccount").then((m) => m.DeleteMoneyAccountDialog));
+const DeleteTransactionsDialog = lazyComponent(() => import("./DeleteTransactions").then((m) => m.DeleteTransactionsDialog));
 import {
   accountCurrency,
   emptyLedger,
@@ -35,20 +37,19 @@ import {
   type TransactionRule,
   type UserSettings,
 } from "./domain";
-import { ConfirmAmountsModal } from "./ConfirmAmountsModal";
-import {
-  Editor,
-  type AttributedPersonalExpenseSave,
-  type EditorModalState,
-} from "./EditorModal";
+const ConfirmAmountsModal = lazyComponent(() => import("./ConfirmAmountsModal").then((m) => m.ConfirmAmountsModal));
+import type { AttributedPersonalExpenseSave, EditorModalState } from "./EditorModal";
+const Editor = lazyComponent(() => import("./EditorModal").then((m) => m.Editor));
 import type { OwnedHouseholdData } from "./householdWorkspaces";
 import type { LedgerScope } from "./scope";
-import { RulesManagerModal } from "./RulesManager";
-import { ConfirmOccurrenceModal, RecurringEditorModal } from "./RecurringView";
-import { NotificationSettings } from "./NotificationSettings";
-import { SettingsDialog } from "./Settings";
-import { TeachSmsModal, type TeachSmsTarget } from "./TeachSmsModal";
-import { UnparsedSmsModal } from "./UnparsedSmsModal";
+const RulesManagerModal = lazyComponent(() => import("./RulesManager").then((m) => m.RulesManagerModal));
+const ConfirmOccurrenceModal = lazyComponent(() => import("./RecurringView").then((m) => m.ConfirmOccurrenceModal));
+const RecurringEditorModal = lazyComponent(() => import("./RecurringView").then((m) => m.RecurringEditorModal));
+const NotificationSettings = lazyComponent(() => import("./NotificationSettings").then((m) => m.NotificationSettings));
+const SettingsDialog = lazyComponent(() => import("./Settings").then((m) => m.SettingsDialog));
+import type { TeachSmsTarget } from "./TeachSmsModal";
+const TeachSmsModal = lazyComponent(() => import("./TeachSmsModal").then((m) => m.TeachSmsModal));
+const UnparsedSmsModal = lazyComponent(() => import("./UnparsedSmsModal").then((m) => m.UnparsedSmsModal));
 import { planTransactionDeletion } from "./transactionDeletion";
 import type {
   InboxDryRunSenderStats,

@@ -29,13 +29,12 @@ import type {
 } from "../domain";
 import { defaultUserSettings, reportingCurrency } from "../domain";
 import { useLocale } from "../i18n";
-import {
-  AccountsSetupForm,
-  BasicsSetupForm,
-  BudgetsSetupForm,
-  CategoriesSetupForm,
-  FinishSummaryForm,
-} from "./OnboardingForms";
+const AccountsSetupForm = lazyComponent(() => import("./OnboardingForms").then((m) => m.AccountsSetupForm));
+const BasicsSetupForm = lazyComponent(() => import("./OnboardingForms").then((m) => m.BasicsSetupForm));
+const BudgetsSetupForm = lazyComponent(() => import("./OnboardingForms").then((m) => m.BudgetsSetupForm));
+const CategoriesSetupForm = lazyComponent(() => import("./OnboardingForms").then((m) => m.CategoriesSetupForm));
+const FinishSummaryForm = lazyComponent(() => import("./OnboardingForms").then((m) => m.FinishSummaryForm));
+import { lazyComponent } from "../lazyComponent";
 import {
   completeOnboarding,
   dismissOnboardingTip,
