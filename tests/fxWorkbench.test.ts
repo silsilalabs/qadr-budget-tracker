@@ -64,12 +64,13 @@ test("fxProvenance separates user-confirmed rates from provider estimates", () =
 test("filterFxRows filters by status, currency, source and date range", () => {
   const ids = (f: Partial<typeof DEFAULT_FX_FILTERS>) =>
     filterFxRows(rows, { ...DEFAULT_FX_FILTERS, ...f }).map((r) => r.tx.id);
-  assert.deepEqual(ids({}), ["awaiting", "pending", "jpyacct", "usdacct"]);
+  assert.deepEqual(ids({}), ["awaiting", "pending"]);
   assert.deepEqual(ids({ status: "all" }).length, 5);
   assert.deepEqual(ids({ status: "all", currency: "EUR" }), ["awaiting", "confirmed"]);
-  assert.deepEqual(ids({ currency: "USD" }), ["usdacct"]);
+  assert.deepEqual(ids({ status: "all", currency: "USD" }), ["usdacct"]);
   assert.deepEqual(ids({ source: "bank_sms" }), ["pending"]);
-  assert.deepEqual(ids({ from: "2026-11-03", to: "2026-11-04" }), ["pending", "jpyacct"]);
+  assert.deepEqual(ids({ status: "all", from: "2026-11-03", to: "2026-11-04" }), ["pending", "jpyacct"]);
+  assert.deepEqual(ids({ from: "2026-11-03", to: "2026-11-04" }), ["pending"]);
 });
 
 test("buildFxCorrectionPatch keeps the original amount and marks the rate user-confirmed", () => {

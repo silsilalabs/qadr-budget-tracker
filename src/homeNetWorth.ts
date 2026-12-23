@@ -100,3 +100,37 @@ export function homeNetWorthSeries(
   }
   return points;
 }
+
+/**
+ * Home shows net worth for budget accounts only. When the full net worth
+ * (with off-budget accounts and tracked assets and debts) differs, this says
+ * how much it is and what it adds, so the two figures never appear unexplained.
+ */
+export interface NetWorthGap {
+  fullAmount: number;
+  trackedCount: number;
+  offBudgetCount: number;
+}
+
+export function netWorthGap(
+  budgetAmount: number | null | undefined,
+  fullAmount: number,
+  trackedCount: number,
+  offBudgetCount: number,
+): NetWorthGap | null {
+  if (budgetAmount == null || !Number.isFinite(budgetAmount) || !Number.isFinite(fullAmount)) return null;
+  if (trackedCount <= 0 && offBudgetCount <= 0) return null;
+  if (Math.round(fullAmount) === Math.round(budgetAmount)) return null;
+  return { fullAmount, trackedCount, offBudgetCount };
+}
+
+/** "Only budget accounts count here. Net worth with 3 tracked assets and debts:" (the amount follows). */
+export function netWorthGapText(gap: NetWorthGap, text: (s: string) => string = (s) => s): string {
+  const parts: string[] = [];
+  if (gap.trackedCount > 0)
+    parts.push(text(gap.trackedCount === 1 ? "1 tracked asset or debt" : "{count} tracked assets and debts").replace("{count}", String(gap.trackedCount)));
+  if (gap.offBudgetCount > 0)
+    parts.push(text(gap.offBudgetCount === 1 ? "1 off-budget account" : "{count} off-budget accounts").replace("{count}", String(gap.offBudgetCount)));
+  return text("Only budget accounts count here. Net worth with {parts}:")
+    .replace("{parts}", parts.join(text(" and ")));
+}

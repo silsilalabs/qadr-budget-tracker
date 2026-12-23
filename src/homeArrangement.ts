@@ -26,6 +26,8 @@ function stringList(value: unknown): string[] {
 export function normalizeHomeList(
   saved: unknown,
   ids: readonly string[],
+  /** Hidden until the person shows them, when nothing has been saved yet. */
+  defaultHidden: readonly string[] = [],
 ): HomeListLayout {
   const known = new Set(ids);
   const raw = (saved && typeof saved === "object" ? saved : {}) as {
@@ -40,7 +42,7 @@ export function normalizeHomeList(
   });
   return {
     order,
-    hidden: stringList(raw.hidden).filter((id) => known.has(id)),
+    hidden: (raw.hidden === undefined ? [...defaultHidden] : stringList(raw.hidden)).filter((id) => known.has(id)),
   };
 }
 

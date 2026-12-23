@@ -29,7 +29,7 @@ for (const [width, theme] of [[320, "light"], [390, "dark"]] as const) {
         await capture("Budgets");
       }
       if (label === "More") {
-        await page.getByRole("button", { name: /SMS Inbox & Auto-Capture/ }).click();
+        await page.getByRole("button", { name: /^To review/ }).click();
         await capture("SMS review");
         await page.getByRole("button", { name: "Back", exact: true }).click();
         await expect(nav.getByRole("button", { name: "More" })).toHaveAttribute("aria-current", "page");
@@ -94,7 +94,7 @@ test("native title bar stays put, Add only on Home and Activity", async ({ page 
     await expect(title).toBeInViewport();
     expect((await title.boundingBox())!.y).toBeLessThan(60);
   }
-  await page.getByRole("button", { name: /SMS Inbox & Auto-Capture/ }).click();
+  await page.getByRole("button", { name: /^To review/ }).click();
   await expect(add).toHaveCount(0);
 });
 
@@ -107,7 +107,7 @@ test("native Bank Links list scrolls past five links", async ({ page }) => {
   await page.goto("http://127.0.0.1:4184/?apk=1");
   await page.getByRole("button", { name: /explore the demo/i }).click();
   await page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "More" }).click();
-  await page.getByRole("button", { name: /SMS Inbox & Auto-Capture/ }).click();
+  await page.getByRole("button", { name: /^To review/ }).click();
   await page.getByRole("tab", { name: "Bank Links" }).click();
   // The list used to be squeezed to the screen height and its card clipped
   // the bottom links, so nothing could scroll to them.

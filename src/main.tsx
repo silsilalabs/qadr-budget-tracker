@@ -150,6 +150,7 @@ import { AppModals } from "./AppModals";
 import { AppPageHeader, AppTopbar } from "./AppHeader";
 import { HouseholdPage, householdSectionFor } from "./HouseholdPage";
 import { pendingCapturedAlerts } from "./captureAlerts";
+import { summarizeCapturedAlertQueue } from "./triageInbox";
 import { saveAttributedExpense } from "./attributedExpenseSave";
 import type { ImportTransaction } from "./csv";
 import type {
@@ -166,7 +167,7 @@ import { extractCardLast4, matchSmsToLink, type SmsAccountLink, type SmsLinkActi
 import { useNativeMobile } from "./mobile/useNativeMobile";
 import { LearnedTemplatesSection } from "./LearnedTemplatesSection";
 import type { TeachSmsTarget } from "./TeachSmsModal";
-import { TriageInboxPage } from "./TriageInboxPage";
+import { TriageInboxPage, type TriageTab } from "./TriageInboxPage";
 import { FxReviewPage } from "./FxReviewPage";
 import { parseSmsV1 } from "./sms/parse";
 import type { LearnedTemplate } from "./sms/types";
@@ -512,6 +513,7 @@ function App() {
   >(undefined);
   const [smsLinks, setSmsLinks] = useState<SmsAccountLink[]>([]);
   const [unparsedSmsOpen, setUnparsedSmsOpen] = useState(false);
+  const [inboxTab, setInboxTab] = useState<TriageTab | undefined>();
   const [unparsedSmsItems, setUnparsedSmsItems] = useState<UnparsedSmsItem[]>(
     [],
   );
@@ -3128,6 +3130,10 @@ function App() {
     () => estimatedTransactions(ledger.transactions),
     [ledger.transactions],
   );
+  // Bank messages that couldn't be read, counted per message on this device and from the phone.
+  const unreadMessageCount =
+    unparsedSmsItems.length +
+    encryptedClusters.reduce((sum, c) => sum + Math.max(0, c.message_count || 0), 0);
 
   // Configure FX rate provider (Supabase Edge Function when signed in, direct public providers in demo/offline).
   useEffect(() => {
@@ -3825,7 +3831,10 @@ function App() {
     return true;
   }
 
-  const navigatePage = (name: string) => {
+  const navigatePage = (requested: string) => {
+    // Foreign amounts are part of the one review list on the web.
+    const name = !apkMobile && requested === "FX review" ? "Inbox" : requested;
+    if (name === "Inbox") setInboxTab(requested === "FX review" ? "foreign" : undefined);
     if (apkMobile && page !== name) {
       const visited = mobileHistory.current.indexOf(name);
       if (visited === -1) mobileHistory.current.push(page);
@@ -4705,7 +4714,7 @@ function App() {
                 onOpenSmsAutoCapture={(accountId) => openSmsAutoCapture(accountId)}
                 onSmsLinkAction={(action) => openSmsAutoCapture(undefined, action)}
                 onSmsLinksChange={handleSmsLinksChange}
-                unparsedSmsCount={unparsedSmsItems.length}
+                unparsedSmsCount={unreadMessageCount}
                 onOpenUnparsedSms={() => {
                   void refreshUnparsedSms();
                   setUnparsedSmsOpen(true);
@@ -4767,7 +4776,8 @@ function App() {
                 session={session}
                 userProfile={userProfile}
                 capturedAlerts={openingWorkspace ? [] : ledger.captured_alerts}
-                unparsedSmsCount={openingWorkspace ? 0 : unparsedSmsItems.length}
+                unparsedSmsCount={openingWorkspace ? 0 : unreadMessageCount}
+                foreignCount={openingWorkspace ? 0 : estimatedList.length}
                 onNavigate={navigatePage}
                 onOpenSettings={() => setSettingsOpen(true)}
                 onSignOutDemo={(empty) => {
@@ -4780,12 +4790,11 @@ function App() {
                 page={page}
                 demo={demo}
                 session={session}
-                pendingAlertCount={workspacePending ? 0 : pendingCapturedAlerts(ledger.captured_alerts).length}
+                reviewCount={workspacePending ? 0 : summarizeCapturedAlertQueue(ledger.captured_alerts, unreadMessageCount, estimatedList.length).totalNeedsReview}
                 linkedSmsCount={workspacePending ? 0 : smsLinks.length}
                 onNavigate={navigatePage}
                 onOpenSettings={() => setSettingsOpen(true)}
                 onOpenRules={() => setRulesOpen(true)}
-                onOpenCaptureAlerts={() => setCaptureAlertsOpen(true)}
                 onOpenSmsAutoCapture={() => openSmsAutoCapture()}
                 onSignOutDemo={(empty) => {
                   clearDemoSessionFlag();
@@ -4920,10 +4929,9 @@ function App() {
               month={month}
               busy={busy}
               estimatedCount={estimatedList.length}
-              unparsedSmsCount={unparsedSmsItems.length}
+              unparsedSmsCount={unreadMessageCount}
               topBanner={renderHomePrompts(tour)}
-              onOpenConfirmAmounts={openConfirmAmounts}
-              onNavigate={setPage}
+              onNavigate={navigatePage}
               onOpenActivity={({ kind, accountId }) => {
                 navigatePage("Transactions");
                 setKindFilter(kind ?? "");
@@ -4980,6 +4988,18 @@ function App() {
           {renderHelpPage(tour)}
           {page === "Inbox" && (
             <TriageInboxPage
+              key={inboxTab ?? "inbox"}
+              initialTab={inboxTab}
+              foreignCount={estimatedList.length}
+              foreignReview={
+                <FxReviewPage
+                  ledger={ledger}
+                  reportingCurrency={repCurr}
+                  busy={busy}
+                  hidden={hidden}
+                  onConfirm={handleConfirmForeignAmount}
+                />
+              }
               ledger={ledger}
               owner={demo ? "demo" : (session?.user.id ?? "anonymous")}
               learning={learningStore}

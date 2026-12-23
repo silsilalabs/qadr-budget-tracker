@@ -58,7 +58,8 @@ export function useHomeLayout(surface: "web" | "mobile", ownerScope: string) {
     }
   };
   return {
-    list: (name: string, ids: readonly string[]) => normalizeHomeList(layout[name], ids),
+    list: (name: string, ids: readonly string[], defaultHidden: readonly string[] = []) =>
+      normalizeHomeList(layout[name], ids, defaultHidden),
     saveList: (name: string, value: HomeListLayout) => write({ ...layout, [name]: value }),
     reset: () => write({}),
     customized: Object.keys(layout).length > 0,

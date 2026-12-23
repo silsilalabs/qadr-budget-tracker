@@ -67,3 +67,10 @@ test("cards split into even rows that fill the width", () => {
   assert.deepEqual(fitSpans(5, 4), [3, 3, 3, 2, 2]);
   assert.deepEqual(fitSpans(3, 2, true), [1, 2, 2]);
 });
+
+test("sections hidden by default stay hidden until a layout is saved, then follow it", () => {
+  const ids = ["a", "b", "c"];
+  assert.deepEqual(normalizeHomeList(undefined, ids, ["c"]), { order: ids, hidden: ["c"] });
+  assert.deepEqual(normalizeHomeList({ order: ids, hidden: [] }, ids, ["c"]).hidden, []);
+  assert.deepEqual(normalizeHomeList({ order: ids }, ids, ["c", "gone"]).hidden, ["c"]);
+});

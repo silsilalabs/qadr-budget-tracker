@@ -109,7 +109,7 @@ const SCREENS: Screen[] = [
   { name: "Activity", open: navTo("Activity") },
   { name: "Accounts", open: navTo("Accounts") },
   { name: "Insights", open: navTo("Insights") },
-  { name: "Inbox", open: navTo("Inbox") },
+  { name: "To review", open: navTo("To review") },
   { name: "Budgets", open: navTo("Budgets") },
   ...["Schedules", "Suggestions", "Upcoming", "History", "Insights"].map<Screen>((tab) => ({
     name: `Recurring > ${tab}`,
@@ -129,7 +129,13 @@ const SCREENS: Screen[] = [
   },
   { name: "Net Worth", open: navTo("Net Worth") },
   { name: "Categories", open: navTo("Categories") },
-  { name: "FX review", open: navTo("FX review") },
+  {
+    name: "To review > Foreign amounts",
+    open: async (page) => {
+      await navTo("To review")(page);
+      await page.getByRole("radio", { name: /^Foreign amounts/ }).click();
+    },
+  },
   { name: "Profile", open: sidebarButton("Profile") },
   { name: "Help", open: sidebarButton("Help") },
   // The sample household is added on the first Household tab, so these come after the

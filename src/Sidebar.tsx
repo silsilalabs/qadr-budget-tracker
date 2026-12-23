@@ -4,7 +4,6 @@ import type { CapturedAlert } from "./domain";
 import {
   BarChart3,
   CircleHelp,
-  Globe2,
   Inbox,
   Landmark,
   LayoutDashboard,
@@ -33,7 +32,6 @@ const NAV_GROUPS = [
     { name: "Accounts", icon: Wallet, tourId: "nav-accounts" },
     { name: "Reports", icon: BarChart3, tourId: "nav-reports" },
     { name: "Inbox", icon: Inbox, tourId: "nav-inbox" },
-    { name: "FX review", icon: Globe2, tourId: "nav-fx-review" },
   ] },
   { label: "web.planning", items: [
     { name: "Budgets", icon: PiggyBank, tourId: "nav-budgets" },
@@ -54,6 +52,7 @@ export function Sidebar({
   userProfile,
   capturedAlerts,
   unparsedSmsCount = 0,
+  foreignCount = 0,
   onNavigate,
   onOpenSettings,
   onSignOutDemo,
@@ -64,12 +63,13 @@ export function Sidebar({
   userProfile?: UserProfile | null;
   capturedAlerts?: readonly CapturedAlert[];
   unparsedSmsCount?: number;
+  foreignCount?: number;
   onNavigate: (page: string) => void;
   onOpenSettings: () => void;
   onSignOutDemo: (empty: Ledger) => void;
 }) {
   const { t } = useLocale();
-  const inboxCount = summarizeCapturedAlertQueue(capturedAlerts, unparsedSmsCount).totalNeedsReview;
+  const inboxCount = summarizeCapturedAlertQueue(capturedAlerts, unparsedSmsCount, foreignCount).totalNeedsReview;
   const display = resolveProfileDisplay({
     profile: userProfile,
     sessionUser: session?.user,

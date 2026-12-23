@@ -242,12 +242,12 @@ export function MobileAppShell({
   }, []);
 
   const pendingAlerts = pendingCapturedAlerts(ledger.captured_alerts);
-  const queueSummary = summarizeCapturedAlertQueue(ledger.captured_alerts, unparsedSmsCount);
+  // One number for everything waiting: new bank messages, unread ones and foreign amounts.
+  const queueSummary = summarizeCapturedAlertQueue(ledger.captured_alerts, unparsedSmsCount, estimatedCount);
   const householdScope = isHouseholdScope(scope);
+  // The workspace switch sits in the title bar so it doesn't push each tab's content down.
   const scopePicker = (
-    <div className="m-scope-picker">
-      <LedgerScopeSwitch page={page} households={scopeHouseholds} scope={scope} onChange={onScopeChange} />
-    </div>
+    <LedgerScopeSwitch page={page} households={scopeHouseholds} scope={scope} onChange={onScopeChange} compact />
   );
   const pendingAlertPreview = pendingAlerts
     .slice(0, 2)
@@ -280,6 +280,7 @@ export function MobileAppShell({
       {isTabPage && (
         <header className="m-companion-header">
           <h1 className="m-page-title">{uiText(mobileTabs.find(tab => tab.id === activeTab)!.label)}</h1>
+          {!workspacePending && <div className="m-header-scope">{scopePicker}</div>}
           {/* Adding a transaction belongs to Home and Activity; the other tabs
               have their own add action (new account, add budget). */}
           {!workspacePending && (page === "Overview" || page === "Transactions") && (
@@ -305,7 +306,6 @@ export function MobileAppShell({
       {workspacePending ? (
         <WorkspacePlaceholder page={page} state={workspacePending} onRetry={onRetry} />
       ) : (<>
-      {!isSubpage || page === "Accounts" ? scopePicker : null}
       {syncBanner}
       {refreshingWorkspace && (
         <p className="workspace-refresh-note" role="status">
@@ -327,7 +327,6 @@ export function MobileAppShell({
           hidden={hidden}
           queueSummary={householdScope ? summarizeCapturedAlertQueue([]) : queueSummary}
           pendingAlertPreview={householdScope ? "" : pendingAlertPreview}
-          estimatedCount={householdScope ? 0 : estimatedCount}
           error={error}
           topBanner={homeTopBanner}
           onToggleHidden={onToggleHidden}
@@ -341,9 +340,8 @@ export function MobileAppShell({
           onOpenAccounts={() => onNavigate("Accounts")}
           onAddAccount={onAddScopedAccount}
           onOpenSmsReview={() => onNavigate("SmsReview")}
-          onOpenConfirmAmounts={
-            onOpenConfirmAmounts ? () => onOpenConfirmAmounts() : undefined
-          }
+          onOpenNetWorth={() => onNavigate("Net Worth")}
+          householdScope={householdScope}
           onSelectTransaction={onSelectTx}
           onExitDemo={onSignOut}
           onRetry={onRetry}
@@ -359,7 +357,7 @@ export function MobileAppShell({
           kindFilter={kindFilter}
           accountFilter={accountFilter}
           hidden={hidden}
-          pendingAlertCount={householdScope ? 0 : pendingAlerts.length}
+          pendingAlertCount={householdScope ? 0 : queueSummary.totalNeedsReview}
           onChangeMonth={onChangeMonth}
           onSearch={onSearch}
           onKindFilter={onKindFilter}
@@ -409,6 +407,7 @@ export function MobileAppShell({
           ledger={ledger}
           queueSummary={queueSummary}
           onOpenUnparsedSms={onOpenUnparsedSms}
+          onOpenConfirmAmounts={onOpenConfirmAmounts ? () => onOpenConfirmAmounts() : undefined}
           owner={owner}
           learning={learningStore}
           smsLinks={smsLinks}
@@ -432,8 +431,6 @@ export function MobileAppShell({
           hidden={hidden}
           lockConfig={lockConfig}
           queueSummary={queueSummary}
-          unparsedSmsCount={unparsedSmsCount}
-          estimatedCount={estimatedCount}
           smsLinks={smsLinks}
           onboardingState={onboardingState}
           onContinueWalkthrough={onContinueWalkthrough}
@@ -441,8 +438,6 @@ export function MobileAppShell({
           onStartChapter={onStartChapter}
           onNavigate={onNavigate}
           onOpenSmsReview={() => onNavigate("SmsReview")}
-          onOpenUnparsedSms={onOpenUnparsedSms}
-          onOpenConfirmAmounts={onOpenConfirmAmounts}
           onOpenRules={onOpenRules}
           onOpenImport={onOpenImport}
           onOpenSettings={onOpenSettings}
@@ -509,6 +504,7 @@ export function MobileAppShell({
                 {uiText(page)}
               </h1>
             </div>
+            <div className="m-header-scope">{scopePicker}</div>
             {showPrimarySubpageAction && page !== "Reports" && page !== "Help" && page !== "Household" && (
               <Button
                 variant="primary"
@@ -521,7 +517,6 @@ export function MobileAppShell({
               </Button>
             )}
           </div>
-          {scopePicker}
           <div className="m-subpage-body">{secondaryContent}</div>
         </>
       )}
