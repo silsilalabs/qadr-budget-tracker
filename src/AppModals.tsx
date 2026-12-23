@@ -1,4 +1,4 @@
-import { Suspense, lazy, useState, useEffect, type ComponentProps, type ReactNode } from "react";
+import { Suspense, useState, useEffect, type ComponentProps, type ReactNode } from "react";
 import { lazyComponent } from "./lazyComponent";
 import type { ChapterId } from "./onboarding/onboardingState";
 import { planAccountDeletion } from "./accountDeletion";
@@ -59,25 +59,11 @@ import { normalizeSender, type SmsAccountLink, type SmsLinkAction } from "./mobi
 import type { LearnedTemplate } from "./sms/types";
 import { Button } from "@silsilalabs/ui";
 
-const CsvImport = lazy(() =>
-  import("./CsvImport").then((m) => ({ default: m.CsvImport })),
-);
-const SmsImport = lazy(() =>
-  import("./SmsImport").then((m) => ({ default: m.SmsImport })),
-);
-const PdfImport = lazy(() =>
-  import("./PdfImport").then((m) => ({ default: m.PdfImport })),
-);
-const CaptureAlertsModal = lazy(() =>
-  import("./CaptureAlertsModal").then((m) => ({
-    default: m.CaptureAlertsModal,
-  })),
-);
-const SmsAutoCaptureModal = lazy(() =>
-  import("./SmsAutoCaptureModal").then((m) => ({
-    default: m.SmsAutoCaptureModal,
-  })),
-);
+const CsvImport = lazyComponent(() => import("./CsvImport").then((m) => m.CsvImport));
+const SmsImport = lazyComponent(() => import("./SmsImport").then((m) => m.SmsImport));
+const PdfImport = lazyComponent(() => import("./PdfImport").then((m) => m.PdfImport));
+const CaptureAlertsModal = lazyComponent(() => import("./CaptureAlertsModal").then((m) => m.CaptureAlertsModal));
+const SmsAutoCaptureModal = lazyComponent(() => import("./SmsAutoCaptureModal").then((m) => m.SmsAutoCaptureModal));
 
 export function AppModals({
   accountHomes,

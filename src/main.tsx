@@ -20,7 +20,6 @@ import {
 } from "./LoadProgress";
 import React, {
   Suspense,
-  lazy,
   useCallback,
   useEffect,
   useMemo,
@@ -109,21 +108,11 @@ import {
   type AppLockConfig,
   type StorageLike,
 } from "./appLockState";
-const BudgetsPage = lazy(() =>
-  import("./BudgetsView").then((m) => ({ default: m.BudgetsPage })),
-);
-const RecurringPage = lazy(() =>
-  import("./RecurringView").then((m) => ({ default: m.RecurringPage })),
-);
-const ReportsPage = lazy(() =>
-  import("./ReportsPage").then((m) => ({ default: m.ReportsPage })),
-);
-const GoalsPage = lazy(() =>
-  import("./GoalsView").then((m) => ({ default: m.GoalsPage })),
-);
-const NetWorthPage = lazy(() =>
-  import("./NetWorthView").then((m) => ({ default: m.NetWorthPage })),
-);
+const BudgetsPage = lazyComponent(() => import("./BudgetsView").then((m) => m.BudgetsPage));
+const RecurringPage = lazyComponent(() => import("./RecurringView").then((m) => m.RecurringPage));
+const ReportsPage = lazyComponent(() => import("./ReportsPage").then((m) => m.ReportsPage));
+const GoalsPage = lazyComponent(() => import("./GoalsView").then((m) => m.GoalsPage));
+const NetWorthPage = lazyComponent(() => import("./NetWorthView").then((m) => m.NetWorthPage));
 import type { GoalDraft } from "./GoalsView";
 const GoalContributeModal = lazyComponent(() => import("./GoalsView").then((m) => m.GoalContributeModal));
 const GoalEditorModal = lazyComponent(() => import("./GoalsView").then((m) => m.GoalEditorModal));
