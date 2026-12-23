@@ -1,6 +1,6 @@
 import { mainCurrency } from "./currency";
 import { translateText as uiText } from "./i18n";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ExpenseSharesInput, SettleHouseholdInput } from "./backendTypes";
 import { OwnedHouseholdCategories, type OwnedCategoryBackend } from "./OwnedHouseholdCategories";
 import { SharedExpensesPanel } from "./SharedExpensesPanel";
@@ -208,6 +208,7 @@ export function HouseholdSettings({
   );
   const [supported, setSupported] = useState(true);
   const [loading, setLoading] = useState(!demo);
+  const loadedOnce = useRef(false);
   const [working, setWorking] = useState(false);
   const [newName, setNewName] = useState("");
   const [joinCode, setJoinCode] = useState("");
@@ -239,7 +240,9 @@ export function HouseholdSettings({
       return;
     }
     let active = true;
-    setLoading(true);
+    // Grey the page out for the first load only; a refresh swaps in the new
+    // answer without disabling everything while it waits.
+    if (!loadedOnce.current) setLoading(true);
     setError("");
     onLoadHouseholds()
       .then((res) => {
@@ -253,7 +256,10 @@ export function HouseholdSettings({
         setError(errorMessage(e));
       })
       .finally(() => {
-        if (active) setLoading(false);
+        if (active) {
+          loadedOnce.current = true;
+          setLoading(false);
+        }
       });
     return () => {
       active = false;

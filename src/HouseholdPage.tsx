@@ -119,6 +119,17 @@ export function HouseholdPage({
   // expenses, the activity feed and the balances each time anything above it
   // re-rendered, which the offline sync status now does several times per sync.
   const live = !demo && !!backend;
+  // The offline layer answers a read from the device first and checks the
+  // server behind it. When the server's answer differs it reports a change:
+  // new loaders then make HouseholdSettings read again, once per real change.
+  const [changes, setChanges] = useState(0);
+  useEffect(() => {
+    const engine = live
+      ? (backend as { offline?: { onChange: (l: () => void) => () => void } }).offline
+      : undefined;
+    if (!engine) return;
+    return engine.onChange(() => setChanges((n) => n + 1));
+  }, [live]);
   const loaders = useMemo(
     () => ({
       onLoadHouseholds: live ? () => backend!.loadHouseholds() : undefined,
@@ -135,7 +146,8 @@ export function HouseholdPage({
           ? (id: string) => backend!.loadHouseholdBalances!(id)
           : undefined,
     }),
-    [live],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [live, changes],
   );
   const showTabs = !narrow && !!section && !!onNavigate;
   return (
