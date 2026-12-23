@@ -105,7 +105,7 @@
    cut off; the full text is in the cell's tooltip. */
 .tx-table td.tx-text {
   white-space: normal;
-  padding-block: 6px;
+  padding-block: var(--sl-space-2);
 }
 .tx-clamp {
   display: -webkit-box;
@@ -121,7 +121,7 @@
 }
 .import-menu-count {
   min-inline-size: 18px;
-  padding-inline: 5px;
+  padding-inline: var(--sl-space-1);
   border-radius: 999px;
   background: var(--sl-primary);
   color: var(--sl-on-primary);
@@ -529,7 +529,7 @@
   border: 0;
   background: none;
   padding: 0;
-  margin-inline-end: 4px;
+  margin-inline-end: var(--sl-space-1);
   font: inherit;
   font-weight: 700;
   color: var(--link);
@@ -541,7 +541,7 @@
   color: var(--brand);
 }
 .tx-table td.num > .fx-pill {
-  margin-inline-start: 6px;
+  margin-inline-start: var(--sl-space-2);
   display: inline-block;
   max-inline-size: 100%;
   overflow: hidden;
