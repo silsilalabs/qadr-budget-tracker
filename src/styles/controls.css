@@ -167,7 +167,41 @@ input[type="radio"]:not([class*="sl-"], .sl-choice input):disabled {
 .sifr-search-select-native {
   appearance: none;
 }
-/* Wide enough for an account name and its currency. */
+/* At least as wide as the field, wide enough for an account name and its
+   currency, and never wider than the screen. A name too long for that is cut
+   with an ellipsis (the whole name shows on hover) instead of wrapping onto
+   two or three lines. */
 .sifr-search-select-popover {
-  min-inline-size: 16rem;
+  inline-size: max(var(--trigger-width, 16rem), 18rem);
+  min-inline-size: 0;
+  max-inline-size: min(28rem, calc(100vw - 24px));
+}
+.sifr-search-select-popover .sl-listbox-option__text {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+}
+.sifr-search-select-popover .sifr-option-label,
+.sifr-search-select-popover .sl-listbox-section__header {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.sifr-search-select-popover .sl-listbox-option > svg {
+  flex-shrink: 0;
+}
+/* A long chosen name ends in an ellipsis inside the field. */
+.sifr-select .sl-control__input {
+  min-inline-size: 0;
+  text-overflow: ellipsis;
+}
+
+/* The library Select shows a long choice on two or three lines in a narrow
+   field; keep it on one line and cut it with an ellipsis. */
+.sifr-select .sl-select-value {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }

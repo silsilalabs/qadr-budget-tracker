@@ -141,6 +141,14 @@ const PASS_THROUGH = new Set<string>([
   "supportsAccountLoanClassification",
 ]);
 
+function sameStatusValue(a: unknown, b: unknown): boolean {
+  if (Object.is(a, b)) return true;
+  if (Array.isArray(a) && Array.isArray(b)) {
+    return a.length === b.length && a.every((x, i) => Object.is(x, b[i]));
+  }
+  return false;
+}
+
 function browserOnline() {
   return typeof navigator === "undefined" || navigator.onLine !== false;
 }
@@ -207,6 +215,11 @@ export class OfflineEngine {
     };
   }
   private setStatus(patch: Partial<SyncStatus>) {
+    // Skip a patch that changes nothing, so the app doesn't re-render (and
+    // pages don't flicker) for every unchanged status report during a sync.
+    const current = this.status as Record<string, unknown>;
+    const same = Object.entries(patch).every(([k, v]) => sameStatusValue(current[k], v));
+    if (same) return;
     this.status = { ...this.status, ...patch };
     for (const l of this.statusListeners) l();
   }
