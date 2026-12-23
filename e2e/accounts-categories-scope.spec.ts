@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { openFullEditor } from "./demoHelpers";
+import { selectField } from "./selectField";
 
 async function openFixture(page: Page, native = false) {
   const monthStart = new Date().toISOString().slice(0, 7) + "-01";
@@ -34,7 +35,16 @@ async function openFixture(page: Page, native = false) {
     await route.fulfill({ response, body });
   });
   await page.goto("http://127.0.0.1:4184/" + (native ? "?apk=1" : ""));
-  await expect(page.getByRole("radiogroup", { name: "Show money for" })).toBeVisible();
+  // The Android app keeps the workspace switch as a small dropdown in the title bar.
+  await expect(native ? nativeScope(page) : page.getByRole("radiogroup", { name: "Show money for" })).toBeVisible();
+}
+
+function nativeScope(page: Page) {
+  return page.locator('[data-select-label="Show money for"]');
+}
+
+async function pickNativeScope(page: Page, label: string) {
+  await selectField(page, "Show money for").selectOption({ label });
 }
 
 test("scoped accounts retain the full transfer legs and editor choices", async ({ page }) => {
@@ -99,8 +109,8 @@ test("native shell scopes account totals and activity but preserves cross-scope 
   await page.setViewportSize({ width: 390, height: 844 });
   await openFixture(page, true);
   const dock = page.getByRole("navigation", { name: "Primary navigation" });
-  const scope = page.getByRole("radiogroup", { name: "Show money for" });
-  await scope.getByRole("radio", { name: "Test Home" }).click();
+  const scope = nativeScope(page);
+  await pickNativeScope(page, "Test Home");
   const homePreview = page.getByRole("region", { name: "Accounts", exact: true });
   await expect(homePreview.getByText("Joint checking", { exact: true })).toBeVisible();
   await expect(homePreview.getByText("Private checking", { exact: true })).toHaveCount(0);
@@ -108,7 +118,7 @@ test("native shell scopes account totals and activity but preserves cross-scope 
   await expect(page.locator(".record-editor-modal")).toContainText("Test Home");
   await page.getByRole("button", { name: "Close dialog" }).click();
   await dock.getByRole("button", { name: "Accounts" }).click();
-  await expect(scope.getByRole("radio", { name: "Test Home" })).toHaveAttribute("aria-checked", "true");
+  await expect(selectField(page, "Show money for").locator("option:checked")).toHaveText("Test Home");
   await expect(page.locator(".m-page-head")).toContainText(/AED\s*125\.00/);
   await expect(page.getByText("Joint checking", { exact: true })).toBeVisible();
   await expect(page.getByText("Private checking", { exact: true })).toHaveCount(0);
@@ -124,7 +134,7 @@ test("native shell scopes account totals and activity but preserves cross-scope 
   await expect(editor.getByRole("button", { name: "Private checking", exact: true }).first()).toHaveAttribute("aria-pressed", "true");
   await expect(editor.getByRole("button", { name: "Joint checking", exact: true }).last()).toHaveAttribute("aria-pressed", "true");
   await editor.getByRole("button", { name: "Close" }).click();
-  await scope.getByRole("radio", { name: "Me", exact: true }).click();
+  await pickNativeScope(page, "Me");
   await expect(page.getByText("Private coffee", { exact: true })).toBeVisible();
 });
 
@@ -132,8 +142,8 @@ test("native household scope covers insights and category subpages without touch
   await page.setViewportSize({ width: 390, height: 844 });
   await openFixture(page, true);
   const dock = page.getByRole("navigation", { name: "Primary navigation" });
-  const scope = page.getByRole("radiogroup", { name: "Show money for" });
-  await scope.getByRole("radio", { name: "Test Home" }).click();
+  const scope = nativeScope(page);
+  await pickNativeScope(page, "Test Home");
 
   await dock.getByRole("button", { name: "Insights" }).click();
   await expect(scope).toBeVisible();
@@ -148,7 +158,7 @@ test("native household scope covers insights and category subpages without touch
   await page.getByRole("button", { name: "Net Worth & Assets" }).click();
   await expect(scope).toBeVisible();
   await expect(page.getByText("Private collection", { exact: true })).toHaveCount(0);
-  await scope.getByRole("radio", { name: "Me", exact: true }).click();
+  await pickNativeScope(page, "Me");
   await expect(page.getByText("Private collection", { exact: true })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 });

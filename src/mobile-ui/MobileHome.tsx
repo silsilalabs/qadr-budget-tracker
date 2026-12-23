@@ -1,5 +1,5 @@
 import { Alert, Button, IconButton } from "@silsilalabs/ui";
-import { capturedAlertQueueLabel, type CapturedAlertQueueSummary } from "../triageInbox";
+import { capturedAlertQueueDetail, capturedAlertQueueLabel, type CapturedAlertQueueSummary } from "../triageInbox";
 import { compareTxNewestFirst } from "../ordering";
 import { sortByBudget } from "../offBudget";
 import { useMemo, useState, type ReactNode } from "react";
@@ -8,7 +8,6 @@ import {
   ChevronRight,
   Eye,
   EyeOff,
-  Globe2,
   LayoutGrid,
   MessageSquareText,
   Plus,
@@ -22,12 +21,14 @@ import {
   money,
   reportingCurrency,
   shiftMonth,
+  today,
   type Ledger,
   type Transaction,
 } from "../domain";
 import { translateText as uiText, useLocale } from "../i18n";
 import { HomeNetWorthChart } from "../HomeNetWorthChart";
-import { homeNetWorthSeries } from "../homeNetWorth";
+import { homeNetWorthSeries, netWorthGap, netWorthGapText } from "../homeNetWorth";
+import { computeNetWorthSummary } from "../netWorth";
 import { HomeAccountPicker, useHomeAccountPicks } from "../HomeAccountPicker";
 import {
   arrangeHomeItems,
@@ -54,7 +55,6 @@ export function MobileHome({
   hidden,
   queueSummary,
   pendingAlertPreview,
-  estimatedCount = 0,
   error,
   topBanner,
   onToggleHidden,
@@ -63,9 +63,9 @@ export function MobileHome({
   onOpenActivityKind,
   onOpenInsights,
   onOpenAccounts,
+  onOpenNetWorth,
   onAddAccount,
   onOpenSmsReview,
-  onOpenConfirmAmounts,
   onSelectTransaction,
   onExitDemo,
   onRetry,
@@ -84,7 +84,6 @@ export function MobileHome({
   hidden: boolean;
   queueSummary: CapturedAlertQueueSummary;
   pendingAlertPreview: string;
-  estimatedCount?: number;
   error: string;
   topBanner?: ReactNode;
   onToggleHidden: () => void;
@@ -94,9 +93,9 @@ export function MobileHome({
   onOpenActivityKind: (kind: "income" | "expense") => void;
   onOpenInsights: () => void;
   onOpenAccounts: () => void;
+  onOpenNetWorth?: () => void;
   onAddAccount?: () => void;
   onOpenSmsReview: () => void;
-  onOpenConfirmAmounts?: () => void;
   onSelectTransaction: (tx: Transaction) => void;
   onExitDemo: () => void;
   onRetry: () => void;
@@ -138,6 +137,16 @@ export function MobileHome({
     [hidden, stats, month, repCurr, fxRevision],
   );
   const latestBalance = balanceSeries.at(-1);
+  // Say why this differs from the Net Worth page, which adds tracked assets and off-budget accounts.
+  const worthGap = useMemo(() => {
+    if (hidden || !latestBalance || latestBalance.unavailable || !ledger.net_worth_items) return null;
+    const full = computeNetWorthSummary(ledger.accounts, ledger.transactions, ledger.net_worth_items, today(), {
+      reportingCurrency: repCurr,
+      inclusions: ledger.net_worth_account_inclusions ?? [],
+    });
+    return netWorthGap(latestBalance.amount, full.netWorth, ledger.net_worth_items.length,
+      Math.max(0, ledger.accounts.length - stats.accounts.length));
+  }, [hidden, latestBalance, ledger, stats.accounts.length, repCurr]);
 
   const netDelta = summary.income - summary.expense;
   const savingsRatePct =
@@ -246,6 +255,12 @@ export function MobileHome({
             </div>
           </div>
 
+          {heroTab === "balance" && worthGap && onOpenNetWorth && (
+            <button type="button" className="m-worth-gap" onClick={onOpenNetWorth}>
+              {netWorthGapText(worthGap, uiText)}{" "}
+              <b className="m-num"><bdi>{fmt(worthGap.fullAmount)}</bdi></b>
+            </button>
+          )}
           {!hidden && (heroTab === "balance" ? (
             latestBalance ? <HomeNetWorthChart key={`${homeScopeKey}|${month}`} points={balanceSeries} formatAmount={fmt} />
               : <p>{t("home.noWorthHistory")}</p>
@@ -440,11 +455,11 @@ export function MobileHome({
               </div>
               <div style={{ minWidth: 0 }}>
                 <div style={{ fontSize: 12.5, fontWeight: 800, color: "var(--m-text)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-                  {queueSummary.totalNeedsReview > 0 ? capturedAlertQueueLabel(queueSummary.totalNeedsReview, uiText) : uiText("SMS Inbox & Auto-Capture")}
+                  {queueSummary.totalNeedsReview > 0 ? capturedAlertQueueLabel(queueSummary.totalNeedsReview, uiText) : uiText("Bank messages")}
                 </div>
-                {pendingAlertPreview && (
+                {(queueSummary.totalNeedsReview > 0 || pendingAlertPreview) && (
                   <div style={{ fontSize: 11, color: "var(--m-text-2)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-                    {pendingAlertPreview}
+                    {queueSummary.totalNeedsReview > 0 ? capturedAlertQueueDetail(queueSummary, uiText) : pendingAlertPreview}
                   </div>
                 )}
               </div>
@@ -628,38 +643,6 @@ export function MobileHome({
         >
           {error}
         </Alert>
-      )}
-
-      {/* Confirm Estimated FX Amounts Strip */}
-      {estimatedCount > 0 && onOpenConfirmAmounts && (
-        <button
-          type="button"
-          className="m-sms-strip"
-          style={{
-            background: "var(--m-trf-soft)",
-            borderColor: "color-mix(in srgb, var(--sl-info-solid) 30%, transparent)",
-          }}
-          onClick={onOpenConfirmAmounts}
-        >
-          <div style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0 }}>
-            <div className="m-sms-strip-icon" style={{ color: "var(--m-trf)" }} aria-hidden>
-              <Globe2 size={16} />
-            </div>
-            <div style={{ minWidth: 0 }}>
-              <div style={{ fontSize: 12.5, fontWeight: 800, color: "var(--m-text)" }}>
-                {estimatedCount === 1
-                  ? uiText("1 foreign amount to confirm")
-                  : `${estimatedCount} ${uiText("foreign amounts to confirm")}`}
-              </div>
-              <div style={{ fontSize: 11, color: "var(--m-text-2)" }}>
-                {uiText("Tap to enter real charged amount")}
-              </div>
-            </div>
-          </div>
-          <span style={{ fontSize: 12, fontWeight: 800, color: "var(--m-trf)", flexShrink: 0 }}>
-            {uiText("Confirm")} →
-          </span>
-        </button>
       )}
 
       <HomeEditBar

@@ -1,5 +1,6 @@
 import { AccountOptions, accountOptionLabel } from "./AccountOptions";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { formatShortDate } from "./dates";
 import {
   ArrowLeftRight,
   Check,
@@ -8,6 +9,7 @@ import {
   ChevronRight,
   Copy,
   GraduationCap,
+  Globe2,
   Inbox,
   KeyRound,
   Layers,
@@ -63,7 +65,6 @@ import type { TeachSmsTarget } from "./TeachSmsModal";
 import {
   capturedAlertQueueLabel,
   capturedAlertQueueDetail,
-  capturedAlertQueueSources,
   summarizeCapturedAlertQueue,
   buildImportTransactionsForStagedGroup,
   findHighConfidenceStagedGroups,
@@ -78,7 +79,7 @@ import { CATEGORY_EMPTY_LABELS } from "./categoryOptions";
 import { Button, IconButton, SegmentedControl, PasswordField, TextField } from "@silsilalabs/ui";
 import { SelectField } from "./ui/SelectField";
 
-type TriageTab = "staged" | "uncategorised" | "unparsed";
+export type TriageTab = "staged" | "uncategorised" | "unparsed" | "foreign";
 
 export function TriageInboxPage({
   ledger,
@@ -100,6 +101,9 @@ export function TriageInboxPage({
   onDeleteEncryptedCluster,
   onOpenSmsAutoCapture,
   onOpenHelpArticle,
+  foreignCount = 0,
+  foreignReview,
+  initialTab,
 }: {
   ledger: Ledger;
   owner: string;
@@ -137,10 +141,16 @@ export function TriageInboxPage({
   ) => Promise<void>;
   onDeleteEncryptedCluster?: (id: string) => Promise<void>;
   onOpenSmsAutoCapture?: () => void;
+  /** Foreign-currency amounts still estimated; shown as their own tab. */
+  foreignCount?: number;
+  foreignReview?: ReactNode;
+  initialTab?: TriageTab;
   onOpenHelpArticle?: (articleId: string) => void;
 }) {
-  const queueSummary = summarizeCapturedAlertQueue(ledger.captured_alerts, unparsedItems.length);
-  const [tab, setTab] = useState<TriageTab>("staged");
+  const unreadMessageCount =
+    unparsedItems.length + encryptedClusters.reduce((sum, c) => sum + Math.max(0, c.message_count || 0), 0);
+  const queueSummary = summarizeCapturedAlertQueue(ledger.captured_alerts, unreadMessageCount, foreignCount);
+  const [tab, setTab] = useState<TriageTab>(initialTab ?? "staged");
   const [viewMode, setViewMode] = useState<"grouped" | "individual">("grouped");
   const [search, setSearch] = useState("");
   const [accountFilter, setAccountFilter] = useState("");
@@ -252,20 +262,13 @@ export function TriageInboxPage({
     () => allUncatGroups.reduce((s, g) => s + g.count, 0),
     [allUncatGroups],
   );
-  const totalUnparsedClusterCount =
-    localClusters.length + encryptedClusters.length;
-
-  // Auto-switch to Uncategorised if Staged Inbox is empty on initial view
+  // When nothing new came from bank messages, open the first list that has something in it.
   useEffect(() => {
-    if (
-      tab === "staged" &&
-      totalStagedCount === 0 &&
-      totalUncatCount > 0 &&
-      !statusMsg
-    ) {
-      setTab("uncategorised");
-    }
-  }, [totalStagedCount, totalUncatCount]);
+    if (tab !== "staged" || totalStagedCount > 0 || statusMsg || initialTab) return;
+    if (totalUncatCount > 0) setTab("uncategorised");
+    else if (unreadMessageCount > 0) setTab("unparsed");
+    else if (foreignCount > 0 && foreignReview) setTab("foreign");
+  }, [totalStagedCount, totalUncatCount, unreadMessageCount, foreignCount]);
 
   const filteredStagedGroups = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -502,7 +505,7 @@ export function TriageInboxPage({
       }
       await onApproveStagedGroup(allAlerts, allTxs);
       setStatusMsg(
-        `Approved ${allTxs.length} high-confidence transactions across ${highConfGroups.length} merchants.`,
+        `Approved ${allTxs.length} likely matches across ${highConfGroups.length} merchants.`,
       );
     } catch (e) {
       setErrorMsg(errorMessage(e));
@@ -869,23 +872,20 @@ export function TriageInboxPage({
             </strong>
           </div>
           <span className="muted">{capturedAlertQueueDetail(queueSummary, uiText)}</span>
-          <span className="muted">{capturedAlertQueueSources(queueSummary, uiText)}</span>
           <span className="muted" style={{ fontSize: "0.86rem" }}>
-            {uiText(
-              "Sort scanned bank transactions at your own pace, grouped by merchant. Progress saves automatically on every action.",
-            )}
+            {uiText("Everything that needs a look, in one place. Your progress saves as you go.")}
           </span>
         </div>
         <div style={{ display: "flex", gap: "8px", flexWrap: "wrap", alignItems: "center" }}>
           {onOpenSmsAutoCapture && (
             <Button variant="secondary" size="sm" type="button" onClick={onOpenSmsAutoCapture}>
-              {uiText("Scan / Link SMS")}
+              {uiText("Bank message settings")}
             </Button>
           )}
           {onOpenHelpArticle && (
             <HelpContextButton
               articleId="inbox-triage"
-              topicLabel={uiText("Inbox")}
+              topicLabel={uiText("To review")}
               onOpenHelpArticle={onOpenHelpArticle}
             />
           )}
@@ -905,25 +905,32 @@ export function TriageInboxPage({
         }}
       >
         <SegmentedControl
-          aria-label={uiText("Inbox view")}
+          aria-label={uiText("What to review")}
           value={tab}
           onChange={setTab}
           options={[
             {
               value: "staged",
               icon: Inbox,
-              label: `${uiText("Staged Inbox")} (${totalStagedCount})`,
+              label: `${uiText("From bank messages")} (${totalStagedCount})`,
             },
             {
               value: "uncategorised",
               icon: Tag,
-              label: `${uiText("Uncategorised in Ledger")} (${totalUncatCount})`,
+              label: `${uiText("Needs a category")} (${totalUncatCount})`,
             },
             {
               value: "unparsed",
               icon: GraduationCap,
-              label: `${uiText("Unparsed Formats")} (${totalUnparsedClusterCount})`,
+              label: `${uiText("Couldn't read")} (${unreadMessageCount})`,
             },
+            ...(foreignReview
+              ? [{
+                  value: "foreign" as const,
+                  icon: Globe2,
+                  label: `${uiText("Foreign amounts")} (${foreignCount})`,
+                }]
+              : []),
           ]}
         />
       </div>
@@ -960,10 +967,10 @@ export function TriageInboxPage({
               }}
             >
               <CheckCheck size={28} />
-              <h3>{uiText("Staged inbox is clear")}</h3>
+              <h3>{uiText("Nothing new from bank messages")}</h3>
               <p className="muted">
                 {uiText(
-                  "Scan your bank SMSes on Android and tap “Send to Triage Inbox” to sort them comfortably here on desktop.",
+                  "Bank messages captured on your Android phone show up here, grouped by merchant.",
                 )}
               </p>
             </div>
@@ -1006,7 +1013,7 @@ export function TriageInboxPage({
                     <AccountOptions accounts={ledger.accounts} includeReadOnly />
                   </SelectField>
                   <SegmentedControl
-                    aria-label={uiText("Group staged messages")}
+                    aria-label={uiText("Group bank messages")}
                     value={viewMode}
                     onChange={setViewMode}
                     options={[
@@ -1032,7 +1039,7 @@ export function TriageInboxPage({
                       <Sparkles size={14} />{" "}
                       {workingKey === "__high_conf__"
                         ? uiText("Approving…")
-                        : `${uiText("Approve high-confidence")} (${highConfTxCount})`}
+                        : `${uiText("Approve likely matches")} (${highConfTxCount})`}
                     </Button>
                   )}
                   <Button
@@ -1073,7 +1080,7 @@ export function TriageInboxPage({
 
               {filteredStagedGroups.length === 0 && (
                 <p className="empty muted" role="status">
-                  {uiText("Nothing in the inbox matches these filters.")}
+                  {uiText("Nothing here matches these filters.")}
                 </p>
               )}
 
@@ -1212,8 +1219,8 @@ export function TriageInboxPage({
                           >
                             <span className="muted" style={{ fontSize: "0.78rem" }}>
                               {group.oldestDate === group.newestDate
-                                ? group.newestDate
-                                : `${group.oldestDate} → ${group.newestDate}`}
+                                ? formatShortDate(group.newestDate)
+                                : `${formatShortDate(group.oldestDate)} – ${formatShortDate(group.newestDate)}`}
                             </span>
                             <strong
                               style={{
@@ -1433,7 +1440,7 @@ export function TriageInboxPage({
                                   background: "var(--bg)",
                                 }}
                               >
-                                <span className="muted">{a.parsed_date}</span>
+                                <span className="muted">{a.parsed_date ? formatShortDate(a.parsed_date) : ""}</span>
                                 <span style={{ flex: 1 }}>
                                   {a.parsed_payee || a.subject}
                                   {a.card_last4 ? ` · *${a.card_last4}` : ""}
@@ -1509,7 +1516,7 @@ export function TriageInboxPage({
                           <div style={{ display: "grid", gap: "2px" }}>
                             <strong>{alert.parsed_payee || alert.subject}</strong>
                             <span className="muted" style={{ fontSize: "0.78rem" }}>
-                              {alert.parsed_date}
+                              {alert.parsed_date ? formatShortDate(alert.parsed_date) : ""}
                               {acc ? ` · ${acc.name}` : ""}
                               {alert.card_last4 ? ` · *${alert.card_last4}` : ""}
                             </span>
@@ -1669,8 +1676,8 @@ export function TriageInboxPage({
                         <div style={{ display: "flex", gap: "10px", alignItems: "center" }}>
                           <span className="muted" style={{ fontSize: "0.78rem" }}>
                             {group.oldestDate === group.newestDate
-                              ? group.newestDate
-                              : `${group.oldestDate} → ${group.newestDate}`}
+                              ? formatShortDate(group.newestDate)
+                              : `${formatShortDate(group.oldestDate)} – ${formatShortDate(group.newestDate)}`}
                           </span>
                           <strong
                             style={{
@@ -1851,6 +1858,8 @@ export function TriageInboxPage({
       )}
 
       {/* TAB 3: UNPARSED FORMATS (LOCAL CLUSTERS + OPT-IN E2E ENCRYPTED DESKTOP SYNC) */}
+      {tab === "foreign" && foreignReview}
+
       {tab === "unparsed" && (
         <div style={{ display: "grid", gap: "14px" }}>
           <div

@@ -120,7 +120,8 @@ test("Android shell reviews a saved format without advancing the history waterma
     .locator(".m-dock-pill")
     .getByRole("button", { name: /More/ })
     .click();
-  await page.getByRole("button", { name: /Unparsed SMS/ }).click();
+  await page.getByRole("button", { name: /^To review/ }).click();
+  await page.getByRole("button", { name: /^Couldn't read/ }).click();
   await page
     .getByRole("button", { name: /Review for Everyday account/ })
     .click();
@@ -243,7 +244,8 @@ test("signed-in teaching keeps the private matcher on device through reload", as
   await page.setViewportSize({width:320,height:740});
   await page.goto("http://127.0.0.1:4184/?apk=1");
   await page.locator(".m-dock-pill").getByRole("button",{name:/More/}).click();
-  await page.getByRole("button",{name:/Unparsed SMS/}).click();
+  await page.getByRole("button",{name:/^To review/}).click();
+  await page.getByRole("button",{name:/^Couldn't read/}).click();
   await page.getByRole("button",{name:`Teach ${BRAND.name}`,exact:true}).click();
   const dialog = page.getByRole("dialog",{name:"Teach this message format"});
   await expect(dialog.getByRole("region",{name:"Extracted examples"})).toContainText("Onyx Bakery");

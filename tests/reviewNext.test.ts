@@ -16,9 +16,9 @@ test("review copy translates templates before inserting counts", () => {
     unparsedCount: 2,
     text: (phrase) => ARABIC_UI[phrase] ?? phrase,
   });
-  assert.equal(item.title, "التنبيهات الملتقطة");
-  assert.equal(item.actionLabel, "مراجعة 2 من الاستيرادات");
-  assert.match(item.detail, /2 غير محلّلة/);
+  assert.equal(item.title, "2 للمراجعة");
+  assert.equal(item.actionLabel, "مراجعة");
+  assert.match(item.detail, /2 رسائل تعذّرت قراءتها/);
 });
 const schedule: RecurringSchedule = {
   id: "rent",
@@ -228,7 +228,7 @@ test("only active behind-pace goals appear, and funding or pace improvements res
   );
 });
 
-test("pending imports highlight low confidence and unparsed messages without double counting", () => {
+test("one review item counts new bank messages, unread messages and foreign amounts once", () => {
   const data = ledger({
     captured_alerts: [
       {
@@ -248,9 +248,10 @@ test("pending imports highlight low confidence and unparsed messages without dou
       },
     ],
   });
-  const [item] = buildReviewNext(data, date, { unparsedCount: 2 });
-  assert.equal(item.actionLabel, "Review 3 imports");
-  assert.match(item.detail, /1 pending · 1 low confidence · 2 unparsed/);
+  const [item] = buildReviewNext(data, date, { unparsedCount: 2, foreignCount: 1 });
+  assert.equal(item.title, "4 to review");
+  assert.equal(item.actionLabel, "Review");
+  assert.equal(item.detail, "1 new from bank messages · 2 messages we couldn't read · 1 foreign amount to confirm");
   data.captured_alerts![0].status = "imported";
   assert.deepEqual(buildReviewNext(data, date), []);
 });

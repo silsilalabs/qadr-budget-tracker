@@ -3,7 +3,6 @@ import { useLayoutEffect, useRef, useState } from "react";
 import {
   BarChart3,
   CircleHelp,
-  Globe2,
   House,
   Inbox,
   Landmark,
@@ -36,7 +35,6 @@ const PRIMARY_TABS = [
 
 const MORE_PAGES = [
   { name: "Inbox", icon: Inbox },
-  { name: "FX review", icon: Globe2 },
   { name: "Recurring", icon: Repeat },
   { name: "Goals", icon: Target },
   { name: "Net Worth", icon: Landmark },
@@ -51,24 +49,22 @@ export function MobileNav({
   page,
   demo,
   session,
-  pendingAlertCount,
+  reviewCount,
   linkedSmsCount,
   onNavigate,
   onOpenSettings,
   onOpenRules,
-  onOpenCaptureAlerts,
   onOpenSmsAutoCapture,
   onSignOutDemo,
 }: {
   page: string;
   demo: boolean;
   session: Session | null;
-  pendingAlertCount: number;
+  reviewCount: number;
   linkedSmsCount: number;
   onNavigate: (page: string) => void;
   onOpenSettings: () => void;
   onOpenRules: () => void;
-  onOpenCaptureAlerts: () => void;
   onOpenSmsAutoCapture: () => void;
   onSignOutDemo: (empty: Ledger) => void;
 }) {
@@ -105,11 +101,6 @@ export function MobileNav({
             >
               <span className="mobile-nav-icon-wrap">
                 <Icon size={20} />
-                {name === "Transactions" && pendingAlertCount > 0 && (
-                  <span className="mobile-nav-badge" aria-label={`${pendingAlertCount} pending`}>
-                    {pendingAlertCount > 9 ? "9+" : pendingAlertCount}
-                  </span>
-                )}
               </span>
               <span>{t(webPageLabelKey(name))}</span>
             </button>
@@ -123,7 +114,7 @@ export function MobileNav({
         >
           <span className="mobile-nav-icon-wrap">
             <Menu size={20} />
-            {pendingAlertCount > 0 && (
+            {reviewCount > 0 && (
               <span className="mobile-nav-dot" aria-hidden />
             )}
           </span>
@@ -172,6 +163,11 @@ export function MobileNav({
                 >
                   <Icon size={19} />
                   <span>{t(webPageLabelKey(name))}</span>
+                  {name === "Inbox" && reviewCount > 0 && (
+                    <Badge tone="primary" variant="solid" size="sm" className="mobile-sheet-pill">
+                      {reviewCount}
+                    </Badge>
+                  )}
                 </button>
               ))}
             </div>
@@ -199,23 +195,6 @@ export function MobileNav({
                 <small className="muted">
                   {linkedSmsCount > 0 ? `${linkedSmsCount} linked` : "Set up"}
                 </small>
-              </button>
-
-              <button
-                type="button"
-                className="mobile-sheet-row"
-                onClick={() => {
-                  setMoreOpen(false);
-                  onOpenCaptureAlerts();
-                }}
-              >
-                <Inbox size={18} />
-                <span>{t("settings.capturedAlerts")}</span>
-                {pendingAlertCount > 0 && (
-                  <Badge tone="primary" variant="solid" size="sm" className="mobile-sheet-pill">
-                    {pendingAlertCount}
-                  </Badge>
-                )}
               </button>
 
               <button

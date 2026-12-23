@@ -1835,3 +1835,38 @@ body.is-apk-mode dialog.modal :is(input:not([type=checkbox]):not([type=radio]), 
   color: var(--sl-warning-fg);
   border-color: transparent;
 }
+
+/* Home hero: why the budget-only figure differs from the full net worth. */
+.m-worth-gap {
+  display: block;
+  inline-size: 100%;
+  margin-block: 6px 2px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--m-text-2);
+  font: inherit;
+  font-size: 11.5px;
+  line-height: 1.4;
+  text-align: start;
+  cursor: pointer;
+}
+.m-worth-gap b { color: var(--m-accent); white-space: nowrap; }
+
+/* To review: shortcuts to the lists that open in their own sheet. */
+.m-review-shortcuts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sl-space-2);
+  margin-block-start: var(--sl-space-3);
+}
+
+/* Title bar workspace switch: a small dropdown beside the page title. */
+.m-header-scope {
+  margin-inline-start: auto;
+  min-inline-size: 0;
+  max-inline-size: 46%;
+}
+.m-header-scope:empty { display: none; }
+.m-header-scope + .m-add-action { margin-inline-start: 0; }
+.m-header-scope .workspace-switch-compact { min-inline-size: 0; }

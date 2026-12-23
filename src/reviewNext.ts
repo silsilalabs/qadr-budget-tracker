@@ -38,6 +38,8 @@ export function buildReviewNext(
   todayIso: string,
   options: {
     unparsedCount?: number;
+    /** Foreign-currency amounts still estimated. */
+    foreignCount?: number;
     dismissedIds?: readonly string[];
     text?: QueueText;
   } = {},
@@ -47,15 +49,16 @@ export function buildReviewNext(
   const queue = summarizeCapturedAlertQueue(
     ledger.captured_alerts,
     options.unparsedCount,
+    options.foreignCount,
   );
   if (queue.totalNeedsReview)
     items.push({
       id: "imports",
       kind: "imports",
       priority: 10,
-      title: text("Captured alerts"),
+      title: capturedAlertQueueLabel(queue.totalNeedsReview, text),
       detail: capturedAlertQueueDetail(queue, text),
-      actionLabel: capturedAlertQueueLabel(queue.totalNeedsReview, text),
+      actionLabel: text("Review"),
       target: "Inbox",
     });
 

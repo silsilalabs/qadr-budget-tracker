@@ -1,4 +1,5 @@
-import { capturedAlertQueueLabel, capturedAlertQueueDetail, capturedAlertQueueSources, type CapturedAlertQueueSummary } from "../triageInbox";
+import { formatShortDate } from "../dates";
+import { capturedAlertQueueLabel, capturedAlertQueueDetail, type CapturedAlertQueueSummary } from "../triageInbox";
 import { AccountOptions } from "../AccountOptions";
 import { useEffect, useMemo, useState } from "react";
 import {
@@ -71,6 +72,7 @@ export function MobileSmsInbox({
   ledger,
   queueSummary,
   onOpenUnparsedSms,
+  onOpenConfirmAmounts,
   owner,
   learning,
   smsLinks,
@@ -85,6 +87,7 @@ export function MobileSmsInbox({
   ledger: Ledger;
   queueSummary: CapturedAlertQueueSummary;
   onOpenUnparsedSms?: () => void;
+  onOpenConfirmAmounts?: () => void;
   owner: string;
   learning: LearningStore;
   smsLinks: SmsAccountLink[];
@@ -411,7 +414,7 @@ export function MobileSmsInbox({
           </Button>
           <div>
             <div style={{ fontSize: 15, fontWeight: 800, lineHeight: 1.15 }}>
-              {uiText("SMS Inbox")}
+              {uiText("To review")}
             </div>
             <div style={{ fontSize: 11, color: "var(--m-muted)" }}>
               {capturedAlertQueueLabel(queueSummary.totalNeedsReview, uiText)}
@@ -427,7 +430,7 @@ export function MobileSmsInbox({
             className={tab === "queue" ? "is-active" : ""}
             onClick={() => setTab("queue")}
           >
-            {uiText("Review")} ({pending.length})
+            {uiText("New")} ({pending.length})
           </button>
           <button
             type="button"
@@ -443,10 +446,16 @@ export function MobileSmsInbox({
 
       <div className="m-card" style={{ padding: "var(--sl-space-4)", marginInline: "var(--sl-space-4)", marginBlockEnd: "var(--sl-space-3)" }}>
         <p>{capturedAlertQueueDetail(queueSummary, uiText)}</p>
-        <p>{capturedAlertQueueSources(queueSummary, uiText)}</p>
-        {queueSummary.unparsedCount > 0 && onOpenUnparsedSms && <Button variant="secondary" type="button" onClick={onOpenUnparsedSms}>
-          {uiText("Unparsed SMS")} ({queueSummary.unparsedCount})
-        </Button>}
+        {((queueSummary.unparsedCount > 0 && onOpenUnparsedSms) || (queueSummary.foreignCount > 0 && onOpenConfirmAmounts)) && (
+          <div className="m-review-shortcuts">
+            {queueSummary.unparsedCount > 0 && onOpenUnparsedSms && <Button variant="secondary" size="sm" type="button" onClick={onOpenUnparsedSms}>
+              {uiText("Couldn't read")} ({queueSummary.unparsedCount})
+            </Button>}
+            {queueSummary.foreignCount > 0 && onOpenConfirmAmounts && <Button variant="secondary" size="sm" type="button" onClick={onOpenConfirmAmounts}>
+              {uiText("Foreign amounts")} ({queueSummary.foreignCount})
+            </Button>}
+          </div>
+        )}
       </div>
       {tab === "queue" ? (
         current && currentResolved ? (
@@ -529,7 +538,7 @@ export function MobileSmsInbox({
                       {currentResolved.payee || uiText("Unknown Merchant")}
                     </div>
                     <div style={{ fontSize: 11.5, color: "var(--m-muted)", marginTop: 3 }}>
-                      {currentResolved.date} ·{" "}
+                      {currentResolved.date ? formatShortDate(currentResolved.date) : ""} ·{" "}
                       {currentResolved.type === "transfer"
                         ? uiText("Transfer")
                         : currentResolved.type === "income"

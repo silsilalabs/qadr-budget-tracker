@@ -96,7 +96,8 @@ export function filterFxRows(
 ): FxWorkbenchRow[] {
   return rows.filter(
     (r) =>
-      (f.status === "all" || r.quality !== "ok") &&
+      // "To confirm" lists the amounts the person can confirm, the same ones the review count includes.
+      (f.status === "all" || r.tx.fx_status === "estimated") &&
       (!f.currency || r.originalCurrency === f.currency || r.accountCurrency === f.currency) &&
       (!f.source || (r.tx.fx_source ?? "api_estimate") === f.source) &&
       (!f.from || r.tx.date >= f.from) &&

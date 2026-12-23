@@ -1,9 +1,8 @@
 import { Badge, Button } from "@silsilalabs/ui";
-import { capturedAlertQueueLabel, type CapturedAlertQueueSummary } from "../triageInbox";
+import type { CapturedAlertQueueSummary } from "../triageInbox";
 import { BRAND } from "../brand.ts";
 import { useState } from "react";
 import {
-  AlertCircle,
   BarChart3,
   ChevronRight,
   CircleHelp,
@@ -49,8 +48,6 @@ export function MobileMore({
   hidden,
   lockConfig,
   queueSummary,
-  unparsedSmsCount = 0,
-  estimatedCount = 0,
   smsLinks,
   onboardingState,
   onContinueWalkthrough,
@@ -58,8 +55,6 @@ export function MobileMore({
   onStartChapter,
   onNavigate,
   onOpenSmsReview,
-  onOpenUnparsedSms,
-  onOpenConfirmAmounts,
   onOpenRules,
   onOpenImport,
   onOpenSettings,
@@ -73,8 +68,6 @@ export function MobileMore({
   hidden: boolean;
   lockConfig: AppLockConfig | null;
   queueSummary: CapturedAlertQueueSummary;
-  unparsedSmsCount?: number;
-  estimatedCount?: number;
   smsLinks: SmsAccountLink[];
   onboardingState?: OnboardingState;
   onContinueWalkthrough?: () => void;
@@ -82,8 +75,6 @@ export function MobileMore({
   onStartChapter?: (chapterId: ChapterId) => void;
   onNavigate: (page: string) => void;
   onOpenSmsReview: () => void;
-  onOpenUnparsedSms?: () => void;
-  onOpenConfirmAmounts?: (txId?: string) => void;
   onOpenRules: () => void;
   onOpenImport: () => void;
   onOpenSettings: () => void;
@@ -160,94 +151,6 @@ export function MobileMore({
         </span>
       </button>
 
-      {/* Help & Guided Walkthrough near the top of More */}
-      <div className="m-list-card" style={{ marginTop: 12 }}>
-        <button
-          type="button"
-          className="m-pref-row"
-          data-tour="apk-more-help"
-          onClick={() => onNavigate("Help")}
-        >
-          <span className="m-pref-left">
-            <CircleHelp size={16} style={{ color: "var(--m-accent)" }} />
-            <span>{t("nav.Help")}</span>
-          </span>
-          <span className="m-pref-right">
-            <ChevronRight size={15} className="rtl-flip" />
-          </span>
-        </button>
-
-        {showContinue && onContinueWalkthrough && (
-          <button
-            type="button"
-            className="m-pref-row"
-            onClick={onContinueWalkthrough}
-          >
-            <span className="m-pref-left">
-              <Play size={16} style={{ color: "var(--m-accent)" }} />
-              <span>{t("tour.continueWalkthrough")}</span>
-            </span>
-            <ChevronRight size={15} className="rtl-flip" />
-          </button>
-        )}
-
-        {onRestartWalkthrough && (
-          <button
-            type="button"
-            className="m-pref-row"
-            onClick={onRestartWalkthrough}
-          >
-            <span className="m-pref-left">
-              <RotateCcw size={16} />
-              <span>{t("tour.restart")}</span>
-            </span>
-            <ChevronRight size={15} className="rtl-flip" />
-          </button>
-        )}
-
-        {onStartChapter && (
-          <>
-            <button
-              type="button"
-              className="m-pref-row"
-              aria-expanded={chapterPickerOpen}
-              onClick={() => setChapterPickerOpen((v) => !v)}
-            >
-              <span className="m-pref-left">
-                <Compass size={16} />
-                <span>{t("tour.pickChapter")}</span>
-              </span>
-              <ChevronRight size={15} className="rtl-flip" />
-            </button>
-            {chapterPickerOpen && (
-              <div
-                style={{
-                  display: "flex",
-                  flexWrap: "wrap",
-                  gap: 6,
-                  padding: "8px 12px 12px",
-                  borderTop: "1px solid var(--m-border)",
-                }}
-              >
-                {TOUR_CHAPTERS.map((ch) => (
-                  <Button
-                    key={ch.id}
-                    variant="secondary"
-                    size="sm"
-                    onClick={() => {
-                      setChapterPickerOpen(false);
-                      onStartChapter(ch.id);
-                    }}
-                  >
-                    {t(ch.titleKey)}
-                  </Button>
-                ))}
-              </div>
-            )}
-          </>
-        )}
-      </div>
-
       <h2 className="m-section-title">{uiText("Workspace")}</h2>
       <div className="m-list-card">
         <button
@@ -270,7 +173,7 @@ export function MobileMore({
         >
           <span className="m-pref-left">
             <MessageSquareText size={16} style={{ color: "var(--m-accent)" }} />
-            <span>{uiText("SMS Inbox & Auto-Capture")}</span>
+            <span>{t("nav.Inbox")}</span>
           </span>
           <span className="m-pref-right">
             {queueSummary.totalNeedsReview > 0 ? (
@@ -278,79 +181,13 @@ export function MobileMore({
                 className="m-mini-tag"
                 style={{ background: "var(--m-warn-soft)", color: "var(--m-warn)" }}
               >
-                {capturedAlertQueueLabel(queueSummary.totalNeedsReview, uiText)}
+                {queueSummary.totalNeedsReview}
               </span>
             ) : (
               <span>
-                {activeSmsLinks > 0 ? `${activeSmsLinks} ${uiText("linked")}` : uiText("Set up")}
+                {activeSmsLinks > 0 ? uiText("All clear") : uiText("Set up")}
               </span>
             )}
-            <ChevronRight size={15} className="rtl-flip" />
-          </span>
-        </button>
-
-        {onOpenUnparsedSms && (
-          <button
-            type="button"
-            className="m-pref-row"
-            onClick={onOpenUnparsedSms}
-          >
-            <span className="m-pref-left">
-              <AlertCircle size={16} />
-              <span>{uiText("Unparsed SMS")}</span>
-            </span>
-            <span className="m-pref-right">
-              {unparsedSmsCount > 0 ? (
-                <span
-                  className="m-mini-tag"
-                  style={{ background: "var(--m-warn-soft)", color: "var(--m-warn)" }}
-                >
-                  {unparsedSmsCount}
-                </span>
-              ) : (
-                <span>0</span>
-              )}
-              <ChevronRight size={15} className="rtl-flip" />
-            </span>
-          </button>
-        )}
-
-        {onOpenConfirmAmounts && (
-          <button
-            type="button"
-            className="m-pref-row"
-            onClick={() => onOpenConfirmAmounts()}
-          >
-            <span className="m-pref-left">
-              <Globe2 size={16} />
-              <span>{uiText("Confirm Foreign Amounts")}</span>
-            </span>
-            <span className="m-pref-right">
-              {estimatedCount > 0 ? (
-                <span
-                  className="m-mini-tag"
-                  style={{ background: "var(--m-trf-soft)", color: "var(--m-trf)" }}
-                >
-                  {estimatedCount} {uiText("pending")}
-                </span>
-              ) : (
-                <span>{uiText("All set")}</span>
-              )}
-              <ChevronRight size={15} className="rtl-flip" />
-            </span>
-          </button>
-        )}
-
-        <button
-          type="button"
-          className="m-pref-row"
-          onClick={() => onNavigate("FX review")}
-        >
-          <span className="m-pref-left">
-            <Globe2 size={16} />
-            <span>{uiText("FX review")}</span>
-          </span>
-          <span className="m-pref-right">
             <ChevronRight size={15} className="rtl-flip" />
           </span>
         </button>
@@ -478,6 +315,95 @@ export function MobileMore({
         </button>
       </div>
 
+      {/* Help and the walkthrough sit after the everyday sections. */}
+      <h2 className="m-section-title">{t("nav.Help")}</h2>
+      <div className="m-list-card">
+        <button
+          type="button"
+          className="m-pref-row"
+          data-tour="apk-more-help"
+          onClick={() => onNavigate("Help")}
+        >
+          <span className="m-pref-left">
+            <CircleHelp size={16} style={{ color: "var(--m-accent)" }} />
+            <span>{t("nav.Help")}</span>
+          </span>
+          <span className="m-pref-right">
+            <ChevronRight size={15} className="rtl-flip" />
+          </span>
+        </button>
+
+        {showContinue && onContinueWalkthrough && (
+          <button
+            type="button"
+            className="m-pref-row"
+            onClick={onContinueWalkthrough}
+          >
+            <span className="m-pref-left">
+              <Play size={16} style={{ color: "var(--m-accent)" }} />
+              <span>{t("tour.continueWalkthrough")}</span>
+            </span>
+            <ChevronRight size={15} className="rtl-flip" />
+          </button>
+        )}
+
+        {onRestartWalkthrough && (
+          <button
+            type="button"
+            className="m-pref-row"
+            onClick={onRestartWalkthrough}
+          >
+            <span className="m-pref-left">
+              <RotateCcw size={16} />
+              <span>{t("tour.restart")}</span>
+            </span>
+            <ChevronRight size={15} className="rtl-flip" />
+          </button>
+        )}
+
+        {onStartChapter && (
+          <>
+            <button
+              type="button"
+              className="m-pref-row"
+              aria-expanded={chapterPickerOpen}
+              onClick={() => setChapterPickerOpen((v) => !v)}
+            >
+              <span className="m-pref-left">
+                <Compass size={16} />
+                <span>{t("tour.pickChapter")}</span>
+              </span>
+              <ChevronRight size={15} className="rtl-flip" />
+            </button>
+            {chapterPickerOpen && (
+              <div
+                style={{
+                  display: "flex",
+                  flexWrap: "wrap",
+                  gap: 6,
+                  padding: "8px 12px 12px",
+                  borderTop: "1px solid var(--m-border)",
+                }}
+              >
+                {TOUR_CHAPTERS.map((ch) => (
+                  <Button
+                    key={ch.id}
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => {
+                      setChapterPickerOpen(false);
+                      onStartChapter(ch.id);
+                    }}
+                  >
+                    {t(ch.titleKey)}
+                  </Button>
+                ))}
+              </div>
+            )}
+          </>
+        )}
+      </div>
+
       <h2 className="m-section-title">{uiText("Settings")}</h2>
       <div className="m-list-card">
         <button type="button" className="m-pref-row" onClick={toggleTheme}>
@@ -520,6 +446,16 @@ export function MobileMore({
           <span className="m-pref-left">
             <Upload size={16} />
             <span>{uiText("Import CSV Statement")}</span>
+          </span>
+          <span className="m-pref-right">
+            <ChevronRight size={15} className="rtl-flip" />
+          </span>
+        </button>
+
+        <button type="button" className="m-pref-row" onClick={() => onNavigate("FX review")}>
+          <span className="m-pref-left">
+            <Globe2 size={16} />
+            <span>{uiText("Exchange rates")}</span>
           </span>
           <span className="m-pref-right">
             <ChevronRight size={15} className="rtl-flip" />

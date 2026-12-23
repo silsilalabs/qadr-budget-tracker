@@ -32,10 +32,11 @@ test("empty and absent queues have zero counts and a consistent label", () => {
     pendingCount: 0,
     lowConfidenceCount: 0,
     unparsedCount: 0,
+    foreignCount: 0,
     totalNeedsReview: 0,
     bySource: { email: 0, shortcut: 0, sms_native: 0 },
     batchCount: 0,
-    label: "Review 0 imports",
+    label: "0 to review",
   });
   assert.deepEqual(
     summarizeCapturedAlertQueue([]),
@@ -58,10 +59,10 @@ test("counts only pending alerts, without counting low confidence twice", () => 
   assert.equal(queue.lowConfidenceCount, 3);
   assert.equal(queue.unparsedCount, 3);
   assert.equal(queue.totalNeedsReview, 7);
-  assert.equal(queue.label, "Review 7 imports");
-  assert.match(
+  assert.equal(queue.label, "7 to review");
+  assert.equal(
     capturedAlertQueueDetail(queue),
-    /4 pending · 3 low confidence · 3 unparsed/,
+    "4 new from bank messages · 3 messages we couldn't read",
   );
   assert.deepEqual(alerts, snapshot);
 });
@@ -85,12 +86,24 @@ test("groups pending sources and distinct named batches deterministically", () =
 });
 
 test("unparsed-only queues and invalid counts remain well-defined", () => {
-  assert.equal(summarizeCapturedAlertQueue([], 2).label, "Review 2 imports");
+  assert.equal(summarizeCapturedAlertQueue([], 2).label, "2 to review");
   for (const count of [-1, NaN, Infinity])
     assert.equal(summarizeCapturedAlertQueue([], count).unparsedCount, 0);
   assert.equal(summarizeCapturedAlertQueue([], 2.9).unparsedCount, 2);
   assert.equal(
-    capturedAlertQueueLabel(3, (s) => s.replace("Review", "Check")),
-    "Check 3 imports",
+    capturedAlertQueueLabel(3, (s) => s.replace("to review", "to check")),
+    "3 to check",
   );
+});
+
+test("foreign amounts join the one review number and the plain detail", () => {
+  const queue = summarizeCapturedAlertQueue([makeAlert()], 1, 2);
+  assert.equal(queue.foreignCount, 2);
+  assert.equal(queue.totalNeedsReview, 4);
+  assert.equal(queue.label, "4 to review");
+  assert.equal(
+    capturedAlertQueueDetail(queue),
+    "1 new from bank messages · 1 message we couldn't read · 2 foreign amounts to confirm",
+  );
+  assert.equal(capturedAlertQueueDetail(summarizeCapturedAlertQueue([], 0, Number.NaN)), "Nothing waiting");
 });

@@ -113,7 +113,7 @@ export function FxReviewPage({
         <div>
           <h2>{uiText("Converted amounts")}</h2>
           <p>
-            {uiText("Converted values that are estimated, unavailable or awaiting confirmation.")}{" "}
+            {uiText("Foreign-currency spending recorded with an estimated amount. Confirm what your bank charged.")}{" "}
             {reportingCurrency}
           </p>
         </div>
@@ -124,7 +124,7 @@ export function FxReviewPage({
           value={filters.status}
           onChange={(status) => set({ status })}
           options={[
-            { value: "review", label: uiText("Needs review") },
+            { value: "review", label: uiText("To confirm") },
             { value: "all", label: uiText("All") },
           ]}
         />
