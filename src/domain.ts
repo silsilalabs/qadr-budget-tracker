@@ -186,6 +186,12 @@ export interface Budget {
   start_month: string;
   end_month: string | null;
   household_id?: string | null;
+  /**
+   * When true, what is left of each month's limit (or the amount overspent)
+   * moves into the next month, for as long as the category keeps a budget
+   * with this switched on. Off unless the person turns it on.
+   */
+  rollover?: boolean;
   /** Manual position in lists (see src/ordering.ts). */
   sort_order?: number | null;
 }

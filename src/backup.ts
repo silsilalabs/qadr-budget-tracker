@@ -998,6 +998,7 @@ export function parseAndValidateBackup(rawText: string): {
       ...(typeof raw.household_id === "string" && raw.household_id
         ? { household_id: raw.household_id }
         : {}),
+      ...(raw.rollover === true ? { rollover: true } : {}),
     };
     const existingForCat = budgetsByCategory.get(budget.category_id) ?? [];
     if (existingForCat.some((b) => budgetsOverlap(b, budget))) {
@@ -1722,6 +1723,7 @@ export async function executeRestore(params: {
       amount: b.amount,
       start_month: b.start_month,
       end_month: b.end_month,
+      ...(b.rollover ? { rollover: true } : {}),
     };
     const overlaps = existingBudgets.some(
       (eb) => eb.category_id === category_id && budgetsOverlap(eb, candidate),

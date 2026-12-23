@@ -72,6 +72,14 @@ const shortMonth = (month: string) =>
     timeZone: "Asia/Dubai",
   });
 
+/** "+AED 120 carried over" or "AED 50 overspent last time", for a row's caption. */
+export function carriedCaption(carried: number, concealed: (v: number) => string) {
+  if (!carried) return "";
+  return carried > 0
+    ? `${concealed(carried)} ${uiText("carried over")}`
+    : `${concealed(-carried)} ${uiText("overspent earlier, taken from this month")}`;
+}
+
 export function budgetPeriod(b: Pick<Budget, "start_month" | "end_month">) {
   if (!b.end_month) return `Every month from ${shortMonth(b.start_month)}`;
   if (b.end_month === b.start_month) return `${shortMonth(b.start_month)} only`;
@@ -142,6 +150,7 @@ function BudgetRow({
         <p>
           {concealed(row.actual)} {uiText("of")} {concealed(row.budget)}
           {pct !== null && ` · ${pct}%`}
+          {row.carried !== 0 && ` · ${carriedCaption(row.carried, concealed)}`}
           {caption && ` · ${caption}`}
         </p>
       </div>
@@ -629,6 +638,7 @@ export function BudgetsPage({
       rowCaption={(budget) => budget.household_id ? `${budgetPeriod(budget)} · ${uiText("Shared-in")}` : budgetPeriod(budget)}
       badgesFor={(b) => <>
         {b.household_id && <span className="shared-badge">{uiText("Shared-in")}</span>}
+        {b.rollover && <span className="shared-badge">{uiText("Carries over")}</span>}
         {closedBefore(b, month) && <span className="shared-badge">{uiText("Closed")}</span>}
       </>}
       rowActions={(budget, name) => (
@@ -986,11 +996,14 @@ export function BudgetEditorModal({
   owned = false,
   ending = false,
   selectedMonth,
+  allowRollover = false,
 }: {
   ledger: Ledger;
   item?: Budget;
   currency?: string;
   owned?: boolean;
+  /** Offers "carry leftovers into next month" (personal budgets on Supabase or demo). */
+  allowRollover?: boolean;
   ending?: boolean;
   selectedMonth?: string;
   draft?: Partial<BudgetDraft>;
@@ -1002,6 +1015,10 @@ export function BudgetEditorModal({
   const [error, setError] = useState("");
   const [repeats, setRepeats] = useState(
     !ending && (item ? !item.end_month : !draft?.end_month),
+  );
+  const showRollover = allowRollover && !owned && !ending;
+  const [rollover, setRollover] = useState(
+    Boolean(item ? item.rollover : draft?.rollover),
   );
   useEffect(() => {
     dialog.current?.showModal();
@@ -1034,12 +1051,21 @@ export function BudgetEditorModal({
         start_month: ending && item ? item.start_month : s("start_month"),
         end_month: repeats ? null : s("end_month") || null,
       };
+      // Only send the field when it is on, or when the budget already has it,
+      // so saving works before the database has the rollover column.
+      if (showRollover && (rollover || typeof item?.rollover === "boolean"))
+        value.rollover = rollover;
       if (!repeats && !value.end_month)
         throw new Error("Choose an end month, or let the budget repeat.");
       validateBudget({ ...value, id: item?.id }, ledger);
       await onSave(value, item?.id);
     } catch (err) {
-      setError(errorMessage(err));
+      const message = errorMessage(err);
+      setError(
+        rollover && /rollover/i.test(message)
+          ? uiText("Carrying over needs the latest database update. Untick it to save for now.")
+          : message,
+      );
     }
   }
   return (
@@ -1139,6 +1165,24 @@ export function BudgetEditorModal({
           />{" "}
           {uiText("Repeat every month with no end date")}{" "}
         </label>
+        {showRollover && (
+          <label className="budget-check">
+            <input
+              type="checkbox"
+              name="rollover"
+              checked={rollover}
+              onChange={(e) => setRollover(e.target.checked)}
+            />{" "}
+            {uiText("Carry what's left into next month")}{" "}
+          </label>
+        )}
+        {showRollover && rollover && (
+          <p className="form-hint">
+            {uiText(
+              "Money left at the end of a month is added to the next month's limit. Overspending is taken from the next month.",
+            )}
+          </p>
+        )}
         <p className="form-hint" hidden={ending}>
           {" "}
           {uiText(

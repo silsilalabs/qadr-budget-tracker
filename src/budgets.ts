@@ -1,5 +1,6 @@
 import {
   reportingCurrency,
+  shiftMonth,
   type Budget,
   type Category,
   type Ledger,
@@ -31,6 +32,11 @@ export interface BudgetProgress {
   status: BudgetStatus;
   /** Months in the range that have an effective budget for this category. */
   budgetedMonths: number;
+  /**
+   * Leftover (positive) or overspending (negative) carried into the first
+   * month of the range by a budget with rollover on. Already included in `budget`.
+   */
+  carried: number;
 }
 
 export interface BudgetReport {
@@ -130,6 +136,34 @@ export function validateBudget(
     );
 }
 
+/** The longest run of earlier months a rollover looks back over (100 years). */
+const MAX_ROLLOVER_MONTHS = 1200;
+
+/**
+ * The earlier months whose leftovers flow into `month` for one category,
+ * newest first. A run only continues while every month has a budget with
+ * rollover on, so a month without a budget (or with rollover off) starts fresh.
+ * Returns the budget covering each of those months alongside it.
+ */
+export function rolloverChain(
+  budgets: readonly Budget[],
+  categoryId: string,
+  month: string,
+): { month: string; budget: Budget }[] {
+  const own = budgets.filter((b) => b.category_id === categoryId);
+  const current = own.find((b) => budgetCovers(b, month));
+  if (!current?.rollover) return [];
+  const chain: { month: string; budget: Budget }[] = [];
+  let m = shiftMonth(month, -1);
+  while (chain.length < MAX_ROLLOVER_MONTHS) {
+    const b = own.find((item) => budgetCovers(item, m));
+    if (!b?.rollover) break;
+    chain.push({ month: m, budget: b });
+    m = shiftMonth(m, -1);
+  }
+  return chain;
+}
+
 /** Status thresholds shared by the budget page and reports. */
 export function budgetStatus(budget: number, actual: number): BudgetStatus {
   if (actual > budget) return "over";
@@ -157,15 +191,28 @@ export function budgetReport(
   );
   const rateLookup = options?.rateLookup ?? defaultRateLookup;
   const accCurr = accountCurrencyMap(ledger.accounts);
+  // Earlier months whose leftovers carry into the first month of the range.
+  const chains = new Map<string, { month: string; budget: Budget }[]>();
+  const carryMonths = new Set<string>();
+  if (months.length) {
+    for (const category of ledger.categories) {
+      const chain = rolloverChain(budgets, category.id, months[0]);
+      if (!chain.length) continue;
+      chains.set(category.id, chain);
+      for (const link of chain) carryMonths.add(link.month);
+    }
+  }
   const expenses = ledger.transactions.filter(
     (t): t is Transaction =>
-      t.type === "expense" && monthSet.has(t.date.slice(0, 7)),
+      t.type === "expense" &&
+      (monthSet.has(t.date.slice(0, 7)) || carryMonths.has(t.date.slice(0, 7))),
   );
   const spentByKey = new Map<string, number>();
   let totalSpent = 0;
   let estimatedCount = 0;
   for (const t of expenses) {
     const monthKey = t.date.slice(0, 7);
+    const inRange = monthSet.has(monthKey);
     const fromCurr = accCurr.get(t.account_id) ?? mainCurrency();
     const converted = transactionCategoryAmountsInReporting(
       t,
@@ -176,11 +223,11 @@ export function budgetReport(
     const included = options?.includePart
       ? converted.parts.filter((part) => options.includePart!(t, part.category_id))
       : converted.parts;
-    if (converted.estimated && included.length) estimatedCount++;
+    if (inRange && converted.estimated && included.length) estimatedCount++;
     for (const part of included) {
       const key = `${part.category_id ?? ""}|${monthKey}`;
       spentByKey.set(key, (spentByKey.get(key) ?? 0) + part.amount);
-      totalSpent += part.amount;
+      if (inRange) totalSpent += part.amount;
     }
   }
   const budgetsByCat = new Map<string, Budget[]>();
@@ -205,6 +252,12 @@ export function budgetReport(
       actual += spentByKey.get(`${category.id}|${month}`) ?? 0;
     }
     if (!budgetedMonths) continue;
+    let carried = 0;
+    for (const link of chains.get(category.id) ?? []) {
+      carried +=
+        link.budget.amount - (spentByKey.get(`${category.id}|${link.month}`) ?? 0);
+    }
+    budget += carried;
     covered += actual;
     rows.push({
       category,
@@ -214,6 +267,7 @@ export function budgetReport(
       ratio: budget > 0 ? actual / budget : actual > 0 ? Infinity : 0,
       status: budgetStatus(budget, actual),
       budgetedMonths,
+      carried,
     });
   }
   const order: Record<BudgetStatus, number> = { over: 0, near: 1, under: 2 };
