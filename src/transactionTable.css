@@ -107,6 +107,12 @@
   white-space: normal;
   padding-block: var(--sl-space-2);
 }
+/* The inline category picker keeps the row's original height, so its
+   list opens without the row (and the list's anchor) moving. */
+.tx-table td.tx-text:has(> .tx-categorize-picker) {
+  white-space: nowrap;
+  padding-block: 0;
+}
 .tx-clamp {
   display: -webkit-box;
   -webkit-box-orient: vertical;
