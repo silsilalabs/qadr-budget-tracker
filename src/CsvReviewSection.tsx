@@ -17,6 +17,7 @@ import {
 import type { TransferDecision, TransferMatch } from "./transferMatch";
 import { Button, Checkbox } from "@silsilalabs/ui";
 import { SelectField } from "./ui/SelectField";
+import { formatDate } from "./dates";
 
 type CsvPreviewRow = ReturnType<typeof previewCsv>[number];
 
@@ -78,7 +79,7 @@ function MatchDetails({
     <span className="match-details">
       {t && (
         <span>
-          {uiText("Matches existing entry:")} <b>{t.date}</b> ·{" "}
+          {uiText("Matches existing entry:")} <b>{formatDate(t.date)}</b> ·{" "}
           {t.type === "transfer"
             ? `${name(t.account_id)} → ${name(t.to_account_id)}`
             : name(t.account_id)}{" "}

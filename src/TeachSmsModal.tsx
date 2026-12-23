@@ -22,6 +22,7 @@ import { accountCurrency, money, type Account } from "./domain";
 import { Button, IconButton } from "@silsilalabs/ui";
 import { SelectField } from "./ui/SelectField";
 import { isBackdropClick } from "./ui/backdropClick";
+import { formatDate } from "./dates";
 
 export interface TeachSmsTarget {
   samples?: TeachSmsTarget[];
@@ -486,7 +487,7 @@ export function TeachSmsModal({
         <section aria-label="Extracted examples" style={{overflowWrap: "anywhere", minWidth: 0}}>
           <strong>{matches.length} of {target.samples?.length ?? 1} messages match</strong>
           {matches.slice(0, 5).map((row, i) => <p key={i}>
-            Amount {money(row.amount!.minor, row.amount!.currency)} · Merchant {row.counterparty.raw ?? "—"} · Date {row.date} · Balance {row.balance_after ? money(row.balance_after.minor, row.balance_after.currency) : "—"}
+            Amount {money(row.amount!.minor, row.amount!.currency)} · Merchant {row.counterparty.raw ?? "—"} · Date {row.date ? formatDate(row.date) : "—"} · Balance {row.balance_after ? money(row.balance_after.minor, row.balance_after.currency) : "—"}
           </p>)}
         </section>
         {saveError && <p role="alert">{saveError}</p>}

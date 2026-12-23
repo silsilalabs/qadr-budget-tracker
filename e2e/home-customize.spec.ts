@@ -75,9 +75,15 @@ test("summary cards open Activity with the matching filter", async ({ page }) =>
   await expect(selectField(page, "Filter type")).toHaveValue("expense");
 
   await openDemo(page);
+  // The net balance card repeats the net worth figure, so it starts hidden.
+  const openAll = page.getByRole("button", { name: "See this period's activity" });
+  await expect(openAll).toHaveCount(0);
+  await page.getByRole("button", { name: "Customize Home" }).click();
+  await page.getByRole("button", { name: "Show Total net balance" }).click();
+  await page.getByRole("region", { name: "Customize Home" }).getByRole("button", { name: "Done" }).click();
   await page.getByRole("button", { name: "Hide amounts" }).click();
   await expect(page.getByRole("button", { name: "Show amounts" })).toBeVisible();
-  await page.getByRole("button", { name: "See this period's activity" }).click();
+  await openAll.click();
   await expect(selectField(page, "Filter type")).toHaveValue("");
 });
 

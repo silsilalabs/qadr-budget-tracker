@@ -45,6 +45,7 @@ import { RecurringInsightsTab } from "./RecurringInsightsTab";
 import { buildCashFlowCommitments } from "./cashFlowCommitments";
 import { Button, IconButton } from "@silsilalabs/ui";
 import { SelectField } from "./ui/SelectField";
+import { formatDate, formatShortDate as compactDate } from "./dates";
 export {
   ConfirmOccurrenceModal,
   RecurringEditorModal,
@@ -80,20 +81,11 @@ export const statusLabels: Record<SchedulePaymentStatus, string> = {
 };
 
 export function formatShortDate(date: string) {
-  return new Date(date + "T12:00:00Z").toLocaleDateString("en-GB", {
-    day: "numeric",
-    month: "short",
-    timeZone: "Asia/Dubai",
-  });
+  return compactDate(date);
 }
 
 export function formatFullDate(date: string) {
-  return new Date(date + "T12:00:00Z").toLocaleDateString("en-GB", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    timeZone: "Asia/Dubai",
-  });
+  return formatDate(date);
 }
 
 export function formatMonthYear(month: string) {
@@ -379,7 +371,7 @@ export function DashboardRecurring({
                           item.schedule.type === "income" ? "green-text" : ""
                         }
                       >
-                        {item.schedule.amount_type === "variable" ? "~" : ""}
+                        {item.schedule.amount_type === "variable" ? "≈ " : ""}
                         {item.schedule.type === "income" ? "+" : item.schedule.type === "expense" ? "−" : ""}
                         {concealed(
                           profile?.expectedAmount ?? item.schedule.amount,

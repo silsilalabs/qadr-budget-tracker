@@ -10,6 +10,12 @@ import {
   ArrowDownLeft,
   ArrowLeftRight,
   ArrowUp,
+  BellRing,
+  ChevronDown,
+  Download,
+  FileSpreadsheet,
+  FileText,
+  MessageSquareText,
   ChevronLeft,
   ChevronRight,
   ChevronsUpDown,
@@ -20,6 +26,7 @@ import {
   Trash2,
 } from "lucide-react";
 import {
+  ActionMenu,
   Button,
   EmptyState,
   IconButton,
@@ -74,29 +81,20 @@ import { CategoryOptions, useCategoryChoiceOptions } from "./CategoryOptions";
 import { CATEGORY_EMPTY_LABELS } from "./categoryOptions";
 import { settlementsByTransaction, transferSettleUpBadge } from "./transferSettleUp";
 import { SelectField } from "./ui/SelectField";
+import { formatDate, formatDayHeading } from "./dates";
 
 const DEFAULT_PAGE_SIZE = 100;
 const PAGE_SIZE_OPTIONS = [50, 100, 250] as const;
-const sortLabels: Record<SortKey, string> = {
-  date: "Date",
-  account: "Account",
-  payee: "Payee",
-  notes: "Notes",
-  category: "Category",
-  payment: "Payment",
-  deposit: "Deposit",
-  balance: "Balance",
-};
-const dayFormat = new Intl.DateTimeFormat("en-GB", {
-  weekday: "long",
-  day: "numeric",
-  month: "long",
-  year: "numeric",
-  timeZone: "UTC",
-});
-function dayLabel(date: string) {
-  return dayFormat.format(new Date(date + "T00:00:00Z"));
-}
+const SORT_KEYS: SortKey[] = [
+  "date",
+  "account",
+  "payee",
+  "notes",
+  "category",
+  "payment",
+  "deposit",
+  "balance",
+];
 
 export function TransactionsPanel({
   ledger,
@@ -289,6 +287,14 @@ export function TransactionsPanel({
 
   const ledgerTags = useMemo(() => collectLedgerTags(ledger), [ledger]);
   const account = ledger.accounts.find((a) => a.id === accountFilter);
+  // A running balance only means something for one account. Across all
+  // accounts it would add up different currencies and off-budget accounts,
+  // so the column (and sorting by it) only shows once one account is picked.
+  const showBalance = Boolean(account);
+  useEffect(() => {
+    if (!showBalance && sort.key === "balance")
+      setSort({ key: "date", dir: "desc" });
+  }, [showBalance, sort.key]);
   const accountBreakdown = useMemo(
     () =>
       account && !account.household_owned
@@ -425,6 +431,7 @@ export function TransactionsPanel({
     );
   };
   const showAccount = !account;
+  const noAccounts = !ledger.accounts.length;
   const fmt = (v: number, curr = repCurr) =>
     hidden ? `${curr} ••••` : formatCurrency(v, curr);
 
@@ -504,7 +511,7 @@ export function TransactionsPanel({
       return (
         <span className="tx-category">
           <i style={{ background: category.color }} aria-hidden />
-          {category.name}
+          <span className="tx-clamp">{category.name}</span>
         </span>
       );
     if (categorizing === e.key && legacyCategories.length)
@@ -672,7 +679,7 @@ export function TransactionsPanel({
             {settleUpBadge(t)}
             {sort.key !== "date" && (
               <span className="tx-card-date">
-                {t.date.slice(8, 10)}/{t.date.slice(5, 7)}/{t.date.slice(0, 4)}
+                {formatDate(t.date)}
               </span>
             )}
           </span>
@@ -729,10 +736,11 @@ export function TransactionsPanel({
               ≈ {tr("fx.estimated")}
             </button>
           )}
-          <small className={e.balance < 0 ? "is-negative" : ""}>
-            {account ? uiText("Balance") : uiText("Total")}{" "}
-            {fmt(e.balance, balCurr)}
-          </small>
+          {showBalance && (
+            <small className={e.balance < 0 ? "is-negative" : ""}>
+              {uiText("Balance")} {fmt(e.balance, balCurr)}
+            </small>
+          )}
         </span>
         <span
           className="tx-card-actions"
@@ -767,13 +775,12 @@ export function TransactionsPanel({
           value={sort.key}
           onChange={(ev) => toggleSort(ev.target.value as SortKey)}
         >
-          {(Object.keys(sortLabels) as SortKey[])
+          {SORT_KEYS
             .filter((k) => k !== "account" || showAccount)
+            .filter((k) => k !== "balance" || showBalance)
             .map((k) => (
               <option key={k} value={k}>
-                {k === "balance" && !account
-                  ? uiText("Total balance")
-                  : sortLabels[k]}
+                {tr(`tx.col.${k}`)}
               </option>
             ))}
         </SelectField>
@@ -796,7 +803,7 @@ export function TransactionsPanel({
         groupByDay(shown).map((g) => (
           <section className="tx-day" key={g.date + g.entries[0].key}>
             <header className="tx-day-head">
-              <h3>{dayLabel(g.date)}</h3>
+              <h3>{formatDayHeading(g.date)}</h3>
               <span className={g.net > 0 ? "is-in" : ""}>
                 {signed(g.net, account ? accountCurrency(account) : repCurr)}
               </span>
@@ -848,43 +855,67 @@ export function TransactionsPanel({
               ≈ {tr("fx.confirmAmounts")} ({estimatedCount})
             </Button>
           )}
-          <div
-            data-tour="tx-import-actions"
-            style={{ display: "inline-flex", gap: "8px", flexWrap: "wrap" }}
-          >
-            <Button
-              variant="secondary"
-              disabled={busy || loading || !ledger.accounts.length}
-              onClick={onImport}
-            >
-              {" "}
-              {uiText("Import CSV")}{" "}
-            </Button>
-            <Button
-              variant="secondary"
-              disabled={busy || loading || !ledger.accounts.length}
-              onClick={onImportSms}
-            >
-              {tr("tx.importSms")}
-            </Button>
-            {onOpenCaptureAlerts && (
-              <Button
-                variant="secondary"
-                type="button"
-                disabled={busy || loading}
-                onClick={onOpenCaptureAlerts}
-              >
-                {tr("settings.capturedAlerts")}
-                {pendingAlertCount > 0 ? ` (${pendingAlertCount})` : ""}
-              </Button>
-            )}
-            <Button
-              variant="secondary"
-              disabled={busy || loading || !ledger.accounts.length}
-              onClick={onImportPdf}
-            >
-              {tr("tx.importPdf")}
-            </Button>
+          <div data-tour="tx-import-actions">
+            <ActionMenu
+              title={uiText("Import")}
+              triggerLabel={uiText("Import transactions")}
+              items={[
+                {
+                  id: "csv",
+                  label: uiText("CSV file"),
+                  icon: FileSpreadsheet,
+                  disabled: noAccounts,
+                  onAction: onImport,
+                },
+                {
+                  id: "sms",
+                  label: uiText("Bank SMS messages"),
+                  icon: MessageSquareText,
+                  disabled: noAccounts,
+                  onAction: onImportSms,
+                },
+                {
+                  id: "pdf",
+                  label: uiText("PDF statement"),
+                  icon: FileText,
+                  disabled: noAccounts,
+                  onAction: onImportPdf,
+                },
+                ...(onOpenCaptureAlerts
+                  ? [
+                      {
+                        id: "alerts",
+                        label:
+                          tr("settings.capturedAlerts") +
+                          (pendingAlertCount > 0 ? ` (${pendingAlertCount})` : ""),
+                        icon: BellRing,
+                        separatorBefore: true,
+                        onAction: onOpenCaptureAlerts,
+                      },
+                    ]
+                  : []),
+              ]}
+              trigger={
+                <button
+                  type="button"
+                  className="sl-button sl-button--secondary sl-button--md"
+                  aria-label={
+                    uiText("Import transactions") +
+                    (pendingAlertCount > 0
+                      ? ` (${pendingAlertCount} ${uiText("captured alerts")})`
+                      : "")
+                  }
+                  disabled={busy || loading}
+                >
+                  <Download size={15} aria-hidden />
+                  {uiText("Import")}
+                  {pendingAlertCount > 0 && (
+                    <span className="import-menu-count">{pendingAlertCount}</span>
+                  )}
+                  <ChevronDown size={15} aria-hidden />
+                </button>
+              }
+            />
           </div>
           <Button
             variant="secondary"
@@ -1073,7 +1104,7 @@ export function TransactionsPanel({
       ) : rows.length ? (
         <div className="panel-bleed tx-table-wrap">
           <table
-            className={`tx-table ${showAccount ? "with-account" : ""}${canDrag ? " has-reorder" : ""}`}
+            className={`tx-table ${showAccount ? "with-account" : ""}${showBalance ? " with-balance" : ""}${canDrag ? " has-reorder" : ""}`}
           >
             <thead>
               <tr>
@@ -1087,11 +1118,8 @@ export function TransactionsPanel({
                 {header("category", tr("tx.col.category"))}
                 {header("payment", tr("tx.col.payment"), "num")}
                 {header("deposit", tr("tx.col.deposit"), "num")}
-                {header(
-                  "balance",
-                  account ? tr("tx.col.balance") : uiText("Total balance"),
-                  "num",
-                )}
+                {showBalance &&
+                  header("balance", tr("tx.col.balance"), "num tx-balance")}
                 <th className="tx-actions">
                   <span className="sr-only">{uiText("Actions")}</span>
                 </th>
@@ -1112,6 +1140,52 @@ export function TransactionsPanel({
                 const showForeignPill =
                   origCurr !== entryCurr && t.original_amount !== undefined;
                 const isEst = t.fx_status === "estimated";
+                // One amount per cell: a clickable ≈ marks an estimate that
+                // still needs the real charge, and the pill shows the
+                // original amount (the rate is in its tooltip).
+                const amountCell = (value: number) => (
+                  <>
+                    <span>
+                      {isEst && onOpenConfirmAmounts ? (
+                        <button
+                          type="button"
+                          className="tx-estimate-mark"
+                          title={uiText("Estimated. Confirm the real charged amount")}
+                          aria-label={uiText("Estimated. Confirm the real charged amount")}
+                          onClick={(ev) => {
+                            ev.stopPropagation();
+                            onOpenConfirmAmounts(t.id);
+                          }}
+                        >
+                          ≈
+                        </button>
+                      ) : isEst ? (
+                        "≈ "
+                      ) : (
+                        ""
+                      )}
+                      {fmt(value, entryCurr)}
+                    </span>
+                    {showForeignPill && (
+                      <span
+                        className="tag-badge fx-pill"
+                        title={
+                          hidden
+                            ? undefined
+                            : formatOriginalCurrencyPill(
+                                t.original_amount!,
+                                origCurr,
+                                t.fx_rate,
+                              )
+                        }
+                      >
+                        {hidden
+                          ? `${origCurr} ••••`
+                          : formatOriginalCurrencyPill(t.original_amount!, origCurr)}
+                      </span>
+                    )}
+                  </>
+                );
                 return (
                   <tr
                     key={e.key}
@@ -1133,19 +1207,21 @@ export function TransactionsPanel({
                       />
                     </td>
                     <td className="tx-date">
-                      {t.date.slice(8, 10)}/{t.date.slice(5, 7)}/
-                      {t.date.slice(0, 4)}
+                      {formatDate(t.date)}
                     </td>
                     {showAccount && (
-                      <td className="tx-text tx-account">
-                        {entryAcc?.name ?? ""}
+                      <td
+                        className="tx-text tx-account"
+                        title={entryAcc?.name}
+                      >
+                        <span className="tx-clamp">{entryAcc?.name ?? ""}</span>
                       </td>
                     )}
                     <td
                       className="tx-text tx-payee"
                       title={entryPayee(e, ledger)}
                     >
-                      <span>{entryPayee(e, ledger)}</span>
+                      <span className="tx-clamp">{entryPayee(e, ledger)}</span>
                       {t.share_household_id && (
                         <span className="shared-badge">
                           {t.share_amount && t.share_amount !== t.amount
@@ -1168,7 +1244,7 @@ export function TransactionsPanel({
                       )}
                     </td>
                     <td className="tx-text tx-notes" title={notes}>
-                      {notes}
+                      <span className="tx-clamp">{notes}</span>
                     </td>
                     <td
                       className="tx-text"
@@ -1180,86 +1256,18 @@ export function TransactionsPanel({
                       {categoryCell(e)}
                     </td>
                     <td className="num">
-                      {e.payment ? (
-                        <>
-                          <span>
-                            {isEst ? "≈ " : ""}
-                            {fmt(e.payment, entryCurr)}
-                          </span>
-                          {showForeignPill && (
-                            <span
-                              className="tag-badge fx-pill"
-                              style={{ marginInlineStart: 6 }}
-                              title={hidden ? undefined : formatOriginalCurrencyPill(
-                                t.original_amount!,
-                                origCurr,
-                                t.fx_rate,
-                              )}
-                            >
-                              {hidden
-                                ? `${origCurr} ••••`
-                                : formatOriginalCurrencyPill(
-                                    t.original_amount!,
-                                    origCurr,
-                                    t.fx_rate,
-                                  )}
-                            </span>
-                          )}
-                          {isEst && onOpenConfirmAmounts && (
-                            <button
-                              type="button"
-                              className="tag-badge fx-pill"
-                              style={{ marginLeft: 4, cursor: "pointer" }}
-                              title="Confirm real charged amount"
-                              onClick={(ev) => {
-                                ev.stopPropagation();
-                                onOpenConfirmAmounts(t.id);
-                              }}
-                            >
-                              ≈
-                            </button>
-                          )}
-                        </>
-                      ) : (
-                        ""
-                      )}
+                      {e.payment ? amountCell(e.payment) : ""}
                     </td>
                     <td className="num tx-deposit">
-                      {e.deposit ? (
-                        <>
-                          <span>
-                            {isEst ? "≈ " : ""}
-                            {fmt(e.deposit, entryCurr)}
-                          </span>
-                          {showForeignPill && (
-                            <span
-                              className="tag-badge fx-pill"
-                              style={{ marginInlineStart: 6 }}
-                              title={hidden ? undefined : formatOriginalCurrencyPill(
-                                t.original_amount!,
-                                origCurr,
-                                t.fx_rate,
-                              )}
-                            >
-                              {hidden
-                                ? `${origCurr} ••••`
-                                : formatOriginalCurrencyPill(
-                                    t.original_amount!,
-                                    origCurr,
-                                    t.fx_rate,
-                                  )}
-                            </span>
-                          )}
-                        </>
-                      ) : (
-                        ""
-                      )}
+                      {e.deposit ? amountCell(e.deposit) : ""}
                     </td>
-                    <td
-                      className={`num tx-balance ${e.balance < 0 ? "is-negative" : ""}`}
-                    >
-                      {fmt(e.balance, balCurr)}
-                    </td>
+                    {showBalance && (
+                      <td
+                        className={`num tx-balance ${e.balance < 0 ? "is-negative" : ""}`}
+                      >
+                        {fmt(e.balance, balCurr)}
+                      </td>
+                    )}
                     <td
                       className="tx-actions"
                       onClick={(ev) => ev.stopPropagation()}

@@ -428,6 +428,7 @@ export function demoLedger(): Ledger {
         amount: 150000,
         start_month: budgetStart,
         end_month: null,
+        rollover: true,
       },
       {
         id: "b-food",

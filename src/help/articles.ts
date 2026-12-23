@@ -253,8 +253,9 @@ export const HELP_ARTICLES: readonly HelpArticle[] = [
     bodyKeys: [
       "help.art.budgets-vs-actual.b1",
       "help.art.budgets-vs-actual.b2",
+      "help.art.budgets-vs-actual.b3",
     ],
-    tags: ["budgets", "actual", "pace", "reports", "ميزانية", "فعلي", "تقارير"],
+    tags: ["budgets", "actual", "pace", "reports", "rollover", "carry over", "ميزانية", "فعلي", "تقارير", "ترحيل"],
     related: ["budgets", "estimated-vs-confirmed", "faq-budget-totals"],
     tourId: "tour-budgets",
     platforms: ["web", "apk"],

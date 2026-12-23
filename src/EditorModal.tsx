@@ -92,6 +92,7 @@ import { CATEGORY_EMPTY_LABELS } from "./categoryOptions";
 import { TransferSettleUp } from "./TransferSettleUp";
 import { SelectField } from "./ui/SelectField";
 import { isBackdropClick } from "./ui/backdropClick";
+import { formatDate } from "./dates";
 
 import { ACCOUNT_TYPES } from "./accountTypes";
 export { ACCOUNT_TYPES };
@@ -1127,7 +1128,7 @@ export function Editor({
                   {" "}
                   {uiText("Linked to")}{" "}
                   <b>{linkedSchedule?.name ?? "recurring schedule"}</b> (
-                  {linkedOccurrence.occurrence_date})
+                  {formatDate(linkedOccurrence.occurrence_date)})
                 </span>
                 <Button
                   variant="secondary"
@@ -1273,7 +1274,7 @@ export function Editor({
                     {rateLoading
                       ? uiText("Fetching rate…")
                       : fxStatus === "estimated"
-                        ? `≈ ${uiText("Estimated")} (${fxRateDate || dateValue})`
+                        ? `≈ ${uiText("Estimated")} (${formatDate(fxRateDate || dateValue)})`
                         : uiText("Confirmed")}
                   </span>
                 </div>

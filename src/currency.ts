@@ -310,9 +310,12 @@ export function formatCurrency(
   }
   const major = minorUnits / 10 ** decimals;
   try {
+    // Always the three-letter code ("USD 42.00", never "$42.00"), so
+    // every currency reads like AED does and "$" can't be mistaken.
     return new Intl.NumberFormat(locale, {
       style: "currency",
       currency: code,
+      ...(locale.startsWith("ar") ? {} : { currencyDisplay: "code" as const }),
       minimumFractionDigits: decimals,
       maximumFractionDigits: decimals,
     }).format(major);

@@ -14,37 +14,33 @@ async function demo(page: Page, native = false, arabic = false) {
   ).toBeVisible();
 }
 
-test("review imports agrees with Inbox and dismissal survives navigation within the session", async ({
+test("one review number on Home, the sidebar and the review page; dismissal survives navigation within the session", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 1000 });
   await demo(page);
   const card = page.getByRole("region", { name: "Review next" });
-  const action = card.getByRole("button", { name: /Review \d+ imports/ });
-  await expect(action).toHaveText("Review 10 imports");
+  // 7 new bank messages + 3 unread messages + 2 foreign amounts.
+  await expect(card.getByText("12 to review", { exact: true })).toBeVisible();
+  await expect(
+    card.getByText("7 new from bank messages · 3 messages we couldn't read · 2 foreign amounts to confirm"),
+  ).toBeVisible();
+  const action = card.getByRole("button", { name: "Review", exact: true });
   const nav = page.getByRole("navigation", { name: "Workspace navigation" });
-  await expect(
-    nav.getByRole("button", { name: "Inbox: Review 10 imports" }),
-  ).toBeVisible();
+  await expect(nav.getByRole("button", { name: "To review: 12 to review" })).toBeVisible();
   await action.click();
-  await expect(
-    page.getByText("Review 10 imports", { exact: true }),
-  ).toBeVisible();
-  await expect(
-    page.getByText(/7 pending · 3 low confidence · 3 unparsed/),
-  ).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "To review" })).toBeVisible();
+  await expect(page.getByText("12 to review", { exact: true })).toBeVisible();
   await nav.getByRole("button", { name: "Home", exact: true }).click();
   await card
-    .getByRole("button", { name: "Dismiss for this session: Captured alerts" })
+    .getByRole("button", { name: "Dismiss for this session: 12 to review" })
     .click();
   await expect(action).toHaveCount(0);
-  await nav.getByRole("button", { name: /^Inbox:/ }).click();
+  await nav.getByRole("button", { name: /^To review:/ }).click();
   await nav.getByRole("button", { name: "Home", exact: true }).click();
   await expect(action).toHaveCount(0);
-  // Dismissal only hides the reminder, never the underlying pending alerts.
-  await expect(
-    nav.getByRole("button", { name: "Inbox: Review 10 imports" }),
-  ).toBeVisible();
+  // Dismissal only hides the reminder, never the underlying items.
+  await expect(nav.getByRole("button", { name: "To review: 12 to review" })).toBeVisible();
 });
 
 for (const theme of ["light", "dark"] as const) {
@@ -90,28 +86,24 @@ for (const theme of ["light", "dark"] as const) {
   }
 }
 
-test("mobile Home, More and SMS inbox agree and expose the unparsed queue", async ({
+test("mobile Home, More and the review screen show the same number", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await demo(page, true);
+  await expect(page.getByText("12 to review", { exact: true })).toBeVisible();
+  await page.getByText("12 to review", { exact: true }).click();
+  await expect(page.locator(".m-sms-topbar")).toContainText("12 to review");
   await expect(
-    page.getByText("Review 10 imports", { exact: true }),
+    page.getByText("7 new from bank messages · 3 messages we couldn't read · 2 foreign amounts to confirm"),
   ).toBeVisible();
-  await page.getByText("Review 10 imports", { exact: true }).click();
-  await expect(page.locator(".m-sms-topbar")).toContainText("Review 10 imports");
-  await expect(
-    page.getByText(/7 pending · 3 low confidence · 3 unparsed/),
-  ).toBeVisible();
-  await expect(
-    page.getByRole("button", { name: "Unparsed SMS (3)" }),
-  ).toBeVisible();
+  await expect(page.getByRole("button", { name: "Couldn't read (3)" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Foreign amounts (2)" })).toBeVisible();
   await page.getByRole("button", { name: "Back", exact: true }).click();
   await page
     .locator(".m-dock-pill")
     .getByRole("button", { name: "More", exact: true })
     .click();
-  await expect(
-    page.getByText("Review 10 imports", { exact: true }),
-  ).toBeVisible();
+  const row = page.getByRole("button", { name: /^To review/ });
+  await expect(row).toContainText("12");
 });

@@ -87,6 +87,7 @@ import { CategoryOptions } from "./CategoryOptions";
 import { CATEGORY_EMPTY_LABELS } from "./categoryOptions";
 import { Button, IconButton, Chip, Checkbox, Slider, TextField } from "@silsilalabs/ui";
 import { SelectField } from "./ui/SelectField";
+import { formatDate } from "./dates";
 
 type ModalView = "overview" | "link_form" | "backfill";
 
@@ -1182,7 +1183,7 @@ export function SmsAutoCaptureModal({
                           {link.senders.map((x) => senderDisplayName(x, bankApps)).join(", ")}
                           {link.bank_template ? ` · ${link.bank_template}` : ""}
                           {link.last_synced_at > 0
-                            ? ` · Synced ${new Date(link.last_synced_at).toLocaleDateString()}`
+                            ? ` · Synced ${formatDate(new Date(link.last_synced_at).toISOString())}`
                             : " · Not backfilled yet"}
                         </div>
                       </div>
@@ -1568,7 +1569,7 @@ export function SmsAutoCaptureModal({
                       isSelected={onlySinceOpeningDate}
                       onChange={(checked) =>
                         setOnlySinceOpeningDate(checked)}
-                      label={<>{uiText("Only import transactions on/after")} <strong>{backfillAccount.name}</strong> {uiText("opening date")} ({backfillAccount.opening_date})</>}
+                      label={<>{uiText("Only import transactions on/after")} <strong>{backfillAccount.name}</strong> {uiText("opening date")} ({formatDate(backfillAccount.opening_date)})</>}
                       className="sms-checkbox-row"
                     />
                     {backfillSummary.latestBalanceAfter != null && (
@@ -1581,7 +1582,7 @@ export function SmsAutoCaptureModal({
                           )}
                         </strong>
                         {backfillSummary.oldestDate && backfillSummary.newestDate
-                          ? ` · Range: ${backfillSummary.oldestDate} to ${backfillSummary.newestDate}`
+                          ? ` · Range: ${formatDate(backfillSummary.oldestDate)} to ${formatDate(backfillSummary.newestDate)}`
                           : ""}
                       </small>
                     )}
@@ -1627,7 +1628,7 @@ export function SmsAutoCaptureModal({
                           {label === "Ready" && d.transaction && <Checkbox
                             isSelected={Boolean(rescuedByHash[d.smsHash])}
                             onChange={(checked) => selectRescues([d], checked)}
-                            label={<>{money(d.transaction.amount, d.accountCurrency)} · {d.transaction.date} · {d.transaction.payee}</>}
+                            label={<>{money(d.transaction.amount, d.accountCurrency)} · {formatDate(d.transaction.date)} · {d.transaction.payee}</>}
                             className="sms-checkbox-row"
                           />}
                           <p>{body}</p>
@@ -1717,7 +1718,7 @@ export function SmsAutoCaptureModal({
                                 <small className="muted">
                                   {g.count}{" "}
                                   {g.count === 1 ? "SMS" : "SMSes"} ·{" "}
-                                  {money(-g.totalFils, accountCurrency(backfillAccount))} · Latest {g.sampleDate}
+                                  {money(-g.totalFils, accountCurrency(backfillAccount))} · Latest {formatDate(g.sampleDate)}
                                 </small>
                               </div>
                               <SelectField

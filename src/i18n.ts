@@ -105,7 +105,7 @@ const en = {
   // Navigation
   "nav.Overview": "Overview",
   "nav.Transactions": "Transactions",
-  "nav.Inbox": "Inbox",
+  "nav.Inbox": "To review",
   "nav.FX review": "FX review",
   "nav.Recurring": "Recurring",
   "nav.Budgets": "Budgets",
@@ -128,7 +128,7 @@ const en = {
   "header.subtitle.Transactions":
     "The small details behind the bigger picture.",
   "header.subtitle.Inbox":
-    "Sort scanned bank transactions grouped by merchant, at your own pace.",
+    "New bank messages, uncategorised spending and foreign amounts to confirm.",
   "header.subtitle.FX review":
     "Check and correct converted values from foreign-currency transactions.",
   "header.subtitle.Recurring":
@@ -445,7 +445,7 @@ const ar: Record<TranslationKey, string> = {
   // Navigation
   "nav.Overview": "نظرة عامة",
   "nav.Transactions": "المعاملات",
-  "nav.Inbox": "الوارد",
+  "nav.Inbox": "للمراجعة",
   "nav.FX review": "مراجعة الصرف",
   "nav.Recurring": "المدفوعات المتكررة",
   "nav.Budgets": "الميزانيات",
@@ -466,7 +466,7 @@ const ar: Record<TranslationKey, string> = {
   "header.title.Overview": "صورة أكثر وضوحاً.",
   "header.subtitle.Overview": "شؤونك المالية اليومية في مكان واحد هادئ.",
   "header.subtitle.Transactions": "التفاصيل الصغيرة التي تصنع الصورة الكبيرة.",
-  "header.subtitle.Inbox": "رتّب المعاملات الممسوحة حسب التاجر في وقتك المناسب.",
+  "header.subtitle.Inbox": "رسائل البنك الجديدة والمصروفات غير المصنّفة والمبالغ الأجنبية للتأكيد.",
   "header.subtitle.FX review": "راجع وصحّح القيم المحوّلة لمعاملات العملات الأجنبية.",
   "header.subtitle.Recurring":
     "الاشتراكات والفواتير والدخل المنتظم — تبقى الأرصدة كما هي حتى الدفع.",

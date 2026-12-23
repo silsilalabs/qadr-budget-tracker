@@ -25,7 +25,7 @@ for (const apk of [false, true]) {
         const more = nav.getByRole("button", { name: "More" });
         await more.click();
         const sheet = page.getByRole("dialog", { name: "More workspace sections" });
-        await expect(sheet.getByRole("button", { name: "Inbox", exact: true })).toBeVisible();
+        await expect(sheet.getByRole("button", { name: /^To review/ })).toBeVisible();
         await page.keyboard.press("Escape");
         await expect(sheet).toBeHidden();
       }

@@ -16,8 +16,8 @@ test("public landing keeps download and portal access distinct", async ({ page }
   await expect(page.getByRole("heading", { name: "Home", exact: true })).toBeVisible();
   await expect(page.locator(".sidebar .brand")).toHaveText(BRAND.name);
   await expect(page.getByRole("navigation", { name: "Workspace navigation" }).getByRole("button", { name: "Home" })).toHaveAttribute("aria-current", "page");
-  await page.getByRole("region", { name: "Review next" }).getByRole("button", { name: /Review \d+ imports/ }).click();
-  await expect(page.getByRole("heading", { name: "Inbox", exact: true })).toBeVisible();
+  await page.getByRole("region", { name: "Review next" }).getByRole("button", { name: "Review", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "To review", exact: true })).toBeVisible();
   await page.getByRole("button", { name: /sign in to save/i }).click();
   await expect(page.getByLabel("Email address")).toBeVisible();
 });

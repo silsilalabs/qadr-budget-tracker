@@ -1,11 +1,10 @@
-import { Alert, Button, IconButton } from "@silsilalabs/ui";
+import { Button, IconButton } from "@silsilalabs/ui";
 import { Panel, PanelBody, PanelHeading } from "./ui/Card";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   ArrowDownLeft,
   ArrowRight,
   ArrowUpRight,
-  Globe2,
   X,
   Plus,
   Pencil,
@@ -41,17 +40,19 @@ import {
   type HomeItem,
 } from "./HomeLayout";
 import { HomeNetWorthChart } from "./HomeNetWorthChart";
-import { homeNetWorthSeries } from "./homeNetWorth";
+import { homeNetWorthSeries, netWorthGap, netWorthGapText } from "./homeNetWorth";
+import { computeNetWorthSummary } from "./netWorth";
 import { translateText as uiText, useLocale } from "./i18n";
 import { WorkspacePlaceholder, type WorkspacePending } from "./WorkspacePlaceholder";
 import { workspaceSectionPage, type WorkspaceSection } from "./workspaceData";
 
 import { buildReviewNext, type ReviewNextItem } from "./reviewNext";
 
-function ReviewNextCard({ ledger, scopeKey, unparsedCount, fxRevision, onNavigate }: {
+function ReviewNextCard({ ledger, scopeKey, unparsedCount, foreignCount, fxRevision, onNavigate }: {
   ledger: Ledger;
   scopeKey: string;
   unparsedCount: number;
+  foreignCount: number;
   fxRevision: number;
   onNavigate: (target: ReviewNextItem["target"]) => void;
 }) {
@@ -65,8 +66,8 @@ function ReviewNextCard({ ledger, scopeKey, unparsedCount, fxRevision, onNavigat
     } catch { return []; }
   });
   const items = useMemo(
-    () => buildReviewNext(ledger, todayIso, { unparsedCount, dismissedIds: dismissed, text: uiText }),
-    [ledger, todayIso, unparsedCount, dismissed, locale, fxRevision],
+    () => buildReviewNext(ledger, todayIso, { unparsedCount, foreignCount, dismissedIds: dismissed, text: uiText }),
+    [ledger, todayIso, unparsedCount, foreignCount, dismissed, locale, fxRevision],
   );
   if (!items.length) return null;
   return <Panel className="review-next" aria-labelledby="review-next-title">
@@ -137,6 +138,9 @@ function DeferredDashboard({
   );
 }
 
+const HOME_HIDDEN_BY_DEFAULT = ["recurring", "netWorthSnapshot"];
+const SPENDING_LEGEND_LIMIT = 6;
+
 export interface SpendingItem {
   id: string;
   name: string;
@@ -165,7 +169,6 @@ export function OverviewPage({
   estimatedCount = 0,
   unparsedSmsCount = 0,
   topBanner,
-  onOpenConfirmAmounts,
   onNavigate,
   onOpenActivity,
   onAddAccount,
@@ -195,7 +198,6 @@ export function OverviewPage({
   estimatedCount?: number;
   unparsedSmsCount?: number;
   topBanner?: ReactNode;
-  onOpenConfirmAmounts?: (txId?: string) => void;
   onNavigate: (
     page:
       | "Overview"
@@ -257,6 +259,24 @@ export function OverviewPage({
     [hidden, stats, firstMonth, month, repCurr, fxRevision],
   );
   const latest = trend.at(-1);
+
+  // The full net worth (tracked assets, debts, off-budget accounts) differs from
+  // the budget-only figure above; say how and by what instead of showing both bare.
+  // Net worth items load on demand, so until they have, only say what this figure covers.
+  const netWorthPending = sectionPending?.("netWorth") ?? null;
+  const worthGap = useMemo(() => {
+    if (hidden || netWorthPending || !latest || latest.unavailable) return null;
+    const full = computeNetWorthSummary(ledger.accounts, ledger.transactions, ledger.net_worth_items ?? [], uaeToday(), {
+      reportingCurrency: repCurr,
+      inclusions: ledger.net_worth_account_inclusions ?? [],
+    });
+    return netWorthGap(
+      latest.amount,
+      full.netWorth,
+      (ledger.net_worth_items ?? []).length,
+      Math.max(0, ledger.accounts.length - stats.accounts.length),
+    );
+  }, [hidden, netWorthPending, latest, ledger, stats.accounts.length, repCurr, fxRevision]);
 
   const homeEdit = useHomeEditing(homeScopeKey);
   const editing = homeEdit.editing;
@@ -336,7 +356,8 @@ export function OverviewPage({
       ),
     },
   ];
-  const statList = homeLayout.list("stats", statItems.map((item) => item.id));
+  // The budget net worth card at the top already shows the net balance.
+  const statList = homeLayout.list("stats", statItems.map((item) => item.id), ["net"]);
   const statCards = arrangeHomeItems({
     items: statItems,
     list: statList,
@@ -405,6 +426,21 @@ export function OverviewPage({
                 ? concealed(0, repCurr)
                 : latest ? `${latest.estimated && !latest.unavailable ? "≈ " : ""}${concealed(latest.amount, repCurr)}` : "—"}</bdi></strong>
               <p>{rangeLabel}{latest?.unavailable ? ` · ${t("home.partialFx")}` : ""}</p>
+              {worthGap ? (
+                <p className="web-net-worth-gap">
+                  {netWorthGapText(worthGap, uiText)}{" "}
+                  <Button variant="text" size="sm" trailingIcon={ArrowRight} onClick={() => onNavigate("Net Worth")}>
+                    <bdi>{concealed(worthGap.fullAmount, repCurr)}</bdi>
+                  </Button>
+                </p>
+              ) : netWorthPending && latest ? (
+                <p className="web-net-worth-gap">
+                  {uiText("Only budget accounts count here.")}{" "}
+                  <Button variant="text" size="sm" trailingIcon={ArrowRight} onClick={() => onNavigate("Net Worth")}>
+                    {uiText("See full net worth")}
+                  </Button>
+                </p>
+              ) : null}
             </div>
             {!hidden && (latest ? (
               <HomeNetWorthChart
@@ -421,7 +457,7 @@ export function OverviewPage({
       id: "reviewNext",
       label: uiText("Review next"),
       node: (
-        <ReviewNextCard key={homeScopeKey} ledger={ledger} scopeKey={homeScopeKey} unparsedCount={unparsedSmsCount} fxRevision={fxRevision}
+        <ReviewNextCard key={homeScopeKey} ledger={ledger} scopeKey={homeScopeKey} unparsedCount={unparsedSmsCount} foreignCount={estimatedCount} fxRevision={fxRevision}
           onNavigate={(target) => target === "Recurring" ? onOpenRecurring("upcoming") : onNavigate(target)} />
       ),
     },
@@ -481,7 +517,7 @@ export function OverviewPage({
           )}
           {!accountPicks.picked.length && <p className="muted">{t("home.noPinnedAccounts")}</p>}
           {accountCards.length > 0 && (
-            <FitRow className="account-grid" minItem={200} cap={HOME_ACCOUNT_LIMIT}>
+            <FitRow className="account-grid" minItem={150} cap={HOME_ACCOUNT_LIMIT}>
               {accountCards}
             </FitRow>
           )}
@@ -553,7 +589,7 @@ export function OverviewPage({
                 </div>
               </div>
               <div className="category-legend">
-                {spending.map((c) => (
+                {spending.slice(0, SPENDING_LEGEND_LIMIT).map((c) => (
                   <div key={c.id}>
                     <span
                       className="color-dot"
@@ -567,6 +603,13 @@ export function OverviewPage({
                   </div>
                 ))}
               </div>
+              {spending.length > SPENDING_LEGEND_LIMIT && (
+                <div className="panel-footer">
+                  <Button variant="text" size="sm" trailingIcon={ArrowRight} onClick={() => onNavigate("Reports")}>
+                    {uiText("{count} more categories in Insights").replace("{count}", String(spending.length - SPENDING_LEGEND_LIMIT))}
+                  </Button>
+                </div>
+              )}
             </>
           ) : (
             <Empty
@@ -623,32 +666,13 @@ export function OverviewPage({
       ),
     },
   ];
-  const sectionList = homeLayout.list("sections", sectionItems.map((item) => item.id));
+  // A short Home by default: Review next already lists bills due this week, and
+  // the net worth card links to the full figure. Both can be shown again from Customize.
+  const sectionList = homeLayout.list("sections", sectionItems.map((item) => item.id), HOME_HIDDEN_BY_DEFAULT);
 
   return (
     <>
       {topBanner}
-      {estimatedCount > 0 && onOpenConfirmAmounts && (
-        <Alert
-          tone="info"
-          icon={Globe2}
-          style={{ marginBottom: "16px" }}
-          action={
-            <Button
-              type="button"
-              variant="primary"
-              size="sm"
-              onClick={() => onOpenConfirmAmounts()}
-            >
-              {t("fx.confirmAmounts")} ({estimatedCount})
-            </Button>
-          }
-        >
-          {estimatedCount === 1
-            ? "1 foreign-currency transaction is using an estimated exchange rate."
-            : `${estimatedCount} foreign-currency transactions are using estimated exchange rates.`}
-        </Alert>
-      )}
       <HomeEditBar
         editing={editing}
         customized={homeLayout.customized}

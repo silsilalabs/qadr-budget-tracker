@@ -187,14 +187,15 @@ test("sidebar loads only the requested section, retries a failure, and reuses wa
   await nav.locator('[data-tour="nav-overview"]').click();
   await expect(recent).toBeVisible();
   expect(await reads()).not.toContain("netWorth");
-  // The optional Net Worth snapshot fetches when its card nears the viewport,
-  // not when Home's on-budget chart is first rendered.
-  await page.locator(".workspace-skeleton").scrollIntoViewIfNeeded();
-  await expect.poll(reads).toEqual([...coldRecurringReads, "netWorth"]);
-  await expect(page.getByText("NET WORTH SNAPSHOT", { exact: true })).toHaveCount(0);
-  await finishPart("netWorth", "data");
-  await expect(page.getByText("NET WORTH SNAPSHOT", { exact: true })).toBeVisible();
+  // Home starts without the Net Worth snapshot, so it never fetches net worth
+  // data; the Net Worth page fetches it on demand.
+  await expect(page.getByText("See full net worth")).toBeVisible();
   await nav.getByRole("button", { name: "Net Worth", exact: true }).click();
+  await expect.poll(reads).toEqual([...coldRecurringReads, "netWorth"]);
+  await expect(page.locator(".workspace-skeleton")).toBeVisible();
+  await finishPart("netWorth", "data");
   await expect(page.locator(".workspace-skeleton")).toHaveCount(0);
+  await nav.locator('[data-tour="nav-overview"]').click();
+  await expect(recent).toBeVisible();
   expect(await reads()).toEqual([...coldRecurringReads, "netWorth"]);
 });

@@ -32,7 +32,7 @@ for (const width of [320, 390]) {
     await page.goto("http://127.0.0.1:4184/?apk=1");
     await page.getByRole("button", { name: /explore the demo/i }).click();
     await page.locator(".m-dock-pill").getByRole("button", { name: "More" }).click();
-    await page.getByRole("button", { name: /SMS Inbox & Auto-Capture/ }).click();
+    await page.getByRole("button", { name: /^To review/ }).click();
     await page.getByRole("tab", { name: "Bank Links" }).click();
     const account = page.getByRole("region", { name: "Everyday account" });
     await account.getByRole("button", { name: "Pause" }).click();
@@ -102,7 +102,7 @@ for (const width of [320, 390]) {
     await page.goto("http://127.0.0.1:4184/?apk=1");
     await page.getByRole("button", { name: /explore the demo/i }).click();
     await page.locator(".m-dock-pill").getByRole("button", { name: "More" }).click();
-    await page.getByRole("button", { name: /SMS Inbox & Auto-Capture/ }).click();
+    await page.getByRole("button", { name: /^To review/ }).click();
     await page.getByRole("tab", { name: "Bank Links" }).click();
     await page.getByRole("button", { name: "Backfill" }).click();
     await expect(page.getByRole("button", { name: "Send 0 to Triage Inbox" })).toBeDisabled();

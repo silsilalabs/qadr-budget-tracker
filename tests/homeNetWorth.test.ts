@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { type Account, type Ledger, type Transaction } from "../src/domain.ts";
-import { homeNetWorthSeries } from "../src/homeNetWorth.ts";
+import { homeNetWorthSeries, netWorthGap, netWorthGapText } from "../src/homeNetWorth.ts";
 
 const cash: Account = {
   id: "cash",
@@ -171,5 +171,20 @@ test("a cross-currency transfer uses the amount actually received", () => {
   assert.deepEqual(
     points.map((p) => p.amount),
     [12_000, 12_000, 12_000],
+  );
+});
+
+test("the budget-only figure is explained only when the full net worth differs", () => {
+  assert.equal(netWorthGap(1000, 1000, 2, 0), null);
+  assert.equal(netWorthGap(1000, 5000, 0, 0), null);
+  assert.equal(netWorthGap(null, 5000, 1, 0), null);
+  const gap = netWorthGap(1000, 5000, 3, 1)!;
+  assert.equal(
+    netWorthGapText(gap),
+    "Only budget accounts count here. Net worth with 3 tracked assets and debts and 1 off-budget account:",
+  );
+  assert.equal(
+    netWorthGapText(netWorthGap(1000, 2000, 1, 0)!),
+    "Only budget accounts count here. Net worth with 1 tracked asset or debt:",
   );
 });

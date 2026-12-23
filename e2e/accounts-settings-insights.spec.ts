@@ -223,7 +223,8 @@ test.describe("Settings", () => {
     await expect(settings).toBeHidden();
 
     await navTo(page, "Activity");
-    await page.getByRole("button", { name: "Import SMS" }).click();
+    await page.getByRole("button", { name: /^Import transactions/ }).click();
+    await page.getByRole("menuitem", { name: "Bank SMS messages" }).click();
     const sms = topDialog(page);
     await sms
       .getByLabel("Paste SMS")

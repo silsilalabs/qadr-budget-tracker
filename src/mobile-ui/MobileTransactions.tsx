@@ -1,4 +1,5 @@
 import { Button, Chip, EmptyState, IconButton, TextField } from "@silsilalabs/ui";
+import { capturedAlertQueueLabel } from "../triageInbox";
 import { compareTxNewestFirst } from "../ordering";
 import { useItemActions } from "../itemActions";
 import { useMemo } from "react";
@@ -147,9 +148,11 @@ export function MobileTransactions({
               size="sm"
               leadingIcon={MessageSquareText}
               className="is-warn"
+              aria-label={capturedAlertQueueLabel(pendingAlertCount, uiText)}
+              title={capturedAlertQueueLabel(pendingAlertCount, uiText)}
               onClick={onOpenSmsReview}
             >
-              {pendingAlertCount} SMS
+              {pendingAlertCount}
             </Button>
           )}
         </div>
@@ -295,6 +298,7 @@ export function MobileTransactions({
                       }
                       hidden={hidden}
                       onSelect={onSelectTransaction}
+                      showDate={false}
                     />
                   ))}
                 </div>

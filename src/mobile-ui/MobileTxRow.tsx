@@ -18,6 +18,7 @@ import { translateText as uiText } from "../i18n";
 import { hexAlpha } from "./isMobileApkMode";
 import { standardItemMenu, useItemActions } from "../itemActions";
 import { itemMenuProps } from "../ui/ItemMenu";
+import { formatShortDate as formatCompactDate } from "../dates";
 
 export function formatShortDate(iso: string): string {
   const t = today();
@@ -26,10 +27,7 @@ export function formatShortDate(iso: string): string {
   d.setUTCDate(d.getUTCDate() - 1);
   const yesterday = d.toISOString().slice(0, 10);
   if (iso === yesterday) return uiText("Yesterday");
-  return new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-GB", {
-    day: "numeric",
-    month: "short",
-  });
+  return formatCompactDate(iso, t);
 }
 
 export function formatMonthShort(ym: string): string {
@@ -67,6 +65,7 @@ export function MobileTxCard({
   onSelect,
   moveUp,
   moveDown,
+  showDate = true,
 }: {
   tx: Transaction;
   category?: Category;
@@ -77,6 +76,8 @@ export function MobileTxCard({
   /** Long-press menu: move earlier / later within the same day. */
   moveUp?: (() => void) | null;
   moveDown?: (() => void) | null;
+  /** Off in lists already grouped under a date heading. */
+  showDate?: boolean;
 }) {
   const actions = useItemActions();
   const badgeBg =
@@ -152,7 +153,9 @@ export function MobileTxCard({
         >
           {formattedAmt}
         </div>
-        <div className="m-tx-date">{formatShortDate(tx.date)}</div>
+        {showDate && (
+          <div className="m-tx-date">{formatShortDate(tx.date)}</div>
+        )}
       </div>
     </button>
   );

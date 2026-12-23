@@ -69,9 +69,9 @@ export const helpEn = {
   "help.art.android-sms-capture.summary":
     "Link bank SMS senders to accounts on Android and teach {app} new message formats.",
   "help.art.android-sms-capture.b1":
-    "In the Android app, open More → SMS Inbox & Auto-Capture to link each bank sender (and optional card last-4 digits) to an account, backfill past messages, and pause or resume links anytime.",
+    "In the Android app, open More → To review → Bank Links to link each bank sender (and optional card last-4 digits) to an account, backfill past messages, and pause or resume links anytime.",
   "help.art.android-sms-capture.b2":
-    "If a bank uses a wording {app} does not recognise yet, the message lands in Unparsed SMS on your phone. Tap Teach to highlight the amount, merchant, and direction so {app} parses that format locally from then on.",
+    "If a bank uses a wording {app} does not recognise yet, the message lands under Couldn't read in To review. Tap Teach to highlight the amount, merchant, and direction so {app} parses that format locally from then on.",
 
   "help.art.transfers.title": "Transfers between accounts",
   "help.art.transfers.summary":
@@ -94,7 +94,7 @@ export const helpEn = {
   "help.art.inbox-triage.summary":
     "Sort staged alerts, uncategorised rows, and unparsed SMS grouped by merchant.",
   "help.art.inbox-triage.b1":
-    "Inbox has three tabs: Staged Inbox holds captured bank alerts waiting for approval; Uncategorised in Ledger groups saved transactions that have no category yet; Unparsed Formats lists bank SMS patterns you can teach.",
+    "To review has four tabs: From bank messages holds captured bank alerts waiting for approval; Needs a category groups saved transactions that have no category yet; Couldn't read lists bank messages you can teach; Foreign amounts lists foreign-currency spending whose charged amount you can confirm.",
   "help.art.inbox-triage.b2":
     "Items are grouped by merchant so you can approve, categorise, convert to a transfer, or create an auto-categorisation rule for an entire group in one click.",
 
@@ -138,6 +138,8 @@ export const helpEn = {
     "Each budget bar compares this month's expenses in your main currency against your target, showing the remaining amount or how much you are over.",
   "help.art.budgets-vs-actual.b2":
     "If you have foreign-currency transactions with estimated rates, Budgets notes how many estimated amounts are included until you confirm them.",
+  "help.art.budgets-vs-actual.b3":
+    "Tick \"Carry what's left into next month\" on a budget to roll its leftovers forward. Unspent money is added to next month's limit and overspending is taken from it. The carry continues while each month has a budget with this on, and starts fresh after a gap.",
 
   "help.art.recurring.title": "Recurring bills & suggestions",
   "help.art.recurring.summary":
@@ -184,7 +186,7 @@ export const helpEn = {
   "help.art.confirming-charged-amount.summary":
     "Replace an estimated FX amount with the exact figure on your statement.",
   "help.art.confirming-charged-amount.b1":
-    "Once your bank posts the final charge, open Confirm Foreign Amounts (from Overview, Transactions, or More) and enter the exact account-currency amount. {app} updates the implied exchange rate and marks the transaction as confirmed.",
+    "Once your bank posts the final charge, open To review → Foreign amounts and enter the exact account-currency amount. {app} updates the implied exchange rate and marks the transaction as confirmed.",
   "help.art.confirming-charged-amount.b2":
     "In Settings, choose whether to prompt for confirmation always, only above a threshold in your main currency, or never.",
 
@@ -230,11 +232,11 @@ export const helpEn = {
     "To leave {app} permanently, use Delete account in Settings. This removes your cloud workspace records and cannot be undone.",
 
   // FAQ (12 Q&As)
-  "help.faq.inbox.title": "Why is a transaction in my Inbox?",
+  "help.faq.inbox.title": "Why is a transaction in To review?",
   "help.faq.inbox.summary":
-    "Captured bank alerts wait in Inbox until you review and approve them.",
+    "Captured bank alerts wait in To review until you review and approve them.",
   "help.faq.inbox.b1":
-    "{app} stages captured SMS and webhook alerts in Inbox so you can verify the account, category, or transfer match before they change your ledger balances.",
+    "{app} stages captured SMS and webhook alerts in To review so you can verify the account, category, or transfer match before they change your ledger balances.",
 
   "help.faq.budgetTotals.title": "Why don't my budget totals match?",
   "help.faq.budgetTotals.summary":
@@ -280,9 +282,9 @@ export const helpEn = {
 
   "help.faq.unparsedSms.title": "What happens to bank SMS that {app} can't read?",
   "help.faq.unparsedSms.summary":
-    "Unrecognised messages stay on your phone under Unparsed SMS until you teach or dismiss them.",
+    "Unrecognised messages stay on your phone under Couldn't read until you teach or dismiss them.",
   "help.faq.unparsedSms.b1":
-    "OTPs and balance notices are skipped automatically. Genuine transaction SMS with an unfamiliar layout go to Unparsed SMS on-device where you can teach {app} the format.",
+    "OTPs and balance notices are skipped automatically. Genuine transaction SMS with an unfamiliar layout go to Couldn't read on-device where you can teach {app} the format.",
 
   "help.faq.householdViewer.title": "Why can't a household viewer add transactions?",
   "help.faq.householdViewer.summary":
@@ -443,6 +445,8 @@ export const helpAr: Record<keyof typeof helpEn, string> = {
     "يقارن كل شريط ميزانية مصروفات هذا الشهر بالعملة الرئيسية مع سقفك المحدد ويعرض المتبقي أو مقدار التجاوز.",
   "help.art.budgets-vs-actual.b2":
     "إذا كانت لديك معاملات بعملات أجنبية بأسعار تقديرية، يوضح قسم الميزانيات عدد المبالغ التقديرية المشمولة حتى تؤكدها.",
+  "help.art.budgets-vs-actual.b3":
+    "فعّل \"ترحيل المتبقي إلى الشهر التالي\" في الميزانية لنقل ما تبقى منها. يُضاف المبلغ غير المصروف إلى حد الشهر التالي، ويُخصم منه ما تجاوزته. يستمر الترحيل ما دامت لكل شهر ميزانية مفعّل فيها هذا الخيار، ويبدأ من جديد بعد أي انقطاع.",
 
   "help.art.recurring.title": "المدفوعات المتكررة والاقتراحات",
   "help.art.recurring.summary":

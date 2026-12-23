@@ -21,19 +21,19 @@ const COFFEE = "Sample Coffee Roasters";
 const CARD_PAYMENT = "Credit Card Payment Received";
 const CARREFOUR = "Carrefour Market";
 
-/** The Inbox sidebar entry carries a pending-count badge, so its name only starts with "Inbox". */
+/** The To review sidebar entry carries a count badge, so its name only starts with "To review". */
 async function openInbox(page: Page) {
-  await page.locator("aside nav").getByRole("button", { name: /^Inbox/ }).click();
+  await page.locator("aside nav").getByRole("button", { name: /^To review/ }).click();
   await expect(
-    page.getByRole("heading", { level: 1, name: "Inbox", exact: true }),
+    page.getByRole("heading", { level: 1, name: "To review", exact: true }),
   ).toBeVisible();
 }
 
+/** Foreign amounts are a tab of the To review page. */
 async function openFxReview(page: Page) {
-  await navTo(page, "FX review");
-  await expect(
-    page.getByRole("heading", { level: 1, name: "FX review", exact: true }),
-  ).toBeVisible();
+  await openInbox(page);
+  await page.getByRole("radio", { name: /Foreign amounts \(2\)/ }).click();
+  await expect(page.getByRole("heading", { name: "Converted amounts" })).toBeVisible();
 }
 
 /** A staged merchant card: the innermost block holding both its name and its Dismiss button. */
@@ -68,19 +68,19 @@ test.describe("Inbox (triage) page", () => {
   });
 
   test("opens from the sidebar with one page title and the staged merchant groups", async ({ page }) => {
-    // The badge counts the 7 staged imports and the demo's 3 unparsed formats.
+    // The badge counts the 7 new bank messages, 3 unread messages and 2 foreign amounts.
     await expect(
-      page.locator("aside nav").getByRole("button", { name: /^Inbox/ }).locator(".web-nav-badge"),
-    ).toHaveText("10");
+      page.locator("aside nav").getByRole("button", { name: /^To review/ }).locator(".web-nav-badge"),
+    ).toHaveText("12");
     await openInbox(page);
 
     // The page title appears once, at any heading level.
-    await expect(page.getByRole("heading", { name: "Inbox", exact: true })).toHaveCount(1);
-    await expect(page.getByText("Review 10 imports", { exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "To review", exact: true })).toHaveCount(1);
+    await expect(page.getByText("12 to review", { exact: true })).toBeVisible();
 
-    await expect(page.getByRole("radio", { name: /Staged Inbox \(7\)/ })).toBeVisible();
-    await expect(page.getByRole("radio", { name: /Uncategorised in Ledger \(0\)/ })).toBeVisible();
-    await expect(page.getByRole("radio", { name: /Unparsed Formats \(\d+\)/ })).toBeVisible();
+    await expect(page.getByRole("radio", { name: /From bank messages \(7\)/ })).toBeVisible();
+    await expect(page.getByRole("radio", { name: /Needs a category \(0\)/ })).toBeVisible();
+    await expect(page.getByRole("radio", { name: /Couldn't read \(\d+\)/ })).toBeVisible();
     await expect(page.getByRole("radio", { name: /By merchant \(4\)/ })).toBeVisible();
     await expect(page.getByText("4 merchants · 7 transactions")).toBeVisible();
 
@@ -95,13 +95,13 @@ test.describe("Inbox (triage) page", () => {
   test("Home review card opens the Inbox", async ({ page }) => {
     await page
       .getByRole("region", { name: "Review next" })
-      .getByRole("button", { name: /Review \d+ imports/ })
+      .getByRole("button", { name: "Review", exact: true })
       .click();
     await expect(
-      page.getByRole("heading", { level: 1, name: "Inbox", exact: true }),
+      page.getByRole("heading", { level: 1, name: "To review", exact: true }),
     ).toBeVisible();
     await expect(
-      page.locator("aside nav").getByRole("button", { name: /^Inbox/ }),
+      page.locator("aside nav").getByRole("button", { name: /^To review/ }),
     ).toHaveAttribute("aria-current", "page");
   });
 
@@ -138,7 +138,7 @@ test.describe("Inbox (triage) page", () => {
       await expect(merchantName(page, label)).toHaveCount(0);
     }
     // The tab still counts everything staged; the filter only hides groups.
-    await expect(page.getByRole("radio", { name: /Staged Inbox \(7\)/ })).toBeVisible();
+    await expect(page.getByRole("radio", { name: /From bank messages \(7\)/ })).toBeVisible();
 
     await filter.selectOption({ label: "All accounts" });
     await expect(page.getByText("4 merchants · 7 transactions")).toBeVisible();
@@ -211,10 +211,10 @@ test.describe("Inbox (triage) page", () => {
 
     await expect(page.getByText(`Approved 3 transactions for ${TALABAT}.`)).toBeVisible();
     await expect(merchantName(page, TALABAT)).toHaveCount(0);
-    await expect(page.getByRole("radio", { name: /Staged Inbox \(4\)/ })).toBeVisible();
+    await expect(page.getByRole("radio", { name: /From bank messages \(4\)/ })).toBeVisible();
     await expect(
-      page.locator("aside nav").getByRole("button", { name: /^Inbox/ }).locator(".web-nav-badge"),
-    ).toHaveText("7");
+      page.locator("aside nav").getByRole("button", { name: /^To review/ }).locator(".web-nav-badge"),
+    ).toHaveText("9");
 
     await navTo(page, "Activity");
     const row = page
@@ -263,7 +263,7 @@ test.describe("Inbox (triage) page", () => {
 
     await expect(page.getByText(`Recorded 1 transfer for ${CARD_PAYMENT}.`)).toBeVisible();
     await expect(merchantName(page, CARD_PAYMENT)).toHaveCount(0);
-    await expect(page.getByRole("radio", { name: /Staged Inbox \(6\)/ })).toBeVisible();
+    await expect(page.getByRole("radio", { name: /From bank messages \(6\)/ })).toBeVisible();
   });
 
   test("dismissing a whole group and a single alert", async ({ page }) => {
@@ -271,7 +271,7 @@ test.describe("Inbox (triage) page", () => {
     await stagedCard(page, COFFEE).getByRole("button", { name: "Dismiss", exact: true }).click();
     await expect(page.getByText(`Dismissed 2 staged alerts for ${COFFEE}.`)).toBeVisible();
     await expect(merchantName(page, COFFEE)).toHaveCount(0);
-    await expect(page.getByRole("radio", { name: /Staged Inbox \(5\)/ })).toBeVisible();
+    await expect(page.getByRole("radio", { name: /From bank messages \(5\)/ })).toBeVisible();
 
     const card = stagedCard(page, TALABAT);
     await card.getByRole("button", { name: "Expand transactions" }).click();
@@ -280,14 +280,14 @@ test.describe("Inbox (triage) page", () => {
     await singles.first().click();
     await expect(card.getByRole("button", { name: /Approve \(2\)/ })).toBeVisible();
     await expect(card.getByRole("button", { name: "Dismiss single alert" })).toHaveCount(2);
-    await expect(page.getByRole("radio", { name: /Staged Inbox \(4\)/ })).toBeVisible();
+    await expect(page.getByRole("radio", { name: /From bank messages \(4\)/ })).toBeVisible();
   });
 
-  test("Approve high-confidence approves the suggested groups and leaves the transfer", async ({ page }) => {
+  test("Approve likely matches approves the suggested groups and leaves the transfer", async ({ page }) => {
     await openInbox(page);
-    await page.getByRole("button", { name: /Approve high-confidence \(\d+\)/ }).click();
+    await page.getByRole("button", { name: /Approve likely matches \(\d+\)/ }).click();
     await expect(
-      page.getByText(/^Approved \d+ high-confidence transactions across \d+ merchants\.$/),
+      page.getByText(/^Approved \d+ likely matches across \d+ merchants\.$/),
     ).toBeVisible();
     // Talabat and Carrefour Market carry stored suggestions of 92% and 94%.
     await expect(merchantName(page, TALABAT)).toHaveCount(0);
@@ -323,8 +323,8 @@ test.describe("Inbox (triage) page", () => {
     await openInbox(page);
     await page.getByRole("button", { name: "Import all as Uncategorised" }).click();
     await expect(page.getByText(/^Imported 7 transactions as Uncategorised\./)).toBeVisible();
-    await expect(page.getByRole("radio", { name: /Staged Inbox \(0\)/ })).toBeVisible();
-    await expect(page.getByRole("radio", { name: /Uncategorised in Ledger \(7\)/ })).toBeVisible();
+    await expect(page.getByRole("radio", { name: /From bank messages \(0\)/ })).toBeVisible();
+    await expect(page.getByRole("radio", { name: /Needs a category \(7\)/ })).toBeVisible();
     await expect(page.getByPlaceholder("Filter uncategorised merchants…")).toBeVisible();
     for (const label of [TALABAT, COFFEE, CARD_PAYMENT, CARREFOUR]) {
       await expect(merchantName(page, label)).toBeVisible();
@@ -349,7 +349,7 @@ test.describe("Inbox (triage) page", () => {
     await coffee.getByRole("button", { name: /Apply to all \(2\)/ }).click();
     await expect(page.getByText(`Categorised 2 transactions for ${COFFEE}.`)).toBeVisible();
     await expect(merchantName(page, COFFEE)).toHaveCount(0);
-    await expect(page.getByRole("radio", { name: /Uncategorised in Ledger \(5\)/ })).toBeVisible();
+    await expect(page.getByRole("radio", { name: /Needs a category \(5\)/ })).toBeVisible();
 
     // Convert the card repayment to a transfer with the From / To selects.
     const payment = uncatCard(page, CARD_PAYMENT);
@@ -379,16 +379,16 @@ test.describe("Inbox (triage) page", () => {
       await expect(dismiss).toHaveCount(left - 1);
     }
 
-    await expect(page.getByRole("heading", { name: "Staged inbox is clear" })).toBeVisible();
-    await expect(page.getByRole("radio", { name: /Staged Inbox \(0\)/ })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Nothing new from bank messages" })).toBeVisible();
+    await expect(page.getByRole("radio", { name: /From bank messages \(0\)/ })).toBeVisible();
     await expect(selectField(page, "Filter by account")).toHaveCount(0);
-    // Only the 3 unparsed formats are left to review.
-    await expect(page.locator("aside nav .web-nav-badge")).toHaveText("3");
+    // Only the 3 unread messages and 2 foreign amounts are left to review.
+    await expect(page.locator("aside nav .web-nav-badge")).toHaveText("5");
     await expect(
-      page.locator("aside nav").getByRole("button", { name: "Inbox: Review 3 imports" }),
+      page.locator("aside nav").getByRole("button", { name: "To review: 5 to review" }),
     ).toBeVisible();
 
-    await page.getByRole("radio", { name: /Uncategorised in Ledger \(0\)/ }).click();
+    await page.getByRole("radio", { name: /Needs a category \(0\)/ }).click();
     await expect(
       page.getByRole("heading", { name: "Every transaction is categorised" }),
     ).toBeVisible();
@@ -396,7 +396,7 @@ test.describe("Inbox (triage) page", () => {
 
   test("Unparsed Formats lists demo clusters and dismissing them all empties the tab", async ({ page }) => {
     await openInbox(page);
-    await page.getByRole("radio", { name: /Unparsed Formats \(\d+\)/ }).click();
+    await page.getByRole("radio", { name: /Couldn't read \(\d+\)/ }).click();
     await expect(page.getByText(/^Unparsed formats on this device \(/)).toBeVisible();
     await expect(page.getByText("SAMPLE BANK", { exact: true }).first()).toBeVisible();
     await expect(page.getByText("DIB", { exact: true })).toBeVisible();
@@ -414,13 +414,13 @@ test.describe("Inbox (triage) page", () => {
     await expect(
       page.getByRole("heading", { name: "No unparsed SMS formats waiting" }),
     ).toBeVisible();
-    await expect(page.getByRole("radio", { name: /Unparsed Formats \(0\)/ })).toBeVisible();
+    await expect(page.getByRole("radio", { name: /Couldn't read \(0\)/ })).toBeVisible();
   });
 
   test("Unparsed formats can be encrypted for desktop and unlocked with the passphrase", async ({ page }) => {
     const passphrase = "sample-e2e-pairing-phrase";
     await openInbox(page);
-    await page.getByRole("radio", { name: /Unparsed Formats \(\d+\)/ }).click();
+    await page.getByRole("radio", { name: /Couldn't read \(\d+\)/ }).click();
     await page.getByRole("button", { name: "Encrypt & send to desktop" }).click();
 
     // The pairing passphrase box (it has no label) sits in the row with "Encrypt & sync".
@@ -470,13 +470,13 @@ test.describe("Inbox (triage) page", () => {
   test("summary buttons open SMS Auto-Capture and the Inbox help article", async ({ page }) => {
     await openInbox(page);
 
-    await page.getByRole("button", { name: "Scan / Link SMS" }).click();
+    await page.getByRole("button", { name: "Bank message settings" }).click();
     const sms = topDialog(page);
     await expect(sms.getByRole("heading", { name: "SMS Auto-Capture" })).toBeVisible();
     await sms.getByRole("button", { name: "Close SMS Auto-Capture" }).click();
     await expect(page.getByRole("heading", { name: "SMS Auto-Capture" })).toHaveCount(0);
 
-    await page.getByRole("button", { name: "Help about Inbox" }).click();
+    await page.getByRole("button", { name: "Help about To review" }).click();
     const help = topDialog(page);
     await expect(help.getByRole("heading", { name: "Inbox triage" })).toBeVisible();
     await help.getByRole("button", { name: "Close", exact: true }).click();
@@ -490,15 +490,14 @@ test.describe("FX review page", () => {
     await enterDemo(page);
   });
 
-  test("opens from the sidebar and shows the page title once", async ({ page }) => {
+  test("is a tab of To review, with no sidebar entry of its own", async ({ page }) => {
     await openFxReview(page);
     await expect(
-      page.locator("aside nav").getByRole("button", { name: "FX review", exact: true }),
+      page.locator("aside nav").getByRole("button", { name: /^To review/ }),
     ).toHaveAttribute("aria-current", "page");
-    // The page header already titles the page; the panel must not repeat it.
-    await expect(page.getByRole("heading", { name: "FX review", exact: true })).toHaveCount(1);
+    await expect(page.locator("aside nav").getByRole("button", { name: "FX review" })).toHaveCount(0);
     await expect(
-      page.getByRole("heading", { level: 1, name: "FX review", exact: true }),
+      page.getByRole("heading", { level: 1, name: "To review", exact: true }),
     ).toHaveCount(1);
   });
 
@@ -512,7 +511,7 @@ test.describe("FX review page", () => {
 
   test("Needs review and All tabs switch which rows are listed", async ({ page }) => {
     await openFxReview(page);
-    const needsReview = page.getByRole("radio", { name: "Needs review", exact: true });
+    const needsReview = page.getByRole("radio", { name: "To confirm", exact: true });
     const all = page.getByRole("radio", { name: "All", exact: true });
     await expect(needsReview).toHaveAttribute("aria-checked", "true");
 

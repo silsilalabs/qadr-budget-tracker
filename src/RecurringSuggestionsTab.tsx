@@ -108,7 +108,7 @@ export function RecurringSuggestionsTab({
             </div>
             <div className="card-amount">
               <b>
-                {pattern.amountType === "variable" ? "~" : ""}
+                {pattern.amountType === "variable" ? "≈ " : ""}
                 {money(pattern.estimatedAmount, accountCurrency(acc))}
               </b>
               <small>

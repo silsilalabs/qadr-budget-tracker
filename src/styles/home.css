@@ -222,8 +222,8 @@
   block-size: 100%;
 }
 
-/* Where it went keeps the height of the card beside it: the donut stays put
-   and the category list scrolls. */
+/* Where it went shows its top categories in full; the rest are one click away
+   in Insights, so the list never has to scroll inside the card. */
 .home-layout .panel.spending {
   display: flex;
   flex-direction: column;
@@ -233,19 +233,7 @@
   margin-block: var(--sl-space-4);
 }
 .home-layout .panel.spending > .category-legend {
-  flex: 1 1 0;
-  block-size: 0;
-  min-block-size: 7.5rem;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  scrollbar-width: thin;
   padding-block-end: var(--sl-space-4);
-}
-/* Stacked on a narrow screen there is no card beside it to match. */
-@media (max-width: 1000px) {
-  .home-layout .panel.spending > .category-legend {
-    min-block-size: 14rem;
-  }
 }
 
 /* Upcoming: when the card is narrow, Mark paid moves under the amount
