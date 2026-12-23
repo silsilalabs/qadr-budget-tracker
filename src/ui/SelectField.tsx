@@ -5,6 +5,7 @@ import {
   useContext,
   useRef,
   useState,
+  type ComponentProps,
   type CSSProperties,
   type ReactElement,
   type ReactNode,
@@ -21,6 +22,8 @@ import {
   ListBoxItem as AriaListBoxItem,
   ListBoxSection as AriaListBoxSection,
   Popover as AriaPopover,
+  PopoverContext as AriaPopoverContext,
+  useSlottedContext,
 } from "react-aria-components";
 import { Check, ChevronDown } from "lucide-react";
 import {
@@ -239,8 +242,6 @@ function SearchSelect({
   name?: string;
 }) {
   const [own, setOwn] = useState(defaultValue ?? "");
-  const fieldRef = useRef<HTMLDivElement>(null);
-  const layer = dialogLayer(fieldRef.current);
   const current = value ?? own;
   const choose = (next: string) => {
     if (value === undefined) setOwn(next);
@@ -258,7 +259,7 @@ function SearchSelect({
       {({ isSelected }) => (
         <>
           <span className="sl-listbox-option__text">
-            <span>{option.label}</span>
+            <span className="sifr-option-label" title={option.label}>{option.label}</span>
           </span>
           {isSelected && <Icon icon={Check} size="sm" tone="primary" />}
         </>
@@ -268,7 +269,6 @@ function SearchSelect({
   return (
     <>
       <AriaComboBox
-        ref={fieldRef}
         {...(label === undefined || label === null || label === "" ? { "aria-label": ariaLabel } : {})}
         className="sl-field"
         menuTrigger="focus"
@@ -308,10 +308,9 @@ function SearchSelect({
             <Icon icon={ChevronDown} size="sm" />
           </AriaButton>
         </div>
-        <AriaPopover
+        <DialogPopover
           className="sl-listbox-popover sifr-search-select-popover"
           offset={6}
-          {...(layer ? { UNSTABLE_portalContainer: layer } : {})}
         >
           <AriaListBox
             className="sl-listbox"
@@ -334,7 +333,7 @@ function SearchSelect({
               ),
             )}
           </AriaListBox>
-        </AriaPopover>
+        </DialogPopover>
         {error ? (
           <p role="alert" className="sl-field__error">
             {error}
@@ -373,6 +372,19 @@ function SearchSelect({
  * rest of the page is inert) but must not be clipped by its scrolling. Use the
  * same fixed, full-screen layer the library's own popovers use.
  */
+/**
+ * The option list, opened in the dialog's fixed layer when the field is in a
+ * modal. The layer is looked up from the field when the list opens: looking
+ * it up while the field first renders found nothing, so the first list
+ * opened inside the scrolling dialog itself and made it jump.
+ */
+function DialogPopover(props: ComponentProps<typeof AriaPopover>) {
+  const ctx = useSlottedContext(AriaPopoverContext);
+  const trigger = (props.triggerRef ?? ctx?.triggerRef)?.current ?? null;
+  const layer = props.UNSTABLE_portalContainer ?? dialogLayer(trigger);
+  return <AriaPopover {...props} {...(layer ? { UNSTABLE_portalContainer: layer } : {})} />;
+}
+
 function dialogLayer(from: Element | null): Element | undefined {
   const dialog = from?.closest("dialog[open]");
   if (!dialog) return undefined;

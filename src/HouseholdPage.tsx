@@ -113,6 +113,30 @@ export function HouseholdPage({
     }),
     [],
   );
+  // The reads HouseholdSettings runs in effects. They have to keep the same
+  // identity across renders: a new function on every render made it reload
+  // the households (greying out the whole page while it loaded), the shared
+  // expenses, the activity feed and the balances each time anything above it
+  // re-rendered, which the offline sync status now does several times per sync.
+  const live = !demo && !!backend;
+  const loaders = useMemo(
+    () => ({
+      onLoadHouseholds: live ? () => backend!.loadHouseholds() : undefined,
+      onLoadDeleteRequests:
+        live && backend?.loadHouseholdDeleteRequests
+          ? () => backend!.loadHouseholdDeleteRequests!()
+          : undefined,
+      onLoadSharedExpenses:
+        live && backend?.loadSharedExpenses
+          ? () => backend!.loadSharedExpenses!()
+          : undefined,
+      onLoadBalances:
+        live && backend?.loadHouseholdBalances
+          ? (id: string) => backend!.loadHouseholdBalances!(id)
+          : undefined,
+    }),
+    [live],
+  );
   const showTabs = !narrow && !!section && !!onNavigate;
   return (
     <section className="panel household-page">
@@ -153,9 +177,7 @@ export function HouseholdPage({
                 : undefined
           }
           busy={busy}
-          onLoadHouseholds={
-            !demo && backend ? () => backend!.loadHouseholds() : undefined
-          }
+          onLoadHouseholds={loaders.onLoadHouseholds}
           onCreateHousehold={
             !demo && backend
               ? (name) => backend!.createHousehold(name)
@@ -193,11 +215,7 @@ export function HouseholdPage({
                 }
               : undefined
           }
-          onLoadDeleteRequests={
-            !demo && backend?.loadHouseholdDeleteRequests
-              ? () => backend!.loadHouseholdDeleteRequests!()
-              : undefined
-          }
+          onLoadDeleteRequests={loaders.onLoadDeleteRequests}
           onCancelDelete={
             !demo && backend?.cancelHouseholdDelete
               ? (householdId) => backend!.cancelHouseholdDelete!(householdId)
@@ -286,16 +304,8 @@ export function HouseholdPage({
                   setLedger(withoutDemoHousehold(ledgerRef.current, householdId))
               : undefined
           }
-          onLoadSharedExpenses={
-            !demo && backend?.loadSharedExpenses
-              ? () => backend!.loadSharedExpenses!()
-              : undefined
-          }
-          onLoadBalances={
-            !demo && backend?.loadHouseholdBalances
-              ? (id) => backend!.loadHouseholdBalances!(id)
-              : undefined
-          }
+          onLoadSharedExpenses={loaders.onLoadSharedExpenses}
+          onLoadBalances={loaders.onLoadBalances}
           onLoadActivity={
             !demo && backend?.loadHouseholdActivity
               ? loadActivity
