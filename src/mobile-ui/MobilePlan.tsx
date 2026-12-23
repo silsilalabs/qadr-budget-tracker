@@ -4,6 +4,7 @@ import { ChevronRight, Landmark, Repeat, Target, Users } from "lucide-react";
 import { money, reportingCurrency, today, type HouseholdExpense, type Ledger } from "../domain";
 import { translateText as uiText } from "../i18n";
 import { buildPlanHub, upcomingCurrency } from "../planHub";
+import { formatShortDate } from "../dates";
 
 /** Read-only plan overview: goals, next bills, loans and shared spending, each linking to its page. */
 export function MobilePlan({
@@ -66,7 +67,7 @@ export function MobilePlan({
         {hub.upcoming.map((i) => (
           <div className="m-pref-row" key={`${i.schedule.id}|${i.scheduledDate}`}>
             <span className="m-pref-left">
-              <span>{i.predictedDate} · {i.schedule.name}</span>
+              <span>{formatShortDate(i.predictedDate)} · {i.schedule.name}</span>
             </span>
             <span className="m-pref-right m-num">
               {i.status === "overdue" && (

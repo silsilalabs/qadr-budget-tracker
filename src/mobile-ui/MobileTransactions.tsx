@@ -295,6 +295,7 @@ export function MobileTransactions({
                       }
                       hidden={hidden}
                       onSelect={onSelectTransaction}
+                      showDate={false}
                     />
                   ))}
                 </div>

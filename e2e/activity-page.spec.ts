@@ -91,13 +91,14 @@ test.describe("Activity page", () => {
     await openActivity(page);
     const accountFilter = selectField(page, "Filter account");
     await expect(accountFilter).toHaveValue("");
-    // Every account shows in the account column, and the last column is a running total.
+    // Every account shows in the account column. A running balance would mix
+    // accounts and currencies, so it only shows once one account is picked.
     await expect(
       page.getByRole("columnheader", { name: "Account", exact: true }),
     ).toBeVisible();
     await expect(
-      page.getByRole("columnheader", { name: "Total balance", exact: true }),
-    ).toBeVisible();
+      page.getByRole("columnheader", { name: "Balance", exact: true }),
+    ).toHaveCount(0);
 
     await accountFilter.selectOption({ label: "Rainy day fund (AED)" });
     await expect(accountFilter).toHaveValue("savings");
@@ -243,7 +244,8 @@ test.describe("Activity page", () => {
   }) => {
     await openActivity(page);
     // Import 60 made-up rows dated today so the list runs past one 50-row page.
-    await page.getByRole("button", { name: "Import CSV", exact: true }).click();
+    await page.getByRole("button", { name: /^Import transactions/ }).click();
+    await page.getByRole("menuitem", { name: "CSV file" }).click();
     const dialog = topDialog(page);
     const now = new Date();
     const dmy = `${String(now.getDate()).padStart(2, "0")}/${String(now.getMonth() + 1).padStart(2, "0")}/${now.getFullYear()}`;

@@ -131,7 +131,8 @@ test.describe("Demo E2E critical flows", () => {
   test("CSV import happy path", async ({ page }) => {
     await enterDemo(page);
     await navTo(page, "Activity");
-    await page.getByRole("button", { name: "Import CSV" }).click();
+    await page.getByRole("button", { name: /^Import transactions/ }).click();
+    await page.getByRole("menuitem", { name: "CSV file" }).click();
 
     const dialog = page.getByRole("dialog");
     await expect(
@@ -167,7 +168,8 @@ test.describe("Demo E2E critical flows", () => {
   test("CSV import picks columns whose names match", async ({ page }) => {
     await enterDemo(page);
     await navTo(page, "Activity");
-    await page.getByRole("button", { name: "Import CSV" }).click();
+    await page.getByRole("button", { name: /^Import transactions/ }).click();
+    await page.getByRole("menuitem", { name: "CSV file" }).click();
     const dialog = page.getByRole("dialog");
     await dialog.locator('input[type="file"]').setInputFiles({
       name: "export.csv",
@@ -189,7 +191,8 @@ test.describe("Demo E2E critical flows", () => {
   test("SMS import happy path", async ({ page }) => {
     await enterDemo(page);
     await navTo(page, "Activity");
-    await page.getByRole("button", { name: "Import SMS" }).click();
+    await page.getByRole("button", { name: /^Import transactions/ }).click();
+    await page.getByRole("menuitem", { name: "Bank SMS messages" }).click();
 
     const dialog = page.getByRole("dialog");
     await expect(
@@ -526,7 +529,8 @@ test("PDF statements are extracted locally into a reviewable preview", async ({
 }) => {
   await enterDemo(page);
   await navTo(page, "Activity");
-  await page.getByRole("button", { name: "Import PDF", exact: true }).click();
+  await page.getByRole("button", { name: /^Import transactions/ }).click();
+    await page.getByRole("menuitem", { name: "PDF statement" }).click();
   const content =
     "BT /F1 12 Tf 50 750 Td (01/11/2026 COFFEE REVIEW 12.50 DR) Tj ET";
   const objects = [
@@ -594,7 +598,8 @@ test("captured alerts require confirmation and leave the pending queue after imp
 }) => {
   await enterDemo(page);
   await navTo(page, "Activity");
-  await page.getByRole("button", { name: /^Captured alerts/ }).click();
+  await page.getByRole("button", { name: /^Import transactions/ }).click();
+  await page.getByRole("menuitem", { name: /^Captured alerts/ }).click();
   const dialog = page.getByRole("dialog");
   const confirmations = dialog.getByRole("button", {
     name: "Confirm & import",

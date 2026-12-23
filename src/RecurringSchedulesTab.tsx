@@ -261,7 +261,7 @@ export function RecurringSchedulesTab({
                     <b
                       className={schedule.type === "income" ? "green-text" : ""}
                     >
-                      {schedule.amount_type === "variable" ? "~" : ""}
+                      {schedule.amount_type === "variable" ? "≈ " : ""}
                       {schedule.type === "income" ? "+" : schedule.type === "expense" ? "−" : ""}
                       {concealed(schedule.amount)}
                     </b>

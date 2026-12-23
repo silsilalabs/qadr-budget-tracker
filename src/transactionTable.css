@@ -75,13 +75,22 @@
   width: 104px;
 }
 .tx-table.with-account th:nth-child(3) {
-  width: 15%;
+  width: 13%;
 }
 .tx-table th.num {
   width: 112px;
 }
-.tx-table th.num:nth-last-child(2) {
+.tx-table th.tx-balance {
   width: 128px;
+}
+.tx-table.with-balance {
+  min-width: 960px;
+}
+.tx-table.with-account th:nth-child(6) {
+  width: 16%;
+}
+.tx-table:not(.with-account) th:nth-child(5) {
+  width: 18%;
 }
 .tx-table .tx-actions {
   width: 78px;
@@ -91,6 +100,35 @@
 .tx-text {
   overflow: hidden;
   text-overflow: ellipsis;
+}
+/* Long payees, notes and categories wrap to a second line before they are
+   cut off; the full text is in the cell's tooltip. */
+.tx-table td.tx-text {
+  white-space: normal;
+  padding-block: 6px;
+}
+.tx-clamp {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  line-height: 1.35;
+}
+.tx-category .tx-clamp {
+  min-width: 0;
+}
+.import-menu-count {
+  min-inline-size: 18px;
+  padding-inline: 5px;
+  border-radius: 999px;
+  background: var(--sl-primary);
+  color: var(--sl-on-primary);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
 }
 .tx-date {
   font-variant-numeric: tabular-nums;
@@ -487,7 +525,23 @@
   line-height: 1.25;
   padding-block: 4px;
 }
+.tx-estimate-mark {
+  border: 0;
+  background: none;
+  padding: 0;
+  margin-inline-end: 4px;
+  font: inherit;
+  font-weight: 700;
+  color: var(--link);
+  cursor: pointer;
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+}
+.tx-estimate-mark:hover {
+  color: var(--brand);
+}
 .tx-table td.num > .fx-pill {
+  margin-inline-start: 6px;
   display: inline-block;
   max-inline-size: 100%;
   overflow: hidden;

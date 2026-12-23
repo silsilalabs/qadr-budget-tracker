@@ -214,7 +214,7 @@ export function RecurringUpcomingTab({
                           item.schedule.type === "income" ? "green-text" : ""
                         }
                       >
-                        {item.hasRange ? "~" : ""}
+                        {item.hasRange ? "≈ " : ""}
                         {item.schedule.type === "income" ? "+" : item.schedule.type === "expense" ? "−" : ""}
                         {concealed(item.expectedAmount)}
                       </b>

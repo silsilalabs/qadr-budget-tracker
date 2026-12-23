@@ -16,6 +16,7 @@ import {
   type TransactionDeletionPlan,
 } from "./transactionDeletion";
 import { isBackdropClick } from "./ui/backdropClick";
+import { formatDate } from "./dates";
 
 const SHOWN_ROWS = 5;
 
@@ -122,7 +123,7 @@ export function DeleteTransactionsDialog({
           >
             {rows.map((t) => (
               <li key={t.id}>
-                <span className="when">{t.date}</span>
+                <span className="when">{formatDate(t.date)}</span>
                 <span className="what">
                   <b>{t.payee || categoryName(t.category_id)}</b>
                   <small>
