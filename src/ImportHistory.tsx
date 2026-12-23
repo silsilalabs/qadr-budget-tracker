@@ -11,6 +11,7 @@ import {
 } from "./domain";
 import { planImportUndo, type ImportUndoReason } from "./importBatches";
 import { Button } from "@silsilalabs/ui";
+import { formatDate } from "./dates";
 
 const SOURCE_LABEL: Record<ImportBatchSource, string> = {
   csv: "CSV file",
@@ -62,7 +63,7 @@ export function ImportHistory({
   }, []);
 
   const label = (t: Transaction) =>
-    `${t.date} · ${t.payee || uiText("No payee")} · ${money(
+    `${formatDate(t.date)} · ${t.payee || uiText("No payee")} · ${money(
       t.amount,
       accountCurrency(ledger.accounts.find((a) => a.id === t.account_id)),
     )}`;

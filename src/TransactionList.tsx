@@ -18,6 +18,7 @@ import {
   type Ledger,
   type Transaction,
 } from "./domain";
+import { formatShortDate } from "./dates";
 
 export function Empty({ title, text }: { title: string; text: string }) {
   return (
@@ -193,11 +194,7 @@ export function TransactionList({
                   </small>
                 )}
                 <small>
-                  {new Date(t.date + "T12:00:00Z").toLocaleDateString("en-GB", {
-                    day: "numeric",
-                    month: "short",
-                    timeZone: "Asia/Dubai",
-                  })}
+                  {formatShortDate(t.date)}
                 </small>
               </span>
             </button>

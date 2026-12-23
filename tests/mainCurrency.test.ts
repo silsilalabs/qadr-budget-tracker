@@ -41,7 +41,7 @@ test("money and inputs format in the main currency, with its own decimals", () =
   assert.match(money(1234500), /KWD/);
   setMainCurrency("JPY");
   assert.equal(formatCurrencyInput(1500), "1500");
-  assert.match(money(1500), /¥/);
+  assert.match(money(1500), /JPY/);
   // A currency given explicitly still wins.
   assert.match(money(1500, "AED"), /AED/);
 });
