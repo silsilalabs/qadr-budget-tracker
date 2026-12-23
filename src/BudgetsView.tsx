@@ -421,7 +421,7 @@ function BudgetBoard({
                   <CategoryIcon category={category} />
                   <div>
                     <b>
-                      {category.name} {badgesFor(b)}
+                      <span>{category.name}</span> {badgesFor(b)}
                     </b>
                     <p>
                       {concealed(b.amount)} {uiText("a month ·")} {budgetPeriod(b)}
