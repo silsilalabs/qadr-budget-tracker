@@ -733,6 +733,7 @@ test.describe("Activity page", () => {
     await rowCheckbox(page, "ENOC").check();
     await page.getByRole("button", { name: "Edit selected", exact: true }).click();
     const bulk = page.getByRole("dialog", { name: "Edit 2 transactions" });
+    await expect(bulk).toBeVisible();
     const bulkOptions = await categoryOptionTexts(selectField(bulk, "Category"));
     await bulk.getByRole("button", { name: "Close dialog", exact: true }).click();
     await expect(bulk).toBeHidden();

@@ -22,10 +22,13 @@ import {
   type SavingsGoal,
   type Transaction,
 } from "./domain";
-import { ACCOUNT_TYPES, type EditorModalState } from "./EditorModal";
-import { DashboardGoals } from "./GoalsView";
-import { DashboardNetWorth } from "./NetWorthView";
-import { DashboardRecurring, type RecurringTab } from "./RecurringView";
+import { ACCOUNT_TYPES } from "./accountTypes";
+import type { EditorModalState } from "./EditorModal";
+import type { RecurringTab } from "./RecurringView";
+import { lazyComponent } from "./lazyComponent";
+const DashboardGoals = lazyComponent(() => import("./GoalsView").then((m) => m.DashboardGoals));
+const DashboardNetWorth = lazyComponent(() => import("./NetWorthView").then((m) => m.DashboardNetWorth));
+const DashboardRecurring = lazyComponent(() => import("./RecurringView").then((m) => m.DashboardRecurring));
 import { Empty, TransactionList } from "./TransactionList";
 import { HOME_ACCOUNT_LIMIT, HomeAccountPicker, useHomeAccountPicks } from "./HomeAccountPicker";
 import {

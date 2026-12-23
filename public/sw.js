@@ -2,7 +2,7 @@
  * Never caches authenticated API / Supabase / PocketBase responses or any financial data.
  */
 const CACHE_PREFIX = "qadr-shell-";
-const CACHE_VERSION = "qadr-shell-v5";
+const CACHE_VERSION = "qadr-shell-v6";
 const BRAND_NAME = "Sifr"; // Written by `npm run brand`.
 const SHELL_ASSETS = [
   "/",
@@ -109,7 +109,17 @@ self.addEventListener("fetch", (event) => {
     const network = fetch(request).then((response) => {
       if (response && response.ok && response.type === "basic" && appShell) {
         const copy = response.clone();
-        caches.open(CACHE_VERSION).then((cache) => cache.put("/index.html", copy));
+        // A fresh page may be a new build: keep its parts that load on demand
+        // ready for offline use too, not only the ones opened so far.
+        const saving = caches
+          .open(CACHE_VERSION)
+          .then((cache) => cache.put("/index.html", copy).then(() => precacheBuildAssets(cache)))
+          .catch(() => undefined);
+        try {
+          event.waitUntil(saving);
+        } catch {
+          // The event already finished; the copy still completes in the background.
+        }
       }
       return response;
     });

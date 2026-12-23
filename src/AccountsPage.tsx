@@ -24,7 +24,8 @@ import {
   type Account,
   type Ledger,
 } from "./domain";
-import { ACCOUNT_TYPES, type EditorModalState } from "./EditorModal";
+import { ACCOUNT_TYPES } from "./accountTypes";
+import type { EditorModalState } from "./EditorModal";
 import type { SmsAccountLink } from "./mobile/smsLinks";
 import { Empty } from "./TransactionList";
 import { isOffBudget, sortByBudget } from "./offBudget";

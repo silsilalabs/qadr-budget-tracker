@@ -20,7 +20,6 @@ import {
 } from "./LoadProgress";
 import React, {
   Suspense,
-  lazy,
   useCallback,
   useEffect,
   useMemo,
@@ -38,6 +37,8 @@ import {
   type Session,
 } from "./client";
 import { ConfirmHost } from "./ConfirmHost";
+import { PageLoading, lazyComponent, preloadWhenIdle } from "./lazyComponent";
+import { CrashBoundary } from "./CrashScreen";
 import { MissingCollectionError, type SettleFromTransferInput } from "./backendTypes";
 import { ItemMenuHost } from "./ui/ItemMenu";
 import { ItemActionsContext, type ItemActionsApi } from "./itemActions";
@@ -50,7 +51,7 @@ import {
   type Orderable,
   type OrderUpdate,
 } from "./ordering";
-import { BulkAddModal } from "./BulkAddModal";
+const BulkAddModal = lazyComponent(() => import("./BulkAddModal").then((m) => m.BulkAddModal));
 import type { BulkAddKind, BulkAddPlan } from "./bulkAdd";
 import { normalizeCategoryName } from "./recommendedCategories";
 import { confirmDialog } from "./dialogStore";
@@ -59,11 +60,12 @@ import { TaskQueue } from "./taskQueue";
 import { rebaseEdit } from "./bulk";
 import { type BudgetDraft } from "./BudgetsView";
 import { validateBudget } from "./budgets";
-import { TransactionsPanel } from "./TransactionTable";
+const TransactionsPanel = lazyComponent(() => import("./TransactionTable").then((m) => m.TransactionsPanel), <PageLoading />);
 import type { ReportTransactionDrillThrough } from "./reportsDrillThrough";
 import { useDensity } from "./density";
 import { MfaRequiredError } from "./backend";
-import { Auth, type PendingMfaChallenge } from "./Auth";
+import type { PendingMfaChallenge } from "./Auth";
+const Auth = lazyComponent(() => import("./Auth").then((m) => m.Auth));
 import { isPublicWebEntry, WebLanding } from "./WebLanding";
 import {
   type AttributedPersonalExpenseSave,
@@ -90,13 +92,13 @@ import {
   type OwnedHouseholdData,
 } from "./householdWorkspaces";
 import { OverviewPage, type SpendingItem } from "./OverviewPage";
-import { AccountsPage } from "./AccountsPage";
-import { CategoriesPage } from "./CategoriesPage";
+const AccountsPage = lazyComponent(() => import("./AccountsPage").then((m) => m.AccountsPage), <PageLoading />);
+const CategoriesPage = lazyComponent(() => import("./CategoriesPage").then((m) => m.CategoriesPage), <PageLoading />);
 import type { WorkspaceItemOperations } from "./WorkspaceItemEditor";
 import { SchemaBanner } from "./SchemaBanner";
 import { checkSchemaStatus, type SchemaStatus } from "./schemaStatus";
 import { AppLockScreen } from "./AppLock";
-import { SecuritySettings } from "./SecuritySettings";
+const SecuritySettings = lazyComponent(() => import("./SecuritySettings").then((m) => m.SecuritySettings));
 import {
   clearAppLock,
   loadAppLock,
@@ -106,32 +108,18 @@ import {
   type AppLockConfig,
   type StorageLike,
 } from "./appLockState";
-const BudgetsPage = lazy(() =>
-  import("./BudgetsView").then((m) => ({ default: m.BudgetsPage })),
-);
-const RecurringPage = lazy(() =>
-  import("./RecurringView").then((m) => ({ default: m.RecurringPage })),
-);
-const ReportsPage = lazy(() =>
-  import("./ReportsPage").then((m) => ({ default: m.ReportsPage })),
-);
-const GoalsPage = lazy(() =>
-  import("./GoalsView").then((m) => ({ default: m.GoalsPage })),
-);
-const NetWorthPage = lazy(() =>
-  import("./NetWorthView").then((m) => ({ default: m.NetWorthPage })),
-);
-import {
-  GoalContributeModal,
-  GoalEditorModal,
-  type GoalDraft,
-} from "./GoalsView";
-import {
-  NetWorthItemEditorModal,
-  NetWorthValuationModal,
-  type NetWorthItemDraft,
-} from "./NetWorthView";
-import { LoanPayoffPlanModal } from "./LoanPayoffSection";
+const BudgetsPage = lazyComponent(() => import("./BudgetsView").then((m) => m.BudgetsPage));
+const RecurringPage = lazyComponent(() => import("./RecurringView").then((m) => m.RecurringPage));
+const ReportsPage = lazyComponent(() => import("./ReportsPage").then((m) => m.ReportsPage));
+const GoalsPage = lazyComponent(() => import("./GoalsView").then((m) => m.GoalsPage));
+const NetWorthPage = lazyComponent(() => import("./NetWorthView").then((m) => m.NetWorthPage));
+import type { GoalDraft } from "./GoalsView";
+const GoalContributeModal = lazyComponent(() => import("./GoalsView").then((m) => m.GoalContributeModal));
+const GoalEditorModal = lazyComponent(() => import("./GoalsView").then((m) => m.GoalEditorModal));
+import type { NetWorthItemDraft } from "./NetWorthView";
+const NetWorthItemEditorModal = lazyComponent(() => import("./NetWorthView").then((m) => m.NetWorthItemEditorModal));
+const NetWorthValuationModal = lazyComponent(() => import("./NetWorthView").then((m) => m.NetWorthValuationModal));
+const LoanPayoffPlanModal = lazyComponent(() => import("./LoanPayoffSection").then((m) => m.LoanPayoffPlanModal));
 import {
   accountBalanceAsOf,
   type NetWorthAccountInclusion,
@@ -143,12 +131,13 @@ import { applyContributionAmount } from "./goals";
 import { useRecurringActions } from "./useRecurringActions";
 import { useDeletionActions } from "./useDeletionActions";
 import { useImportAndBulk } from "./useImportAndBulk";
-import { executeRestore, type QadrBackup, type RestoreMode } from "./backup";
+import type { QadrBackup, RestoreMode } from "./backup";
 import { Sidebar } from "./Sidebar";
 import { MobileNav } from "./MobileNav";
 import { AppModals } from "./AppModals";
 import { AppPageHeader, AppTopbar } from "./AppHeader";
-import { HouseholdPage, householdSectionFor } from "./HouseholdPage";
+import { householdSectionFor } from "./householdPages";
+const HouseholdPage = lazyComponent(() => import("./HouseholdPage").then((m) => m.HouseholdPage), <PageLoading />);
 import { pendingCapturedAlerts } from "./captureAlerts";
 import { summarizeCapturedAlertQueue } from "./triageInbox";
 import { saveAttributedExpense } from "./attributedExpenseSave";
@@ -162,19 +151,18 @@ import {
   platformBridge,
   type UnparsedSmsItem,
 } from "./mobile/platformBridge";
-import { computeSmsHash } from "./mobile/smsPipeline";
 import { extractCardLast4, matchSmsToLink, type SmsAccountLink, type SmsLinkAction } from "./mobile/smsLinks";
 import { useNativeMobile } from "./mobile/useNativeMobile";
-import { LearnedTemplatesSection } from "./LearnedTemplatesSection";
+const LearnedTemplatesSection = lazyComponent(() => import("./LearnedTemplatesSection").then((m) => m.LearnedTemplatesSection));
 import type { TeachSmsTarget } from "./TeachSmsModal";
-import { TriageInboxPage, type TriageTab } from "./TriageInboxPage";
-import { FxReviewPage } from "./FxReviewPage";
-import { parseSmsV1 } from "./sms/parse";
+import type { TriageTab } from "./TriageInboxPage";
+const TriageInboxPage = lazyComponent(() => import("./TriageInboxPage").then((m) => m.TriageInboxPage), <PageLoading />);
+const FxReviewPage = lazyComponent(() => import("./FxReviewPage").then((m) => m.FxReviewPage), <PageLoading />);
 import type { LearnedTemplate } from "./sms/types";
 import { isMobileApkMode } from "./mobile-ui/isMobileApkMode";
-import { MobileAuth } from "./mobile-ui/MobileAuth";
-import { MobileAppShell } from "./mobile-ui/MobileAppShell";
-import { ProfilePage } from "./ProfilePage";
+const MobileAuth = lazyComponent(() => import("./mobile-ui/MobileAuth").then((m) => m.MobileAuth));
+const MobileAppShell = lazyComponent(() => import("./mobile-ui/MobileAppShell").then((m) => m.MobileAppShell));
+const ProfilePage = lazyComponent(() => import("./ProfilePage").then((m) => m.ProfilePage), <PageLoading />);
 import {
   emptyUserProfile,
   loadLocalProfile,
@@ -233,10 +221,10 @@ import {
   seedDemoHousehold,
   subscribeDemoHousehold,
 } from "./demoHousehold";
-import { HelpPage } from "./HelpPage";
-import { ContextualHelpSheet } from "./help/ContextualHelp";
+const HelpPage = lazyComponent(() => import("./HelpPage").then((m) => m.HelpPage), <PageLoading />);
+const ContextualHelpSheet = lazyComponent(() => import("./help/ContextualHelp").then((m) => m.ContextualHelpSheet));
 import { parseHelpDeepLink } from "./help/articles";
-import { RecommendedCategoriesModal } from "./RecommendedCategoriesChooser";
+const RecommendedCategoriesModal = lazyComponent(() => import("./RecommendedCategoriesChooser").then((m) => m.RecommendedCategoriesModal));
 import { canEditHouseholdRole, userRoleInHousehold } from "./household";
 import { TourConsumer, TourProvider } from "./onboarding/TourEngine";
 import {
@@ -278,7 +266,7 @@ import { parseQuickAddUrl, type QuickAddDraft } from "./quickAddLogic";
 import { LocaleProvider, useLocale } from "./i18n";
 import { useMetalPrices } from "./useMetalPrices";
 import { useZewarLink } from "./useZewarLink";
-import { ZewarLinkSettings } from "./ZewarLinkSettings";
+const ZewarLinkSettings = lazyComponent(() => import("./ZewarLinkSettings").then((m) => m.ZewarLinkSettings));
 import {
   readZewarValuedKey,
   writeZewarValuedKey,
@@ -2478,6 +2466,7 @@ function App() {
     }
   }
   async function restoreBackup(backup: QadrBackup, mode: RestoreMode) {
+    const { executeRestore } = await import("./backup");
     const { presets: existingPresets } = await presetStore.load();
     if (demo) {
       const { ledger: nextLedger } = await executeRestore({
@@ -3696,6 +3685,10 @@ function App() {
     const seen = new Set<string>();
     const known = new Set(demo ? (ledger.captured_alerts ?? []).map(a => a.sms_hash) : []);
     const localRows = demo ? await platformBridge.getUnparsedSms(smsOwnerKey, true) : [];
+    const [{ parseSmsV1 }, { computeSmsHash }] = await Promise.all([
+      import("./sms/parse"),
+      import("./mobile/smsPipeline"),
+    ]);
     let newHits = 0;
     for (const item of candidates) {
       if (!isActive()) break;
@@ -4634,6 +4627,7 @@ function App() {
         {(tour) =>
           apkMobile ? (
             <>
+              <CrashBoundary resetKeys={[page]} onGoHome={() => navigatePage("Overview")}>
               <MobileAppShell
                 workspacePending={workspacePending}
                 refreshingWorkspace={refreshingWorkspace}
@@ -4766,6 +4760,7 @@ function App() {
                   </>
                 }
               />
+              </CrashBoundary>
               {!workspacePending && renderSharedModals(tour)}
             </>
           ) : (
@@ -4891,6 +4886,7 @@ function App() {
           {workspacePending ? (
             <WorkspacePlaceholder page={page} state={workspacePending} onRetry={retryWorkspace} />
           ) : (
+          <CrashBoundary resetKeys={[page]} onGoHome={() => navigatePage("Overview")}>
           <div key={page} className="content-stage">
           {page === "Profile" && (
             <ProfilePage
@@ -5119,6 +5115,7 @@ function App() {
             />
           )}
           </div>
+          </CrashBoundary>
           )}
           <footer>
             <img src="/icons/icon.svg" alt="" width={14} height={14} />
@@ -5180,11 +5177,17 @@ function SifrThemeBridge({ children }: { children: React.ReactNode }) {
   );
 }
 
+// Fetch the most visited pages in the background after the first screen is up,
+// so opening them feels instant.
+preloadWhenIdle([TransactionsPanel, AccountsPage, CategoriesPage, TriageInboxPage]);
+
 createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
     <LocaleProvider>
       <SifrThemeBridge>
-        <App />
+        <CrashBoundary fullPage>
+          <App />
+        </CrashBoundary>
         <ConfirmHost />
       </SifrThemeBridge>
     </LocaleProvider>

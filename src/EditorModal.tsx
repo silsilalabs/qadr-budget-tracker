@@ -94,13 +94,8 @@ import { SelectField } from "./ui/SelectField";
 import { isBackdropClick } from "./ui/backdropClick";
 import { formatDate } from "./dates";
 
-export const ACCOUNT_TYPES: Record<AccountType, string> = {
-  current: "Current",
-  savings: "Savings",
-  credit_card: "Credit card",
-  cash: "Cash",
-  other: "Other",
-};
+import { ACCOUNT_TYPES } from "./accountTypes";
+export { ACCOUNT_TYPES };
 
 const COLORS = [
   "#1d5b48",
