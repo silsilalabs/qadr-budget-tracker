@@ -558,6 +558,7 @@ export function AppModals({
           periodRange={periodRange}
           onDrillDownAccount={onDrillDownAccount}
           onSaveAttributedExpense={onSaveAttributedExpense}
+          onSaveRule={demo || backend ? saveRule : undefined}
           allowLoanClassification={demo || backend?.kind === "supabase"}
           userId={demo ? undefined : session?.user.id}
           ledger={ledger}

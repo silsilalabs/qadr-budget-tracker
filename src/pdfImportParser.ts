@@ -1,8 +1,17 @@
 import { minor, validateTransaction, type Ledger } from "./domain.ts";
 import { transactionKey, type ImportTransaction } from "./csv.ts";
 import { applyRules } from "./rules.ts";
+import {
+  findInHistory,
+  historyConfidence,
+  historyFromLedger,
+} from "./ledger/history.ts";
 import { ruleLimitConverter } from "./multiCurrency.ts";
-import { categorise, type CategorySuggestion } from "./ledger/categoriser.ts";
+import {
+  DEFAULT_REVIEW_THRESHOLD,
+  categorise,
+  type CategorySuggestion,
+} from "./ledger/categoriser.ts";
 import { guessMap, type CategoryMap } from "./ledger/mapping.ts";
 import { displayPayee } from "./ledger/smsImport.ts";
 
@@ -524,6 +533,8 @@ export function parsePdfStatement(
   const dateFormat = options.dateFormat ?? "DMY";
   const categoryMap = guessMap(ledger.categories);
   const rules = ledger.rules ?? [];
+  // What the user picked before for the same payee beats the generic guess.
+  const history = historyFromLedger(ledger);
 
   const candidates: CandidateRow[] = [];
   const warnings: PdfParseWarning[] = [];
@@ -649,9 +660,15 @@ export function parsePdfStatement(
       resolved.kind === "expense"
         ? categorise(null, payee || c.description, amountAed)
         : null;
+    const past =
+      resolved.kind === "expense"
+        ? findInHistory(history, payee, c.description)
+        : null;
     const suggestedCatId =
       resolved.kind === "expense"
-        ? mapCanonicalToCategory(suggestion, categoryMap)
+        ? past && historyConfidence(past) >= DEFAULT_REVIEW_THRESHOLD
+          ? past.category_id
+          : mapCanonicalToCategory(suggestion, categoryMap)
         : null;
 
     let tx: ImportTransaction = {
@@ -667,8 +684,8 @@ export function parsePdfStatement(
 
     if (rules.length) {
       const res = applyRules(rules, tx, {
-        overwriteCategory: false,
-        overwritePayee: false,
+        overwriteCategory: true,
+        overwritePayee: true,
         toLimitCurrency: ruleLimitConverter(ledger, tx.account_id, tx.date),
       });
       if (res.matchedRules.length) {

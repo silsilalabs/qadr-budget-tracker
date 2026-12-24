@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { historyFromLedger, historyToRows } from "../ledger/history";
 import { App as CapApp } from "@capacitor/app";
 import { StatusBar, Style } from "@capacitor/status-bar";
 import type { Session } from "../client";
@@ -123,6 +124,7 @@ export function useNativeMobile({
           fxRates: fxRateService.exportCacheSnapshot(),
           userSettings: ledger.user_settings,
           learnedTemplates,
+          categoryHistory: historyToRows(historyFromLedger(ledger)),
         };
         await platformBridge.syncEngineContext(
           ctx,

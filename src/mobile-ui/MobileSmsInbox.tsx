@@ -1,4 +1,5 @@
 import { formatShortDate } from "../dates";
+import { historyFromLedger } from "../ledger/history";
 import { capturedAlertQueueLabel, capturedAlertQueueDetail, type CapturedAlertQueueSummary } from "../triageInbox";
 import { AccountOptions } from "../AccountOptions";
 import { useEffect, useMemo, useState } from "react";
@@ -37,6 +38,7 @@ import { translateText as uiText } from "../i18n";
 import {
   buildPersonalModel,
   suggestCategory,
+  withHistory,
   type LearningExample,
   type LearningSettings,
 } from "../ledger/learning";
@@ -161,12 +163,19 @@ export function MobileSmsInbox({
   }, [categoryIds, learning]);
 
   const model = modelState.status === "ready" ? modelState.model : null;
+  const history = useMemo(
+    () => historyFromLedger(ledger),
+    [ledger.transactions, ledger.categories],
+  );
   const personal = useMemo(
     () =>
-      settings?.learn_consent && examples.length
-        ? buildPersonalModel(examples, model, map, categoryIds)
-        : null,
-    [settings?.learn_consent, examples, model, map, categoryIds],
+      withHistory(
+        settings?.learn_consent && examples.length
+          ? buildPersonalModel(examples, model, map, categoryIds)
+          : null,
+        history,
+      ),
+    [settings?.learn_consent, examples, model, map, categoryIds, history],
   );
   const suggest = useMemo(
     () => (merchant: string | null, amountAed: number) =>

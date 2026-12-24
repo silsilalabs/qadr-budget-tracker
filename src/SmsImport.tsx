@@ -1,4 +1,5 @@
 import { AccountOptions } from "./AccountOptions";
+import { historyFromLedger } from "./ledger/history";
 import { translateText as uiText } from "./i18n";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ImportProgress } from "./ImportProgress";
@@ -14,6 +15,7 @@ import {
   buildPersonalModel,
   makeExample,
   suggestCategory,
+  withHistory,
   type LearningExample,
   type LearningSettings,
 } from "./ledger/learning";
@@ -120,12 +122,19 @@ export function SmsImport({
   );
   const model = modelState.status === "ready" ? modelState.model : null;
   const learnOn = !!settings?.learn_consent;
+  const history = useMemo(
+    () => historyFromLedger(ledger),
+    [ledger.transactions, ledger.categories],
+  );
   const personal = useMemo(
     () =>
-      learnOn && examples.length
-        ? buildPersonalModel(examples, model, map, categoryIds)
-        : null,
-    [learnOn, examples, model, map, categoryIds],
+      withHistory(
+        learnOn && examples.length
+          ? buildPersonalModel(examples, model, map, categoryIds)
+          : null,
+        history,
+      ),
+    [learnOn, examples, model, map, categoryIds, history],
   );
   const suggest = useMemo(
     () => (merchant: string | null, amountAed: number) =>
@@ -155,8 +164,8 @@ export function SmsImport({
         let tx = r.transaction;
         if (rules.length) {
           const res = applyRules(rules, tx, {
-            overwriteCategory: false,
-            overwritePayee: false,
+            overwriteCategory: true,
+            overwritePayee: true,
             toLimitCurrency: ruleLimitConverter(ledger, tx.account_id, tx.date),
           });
           if (res.matchedRules.length) {
