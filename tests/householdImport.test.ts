@@ -172,8 +172,54 @@ test("Android never auto-saves an SMS whose rule points at a household category"
   assert.equal(home.action, "needs_review");
   assert.equal(home.transaction?.category_id, null);
   assert.equal(home.decidedBy, "user rule");
+  // No personal guess is stored beside it to win on review.
+  assert.deepEqual(home.topSuggestions, []);
 
   const toMine = ctx(personalCat);
   const mine = processSingleSms(sms, toMine, prepareEngineState(toMine));
   assert.equal(mine.transaction?.category_id, personalCat);
+});
+
+test("a rule with an amount limit only decides a group when every alert meets it", () => {
+  const alert = (id: string, amount: number) => ({
+    id,
+    source: "sms",
+    status: "pending",
+    raw_text: "",
+    subject: "",
+    created_at_iso: "2026-12-20T10:00:00.000Z",
+    parsed_type: "expense",
+    parsed_amount: amount,
+    parsed_date: "2026-12-20",
+    parsed_payee: "SAMPLE MART",
+    parsed_notes: "",
+    account_hint: "",
+    account_id: "card",
+  });
+  const make = (alerts: unknown[]) =>
+    ({
+      accounts,
+      categories: [food],
+      transactions: [],
+      rules: [
+        {
+          id: "r1",
+          name: "Small Sample Mart",
+          enabled: true,
+          priority: 1,
+          match_field: "payee",
+          match_type: "contains",
+          pattern: "sample mart",
+          max_amount: 10000,
+          set_category_id: "home-food",
+        },
+      ],
+      captured_alerts: alerts,
+    }) as never;
+  const mixed = make([alert("a1", 2000), alert("a2", 16000)]);
+  const g1 = groupStagedAlertsByMerchant((mixed as { captured_alerts: never }).captured_alerts, mixed);
+  assert.notEqual(g1[0]?.suggestedCategoryId, "home-food");
+  const small = make([alert("a1", 2000), alert("a2", 3000)]);
+  const g2 = groupStagedAlertsByMerchant((small as { captured_alerts: never }).captured_alerts, small);
+  assert.equal(g2[0]?.suggestedCategoryId, "home-food");
 });

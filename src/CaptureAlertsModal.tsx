@@ -598,6 +598,7 @@ export function CaptureAlertsModal({
                   ? (d.to_account_id ?? transferDefaults?.toAccountId ?? "")
                   : "";
               const preSuggestedCategory =
+                !suggested.ruled &&
                 alert.suggested_category_id &&
                 categoryIds.has(alert.suggested_category_id)
                   ? alert.suggested_category_id

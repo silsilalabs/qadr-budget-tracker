@@ -999,7 +999,8 @@ export function processSingleSms(
     if (mlSuggestion.payee && decidedBy !== "user rule") {
       payee = mlSuggestion.payee;
     }
-    topSuggestions = buildTopSuggestions(
+    // A household rule decides on review; a personal guess stored beside it would win there instead.
+    topSuggestions = householdRule ? [] : buildTopSuggestions(
       merchantClean,
       amountForMlAed,
       categoryId,
