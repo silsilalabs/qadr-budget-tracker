@@ -2302,7 +2302,13 @@ async function restoreBackupExtensions(
     existing.rules ?? [],
     (r) => ({
       ...clean(r),
-      set_category_id: remap(categories, r.set_category_id),
+      // A rule's link to a household category only survives while you can still use that household.
+      set_category_id:
+        r.set_category_id &&
+        !categories.has(r.set_category_id) &&
+        !(existing.categories ?? []).some((c) => c.id === r.set_category_id)
+          ? null
+          : remap(categories, r.set_category_id),
     }),
   );
   const items = await rows(

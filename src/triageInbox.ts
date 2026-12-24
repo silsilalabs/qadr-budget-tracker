@@ -1,6 +1,7 @@
 /* Pure triage grouping, staging draft builder, and live re-scoring helpers
    for the resumable Phone -> Desktop SMS Import Inbox (Stage 1). */
 import { mainCurrency } from "./currency.ts";
+import { applyRules } from "./rules.ts";
 import {
   alertDisplayAmount,
   alertToImportTransaction,
@@ -268,7 +269,20 @@ export function groupStagedAlertsByMerchant(
 
     if (type !== "income") {
       const avgMinor = Math.round(totalMinor / alerts.length);
-      if (suggest) {
+      // Your own rules come first, also when they send the payee to a household category.
+      const ruled = (ledger.rules ?? []).length
+        ? applyRules(ledger.rules ?? [], {
+            type: "expense",
+            payee: label,
+            amount: avgMinor,
+            category_id: null,
+          }, { overwriteCategory: true })
+        : null;
+      if (ruled?.category_id && categoryIds.has(ruled.category_id)) {
+        suggestedCategoryId = ruled.category_id;
+        confidence = 1;
+        decidedBy = "user rule";
+      } else if (suggest) {
         const live = suggest(label, avgMinor / 100);
         if (live.category_id && categoryIds.has(live.category_id)) {
           suggestedCategoryId = live.category_id;
@@ -285,6 +299,7 @@ export function groupStagedAlertsByMerchant(
         .sort((a, b) => (b.confidence ?? 0) - (a.confidence ?? 0))[0];
       if (
         storedBest &&
+        decidedBy !== "user rule" &&
         (!suggestedCategoryId || (storedBest.confidence ?? 0) > confidence)
       ) {
         suggestedCategoryId = storedBest.suggested_category_id ?? null;

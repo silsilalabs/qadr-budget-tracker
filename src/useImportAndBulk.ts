@@ -19,6 +19,7 @@ import {
 } from "./householdWorkspaces";
 import { saveBulkRow, needsOwnedCategoryFlow } from "./bulkOwnedCategories";
 import { runMoves, type MoveRequest } from "./moveToHomePlan";
+import { splitHouseholdRows } from "./householdImport";
 
 /** Where an import came from and what was left out, for the import history. */
 export interface ImportBatchInfo {
@@ -208,12 +209,35 @@ export function useImportAndBulk({
     confirmExistingSms = false,
     batch?: ImportBatchInfo,
   ) {
+    // Rows a rule sent to a household category are saved as personal, then moved into the household.
+    const split = splitHouseholdRows(
+      rows,
+      ledger.accounts,
+      ownedByHomeRef?.current ?? {},
+      demo ? undefined : session?.user.id,
+      demo ? demoId : undefined,
+    );
+    const householdMoves = split.moves;
+    rows = split.rows;
     rows.forEach((row) => validateTransaction(row, ledger));
     paired.forEach((t) => validateTransaction(t, ledger));
     const count = rows.length + paired.length;
     if (demo) {
       const byId = new Map(paired.map((t) => [t.id, t]));
-      const created: Transaction[] = rows.map((row) => ({ id: demoId(), ...row }));
+      const moveById = new Map(householdMoves.map((m) => [m.transactionId, m]));
+      const created: Transaction[] = rows.map((row) => {
+        const tx: Transaction = { id: demoId(), ...row };
+        const move = moveById.get(tx.id);
+        return move
+          ? {
+              ...tx,
+              category_id: move.categoryId,
+              share_household_id: move.householdId,
+              share_amount: move.shareAmount,
+              share_opt_out: false,
+            }
+          : tx;
+      });
       setLedger((l) => ({
         ...l,
         transactions: [
@@ -289,6 +313,17 @@ export function useImportAndBulk({
               },
               stillOwner,
             );
+          if (householdMoves.length && api.attributePersonalExpense) {
+            const attribute = api.attributePersonalExpense.bind(api);
+            await runMoves(
+              attribute,
+              householdMoves,
+              (saved) => {
+                if (stillOwner()) updateTransactions([saved]);
+              },
+              stillOwner,
+            );
+          }
           ctx.progress(count);
         } catch (e) {
           failure = e;

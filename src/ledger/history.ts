@@ -160,13 +160,17 @@ export function historyFromRows(rows: unknown): HistoryLookup {
   return lookup;
 }
 
-/** Lookup straight from a loaded ledger. */
+/**
+ * Lookup straight from a loaded ledger, for screens that save without asking (captures, imports). Household
+ * categories are left out: sharing an expense with a household automatically takes a rule you saved, while
+ * history only suggests it in Quick Add and the editor.
+ */
 export function historyFromLedger(ledger: {
   transactions: ReadonlyArray<Pick<Transaction, "type" | "payee" | "category_id" | "date" | "splits">>;
-  categories: ReadonlyArray<{ id: string }>;
+  categories: ReadonlyArray<{ id: string; household_owned?: boolean }>;
 }): HistoryLookup {
   return buildHistoryLookup(
     ledger.transactions,
-    new Set(ledger.categories.map((c) => c.id)),
+    new Set(ledger.categories.filter((c) => !c.household_owned).map((c) => c.id)),
   );
 }

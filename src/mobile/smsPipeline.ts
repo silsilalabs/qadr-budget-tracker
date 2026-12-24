@@ -104,6 +104,11 @@ export interface SmsEngineContext {
   learnedTemplates?: LearnedTemplate[];
   /** Optional payee -> category rows from past transactions (see src/ledger/history.ts). */
   categoryHistory?: HistoryRow[];
+  /**
+   * Household-owned categories the user's rules may point at. Such an SMS is never saved on its own: it goes
+   * to To review, where saving it moves it into the household.
+   */
+  householdCategoryIds?: string[];
 }
 
 /**
@@ -921,6 +926,8 @@ export function processSingleSms(
   let confidence = type === "income" ? 0.95 : 0;
   let decidedBy = type === "income" ? "income" : "none";
   let topSuggestions: CaptureCategorySuggestion[] = [];
+  // A rule sends this to a household category: leave it for To review, which moves it into the household.
+  let householdRule = false;
 
   if (type === "expense") {
     // Tier 1: User's explicit TransactionRules (highest priority, 100% confidence)
@@ -961,6 +968,12 @@ export function processSingleSms(
           categoryId = ruleRes.category_id;
           confidence = 1;
           decidedBy = "user rule";
+        } else if (
+          ruleRes.category_id &&
+          (ctx.householdCategoryIds ?? []).includes(ruleRes.category_id)
+        ) {
+          householdRule = true;
+          decidedBy = "user rule";
         }
         if (ruleRes.payee) payee = ruleRes.payee;
         if (ruleRes.tags.length) tags = ruleRes.tags;
@@ -975,7 +988,7 @@ export function processSingleSms(
       merchantClean,
       amountForMlAed,
     );
-    if (!categoryId) {
+    if (!categoryId && !householdRule) {
       categoryId =
         mlSuggestion.category_id && prepared.categoryIds.has(mlSuggestion.category_id)
           ? mlSuggestion.category_id
@@ -1038,6 +1051,7 @@ export function processSingleSms(
 
   let action: SmsDecisionAction = "needs_review";
   if (
+    !householdRule &&
     !possibleDuplicate &&
     !cannotFullyPrice &&
     !isTransferLikeReview &&
