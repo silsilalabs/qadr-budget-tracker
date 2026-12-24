@@ -58,6 +58,7 @@ import {
   type ZewarLinkAction,
   type ZewarLinkStatus,
 } from "./zewarLink.ts";
+import { API_KEY_COLUMNS, normalizeApiKey, type ApiKeysBackend } from "./apiKeys.ts";
 import {
   loanPayoffPlanPayload,
   normalizeLoanPayoffPlan,
@@ -124,6 +125,7 @@ import {
  * - `qadr_delete_net_worth_snapshot(snapshot_id)` -> { item, snapshots }
  * - `qadr_rotate_capture_token()` -> { id, token, token_preview, enabled, default_account_id }
  * - `qadr_update_transactions(rows)` -> Transaction[]
+ * - `qadr_create_api_key(p_name, p_scopes, p_expires_days)` -> the key, shown this once (src/apiKeys.ts)
  * - `qadr_delete_account()` -> void
  *
  * Edge Functions (Phase 4):
@@ -132,6 +134,7 @@ import {
  * - `inbound-capture` (POST, capture token) -> webhook endpoint shown in UI
  * - `fx-rate` (POST, JWT) -> { rate, rate_date, provider } (receives only { from, to, date })
  * - `zewar-link` (POST, JWT) -> the person's Zewar link and its totals (src/zewarLink.ts)
+ * - `api` (GET, API key) -> read-only API for a person's own programs (docs/api.md)
  *
  * Storage bucket (Phase 1/2):
  * - `receipts` (private bucket, object key `<transaction_id>/<filename>`)
@@ -354,6 +357,7 @@ export class SupabaseBackend implements QadrBackend, SyncSource {
   private client: SupabaseClient;
   private session: Session | null = null;
   private pendingMfa = false;
+  private apiKeysBackend?: ApiKeysBackend;
   private listeners = new Set<(session: Session | null) => void>();
   private fetcher: typeof fetch;
   private redirectTo?: string;
@@ -2105,6 +2109,37 @@ export class SupabaseBackend implements QadrBackend, SyncSource {
     return parseZewarStatus(
       await this.invokeFunction<unknown>("zewar-link", { ...request }),
     );
+  }
+
+  /** One object for the backend's lifetime, so Settings doesn't reload the list on every render. */
+  get apiKeys(): ApiKeysBackend {
+    return (this.apiKeysBackend ??= {
+      address: `${this.url}/functions/v1/api/v1`,
+      list: async () => {
+        if (!this.session) throw new Error("Please sign in.");
+        const { data, error, status } = await this.client
+          .from("qadr_api_keys")
+          .select(API_KEY_COLUMNS)
+          .order("created_at", { ascending: false });
+        if (error) throw this.toError(error, status);
+        return ((data ?? []) as Record<string, unknown>[]).map(normalizeApiKey);
+      },
+      create: async ({ name, scopes, expiresDays }) => {
+        const row = await this.rpc<Record<string, unknown>>("qadr_create_api_key", {
+          p_name: name,
+          p_scopes: scopes,
+          p_expires_days: expiresDays,
+        });
+        return { key: String(row.key ?? ""), info: normalizeApiKey(row) };
+      },
+      remove: async (id) => {
+        if (!this.session) throw new Error("Please sign in.");
+        // The row comes back only if it was really deleted, so a key is never shown as off while it works.
+        const { data, error, status } = await this.client.from("qadr_api_keys").delete().eq("id", id).select("id");
+        if (error) throw this.toError(error, status);
+        if (!data?.length) throw new Error("That key was already turned off. Reload to see your keys.");
+      },
+    });
   }
 
   async fetchFxRate(

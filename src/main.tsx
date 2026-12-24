@@ -266,6 +266,7 @@ import { parseQuickAddUrl, type QuickAddDraft } from "./quickAddLogic";
 import { LocaleProvider, useLocale } from "./i18n";
 import { useMetalPrices } from "./useMetalPrices";
 import { useZewarLink } from "./useZewarLink";
+const ApiKeysSettings = lazyComponent(() => import("./ApiKeysSettings").then((m) => m.ApiKeysSettings));
 const ZewarLinkSettings = lazyComponent(() => import("./ZewarLinkSettings").then((m) => m.ZewarLinkSettings));
 import {
   readZewarValuedKey,
@@ -4444,24 +4445,31 @@ function App() {
         deleteRule={deleteRule}
         restoreBackup={restoreBackup}
         connectedApps={
-          <ZewarLinkSettings
-            link={zewarLink}
-            signedIn={!demo && Boolean(session)}
-            valueText={(() => {
-              if (!zewarStatus?.ready) return null;
-              const currency = reportingCurrency(ledger);
-              const value = zewarValueIn(zewarStatus.holdings, metalPrices, currency, today());
-              return value === null ? null : concealed(value, currency);
-            })()}
-            movable={
-              zewarNetWorthReady
-                ? metalHoldings.filter((h) =>
-                    (ledger.net_worth_items ?? []).some((i) => i.id === h.item_id),
-                  ).length
-                : 0
-            }
-            onMove={moveMetalsToZewar}
-          />
+          <>
+            <ZewarLinkSettings
+              link={zewarLink}
+              signedIn={!demo && Boolean(session)}
+              valueText={(() => {
+                if (!zewarStatus?.ready) return null;
+                const currency = reportingCurrency(ledger);
+                const value = zewarValueIn(zewarStatus.holdings, metalPrices, currency, today());
+                return value === null ? null : concealed(value, currency);
+              })()}
+              movable={
+                zewarNetWorthReady
+                  ? metalHoldings.filter((h) =>
+                      (ledger.net_worth_items ?? []).some((i) => i.id === h.item_id),
+                    ).length
+                  : 0
+              }
+              onMove={moveMetalsToZewar}
+            />
+            <ApiKeysSettings
+              key={demo ? "demo" : session?.user.id ?? "signed-out"}
+              api={demo ? undefined : backend?.apiKeys}
+              signedIn={!demo && Boolean(session)}
+            />
+          </>
         }
         security={
           !demo && session ? (

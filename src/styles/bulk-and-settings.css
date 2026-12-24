@@ -746,10 +746,18 @@ button.small-avatar:hover {
 .bulk-mode {
   margin-block-end: var(--sl-space-3);
 }
-.zewar-link-settings h3 {
+.zewar-link-settings h3,
+.api-keys-settings h3 {
   display: flex;
   align-items: center;
   gap: 6px;
+}
+.api-keys-settings .security-checkbox {
+  align-items: flex-start;
+}
+.api-keys-settings .security-checkbox,
+.api-keys-settings .sl-field {
+  margin: 0;
 }
 .zewar-link-settings input {
   min-width: 0;

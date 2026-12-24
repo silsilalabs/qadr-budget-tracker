@@ -1423,3 +1423,45 @@ test("saving a metal holding upserts by item and deleting removes it by item", a
     /purity/,
   );
 });
+
+test("SupabaseBackend API keys: list, make once, turn off, and a server without them", async () => {
+  const row = {
+    id: "key1", name: "Tracker", key_preview: "sfk_0123…cdef", scopes: ["days"], expires_at: null,
+    last_used_at: null, created_at: "2026-12-24T08:00:00Z",
+  };
+  let rows: unknown[] = [row];
+  let installed = true;
+  const f = createFixture((url, init) => {
+    if (url.pathname === "/auth/v1/token") return json(makeAuthPayload());
+    if (url.pathname === "/rest/v1/rpc/qadr_create_api_key") return json({ ...row, key: "sfk_secret" });
+    if (url.pathname === "/rest/v1/qadr_api_keys") {
+      if (!installed) return json({ code: "PGRST205", message: "Could not find the table 'public.qadr_api_keys' in the schema cache" }, 404);
+      if (init.method === "DELETE") {
+        const gone = rows;
+        rows = [];
+        return json(gone);
+      }
+      return json(rows);
+    }
+    return json({});
+  });
+  await assert.rejects(() => f.backend.apiKeys.list(), /sign in/i);
+  await f.backend.signIn("someone@example.test", "secret123");
+
+  assert.equal(f.backend.apiKeys, f.backend.apiKeys, "the same object each time");
+  assert.equal(f.backend.apiKeys.address, "https://proj.supabase.co/functions/v1/api/v1");
+  assert.deepEqual(await f.backend.apiKeys.list(), [row]);
+  assert.doesNotMatch(f.calls.at(-1)!.search, /hash|\*/, "only the columns people may read are asked for");
+
+  const made = await f.backend.apiKeys.create({ name: "Tracker", scopes: ["days"], expiresDays: 30 });
+  assert.deepEqual(f.calls.at(-1)!.body, { p_name: "Tracker", p_scopes: ["days"], p_expires_days: 30 });
+  assert.equal(made.key, "sfk_secret");
+  assert.equal("key" in made.info, false, "the list never holds the key itself");
+
+  await f.backend.apiKeys.remove("key1");
+  assert.match(f.calls.at(-1)!.search, /id=eq\.key1/);
+  await assert.rejects(() => f.backend.apiKeys.remove("key1"), /already turned off/);
+
+  installed = false;
+  await assert.rejects(() => f.backend.apiKeys.list(), MissingCollectionError);
+});
