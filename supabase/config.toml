@@ -22,3 +22,7 @@ verify_jwt = false
 # Connect Zewar: trades Zewar's one-time code for a link token and fetches its totals.
 [functions.zewar-link]
 verify_jwt = true
+
+# Read-only API: authenticated by a person's own API key instead of a Supabase JWT.
+[functions.api]
+verify_jwt = false

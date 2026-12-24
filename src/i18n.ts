@@ -1,7 +1,7 @@
 import { ARABIC_UI } from "./arabicUi.ts";
 import { withBrand } from "./brand.ts";
-import { formatCurrency, mainCurrency } from "./currency.ts";
 import { helpAr, helpEn } from "./help/helpI18n.ts";
+import { currentLocale, formatLocalizedCurrency, setCurrentLocale, type Locale } from "./localeState.ts";
 import { onboardingAr, onboardingEn } from "./onboarding/onboardingI18n.ts";
 import {
   createContext,
@@ -14,7 +14,7 @@ import {
   type ReactNode,
 } from "react";
 
-export type Locale = "en" | "ar";
+export { formatLocalizedCurrency, type Locale };
 export type Direction = "ltr" | "rtl";
 export const LOCALE_STORAGE_KEY = "qadr.locale";
 
@@ -725,7 +725,7 @@ export function applyLocale(locale: Locale): void {
   document.documentElement.dir = dir(locale);
 }
 
-let currentLocale: Locale = detectLocale();
+setCurrentLocale(detectLocale());
 applyLocale(currentLocale);
 
 export function getGlobalLocale(): Locale {
@@ -733,7 +733,7 @@ export function getGlobalLocale(): Locale {
 }
 
 export function setGlobalLocale(locale: Locale): void {
-  currentLocale = locale;
+  setCurrentLocale(locale);
   applyLocale(locale);
   try {
     if (typeof localStorage !== "undefined") {
@@ -757,14 +757,6 @@ export function t(
     }
   }
   return withBrand(template, locale);
-}
-
-export function formatLocalizedCurrency(
-  minorUnits: number,
-  currency: string = mainCurrency(),
-  locale: Locale = currentLocale,
-): string {
-  return formatCurrency(minorUnits, currency, locale === "ar" ? "ar-AE" : "en-AE");
 }
 
 export function formatLocalizedAed(
@@ -825,7 +817,7 @@ const LocaleContext = createContext<LocaleContextValue>({
 export function LocaleProvider({ children }: { children: ReactNode }) {
   const [locale, setLocaleState] = useState<Locale>(() => {
     const initial = detectLocale();
-    currentLocale = initial;
+    setCurrentLocale(initial);
     applyLocale(initial);
     return initial;
   });
@@ -848,7 +840,7 @@ export function LocaleProvider({ children }: { children: ReactNode }) {
     const onStorage = (e: StorageEvent) => {
       if (e.key === LOCALE_STORAGE_KEY) {
         const next = detectLocale();
-        currentLocale = next;
+        setCurrentLocale(next);
         applyLocale(next);
         setLocaleState(next);
       }

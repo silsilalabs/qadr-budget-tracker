@@ -1,4 +1,4 @@
-import { formatLocalizedCurrency } from "./i18n.ts";
+import { formatLocalizedCurrency } from "./localeState.ts";
 import {
   DEFAULT_CURRENCY,
   mainCurrency,

@@ -46,6 +46,7 @@ import type {
 import type { LoanPayoffPlan, LoanPayoffPlanDraft } from "./loanPayoff.ts";
 import type { MetalHolding, MetalHoldingDraft } from "./metalHoldings.ts";
 import type { ZewarLinkAction, ZewarLinkStatus } from "./zewarLink.ts";
+import type { ApiKeysBackend } from "./apiKeys.ts";
 import type { NetWorthPlanningData } from "./netWorthPlanningStore.ts";
 import type { WorkspaceSection } from "./workspaceData.ts";
 import type { KeysetProgress } from "./keysetPages.ts";
@@ -440,6 +441,8 @@ export interface QadrBackend {
   deleteMetalHolding?(itemId: string): Promise<void>;
   /** Connect Zewar, through the zewar-link Edge Function. Absent where there is none. */
   zewarLink?(request: ZewarLinkAction): Promise<ZewarLinkStatus & { moved?: string[] }>;
+  /** Keys a person makes so their own programs can read their data. Absent where there is no API. */
+  apiKeys?: ApiKeysBackend;
   saveTransactionWithReceipt(
     value: Record<string, unknown>,
     id?: string,

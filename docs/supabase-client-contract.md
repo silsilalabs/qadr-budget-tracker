@@ -72,6 +72,7 @@ Each table also needs `user_id uuid not null references auth.users on delete cas
 | `qadr_notification_prefs` | `id`: string, `email_enabled`: boolean, `upcoming_bill_enabled`: boolean, `upcoming_bill_days`: number, `overdue_enabled`: boolean, `budget_80_enabled`: boolean, `budget_100_enabled`: boolean, `weekly_digest_enabled`: boolean, `digest_day`: DigestDay, `timezone`: string, `channels?`: Record<string, boolean> |
 | `qadr_notification_log` | `id`: string, `dedup_key`: string, `channel`: string, `event_type`: string, `period_key`: string, `subject?`: string, `sent_at?`: string |
 | `qadr_capture_tokens` | `id`: string, `token_preview`: string, `enabled`: boolean, `default_account_id`: string |
+| `qadr_api_keys` | `id`: uuid, `name`: string, `key_preview`: string, `scopes`: string[], `access`: `"read" \| "add" \| "edit"`, `expires_at?`, `last_used_at?`, `created_at`; owner-only `SELECT` and `DELETE`, `key_hash` is never readable, rows only come from `qadr_create_api_key` |
 | `qadr_captured_alerts` | `id`: string, `source`: CaptureAlertSource, `subject`: string, `raw_text`: string (always `""` for `sms_native`), `parsed_type`: CaptureAlertType, `parsed_amount`: number, `parsed_date`: string, `parsed_payee`: string, `parsed_notes`: string, `account_hint`: string, `status`: CaptureAlertStatus, `created_at_iso`: string, `account_id?`: string, `suggested_category_id?`: string, `confidence?`: number, `top_suggestions?`: CaptureCategorySuggestion[], `sms_sender?`: string, `card_last4?`: string, `parsed_currency?`: string, `parsed_original_amount?`: number, `parsed_fx_rate?`: number, `parsed_fx_rate_date?`: date, `parsed_fx_source?`: string, `parsed_fx_status?`: string, `warnings?`: string[], `sms_hash?`: string (unique per user when non-empty for idempotent bulk staging), `batch_id?`: string, `merchant_key?`: string, `txn_type?`: string |
 | `qadr_learned_templates` | Owner-only RLS cross-device sync of wording-only learned SMS formats (zero user amounts, merchants, or card digits): `id`: string, `template_version`: number, `sender_norm`: string, `skeleton_hash`: string, `pattern`: jsonb, `field_map`: jsonb, `direction`: `"debit" \| "credit"`, `txn_type`: string, `bank_id?`: string, `created_at`: timestamptz, `hits`: number, `last_hit_at?`: timestamptz |
 | `qadr_encrypted_sms_clusters` | Owner-only RLS opt-in E2E-encrypted (`AES-256-GCM`) unparsed SMS format clusters (ciphertext only; keys never leave user devices): `id`: uuid, `cluster_hash`: string, `sender_norm`: string, `message_count`: number, `salt_b64`: string, `iv_b64`: string, `ciphertext_b64`: string, `created_at`: timestamptz, `expires_at`: timestamptz (default +7 days) |
@@ -131,6 +132,7 @@ Shared expenses (read-only for the client; written by triggers and `qadr_househo
 | `qadr_save_net_worth_valuation` | `item_id`, `value`, `date`, `notes`, `operation_key` | `{ item, snapshots }` |
 | `qadr_delete_net_worth_snapshot` | `snapshot_id` | `{ item, snapshots }` |
 | `qadr_rotate_capture_token` | none | `{ id, token, token_preview, enabled, default_account_id }` |
+| `qadr_create_api_key` | `p_name`, `p_scopes`, `p_expires_days?`, `p_access?` | `{ id, key, name, key_preview, scopes, access, expires_at, last_used_at, created_at }`; `key` is returned this once |
 | `qadr_update_transactions` | `rows` | transactions |
 | `qadr_delete_account` | none | nothing; deletes the auth user, all `qadr_*` rows and the user's receipt files |
 
@@ -146,6 +148,7 @@ still `pending`, and be safe to call twice (the Android workers retry it after n
 | `inbound-capture` | capture token in the body | email/Shortcut/Tasker alerts into `qadr_captured_alerts` |
 | `fx-rate` | user JWT | lookup/cache historical FX rate for `{ from, to, date }` (never accepts amounts, merchants, accounts, or user data); reads/writes `qadr_fx_rates` via service role and returns `{ rate, rate_date, provider }` |
 | `zewar-link` | user JWT | Connect Zewar: `{ action: "status" \| "connect" \| "attach" \| "move" \| "disconnect" }`. Trades Zewar's one-time code for a link token, keeps the token in `qadr_zewar_links` (service role only, never returned), and returns Zewar's totals by metal and purity for the app to value |
+| `api` | API key (`Authorization: Bearer sfk_...`) | API for a person's own programs, see [api.md](api.md). Reads, and adds or edits transactions, through the `qadr_api_*` functions, which only the service role can call |
 
 ## Storage
 
