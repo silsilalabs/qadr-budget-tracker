@@ -12,9 +12,8 @@ const main = (page: Page) => page.locator("main");
 
 async function openSettings(page: Page) {
   await sidebar(page).getByRole("button", { name: "Settings", exact: true }).click();
-  const dialog = page.getByRole("dialog", { name: "Settings", exact: true });
-  await expect(dialog).toBeVisible();
-  return dialog;
+  await expect(main(page).getByRole("heading", { level: 1, name: "Settings" })).toBeVisible();
+  return main(page).locator(".settings-page");
 }
 
 // Demo mode starts in the compact layout: one row per account.
@@ -132,7 +131,6 @@ test.describe("Settings", () => {
     await enterDemo(page);
     const settings = await openSettings(page);
     await settings.getByRole("button", { name: "Manage rules" }).click();
-    await expect(settings).toBeHidden();
 
     const rules = page.getByRole("dialog", { name: "Transaction rules" });
     await expect(rules).toBeVisible();
@@ -199,8 +197,6 @@ test.describe("Settings", () => {
     await expect(relaxed).toBeChecked();
     await expect(page.locator("html")).toHaveAttribute("data-sifr-density", "relaxed");
     expect(await page.evaluate(() => localStorage.getItem("qadr-density"))).toBe("relaxed");
-    await settings.getByRole("button", { name: "Done", exact: true }).click();
-    await expect(settings).toBeHidden();
 
     await navTo(page, "Accounts");
     await expect(page.locator(".compact-row.accounts")).toHaveCount(0);
@@ -219,8 +215,6 @@ test.describe("Settings", () => {
     const history = settings.getByRole("region", { name: "Import history" });
     await expect(history).toBeVisible();
     await expect(history).toContainText("No imports recorded yet.");
-    await settings.getByRole("button", { name: "Done", exact: true }).click();
-    await expect(settings).toBeHidden();
 
     await navTo(page, "Activity");
     await page.getByRole("button", { name: /^Import transactions/ }).click();
@@ -246,7 +240,6 @@ test.describe("Settings", () => {
     await batches.getByRole("button", { name: "Remove 1 transaction", exact: true }).click();
     await expect(batches.getByRole("button", { name: "Nothing left to undo" })).toBeDisabled();
     await expect(batches).toContainText("1 already deleted");
-    await settings.getByRole("button", { name: "Done", exact: true }).click();
     await expect(main(page).getByText(/TEST HISTORY CAFE/i)).toHaveCount(0);
   });
 });
@@ -295,7 +288,7 @@ test.describe("Profile page", () => {
     await expect(content.getByRole("button", { name: "Reset", exact: true })).toHaveCount(0);
 
     await content.getByRole("button", { name: "Open Settings & Security" }).click();
-    await expect(page.getByRole("dialog", { name: "Settings", exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Settings" })).toBeVisible();
   });
 });
 

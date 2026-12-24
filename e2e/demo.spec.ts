@@ -317,7 +317,7 @@ test.describe("Review regression browser flows", () => {
   }) => {
     await page.goto("/?settings=notifications");
     await page.getByRole("button", { name: /explore the demo/i }).click();
-    await expect(page.getByRole("dialog")).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Settings" })).toBeVisible();
     await expect(
       page.getByRole("heading", { name: "Notifications", exact: true }),
     ).toBeVisible();
@@ -372,7 +372,7 @@ test.describe("Review regression browser flows", () => {
       .locator("main")
       .getByRole("button", { name: "Settings", exact: true })
       .click();
-    const dialog = page.getByRole("dialog");
+    const dialog = page.locator(".settings-page");
     const downloadEvent = page.waitForEvent("download");
     await dialog.getByRole("button", { name: "Full backup (JSON)" }).click();
     const download = await downloadEvent;
@@ -438,7 +438,7 @@ test.describe("Review regression browser flows", () => {
       main.getByRole("button", { name: "Leave household", exact: true }),
     ).toHaveCount(0);
     await main.getByRole("button", { name: "Settings", exact: true }).click();
-    const dialog = page.getByRole("dialog");
+    const dialog = page.locator(".settings-page");
     await expect(dialog.getByText("Household sharing")).toHaveCount(0);
     await dialog.getByLabel("Email notifications", { exact: true }).check();
     await dialog

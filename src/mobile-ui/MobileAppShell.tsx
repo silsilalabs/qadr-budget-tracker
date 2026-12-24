@@ -47,6 +47,7 @@ const SECONDARY_PAGES = new Set([
   "Help",
   "Household",
   "FX review",
+  "Settings",
 ]);
 
 export function MobileAppShell({
@@ -505,7 +506,7 @@ export function MobileAppShell({
               </h1>
             </div>
             <div className="m-header-scope">{scopePicker}</div>
-            {showPrimarySubpageAction && page !== "Reports" && page !== "Help" && page !== "Household" && (
+            {showPrimarySubpageAction && page !== "Reports" && page !== "Help" && page !== "Household" && page !== "Settings" && (
               <Button
                 variant="primary"
                 size="sm"

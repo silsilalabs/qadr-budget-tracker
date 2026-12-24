@@ -14,7 +14,7 @@ import { UserAvatar } from "./UserAvatar";
 import { resolveProfileDisplay, type UserProfile } from "./userProfile";
 
 /** Pages whose own controls are the work, so the header offers no add button. */
-const PAGES_WITHOUT_PRIMARY_ACTION = new Set(["Profile", "Help", "Inbox", "FX review"]);
+const PAGES_WITHOUT_PRIMARY_ACTION = new Set(["Profile", "Help", "Inbox", "FX review", "Settings"]);
 
 export function webPageLabelKey(page: string): TranslationKey {
   if (page === "Overview") return "web.home";

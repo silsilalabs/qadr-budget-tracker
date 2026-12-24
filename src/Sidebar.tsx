@@ -151,6 +151,7 @@ export function Sidebar({
           variant="text"
           size="sm"
           data-tour="nav-settings"
+          aria-current={page === "Settings" ? "page" : undefined}
           title={t("common.settings")}
           onClick={onOpenSettings}
         />

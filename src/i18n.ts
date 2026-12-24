@@ -116,6 +116,7 @@ const en = {
   "nav.Categories": "Categories",
   "nav.Profile": "Profile",
   "nav.Household": "Household",
+  "nav.Settings": "Settings",
   "nav.Household accounts": "Joint accounts",
   "nav.Household budgets": "Shared budgets",
   "nav.Household categories": "Shared categories",
@@ -144,6 +145,8 @@ const en = {
     "Every account. One place to see where you stand.",
   "header.subtitle.Categories":
     "Organize your money in a way that makes sense to you.",
+  "header.subtitle.Settings":
+    "Your preferences, security, notifications and data, in one place.",
   "header.subtitle.Profile":
     "Personalize your photo, display name, and workspace identity.",
   "header.subtitle.Household":
@@ -322,6 +325,17 @@ const en = {
   // Settings
   "settings.eyebrow": "PROFILE",
   "settings.title": "Settings",
+  "settings.sections": "Settings sections",
+  "settings.preferences": "Preferences",
+  "settings.preferencesText": "Your main currency, language and layout.",
+  "settings.security": "Account & security",
+  "settings.notifications": "Notifications",
+  "settings.capture": "Capture & rules",
+  "settings.captureSectionText": "How new transactions arrive and get sorted.",
+  "settings.connectedApps": "Connected apps",
+  "settings.yourData": "Your data",
+  "settings.yourDataText": "Export, back up, restore, or undo an import.",
+  "settings.help": "Help & tours",
   "settings.appearance": "Appearance",
   "settings.language": "Language",
   "settings.languageHint":
@@ -456,6 +470,7 @@ const ar: Record<TranslationKey, string> = {
   "nav.Categories": "الفئات",
   "nav.Profile": "الملف الشخصي",
   "nav.Household": "الأسرة",
+  "nav.Settings": "الإعدادات",
   "nav.Household accounts": "الحسابات المشتركة",
   "nav.Household budgets": "الميزانيات المشتركة",
   "nav.Household categories": "الفئات المشتركة",
@@ -478,6 +493,7 @@ const ar: Record<TranslationKey, string> = {
   "header.subtitle.Reports": "التفاصيل الصغيرة التي تصنع الصورة الكبيرة.",
   "header.subtitle.Accounts": "كل حساباتك في مكان واحد لترى وضعك المالي بوضوح.",
   "header.subtitle.Categories": "نظّم أموالك بالطريقة التي تناسبك.",
+  "header.subtitle.Settings": "تفضيلاتك وأمانك وإشعاراتك وبياناتك، في مكان واحد.",
   "header.subtitle.Profile": "خصّص صورتك واسمك وهوية مساحتك المالية.",
   "header.subtitle.Household": "ما تدين به الأسرة، ومن دفع، وتسوية الحساب.",
   "header.subtitle.Household accounts": "الحسابات التي تشاركها مع الأسرة أو تسلّمها لها.",
@@ -649,6 +665,17 @@ const ar: Record<TranslationKey, string> = {
   // Settings
   "settings.eyebrow": "الملف الشخصي",
   "settings.title": "الإعدادات",
+  "settings.sections": "أقسام الإعدادات",
+  "settings.preferences": "التفضيلات",
+  "settings.preferencesText": "عملتك الرئيسية ولغتك وطريقة العرض.",
+  "settings.security": "الحساب والأمان",
+  "settings.notifications": "الإشعارات",
+  "settings.capture": "الالتقاط والقواعد",
+  "settings.captureSectionText": "كيف تصل المعاملات الجديدة وكيف تُصنَّف.",
+  "settings.connectedApps": "التطبيقات المتصلة",
+  "settings.yourData": "بياناتك",
+  "settings.yourDataText": "صدّر بياناتك أو انسخها احتياطياً أو استعدها أو تراجع عن استيراد.",
+  "settings.help": "المساعدة والجولات",
   "settings.appearance": "المظهر",
   "settings.language": "اللغة",
   "settings.languageHint":

@@ -1774,6 +1774,7 @@ export const ARABIC_UI: Record<string, string> = {
   "This account belongs to the household. It stays with the household if you leave.": "هذا الحساب ملك للمجموعة العائلية. يبقى معها إذا غادرت.",
   "Household": "عائلي",
   "Settings & Backup": "الإعدادات والنسخ الاحتياطي",
+  Settings: "الإعدادات",
   "Household account": "حساب عائلي",
   "Shared by a member": "شاركه عضو",
   "Give to household": "منحه للمجموعة العائلية",
