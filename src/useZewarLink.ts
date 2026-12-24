@@ -15,6 +15,8 @@ export interface ZewarLinkState {
   /** True once Zewar's item here is saved on the link; false when it couldn't be. */
   attach(itemId: string): Promise<boolean>;
   move(holdings: ZewarMoveHolding[]): Promise<string[]>;
+  /** Saves which Zewar lines stay out of this app. True once saved. */
+  setHidden(ids: string[]): Promise<boolean>;
   /** True once the link has ended; false when it couldn't be ended. */
   disconnect(): Promise<boolean>;
   clearError(): void;
@@ -111,6 +113,12 @@ export function useZewarLink(backend: QadrBackend | null, userId: string | null)
         const next = await call({ action: "move", holdings });
         return next?.moved ?? [];
       }, [] as string[]),
+    setHidden: (ids) =>
+      run(async () => {
+        const next = await call({ action: "hide", ids }, true);
+        if (!next?.connected) throw new Error("Zewar isn't connected.");
+        return true;
+      }, false),
     disconnect: () =>
       run(async () => {
         await call({ action: "disconnect" });

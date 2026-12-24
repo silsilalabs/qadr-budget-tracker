@@ -81,6 +81,13 @@ import {
   type MetalPrices,
 } from "./metalHoldings";
 import { zewarPieceCount, type ZewarHolding } from "./zewarLink";
+import {
+  readZewarFolded,
+  writeZewarFolded,
+  zewarLineState,
+  type ZewarLinkView,
+} from "./zewarInvestments";
+import { formatShortDate } from "./dates";
 import { buildIntelligentForecast } from "./recurringForecast";
 import { buildCashFlowCommitments } from "./cashFlowCommitments";
 import {
@@ -312,6 +319,10 @@ export function NetWorthPage({
   onNavigateCashFlow,
   metalHoldings = [],
   zewar = null,
+  zewarLink = null,
+  zewarToReview = 0,
+  zewarUnpriced = 0,
+  onReviewZewar,
 }: {
   ledger: Ledger;
   accountLedger: Pick<Ledger, "accounts" | "transactions">;
@@ -333,12 +344,24 @@ export function NetWorthPage({
   metalHoldings?: readonly MetalHolding[];
   /** The item that shows a connected Zewar portfolio. It is valued from Zewar, not edited here. */
   zewar?: { itemId: string; holdings: readonly ZewarHolding[] } | null;
+  /** What Zewar shares now, for the items made for its investments and property. Null when not connected. */
+  zewarLink?: ZewarLinkView | null;
+  /** New Zewar lines waiting to be looked at before they count. */
+  zewarToReview?: number;
+  /** Shared Zewar lines with no price yet, so not counted. */
+  zewarUnpriced?: number;
+  onReviewZewar?: () => void;
 }) {
   const [months, setMonths] = useState<6 | 12 | 24>(12);
   const [kindFilter, setKindFilter] = useState<"all" | NetWorthKind>("all");
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [showBreakdown, setShowBreakdown] = useState(false);
   const [staleDays, setStaleDays] = useState(readValuationReminderDays);
+  const [zewarFolded, setZewarFolded] = useState(readZewarFolded);
+  const foldZewar = (folded: boolean) => {
+    setZewarFolded(folded);
+    writeZewarFolded(folded);
+  };
 
   const items = ledger.net_worth_items ?? [];
   const snapshots = ledger.net_worth_snapshots ?? [];
@@ -351,7 +374,7 @@ export function NetWorthPage({
   );
   // Items valued by weight follow the live price, so they never need a valuation reminder.
   const staleItems = staleManualValuations(
-    items.filter((i) => !holdingByItem.has(i.id) && i.id !== zewar?.itemId),
+    items.filter((i) => !holdingByItem.has(i.id) && i.id !== zewar?.itemId && !i.zewar_id),
     todayIso,
     staleDays,
   );
@@ -486,6 +509,17 @@ export function NetWorthPage({
       kindFilter === "all" ? items : items.filter((i) => i.kind === kindFilter);
     return list.slice().sort((a, b) => b.current_value - a.current_value);
   }, [items, kindFilter]);
+
+  // Zewar's stocks and ETFs can show as one Investments line; each property stays its own row.
+  // Totals and the chart don't change.
+  const isZewarInvestment = (i: NetWorthItem) => Boolean(i.zewar_id) && i.category === "investment";
+  const zewarLines = useMemo(() => filteredItems.filter(isZewarInvestment), [filteredItems]);
+  const zewarFoldedNow = zewarFolded && zewarLines.length > 1;
+  const shownItems = useMemo(
+    () => (zewarFoldedNow ? filteredItems.filter((i) => !isZewarInvestment(i)) : filteredItems),
+    [filteredItems, zewarFoldedNow],
+  );
+  const zewarLinesTotal = zewarLines.reduce((sum, i) => sum + (countsInNetWorth(i) ? i.current_value : 0), 0);
 
   const snapshotsByItem = useMemo(() => {
     const map = new Map<string, NetWorthSnapshot[]>();
@@ -913,9 +947,93 @@ export function NetWorthPage({
           </div>
         </section>
       )}
+      {(zewarToReview > 0 || (zewarLink && (zewarLines.length > 1 || zewarUnpriced > 0))) && (
+        <section className="panel" aria-label={uiText("From Zewar")}>
+          <div className="panel-heading">
+            <div>
+              <h2>{uiText("From Zewar")}</h2>
+              {zewarToReview > 0 ? (
+                <p className="muted">
+                  {zewarToReview === 1
+                    ? uiText("1 new line from Zewar may already be here. It isn't counted until you look.")
+                    : uiText("{count} new lines from Zewar may already be here. They aren't counted until you look.").replace(
+                        "{count}",
+                        String(zewarToReview),
+                      )}
+                </p>
+              ) : (
+                <p className="muted">{uiText("Add and edit them in Zewar.")}</p>
+              )}
+              {zewarUnpriced > 0 && (
+                <p className="muted small">
+                  {zewarUnpriced === 1
+                    ? uiText("1 has no price in Zewar yet, so it isn't counted.")
+                    : uiText("{count} have no price in Zewar yet, so they aren't counted.").replace(
+                        "{count}",
+                        String(zewarUnpriced),
+                      )}
+                </p>
+              )}
+            </div>
+            <div className="data-backup-actions">
+              {zewarLines.length > 1 && (
+                <Button
+                  variant="text"
+                  type="button"
+                  aria-pressed={zewarFoldedNow}
+                  onClick={() => foldZewar(!zewarFoldedNow)}
+                >
+                  {zewarFoldedNow ? uiText("Show each one") : uiText("Show as one line")}
+                </Button>
+              )}
+              {zewarToReview > 0 && onReviewZewar && (
+                <Button variant="primary" type="button" disabled={busy} onClick={onReviewZewar}>
+                  {uiText("Review")}
+                </Button>
+              )}
+            </div>
+          </div>
+        </section>
+      )}
       {filteredItems.length > 0 && (
         <section className="nw-grid">
-          {filteredItems.map((item) => {
+          {zewarFoldedNow && (
+            <article className="panel card nw-card">
+              <div className="nw-card-head">
+                <div className="nw-title-wrap">
+                  <span
+                    className="nw-symbol"
+                    style={{
+                      background: `${NET_WORTH_CATEGORIES.investment.color}1a`,
+                      color: NET_WORTH_CATEGORIES.investment.color,
+                    }}
+                  >
+                    {NET_WORTH_CATEGORIES.investment.emoji}
+                  </span>
+                  <div>
+                    <div className="nw-badges">
+                      <span className="nw-kind-pill asset">{uiText("Asset")}</span>
+                      <span className="nw-kind-pill">{uiText("From Zewar")}</span>
+                    </div>
+                    <h3>{uiText("Investments")}</h3>
+                  </div>
+                </div>
+              </div>
+              <div className="nw-value-row">
+                <span className="nw-value asset">{concealed(zewarLinesTotal)}</span>
+                <small className="muted">
+                  {" "}
+                  {zewarLines.length} {uiText("items from Zewar")}
+                </small>
+              </div>
+              <div className="nw-card-footer">
+                <Button variant="text" type="button" aria-pressed onClick={() => foldZewar(false)}>
+                  {uiText("Show each one")}
+                </Button>
+              </div>
+            </article>
+          )}
+          {shownItems.map((item) => {
             const cat = NET_WORTH_CATEGORIES[item.category];
             const history = snapshotsByItem.get(item.id) ?? [];
             const isExpanded = expandedId === item.id;
@@ -924,6 +1042,9 @@ export function NetWorthPage({
               : undefined;
             const holding = holdingByItem.get(item.id);
             const fromZewar = zewar?.itemId === item.id ? zewar : null;
+            const zewarLine = item.zewar_id ? zewarLineState(item, zewarLink) : null;
+            const zewarEntry = item.zewar_id ? zewarLink?.investments.find((e) => e.id === item.zewar_id) : undefined;
+            const readOnly = Boolean(fromZewar || zewarLine);
             const counted = countsInNetWorth(item);
             // Totals use the stored valuation, which takes today's price once a day; the card matches it.
             const shownValue = item.current_value;
@@ -958,7 +1079,7 @@ export function NetWorthPage({
                               <Link2 size={11} />{" "}
                               {uiText("Valued separately")}
                             </>
-                          ) : fromZewar ? (
+                          ) : readOnly ? (
                             uiText("From Zewar")
                           ) : holding ? (
                             uiText("Valued by weight")
@@ -976,7 +1097,7 @@ export function NetWorthPage({
                     </div>
                   </div>
                   <div className="nw-card-actions">
-                    {!fromZewar && (
+                    {!readOnly && (
                       <IconButton
                         icon={Pencil}
                         label={`Edit ${item.name}`}
@@ -998,8 +1119,12 @@ export function NetWorthPage({
                         const ok = await confirmDialog({
                           title: `Delete "${item.name}"?`,
                           message: fromZewar
-                            ? "This disconnects Zewar and removes the item and its valuation snapshots. Your pieces stay in Zewar."
-                            : "This removes the item and all of its valuation snapshots.",
+                            ? zewarLink?.canHide === false
+                              ? "This disconnects Zewar and removes the item and its valuation snapshots. Your pieces stay in Zewar."
+                              : "This removes the item and its valuation snapshots. Zewar stays connected and your pieces stay in Zewar. Jewellery isn't added again unless you show it again in Settings."
+                            : zewarLine && zewarLine !== "disconnected"
+                              ? "This removes the item and its valuation snapshots. Zewar stays connected, and this one isn't added again unless you show it again in Settings."
+                              : "This removes the item and all of its valuation snapshots.",
                           confirmLabel: "Delete",
                           tone: "danger",
                         });
@@ -1047,6 +1172,24 @@ export function NetWorthPage({
                   </p>
                 )}
 
+                {zewarLine && (
+                  <p className="muted nw-metal-line">
+                    {zewarLine === "shared"
+                      ? zewarEntry?.valueFils === null
+                        ? uiText("No price in Zewar just now, so this is the last value")
+                        : zewarEntry?.priceAt
+                          ? `${uiText("Price from")} ${formatShortDate(zewarEntry.priceAt)}`
+                          : uiText("Value from Zewar")
+                      : zewarLine === "not_shared"
+                        ? uiText("No longer shared from Zewar")
+                        : zewarLine === "gone"
+                          ? uiText("No longer in Zewar")
+                          : uiText("Zewar isn't connected")}
+                    {" · "}
+                    {uiText("Add and edit it in Zewar.")}
+                  </p>
+                )}
+
                 {linkedAccount && (
                   <small className="muted nw-linked-note">
                     <Link2 size={12} /> {uiText("Linked to")}{" "}
@@ -1066,7 +1209,7 @@ export function NetWorthPage({
                       {uiText("days ago")}
                     </span>
                   )}
-                  {!holding && !fromZewar && (
+                  {!holding && !readOnly && (
                     <Button
                       variant="secondary"
                       type="button"

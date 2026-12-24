@@ -6,13 +6,17 @@ import type { ZewarLinkState } from "./useZewarLink";
 import { normalizeZewarCode, zewarPieceCount } from "./zewarLink";
 import { Button, TextField } from "@silsilalabs/ui";
 
-/** Settings > Connect Zewar: show a Zewar jewellery portfolio in Net Worth. */
+/** Settings > Connect Zewar: show a Zewar portfolio (jewellery, investments, property) in Net Worth. */
 export function ZewarLinkSettings({
   link,
   signedIn,
   valueText,
   movable,
   onMove,
+  toReview = 0,
+  unpriced = 0,
+  onReview,
+  onShowHidden,
 }: {
   link: ZewarLinkState;
   signedIn: boolean;
@@ -21,11 +25,25 @@ export function ZewarLinkSettings({
   /** How many metal holdings here could move into Zewar. */
   movable: number;
   onMove: () => Promise<void>;
+  /** New Zewar lines waiting to be looked at before they count. */
+  toReview?: number;
+  /** Shared lines with no price in Zewar yet. */
+  unpriced?: number;
+  onReview?: () => void;
+  onShowHidden?: () => Promise<void>;
 }) {
   const [code, setCode] = useState("");
   const [codeError, setCodeError] = useState("");
   const status = link.status;
   const connected = status?.connected === true ? status : null;
+  const shares = connected?.shares ?? null;
+  // An older Zewar doesn't say what it shares; it shares jewellery only.
+  const sharedKinds = [
+    !shares || shares.jewellery ? uiText("jewellery") : null,
+    shares?.investments ? uiText("investments") : null,
+    shares?.property ? uiText("property") : null,
+  ].filter((kind): kind is string => kind !== null);
+  const hiddenCount = connected?.hidden.length ?? 0;
 
   async function connect() {
     const normalized = normalizeZewarCode(code);
@@ -41,7 +59,7 @@ export function ZewarLinkSettings({
     const ok = await confirmDialog({
       title: uiText("Disconnect Zewar?"),
       message: uiText(
-        "Net Worth keeps the Zewar item at its last value, and you can delete it. Your pieces stay in Zewar.",
+        "Net Worth keeps the items from Zewar at their last values, and you can delete them. Everything stays in Zewar.",
       ),
       confirmLabel: uiText("Disconnect"),
       tone: "danger",
@@ -68,7 +86,7 @@ export function ZewarLinkSettings({
         </h3>
         <p className="muted small">
           {uiText(
-            "Zewar is a detailed jewellery portfolio. Connect it to show all your pieces as one item in Net Worth, valued at today's metal price.",
+            "Zewar keeps a detailed record of your jewellery, investments and property. Connect it to count them in Net Worth: jewellery as one item at today's metal price, and each investment and property you share as its own item, at Zewar's value.",
           )}
         </p>
       </div>
@@ -99,6 +117,41 @@ export function ZewarLinkSettings({
               </>
             )}
           </p>
+          {connected.ready && (
+            <p className="muted small">
+              {uiText("Zewar shares:")} {sharedKinds.join(uiText(", "))}.{" "}
+              {uiText("Choose what to share in Zewar, under Connected apps.")}
+            </p>
+          )}
+          {toReview > 0 && onReview && (
+            <div className="data-backup-preview">
+              <p className="small">
+                {uiText("New lines from Zewar may already be counted here. They aren't counted until you look.")}
+              </p>
+              <div className="data-backup-actions">
+                <Button variant="primary" type="button" disabled={link.busy} onClick={onReview}>
+                  {uiText("Review")} ({toReview})
+                </Button>
+              </div>
+            </div>
+          )}
+          {unpriced > 0 && (
+            <p className="muted small">
+              {unpriced === 1
+                ? uiText("1 has no price in Zewar yet, so it isn't counted.")
+                : uiText("{count} have no price in Zewar yet, so they aren't counted.").replace("{count}", String(unpriced))}
+            </p>
+          )}
+          {hiddenCount > 0 && connected.canHide && onShowHidden && (
+            <p className="muted small">
+              {hiddenCount === 1
+                ? uiText("You removed 1 line from Zewar here.")
+                : uiText("You removed {count} lines from Zewar here.").replace("{count}", String(hiddenCount))}{" "}
+              <Button variant="text" type="button" disabled={link.busy} onClick={() => void onShowHidden()}>
+                {uiText("Show them again")}
+              </Button>
+            </p>
+          )}
           {connected.stale && (
             <p className="muted small">
               {uiText("Zewar couldn't be reached just now, so these are the last totals it sent.")}

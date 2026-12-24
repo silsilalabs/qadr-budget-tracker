@@ -759,3 +759,31 @@ test("merging the same backup again keeps a renamed duplicate category's id", as
   assert.equal(again.result.transactionsCreated, 0);
   assert.equal(again.ledger.transactions.length, first.ledger.transactions.length);
 });
+
+test("a Zewar item keeps its link to Zewar through a backup", () => {
+  const ledger: Ledger = {
+    ...sampleLedger(),
+    net_worth_items: [
+      {
+        id: "nw-zewar-etf",
+        name: "Example World ETF",
+        kind: "asset",
+        category: "investment",
+        current_value: 1_250_000,
+        as_of_date: "2026-03-01",
+        notes: "",
+        color: "#1d5b48",
+        emoji: "📈",
+        zewar_id: "aaaaaaaa-0000-4000-8000-000000000001",
+      },
+    ],
+    net_worth_snapshots: [
+      { id: "nws-zewar", item_id: "nw-zewar-etf", value: 1_250_000, date: "2026-03-01", notes: "Initial valuation" },
+    ],
+  };
+  const { backup } = parseAndValidateBackup(serializeBackup(createBackup(ledger, [], "2026-03-10T12:00:00.000Z")));
+  assert.equal(backup.data.net_worth_items?.[0].zewar_id, "aaaaaaaa-0000-4000-8000-000000000001");
+  const broken = createBackup(ledger, [], "2026-03-10T12:00:00.000Z");
+  broken.data.net_worth_items![0].zewar_id = "not-a-zewar-id";
+  assert.throws(() => parseAndValidateBackup(serializeBackup(broken)));
+});

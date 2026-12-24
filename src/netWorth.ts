@@ -44,6 +44,8 @@ export interface NetWorthItem {
   linked_account_id?: string | null;
   /** False keeps the item tracked, with its value and history, but out of Net Worth totals. Missing means it counts. */
   include_in_net_worth?: boolean;
+  /** The Zewar investment or property this item shows. Such items are valued from Zewar, not edited here. */
+  zewar_id?: string | null;
 }
 
 /** Whether an item adds to Net Worth. Items count unless they were left out. */
@@ -790,6 +792,14 @@ export function validateNetWorthItem(
     typeof item.include_in_net_worth !== "boolean"
   ) {
     throw new Error("Choose whether the item counts in Net Worth.");
+  }
+  if (
+    item.zewar_id !== undefined &&
+    item.zewar_id !== null &&
+    (typeof item.zewar_id !== "string" ||
+      !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(item.zewar_id))
+  ) {
+    throw new Error("This item's link to Zewar isn't valid.");
   }
 }
 
