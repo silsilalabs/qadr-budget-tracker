@@ -510,11 +510,13 @@ export function NetWorthPage({
     return list.slice().sort((a, b) => b.current_value - a.current_value);
   }, [items, kindFilter]);
 
-  // Zewar's investments and property can show as one line. Totals and the chart don't change.
-  const zewarLines = useMemo(() => filteredItems.filter((i) => i.zewar_id), [filteredItems]);
+  // Zewar's stocks and ETFs can show as one Investments line; each property stays its own row.
+  // Totals and the chart don't change.
+  const isZewarInvestment = (i: NetWorthItem) => Boolean(i.zewar_id) && i.category === "investment";
+  const zewarLines = useMemo(() => filteredItems.filter(isZewarInvestment), [filteredItems]);
   const zewarFoldedNow = zewarFolded && zewarLines.length > 1;
   const shownItems = useMemo(
-    () => (zewarFoldedNow ? filteredItems.filter((i) => !i.zewar_id) : filteredItems),
+    () => (zewarFoldedNow ? filteredItems.filter((i) => !isZewarInvestment(i)) : filteredItems),
     [filteredItems, zewarFoldedNow],
   );
   const zewarLinesTotal = zewarLines.reduce((sum, i) => sum + (countsInNetWorth(i) ? i.current_value : 0), 0);

@@ -168,7 +168,9 @@ test("Zewar investments are reviewed, listed by name, fold into one line, and ca
   await panel.getByRole("button", { name: "Show as one line" }).click();
   await expect(card(page, "Investments")).toBeVisible();
   await expect(card(page, "Example World ETF")).toHaveCount(0);
-  await expect(card(page, "Investments").getByText("3 items from Zewar")).toBeVisible();
+  await expect(card(page, "Investments").getByText("2 items from Zewar")).toBeVisible();
+  // Property stays its own row.
+  await expect(card(page, "Test Villa")).toBeVisible();
   await shot(page, "folded");
   await card(page, "Investments").getByRole("button", { name: "Show each one" }).click();
   await expect(card(page, "Example World ETF")).toBeVisible();

@@ -206,7 +206,7 @@ export type ZewarReviewChoice =
 
 const FOLD_KEY = "sifr-zewar-investments-folded";
 
-/** Whether Zewar's investments show as one line on this device. */
+/** Whether Zewar's stocks and ETFs show as one line on this device. Property never folds. */
 export function readZewarFolded(): boolean {
   try {
     return globalThis.localStorage?.getItem(FOLD_KEY) === "1";
