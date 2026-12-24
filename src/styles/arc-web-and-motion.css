@@ -245,8 +245,14 @@ body {
   -webkit-backdrop-filter: blur(4px);
 }
 
+/* Fill backwards only, never forwards. A finished animation that keeps its
+   last frame leaves a transform on the open dialog (translateY(0) scale(1)
+   still counts), and a transformed dialog becomes the box that position: fixed
+   is measured from. Dropdown lists open in a fixed layer inside the dialog, so
+   they were placed against the dialog instead of the screen, spilled past it,
+   added scrollbars and closed again straight away. */
 dialog.modal[open] {
-  animation: wModalIn var(--sl-duration-base) var(--sl-ease-emphasized) both;
+  animation: wModalIn var(--sl-duration-base) var(--sl-ease-emphasized) backwards;
 }
 
 /* ---------- 3. Web Page Transitions ---------- */

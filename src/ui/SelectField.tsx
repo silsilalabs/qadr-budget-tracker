@@ -107,12 +107,13 @@ function categoryOptions(
     undefined,
     locale,
   );
-  const grouped = groups.length > 1;
+  // Always under a section heading, even when there is only one section, so
+  // an income list (personal categories only) looks like an expense list.
   return groups.flatMap((g) =>
     g.categories.map((c) => ({
       value: c.id,
       label: categoryOptionLabel(c),
-      ...(grouped ? { description: g.label } : {}),
+      description: g.label,
     })),
   );
 }
