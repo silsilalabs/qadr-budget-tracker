@@ -1,6 +1,5 @@
 import { Suspense, useState, useEffect, type ComponentProps, type ReactNode } from "react";
 import { lazyComponent } from "./lazyComponent";
-import type { ChapterId } from "./onboarding/onboardingState";
 import { planAccountDeletion } from "./accountDeletion";
 const BulkEdit = lazyComponent(() => import("./BulkEdit").then((m) => m.BulkEdit));
 import type { MoveRequest } from "./moveToHomePlan";
@@ -14,10 +13,7 @@ import {
   type Session,
 } from "./client";
 import type { ImportTransaction } from "./csv";
-const DataBackup = lazyComponent(() => import("./DataBackup").then((m) => m.DataBackup));
-const ImportHistory = lazyComponent(() => import("./ImportHistory").then((m) => m.ImportHistory));
 import type { ImportBatchInfo } from "./useImportAndBulk";
-import type { QadrBackup, RestoreMode } from "./backup";
 const DeleteAccountDialog = lazyComponent(() => import("./DeleteAccount").then((m) => m.DeleteAccountDialog));
 const DeleteCategoriesDialog = lazyComponent(() => import("./DeleteCategories").then((m) => m.DeleteCategoriesDialog));
 const DeleteMoneyAccountDialog = lazyComponent(() => import("./DeleteMoneyAccount").then((m) => m.DeleteMoneyAccountDialog));
@@ -35,7 +31,6 @@ import {
   type RecurringSchedule,
   type Transaction,
   type TransactionRule,
-  type UserSettings,
 } from "./domain";
 const ConfirmAmountsModal = lazyComponent(() => import("./ConfirmAmountsModal").then((m) => m.ConfirmAmountsModal));
 import type { AttributedPersonalExpenseSave, EditorModalState } from "./EditorModal";
@@ -45,14 +40,11 @@ import type { LedgerScope } from "./scope";
 const RulesManagerModal = lazyComponent(() => import("./RulesManager").then((m) => m.RulesManagerModal));
 const ConfirmOccurrenceModal = lazyComponent(() => import("./RecurringView").then((m) => m.ConfirmOccurrenceModal));
 const RecurringEditorModal = lazyComponent(() => import("./RecurringView").then((m) => m.RecurringEditorModal));
-const NotificationSettings = lazyComponent(() => import("./NotificationSettings").then((m) => m.NotificationSettings));
-const SettingsDialog = lazyComponent(() => import("./Settings").then((m) => m.SettingsDialog));
 import type { TeachSmsTarget } from "./TeachSmsModal";
 const TeachSmsModal = lazyComponent(() => import("./TeachSmsModal").then((m) => m.TeachSmsModal));
 const UnparsedSmsModal = lazyComponent(() => import("./UnparsedSmsModal").then((m) => m.UnparsedSmsModal));
 import { planTransactionDeletion } from "./transactionDeletion";
 import type {
-  InboxDryRunSenderStats,
   UnparsedSmsItem,
 } from "./mobile/platformBridge";
 import { normalizeSender, type SmsAccountLink, type SmsLinkAction } from "./mobile/smsLinks";
@@ -77,14 +69,10 @@ export function AppModals({
   ledger,
   setLedger,
   busy,
-  backupBusy = false,
   hidden,
   concealed,
   load,
   save,
-  settingsOpen,
-  setSettingsOpen,
-  onSaveUserSettings,
   confirmAmountsOpen = false,
   confirmAmountsTxId,
   setConfirmAmountsOpen,
@@ -104,8 +92,6 @@ export function AppModals({
   teachSmsTarget = null,
   setTeachSmsTarget,
   onSaveLearnedTemplate,
-  onRunInboxDryRun,
-  smsSettingsSection,
   deleteOpen,
   setDeleteOpen,
   accountToDelete,
@@ -117,8 +103,6 @@ export function AppModals({
   transactionsToDelete,
   setTransactionsToDelete,
   deleteTransactions,
-  onLoadImportBatches,
-  importLinksReady,
   bulkItems,
   setBulkItems,
   bulkUpdate,
@@ -137,7 +121,6 @@ export function AppModals({
   setSmsAutoCaptureOpen,
   smsLinks,
   onSmsLinksChange,
-  pendingAlertCount,
   onImportCapturedAlert,
   onDismissCapturedAlert,
   onAddCapturedAlert,
@@ -164,13 +147,7 @@ export function AppModals({
   setRulesOpen,
   saveRule,
   deleteRule,
-  restoreBackup,
-  security,
-  connectedApps,
-  onOpenHelp,
   onOpenHelpArticle,
-  onRestartWalkthrough,
-  onStartChapter,
 }: {
   accountHomes?: { id: string; name: string }[];
   scope?: LedgerScope;
@@ -188,7 +165,6 @@ export function AppModals({
   ledger: Ledger;
   setLedger: (l: Ledger) => void;
   busy: boolean;
-  backupBusy?: boolean;
   hidden: boolean;
   concealed: (v: number, currency?: string) => string;
   load: () => Promise<void>;
@@ -202,9 +178,6 @@ export function AppModals({
   setRulesOpen: (v: boolean) => void;
   saveRule: (rule: Omit<TransactionRule, "id">, id?: string) => Promise<void>;
   deleteRule: (id: string) => Promise<void>;
-  settingsOpen: boolean;
-  setSettingsOpen: (v: boolean) => void;
-  onSaveUserSettings?: (next: UserSettings) => void;
   confirmAmountsOpen?: boolean;
   confirmAmountsTxId?: string | null;
   setConfirmAmountsOpen?: (v: boolean) => void;
@@ -235,8 +208,6 @@ export function AppModals({
     template: LearnedTemplate,
     target: TeachSmsTarget,
   ) => Promise<void> | void;
-  onRunInboxDryRun?: () => Promise<{ supported: boolean; senders: InboxDryRunSenderStats[] }>;
-  smsSettingsSection?: ReactNode;
   deleteOpen: boolean;
   setDeleteOpen: (v: boolean) => void;
   accountToDelete: Account | null;
@@ -248,8 +219,6 @@ export function AppModals({
   transactionsToDelete: string[] | null;
   setTransactionsToDelete: (ids: string[] | null) => void;
   deleteTransactions: (ids: string[]) => void;
-  onLoadImportBatches?: () => Promise<void>;
-  importLinksReady: boolean;
   bulkItems: Transaction[] | null;
   setBulkItems: (items: Transaction[] | null) => void;
   moveToHome?: (
@@ -274,7 +243,6 @@ export function AppModals({
   setSmsAutoCaptureOpen: (v: boolean) => void;
   smsLinks: SmsAccountLink[];
   onSmsLinksChange: (next: SmsAccountLink[]) => Promise<void>;
-  pendingAlertCount: number;
   onImportCapturedAlert: (
     alert: CapturedAlert,
     tx: ImportTransaction,
@@ -335,13 +303,7 @@ export function AppModals({
   ) => Promise<void>;
   modal: EditorModalState;
   setModal: (v: EditorModalState) => void;
-  restoreBackup: (backup: QadrBackup, mode: RestoreMode) => Promise<void>;
-  security?: ReactNode;
-  connectedApps?: ReactNode;
-  onOpenHelp?: () => void;
   onOpenHelpArticle?: (articleId: string) => void;
-  onRestartWalkthrough?: () => void;
-  onStartChapter?: (chapterId: ChapterId) => void;
 }) {
   const [savedGroup, setSavedGroup] = useState<{ items: UnparsedSmsItem[]; link: SmsAccountLink } | null>(null);
   useEffect(() => { if (!smsAutoCaptureOpen) setSavedGroup(null); }, [smsAutoCaptureOpen]);
@@ -359,140 +321,6 @@ export function AppModals({
   }, [demo, sessionId, checkingTransferSchedules]);
   return (
     <>
-      {settingsOpen && (
-        <SettingsDialog
-          onClose={() => setSettingsOpen(false)}
-          onOpenRules={() => {
-            setSettingsOpen(false);
-            setRulesOpen(true);
-          }}
-          onOpenCaptureAlerts={() => {
-            setSettingsOpen(false);
-            setCaptureAlertsOpen(true);
-          }}
-          onOpenSmsAutoCapture={() => {
-            setSettingsOpen(false);
-            setSmsAutoCaptureOpen(true);
-          }}
-          onOpenUnparsedSms={
-            setUnparsedSmsOpen
-              ? () => {
-                  setSettingsOpen(false);
-                  setUnparsedSmsOpen(true);
-                }
-              : undefined
-          }
-          onRunInboxDryRun={onRunInboxDryRun}
-          onOpenHelp={
-            onOpenHelp
-              ? () => {
-                  setSettingsOpen(false);
-                  onOpenHelp();
-                }
-              : undefined
-          }
-          onOpenHelpArticle={
-            onOpenHelpArticle
-              ? (articleId) => {
-                  setSettingsOpen(false);
-                  onOpenHelpArticle(articleId);
-                }
-              : undefined
-          }
-          onRestartWalkthrough={
-            onRestartWalkthrough
-              ? () => {
-                  setSettingsOpen(false);
-                  onRestartWalkthrough();
-                }
-              : undefined
-          }
-          onStartChapter={
-            onStartChapter
-              ? (chapterId) => {
-                  setSettingsOpen(false);
-                  onStartChapter(chapterId);
-                }
-              : undefined
-          }
-          pendingAlertCount={pendingAlertCount}
-          unparsedSmsCount={unparsedSmsItems.length}
-          linkedSmsCount={smsLinks.length}
-          userSettings={ledger.user_settings}
-          onSaveUserSettings={onSaveUserSettings}
-          security={security}
-          connectedApps={connectedApps}
-          smsSection={smsSettingsSection}
-          notifications={
-            <NotificationSettings
-              demo={demo}
-              userEmail={session?.user.email}
-              busy={busy}
-              onLoadPrefs={
-                !demo && backend
-                  ? () => backend!.loadNotificationPrefs()
-                  : undefined
-              }
-              onSavePrefs={
-                !demo && backend
-                  ? (p) => backend!.saveNotificationPrefs(p)
-                  : undefined
-              }
-              onSendTestEmail={
-                !demo && backend
-                  ? () => backend!.sendTestNotificationEmail()
-                  : undefined
-              }
-              onLoadPushSubscriptions={
-                !demo && backend
-                  ? () => backend!.loadPushSubscriptions()
-                  : undefined
-              }
-              onSavePushSubscription={
-                !demo && backend
-                  ? (sub) => backend!.savePushSubscription(sub)
-                  : undefined
-              }
-              onDeletePushSubscription={
-                !demo && backend
-                  ? (id) => backend!.deletePushSubscription(id)
-                  : undefined
-              }
-              onSendTestPush={
-                !demo && backend
-                  ? () => backend!.sendTestPushNotification()
-                  : undefined
-              }
-            />
-          }
-          dataBackup={
-            <>
-              <DataBackup
-                ledger={ledger}
-                demo={demo}
-                ownerId={session?.user.id}
-                presetStore={presetStore}
-                busy={busy || backupBusy}
-                onRestore={restoreBackup}
-              />
-              <ImportHistory
-                ledger={ledger}
-                busy={busy || backupBusy || !importLinksReady}
-                onLoad={onLoadImportBatches}
-                onUndo={deleteTransactions}
-              />
-            </>
-          }
-          onDeleteAccount={
-            !demo && session
-              ? () => {
-                  setSettingsOpen(false);
-                  setDeleteOpen(true);
-                }
-              : undefined
-          }
-        />
-      )}
       {deleteOpen && backend && session && (
         <DeleteAccountDialog
           email={session.user.email}

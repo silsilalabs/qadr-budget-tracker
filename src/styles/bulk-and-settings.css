@@ -140,9 +140,96 @@
     grid-template-columns: minmax(0, 1fr) auto;
   }
 }
-/* Settings dialog */
-.settings-modal {
-  width: 520px;
+/* Settings page */
+.settings-page {
+  display: grid;
+  grid-template-columns: 12rem minmax(0, 48rem);
+  gap: var(--sl-space-6);
+  align-items: start;
+}
+.settings-nav {
+  position: sticky;
+  /* Below the web top bar, which is 67px tall and sticky too. */
+  top: calc(67px + var(--sl-space-4));
+  display: grid;
+  gap: 2px;
+}
+.settings-nav-item {
+  appearance: none;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: var(--sl-text-base);
+  text-align: start;
+  padding: var(--sl-space-2) var(--sl-space-3);
+  cursor: pointer;
+}
+.settings-nav-item:hover {
+  background: var(--soft-surface);
+  color: var(--text);
+}
+.settings-nav-item.is-active {
+  background: var(--soft-surface);
+  color: var(--brand);
+  font-weight: 600;
+}
+.settings-nav-item:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.settings-sections {
+  display: grid;
+  gap: var(--sl-space-4);
+  min-width: 0;
+}
+.settings-section {
+  scroll-margin-top: calc(67px + var(--sl-space-4));
+}
+.settings-section > .panel-heading {
+  padding-block-end: var(--sl-space-4);
+}
+.settings-sms-formats {
+  margin-top: 22px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+}
+.settings-section:focus {
+  outline: none;
+}
+/* Each card has its own title, so the blocks inside drop their top rule and
+   the titles that repeat the card's. */
+.settings-section > .panel-body > :first-child {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}
+.settings-section .security-field {
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  margin: 0;
+}
+.settings-section .security-field > legend,
+.settings-section .notifications-head h3 {
+  display: none;
+}
+.settings-section .density-field + .density-field {
+  margin-top: var(--sl-space-5);
+}
+.settings-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sl-space-2);
+}
+@media (max-width: 960px) {
+  .settings-page {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .settings-nav {
+    display: none;
+  }
 }
 .density-field {
   border: 0;
@@ -164,7 +251,7 @@
   grid-template-columns: 1fr 1fr;
   gap: 12px;
 }
-.modal .density-option {
+.density-option {
   position: relative;
   display: flex;
   flex-direction: column;
@@ -176,10 +263,10 @@
   cursor: pointer;
   font-weight: 400;
 }
-.modal .density-option:hover {
+.density-option:hover {
   border-color: var(--sl-control-border);
 }
-.modal .density-option.is-selected {
+.density-option.is-selected {
   border-color: var(--brand);
   background: var(--soft-surface);
 }

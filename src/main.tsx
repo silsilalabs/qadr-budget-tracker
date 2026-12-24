@@ -266,6 +266,14 @@ import { parseQuickAddUrl, type QuickAddDraft } from "./quickAddLogic";
 import { LocaleProvider, useLocale } from "./i18n";
 import { useMetalPrices } from "./useMetalPrices";
 import { useZewarLink } from "./useZewarLink";
+const SettingsPage = lazyComponent(() => import("./Settings").then((m) => m.SettingsPage));
+const NotificationSettings = lazyComponent(() => import("./NotificationSettings").then((m) => m.NotificationSettings));
+const DataBackup = lazyComponent(() => import("./DataBackup").then((m) => m.DataBackup));
+const ImportHistory = lazyComponent(() => import("./ImportHistory").then((m) => m.ImportHistory));
+/** A notification email links to ?settings=notifications. */
+function settingsDeepLink() {
+  return new URLSearchParams(window.location.search).get("settings") === "notifications";
+}
 const ApiKeysSettings = lazyComponent(() => import("./ApiKeysSettings").then((m) => m.ApiKeysSettings));
 const ZewarLinkSettings = lazyComponent(() => import("./ZewarLinkSettings").then((m) => m.ZewarLinkSettings));
 import {
@@ -354,7 +362,9 @@ function App() {
     [checking, setChecking] = useState(!!backend),
     [demo, setDemo] = useState(false),
     [ledger, setLedgerRaw] = useState<Ledger>(emptyLedger),
-    [page, setPage] = useState(() => (initialHelpArticle ? "Help" : "Overview")),
+    [page, setPage] = useState(() =>
+      initialHelpArticle ? "Help" : settingsDeepLink() ? "Settings" : "Overview",
+    ),
     [modal, setModal] = useState<Modal>(null),
     [importOpen, setImportOpen] = useState(false),
     [deleteOpen, setDeleteOpen] = useState(false),
@@ -371,6 +381,7 @@ function App() {
     [view, setView] = useState("month"),
     [rangeFrom, setRangeFrom] = useState(today().slice(0, 7)),
     [hidden, setHidden] = useHiddenAmounts();
+  const onSettingsPage = page === "Settings";
   // Everything that formats or defaults a currency reads the main currency,
   // so set it before anything below renders.
   setMainCurrency(ledger.user_settings?.reporting_currency);
@@ -468,11 +479,6 @@ function App() {
   const [existingUserBannerPending, setExistingUserBannerPending] =
     useState(false);
   const tourBackRef = useRef<(() => boolean) | null>(null);
-  const [settingsOpen, setSettingsOpen] = useState(
-    () =>
-      new URLSearchParams(window.location.search).get("settings") ===
-      "notifications",
-  );
   const [rulesOpen, setRulesOpen] = useState(false);
   const appStorage = useMemo<StorageLike | undefined>(() => {
     try {
@@ -1513,7 +1519,7 @@ function App() {
       setSchemaDismissed(false);
       return;
     }
-    if (lazyWorkspace && (!settingsOpen || schemaStatus?.checked)) return;
+    if (lazyWorkspace && (!onSettingsPage || schemaStatus?.checked)) return;
     let active = true;
     const api = backend;
     checkSchemaStatus((table) => api.probeCollection(table)).then((status) => {
@@ -1522,7 +1528,7 @@ function App() {
     return () => {
       active = false;
     };
-  }, [session?.user.id, demo, lazyWorkspace, settingsOpen]);
+  }, [session?.user.id, demo, lazyWorkspace, onSettingsPage]);
   function startDemo() {
     clearDemoHousehold();
     setDemo(true);
@@ -1563,7 +1569,7 @@ function App() {
     }
     setOnboardingReady(true);
     mobileHistory.current = [];
-    setPage(helpDeepLinkArticle ? "Help" : "Overview");
+    setPage(helpDeepLinkArticle ? "Help" : settingsDeepLink() ? "Settings" : "Overview");
     setError("");
   }
   useEffect(() => {
@@ -3388,7 +3394,7 @@ function App() {
   }, [smsOwnerKey, demo]);
 
   const smsToolsOpen = apkMobile || page === "Inbox" || importOpen || smsOpen ||
-    captureAlertsOpen || smsAutoCaptureOpen || unparsedSmsOpen || settingsOpen;
+    captureAlertsOpen || smsAutoCaptureOpen || unparsedSmsOpen || page === "Settings";
   const remoteTemplatesOwner = useRef("");
   const remoteClustersOwner = useRef("");
   useEffect(() => {
@@ -3847,8 +3853,7 @@ function App() {
   };
 
   const hasOpenModal = Boolean(
-    settingsOpen ||
-      confirmAmountsOpen ||
+    confirmAmountsOpen ||
       teachSmsTarget ||
       unparsedSmsOpen ||
       rulesOpen ||
@@ -3897,7 +3902,6 @@ function App() {
       else if (smsAutoCaptureOpen) setSmsAutoCaptureOpen(false);
       else if (captureAlertsOpen) setCaptureAlertsOpen(false);
       else if (rulesOpen) setRulesOpen(false);
-      else if (settingsOpen) setSettingsOpen(false);
       else if (importOpen) setImportOpen(false);
       else if (smsOpen) setSmsOpen(false);
       else if (pdfOpen) setPdfOpen(false);
@@ -4244,6 +4248,145 @@ function App() {
       />
     ) : null;
 
+  const renderSettingsPage = (tour: {
+    restartWalkthrough: () => void;
+    startChapter: (ch: import("./onboarding/onboardingState").ChapterId) => void;
+  }) => {
+    if (page !== "Settings") return null;
+    const importLinksReady =
+      !workspacePartPending("recurring") && !workspacePartPending("goals");
+    return (
+      <Suspense fallback={<div className="loading-inline">{uiText("Loading…")}</div>}>
+        <SettingsPage
+          onOpenRules={() => setRulesOpen(true)}
+          onOpenCaptureAlerts={() => setCaptureAlertsOpen(true)}
+          onOpenSmsAutoCapture={() => openSmsAutoCapture()}
+          onOpenUnparsedSms={() => {
+            void refreshUnparsedSms();
+            setUnparsedSmsOpen(true);
+          }}
+          onRunInboxDryRun={handleRunInboxDryRun}
+          onOpenHelp={() => navigatePage("Help")}
+          onOpenHelpArticle={(id) => setContextHelpArticleId(id)}
+          onRestartWalkthrough={tour.restartWalkthrough}
+          onStartChapter={tour.startChapter}
+          pendingAlertCount={pendingCapturedAlerts(ledger.captured_alerts).length}
+          unparsedSmsCount={unparsedSmsItems.length}
+          linkedSmsCount={smsLinks.length}
+          userSettings={ledger.user_settings}
+          onSaveUserSettings={handleSaveUserSettings}
+          security={
+            !demo && session ? (
+              <SecuritySettings
+                session={session}
+                storage={appStorage}
+                onLockNow={() => setLocked(true)}
+                onLockConfigChanged={setLockConfig}
+                onIdleTimeoutChanged={setIdleSignOutMinutes}
+                onCloseSettings={() => navigatePage("Overview")}
+              />
+            ) : undefined
+          }
+          connectedApps={
+            <>
+              <ZewarLinkSettings
+                link={zewarLink}
+                signedIn={!demo && Boolean(session)}
+                valueText={(() => {
+                  if (!zewarStatus?.ready) return null;
+                  const currency = reportingCurrency(ledger);
+                  const value = zewarValueIn(zewarStatus.holdings, metalPrices, currency, today());
+                  return value === null ? null : concealed(value, currency);
+                })()}
+                movable={
+                  zewarNetWorthReady
+                    ? metalHoldings.filter((h) =>
+                        (ledger.net_worth_items ?? []).some((i) => i.id === h.item_id),
+                      ).length
+                    : 0
+                }
+                onMove={moveMetalsToZewar}
+              />
+              <ApiKeysSettings
+                key={demo ? "demo" : session?.user.id ?? "signed-out"}
+                api={demo ? undefined : backend?.apiKeys}
+                signedIn={!demo && Boolean(session)}
+              />
+            </>
+          }
+          smsSection={
+            <LearnedTemplatesSection
+              templates={learnedTemplates}
+              busy={busy}
+              onDelete={(tpl) => void handleDeleteLearnedTemplate(tpl)}
+            />
+          }
+          notifications={
+            <NotificationSettings
+              demo={demo}
+              userEmail={session?.user.email}
+              busy={busy}
+              onLoadPrefs={
+                !demo && backend
+                  ? () => backend!.loadNotificationPrefs()
+                  : undefined
+              }
+              onSavePrefs={
+                !demo && backend
+                  ? (p) => backend!.saveNotificationPrefs(p)
+                  : undefined
+              }
+              onSendTestEmail={
+                !demo && backend
+                  ? () => backend!.sendTestNotificationEmail()
+                  : undefined
+              }
+              onLoadPushSubscriptions={
+                !demo && backend
+                  ? () => backend!.loadPushSubscriptions()
+                  : undefined
+              }
+              onSavePushSubscription={
+                !demo && backend
+                  ? (sub) => backend!.savePushSubscription(sub)
+                  : undefined
+              }
+              onDeletePushSubscription={
+                !demo && backend
+                  ? (id) => backend!.deletePushSubscription(id)
+                  : undefined
+              }
+              onSendTestPush={
+                !demo && backend
+                  ? () => backend!.sendTestPushNotification()
+                  : undefined
+              }
+            />
+          }
+          dataBackup={
+            <>
+              <DataBackup
+                ledger={ledger}
+                demo={demo}
+                ownerId={session?.user.id}
+                presetStore={presetStore}
+                busy={busy || queuePending > 0}
+                onRestore={restoreBackup}
+              />
+              <ImportHistory
+                ledger={ledger}
+                busy={busy || queuePending > 0 || !importLinksReady}
+                onLoad={demo ? undefined : loadImportBatches}
+                onUndo={deleteTransactions}
+              />
+            </>
+          }
+          onDeleteAccount={!demo && session ? () => setDeleteOpen(true) : undefined}
+        />
+      </Suspense>
+    );
+  };
+
   const renderHomePrompts = (tour: {
     resumeWalkthrough: () => void;
     startWalkthrough: () => void;
@@ -4328,18 +4471,11 @@ function App() {
         ledger={ledger}
         setLedger={setLedger}
         busy={busy}
-        backupBusy={queuePending > 0}
         hidden={hidden}
         concealed={concealed}
         load={load}
         save={save}
-        settingsOpen={settingsOpen}
-        setSettingsOpen={setSettingsOpen}
-        onSaveUserSettings={handleSaveUserSettings}
-        onOpenHelp={() => navigatePage("Help")}
         onOpenHelpArticle={(id) => setContextHelpArticleId(id)}
-        onRestartWalkthrough={tour.restartWalkthrough}
-        onStartChapter={tour.startChapter}
         confirmAmountsOpen={confirmAmountsOpen}
         confirmAmountsTxId={confirmAmountsTxId}
         setConfirmAmountsOpen={setConfirmAmountsOpen}
@@ -4365,14 +4501,6 @@ function App() {
         teachSmsTarget={teachSmsTarget}
         setTeachSmsTarget={target => { setActiveEncryptedClusterId(null); setTeachSmsTarget(target); }}
         onSaveLearnedTemplate={handleSaveLearnedTemplate}
-        onRunInboxDryRun={handleRunInboxDryRun}
-        smsSettingsSection={
-          <LearnedTemplatesSection
-            templates={learnedTemplates}
-            busy={busy}
-            onDelete={(tpl) => void handleDeleteLearnedTemplate(tpl)}
-          />
-        }
         deleteOpen={deleteOpen}
         setDeleteOpen={setDeleteOpen}
         accountToDelete={pendingDeletionPart ? null : accountToDelete}
@@ -4384,8 +4512,6 @@ function App() {
         transactionsToDelete={pendingDeletionPart ? null : transactionsToDelete}
         setTransactionsToDelete={setTransactionsToDelete}
         deleteTransactions={deleteTransactions}
-        onLoadImportBatches={demo ? undefined : loadImportBatches}
-        importLinksReady={!workspacePartPending("recurring") && !workspacePartPending("goals")}
         bulkItems={bulkItems}
         setBulkItems={setBulkItems}
         bulkUpdate={bulkUpdate}
@@ -4407,7 +4533,6 @@ function App() {
         }}
         smsLinks={smsLinks}
         onSmsLinksChange={handleSmsLinksChange}
-        pendingAlertCount={pendingCapturedAlerts(ledger.captured_alerts).length}
         onImportCapturedAlert={importCapturedAlert}
         onDismissCapturedAlert={dismissCapturedAlert}
         onAddCapturedAlert={addCapturedAlert}
@@ -4442,48 +4567,7 @@ function App() {
         rulesOpen={rulesOpen}
         setRulesOpen={setRulesOpen}
         saveRule={saveRule}
-        deleteRule={deleteRule}
-        restoreBackup={restoreBackup}
-        connectedApps={
-          <>
-            <ZewarLinkSettings
-              link={zewarLink}
-              signedIn={!demo && Boolean(session)}
-              valueText={(() => {
-                if (!zewarStatus?.ready) return null;
-                const currency = reportingCurrency(ledger);
-                const value = zewarValueIn(zewarStatus.holdings, metalPrices, currency, today());
-                return value === null ? null : concealed(value, currency);
-              })()}
-              movable={
-                zewarNetWorthReady
-                  ? metalHoldings.filter((h) =>
-                      (ledger.net_worth_items ?? []).some((i) => i.id === h.item_id),
-                    ).length
-                  : 0
-              }
-              onMove={moveMetalsToZewar}
-            />
-            <ApiKeysSettings
-              key={demo ? "demo" : session?.user.id ?? "signed-out"}
-              api={demo ? undefined : backend?.apiKeys}
-              signedIn={!demo && Boolean(session)}
-            />
-          </>
-        }
-        security={
-          !demo && session ? (
-            <SecuritySettings
-              session={session}
-              storage={appStorage}
-              onLockNow={() => setLocked(true)}
-              onLockConfigChanged={setLockConfig}
-              onIdleTimeoutChanged={setIdleSignOutMinutes}
-              onCloseSettings={() => setSettingsOpen(false)}
-            />
-          ) : undefined
-        }
-      />
+        deleteRule={deleteRule}      />
       {goalModal && (
         <GoalEditorModal
           ledger={ledger}
@@ -4728,7 +4812,7 @@ function App() {
                 onAddCapturedAlert={addCapturedAlert}
                 onOpenRules={() => setRulesOpen(true)}
                 onOpenImport={() => setImportOpen(true)}
-                onOpenSettings={() => setSettingsOpen(true)}
+                onOpenSettings={() => navigatePage("Settings")}
                 onSignOut={() => {
                   if (demo) {
                     clearDemoSessionFlag();
@@ -4765,6 +4849,7 @@ function App() {
                   <>
                     {secondaryPages}
                     {renderHelpPage(tour)}
+                    {renderSettingsPage(tour)}
                   </>
                 }
               />
@@ -4782,7 +4867,7 @@ function App() {
                 unparsedSmsCount={openingWorkspace ? 0 : unreadMessageCount}
                 foreignCount={openingWorkspace ? 0 : estimatedList.length}
                 onNavigate={navigatePage}
-                onOpenSettings={() => setSettingsOpen(true)}
+                onOpenSettings={() => navigatePage("Settings")}
                 onSignOutDemo={(empty) => {
                   clearDemoSessionFlag();
                   setDemo(false);
@@ -4796,7 +4881,7 @@ function App() {
                 reviewCount={workspacePending ? 0 : summarizeCapturedAlertQueue(ledger.captured_alerts, unreadMessageCount, estimatedList.length).totalNeedsReview}
                 linkedSmsCount={workspacePending ? 0 : smsLinks.length}
                 onNavigate={navigatePage}
-                onOpenSettings={() => setSettingsOpen(true)}
+                onOpenSettings={() => navigatePage("Settings")}
                 onOpenRules={() => setRulesOpen(true)}
                 onOpenSmsAutoCapture={() => openSmsAutoCapture()}
                 onSignOutDemo={(empty) => {
@@ -4815,7 +4900,7 @@ function App() {
           hidden={hidden}
           onToggleHidden={() => setHidden((v) => !v)}
           onOpenProfile={() => navigatePage("Profile")}
-          onOpenSettings={() => setSettingsOpen(true)}
+          onOpenSettings={() => navigatePage("Settings")}
         />
         <div className="content">
           <PwaBanners
@@ -4903,7 +4988,7 @@ function App() {
               demo={demo}
               ledger={ledger}
               onSaveProfile={saveUserProfile}
-              onOpenSettings={() => setSettingsOpen(true)}
+              onOpenSettings={() => navigatePage("Settings")}
               onSignOut={() => {
                 if (demo) {
                   setDemo(false);
@@ -4990,6 +5075,7 @@ function App() {
           )}
           {secondaryPages}
           {renderHelpPage(tour)}
+          {renderSettingsPage(tour)}
           {page === "Inbox" && (
             <TriageInboxPage
               key={inboxTab ?? "inbox"}

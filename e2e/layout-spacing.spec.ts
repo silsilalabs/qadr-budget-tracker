@@ -156,11 +156,10 @@ const SCREENS: Screen[] = [
     }),
   ),
   {
-    name: "Settings dialog",
-    dialog: "dialog[open]",
+    name: "Settings",
     open: async (page) => {
       await page.locator("main").getByRole("button", { name: "Settings", exact: true }).click();
-      await expect(page.getByRole("dialog")).toBeVisible();
+      await expect(page.getByRole("heading", { level: 1, name: "Settings" })).toBeVisible();
     },
   },
   {

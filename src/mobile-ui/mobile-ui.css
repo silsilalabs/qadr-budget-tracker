@@ -1760,7 +1760,7 @@ body.is-apk-mode dialog.modal .modal-actions {
 .m-period-tools .m-month-pill { margin-inline-end: auto; }
 .m-app h2.m-section-title { margin: 8px 0 -8px; }
 .m-app .loading-inline { padding: 24px 16px; color: var(--m-text-2); }
-body.is-apk-mode dialog.modal:is(.sms-teach-modal, .record-editor-modal, .csv-modal, .settings-modal) {
+body.is-apk-mode dialog.modal:is(.sms-teach-modal, .record-editor-modal, .csv-modal) {
   width: min(100%, 520px) !important;
   max-width: 100% !important;
   height: 100dvh;

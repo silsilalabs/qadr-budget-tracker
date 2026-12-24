@@ -9,7 +9,7 @@ import { startWithoutSampleHousehold } from "./householdTabs";
 import { selectField } from "./selectField";
 
 async function downloadBackup(page: Page): Promise<QadrBackup> {
-  const dialog = page.getByRole("dialog");
+  const dialog = page.locator(".settings-page");
   const downloading = page.waitForEvent("download");
   await dialog.getByRole("button", { name: "Full backup (JSON)" }).click();
   const stream = await (await downloading).createReadStream();
@@ -31,7 +31,7 @@ test("bulk links 42 past payments to a new loan schedule without creating ledger
     .locator("main")
     .getByRole("button", { name: "Settings", exact: true });
   await openSettings.click();
-  const settings = page.getByRole("dialog");
+  const settings = page.locator(".settings-page");
   await settings.locator('input[type="file"]').setInputFiles({
     name: "fixture-loan-history.json",
     mimeType: "application/json",
@@ -47,8 +47,6 @@ test("bulk links 42 past payments to a new loan schedule without creating ledger
   await settings.getByRole("button", { name: /Confirm & restore/i }).click();
   await expect(settings).toContainText(/Restore started for 42 transactions/i);
   const before = await downloadBackup(page);
-  await page.keyboard.press("Escape");
-  await expect(settings).toHaveCount(0);
 
   const recurring = page
     .getByRole("navigation", { name: "Workspace navigation" })
@@ -123,7 +121,7 @@ test("bulk links 42 past expenses only after attaching the schedule to a loan pl
     .locator("main")
     .getByRole("button", { name: "Settings", exact: true });
   await openSettings.click();
-  const settings = page.getByRole("dialog");
+  const settings = page.locator(".settings-page");
   await settings.locator('input[type="file"]').setInputFiles({
     name: "fixture-loan-history.json",
     mimeType: "application/json",
@@ -139,8 +137,6 @@ test("bulk links 42 past expenses only after attaching the schedule to a loan pl
   await settings.getByRole("button", { name: /Confirm & restore/i }).click();
   await expect(settings).toContainText(/Restore started for 42 transactions/i);
   const before = await downloadBackup(page);
-  await page.keyboard.press("Escape");
-  await expect(settings).toHaveCount(0);
 
   const recurring = page
     .getByRole("navigation", { name: "Workspace navigation" })
