@@ -7,6 +7,7 @@
 //   connect    { code }                trade Zewar's one-time code for a link token
 //   attach     { itemId }              remember which Net Worth item shows the total
 //   move       { holdings }            add this app's metal holdings to Zewar
+//   hide       { ids }                 the Zewar lines this person removed here, so they stay away
 //   disconnect {}                      end the link on both sides
 
 export const METALS = ["gold", "silver", "platinum", "palladium"] as const;
@@ -22,12 +23,43 @@ export interface ZewarHolding {
   costFils: number;
 }
 
+export const INVESTMENT_KINDS = ["stock", "etf", "property"] as const;
+export type InvestmentKind = (typeof INVESTMENT_KINDS)[number];
+
+/**
+ * One investment or property, already valued by Zewar in AED fils. valueFils is null while
+ * Zewar has no price for it, which is not the same as being worth nothing.
+ */
+export interface ZewarInvestment {
+  id: string;
+  kind: InvestmentKind;
+  name: string;
+  valueFils: number | null;
+  costFils: number;
+  priceAt: string | null;
+}
+
+/** Which kinds this link may see. Null means an older Zewar, which shares jewellery only. */
+export interface ZewarShares {
+  jewellery: boolean;
+  investments: boolean;
+  property: boolean;
+}
+
+/** Stands for the jewellery item in the hidden list. Everything else there is a Zewar id. */
+export const JEWELLERY_LINE = "jewellery";
+export const MAX_INVESTMENTS = 1000;
+
 export interface LinkRow {
   token: string;
   item_id: string | null;
   summary: ZewarHolding[];
   can_import: boolean;
   synced_at: string | null;
+  shares: ZewarShares | null;
+  investments: ZewarInvestment[];
+  /** Zewar lines removed in this app. They aren't added again until shown again in Settings. */
+  hidden: string[];
 }
 
 /** What Zewar's function answered. */
@@ -75,8 +107,31 @@ function wholeInRange(value: unknown, min: number, max: number): number | null {
     : null;
 }
 
+function parseShares(input: unknown): ZewarShares | null | undefined {
+  if (input === undefined) return null;
+  if (!input || typeof input !== "object" || Array.isArray(input)) return undefined;
+  const r = input as Record<string, unknown>;
+  return { jewellery: r.jewellery === true, investments: r.investments === true, property: r.property === true };
+}
+
+function parseInvestment(raw: unknown): ZewarInvestment | null {
+  if (!raw || typeof raw !== "object") return null;
+  const r = raw as Record<string, unknown>;
+  const id = typeof r.id === "string" && UUID_RE.test(r.id) ? r.id.toLowerCase() : null;
+  const kind = INVESTMENT_KINDS.find((k) => k === r.kind);
+  const name = typeof r.name === "string" ? r.name.trim().slice(0, 120) : null;
+  const valueFils = r.valueFils === null ? null : wholeInRange(r.valueFils, 0, 1e15);
+  const costFils = r.costFils === null || r.costFils === undefined ? 0 : wholeInRange(r.costFils, 0, 1e15);
+  const priceAt =
+    typeof r.priceAt === "string" && !Number.isNaN(Date.parse(r.priceAt)) ? new Date(r.priceAt).toISOString() : null;
+  if (!id || !kind || name === null || (r.valueFils !== null && valueFils === null) || costFils === null) return null;
+  return { id, kind, name, valueFils, costFils, priceAt };
+}
+
 /** Reads Zewar's summary answer, or null when it isn't one. */
-export function parseSummary(body: unknown): { holdings: ZewarHolding[]; canImport: boolean } | null {
+export function parseSummary(
+  body: unknown,
+): { holdings: ZewarHolding[]; canImport: boolean; shares: ZewarShares | null; investments: ZewarInvestment[] } | null {
   if (!body || typeof body !== "object") return null;
   const root = body as Record<string, unknown>;
   if (!Array.isArray(root.holdings) || root.holdings.length > 100) return null;
@@ -94,7 +149,41 @@ export function parseSummary(body: unknown): { holdings: ZewarHolding[]; canImpo
       return null;
     holdings.push({ metal, fineness, pieceCount, weightMg, stonesFils, costFils });
   }
-  return { holdings, canImport: root.canImport === true };
+  const shares = parseShares(root.shares);
+  if (shares === undefined) return null;
+  // A line that can't be read is never taken as sold, so one bad line keeps the last summary.
+  const investments: ZewarInvestment[] = [];
+  if (shares && root.investments !== undefined) {
+    if (!Array.isArray(root.investments) || root.investments.length > MAX_INVESTMENTS) return null;
+    const seen = new Set<string>();
+    for (const raw of root.investments) {
+      const investment = parseInvestment(raw);
+      if (!investment) return null;
+      if (seen.has(investment.id)) continue;
+      seen.add(investment.id);
+      // Only kinds this link shares are kept, whatever else comes.
+      if (investment.kind === "property" ? !shares.property : !shares.investments) continue;
+      investments.push(investment);
+    }
+  }
+  return {
+    holdings: shares && !shares.jewellery ? [] : holdings,
+    canImport: root.canImport === true,
+    shares,
+    investments,
+  };
+}
+
+/** The hidden list as sent by the browser, or an error to show. */
+export function parseHidden(input: unknown): string[] | string {
+  if (!Array.isArray(input) || input.length > MAX_INVESTMENTS + 1) return "Choose the Zewar lines to hide.";
+  const out = new Set<string>();
+  for (const raw of input) {
+    if (raw === JEWELLERY_LINE) out.add(JEWELLERY_LINE);
+    else if (typeof raw === "string" && UUID_RE.test(raw)) out.add(raw.toLowerCase());
+    else return "Choose the Zewar lines to hide.";
+  }
+  return [...out].sort();
 }
 
 /** A holding this app sends to Zewar. The id is the Net Worth item's, so a retry is safe. */
@@ -137,6 +226,9 @@ function view(row: LinkRow, extra: Record<string, unknown> = {}): Record<string,
     holdings: row.summary,
     canImport: row.can_import,
     syncedAt: row.synced_at,
+    shares: row.shares,
+    investments: row.investments,
+    hidden: row.hidden,
     ...extra,
   };
 }
@@ -168,6 +260,8 @@ async function sync(ctx: LinkContext, row: LinkRow): Promise<{ row: LinkRow; sta
     ...row,
     summary: parsed.holdings,
     can_import: parsed.canImport,
+    shares: parsed.shares,
+    investments: parsed.investments,
     synced_at: ctx.now.toISOString(),
   };
   await ctx.save(next);
@@ -220,6 +314,10 @@ export async function handleAction(body: Record<string, unknown>, ctx: LinkConte
       summary: [],
       can_import: false,
       synced_at: null,
+      shares: null,
+      investments: [],
+      // Lines hidden before stay hidden after connecting again.
+      hidden: previous?.hidden ?? [],
     };
     await ctx.save(row);
     const synced = await sync(ctx, row);
@@ -268,6 +366,16 @@ export async function handleAction(body: Record<string, unknown>, ctx: LinkConte
     const synced = await sync(ctx, row);
     if (!synced) return { status: 200, body: { ...ENDED, moved } };
     return { status: 200, body: view(synced.row, { moved, ...(synced.stale ? { stale: true } : {}) }) };
+  }
+
+  if (action === "hide") {
+    const hidden = parseHidden(body.ids);
+    if (typeof hidden === "string") return { status: 400, body: { error: hidden } };
+    const row = await ctx.load();
+    if (!row) return { status: 200, body: { connected: false } };
+    const next = { ...row, hidden };
+    await ctx.save(next);
+    return { status: 200, body: view(next) };
   }
 
   if (action === "disconnect") {

@@ -568,3 +568,19 @@ textarea:not([class*="sl-"]) {
   flex: none;
   white-space: nowrap;
 }
+
+/* Connect Zewar: the review of new investments and property. One block per line from Zewar. */
+.zewar-review-modal {
+  overflow-y: auto;
+}
+.zewar-review-entry {
+  padding-block-start: var(--sl-space-4);
+  border-block-start: 1px solid var(--sl-line);
+}
+.zewar-review-entry > p {
+  margin-block: 0 var(--sl-space-2);
+}
+.zewar-review-entry > p.small {
+  margin-block-start: calc(-1 * var(--sl-space-2));
+  margin-block-end: var(--sl-space-4);
+}

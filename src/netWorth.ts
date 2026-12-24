@@ -44,6 +44,8 @@ export interface NetWorthItem {
   linked_account_id?: string | null;
   /** False keeps the item tracked, with its value and history, but out of Net Worth totals. Missing means it counts. */
   include_in_net_worth?: boolean;
+  /** The Zewar investment or property this item shows. Such items are valued from Zewar, not edited here. */
+  zewar_id?: string | null;
 }
 
 /** Whether an item adds to Net Worth. Items count unless they were left out. */

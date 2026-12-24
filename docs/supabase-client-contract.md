@@ -147,7 +147,7 @@ still `pending`, and be safe to call twice (the Android workers retry it after n
 | `push-test` | user JWT | send a test Web Push, returns `{ ok, message }` |
 | `inbound-capture` | capture token in the body | email/Shortcut/Tasker alerts into `qadr_captured_alerts` |
 | `fx-rate` | user JWT | lookup/cache historical FX rate for `{ from, to, date }` (never accepts amounts, merchants, accounts, or user data); reads/writes `qadr_fx_rates` via service role and returns `{ rate, rate_date, provider }` |
-| `zewar-link` | user JWT | Connect Zewar: `{ action: "status" \| "connect" \| "attach" \| "move" \| "disconnect" }`. Trades Zewar's one-time code for a link token, keeps the token in `qadr_zewar_links` (service role only, never returned), and returns Zewar's totals by metal and purity for the app to value |
+| `zewar-link` | user JWT | Connect Zewar: `{ action: "status" \| "connect" \| "attach" \| "move" \| "hide" \| "disconnect" }`. Trades Zewar's one-time code for a link token, keeps the token in `qadr_zewar_links` (service role only, never returned), and returns Zewar's jewellery totals by metal and purity for the app to value, plus `shares` and each shared investment and property already valued in AED fils (`investments`). `hide { ids }` keeps Zewar lines removed in the app away. Items made for those lines carry `qadr_net_worth_items.zewar_id` |
 | `api` | API key (`Authorization: Bearer sfk_...`) | API for a person's own programs, see [api.md](api.md). Reads, and adds or edits transactions, through the `qadr_api_*` functions, which only the service role can call |
 
 ## Storage

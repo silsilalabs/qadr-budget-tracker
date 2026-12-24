@@ -1,5 +1,6 @@
 // Supabase Edge Function: zewar-link
-// Connects a signed-in person to their Zewar jewellery portfolio and fetches its totals.
+// Connects a signed-in person to their Zewar portfolio and fetches what it shares: jewellery
+// totals, and each investment and property when the person shares those.
 // The decisions live in logic.ts; this file wires them to Supabase and to Zewar.
 //
 // Auth: a signed-in user's JWT. Zewar's link token stays on this side, in
@@ -9,7 +10,7 @@
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { authenticatedUserId } from "../fx-rate/validate.ts";
-import { handleAction, type LinkRow, type ZewarHolding } from "./logic.ts";
+import { handleAction, type LinkRow, type ZewarHolding, type ZewarInvestment, type ZewarShares } from "./logic.ts";
 
 const DEFAULT_ZEWAR_URL = "https://sqowmkghrcdbuieqkktp.supabase.co/functions/v1/sifr";
 
@@ -64,7 +65,7 @@ Deno.serve(async (req: Request) => {
       now: new Date(),
       async load() {
         const { data, error } = await table()
-          .select("token, item_id, summary, can_import, synced_at")
+          .select("token, item_id, summary, can_import, synced_at, shares, investments, hidden")
           .eq("user_id", userId)
           .maybeSingle();
         if (error) throw error;
@@ -75,6 +76,9 @@ Deno.serve(async (req: Request) => {
           summary: Array.isArray(data.summary) ? (data.summary as ZewarHolding[]) : [],
           can_import: data.can_import === true,
           synced_at: data.synced_at ?? null,
+          shares: data.shares && typeof data.shares === "object" ? (data.shares as ZewarShares) : null,
+          investments: Array.isArray(data.investments) ? (data.investments as ZewarInvestment[]) : [],
+          hidden: Array.isArray(data.hidden) ? (data.hidden as unknown[]).filter((id): id is string => typeof id === "string") : [],
         };
       },
       async save(row: LinkRow) {

@@ -68,7 +68,17 @@ const SUMMARY_REPLY: ZewarReply = {
 };
 
 function linked(overrides: Partial<LinkRow> = {}): LinkRow {
-  return { token: TOKEN, item_id: null, summary: [], can_import: false, synced_at: null, ...overrides };
+  return {
+    token: TOKEN,
+    item_id: null,
+    summary: [],
+    can_import: false,
+    synced_at: null,
+    shares: null,
+    investments: [],
+    hidden: [],
+    ...overrides,
+  };
 }
 
 test("Zewar codes are read the way people type them", () => {
@@ -83,7 +93,7 @@ test("Zewar codes are read the way people type them", () => {
 });
 
 test("Zewar's summary is checked before it's kept", () => {
-  assert.deepEqual(parseSummary(SUMMARY_REPLY.body), { holdings: [GOLD_22K], canImport: true });
+  assert.deepEqual(parseSummary(SUMMARY_REPLY.body), { holdings: [GOLD_22K], canImport: true, shares: null, investments: [] });
   assert.equal(parseSummary({ holdings: [{ ...GOLD_22K, metal: "copper" }] }), null);
   assert.equal(parseSummary({ holdings: [{ ...GOLD_22K, weightMg: -1 }] }), null);
   assert.equal(parseSummary({ holdings: [{ ...GOLD_22K, fineness: 1001 }] }), null);

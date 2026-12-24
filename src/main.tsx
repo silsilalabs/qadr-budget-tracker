@@ -281,14 +281,24 @@ function settingsDeepLink() {
 }
 const ApiKeysSettings = lazyComponent(() => import("./ApiKeysSettings").then((m) => m.ApiKeysSettings));
 const ZewarLinkSettings = lazyComponent(() => import("./ZewarLinkSettings").then((m) => m.ZewarLinkSettings));
+const ZewarReviewDialog = lazyComponent(() => import("./ZewarReviewDialog").then((m) => m.ZewarReviewDialog));
 import {
   readZewarValuedKey,
   writeZewarValuedKey,
+  ZEWAR_JEWELLERY_LINE,
   zewarHoldingsKey,
   zewarMoveHoldings,
   zewarNeedsValuation,
   zewarValueIn,
 } from "./zewarLink";
+import {
+  hasMortgageRecorded,
+  planZewarInvestments,
+  zewarItemDraft,
+  zewarLookalikes,
+  zewarNeedsReview,
+  type ZewarReviewChoice,
+} from "./zewarInvestments";
 import {
   holdingsToReprice,
   holdingValueIn,
@@ -972,6 +982,9 @@ function App() {
     if (demo || !backend || !session || loading || !zewarNetWorthReady) return;
     // Totals Zewar hasn't sent yet aren't a portfolio of nothing, so nothing is recorded until they come.
     if (!zewarStatus || !zewarStatus.ready || !metalPrices || !metalPricesFresh) return;
+    // Jewellery that isn't shared sends no totals, which says nothing about what is owned: the
+    // item keeps its last value. Jewellery removed here stays away.
+    if (zewarStatus.shares?.jewellery === false || zewarStatus.hidden.includes(ZEWAR_JEWELLERY_LINE)) return;
     const api = backend;
     const day = today();
     const currency = reportingCurrency(ledger);
@@ -1033,6 +1046,149 @@ function App() {
     })();
   }, [zewarStatus, zewarItemId, zewarNetWorthReady, metalPrices, metalPricesFresh, ledger.net_worth_items, metalHoldings, loading, demo, session?.user.id, fxRevision]);
 
+  // Connect Zewar: each shared investment and property is its own item. They take Zewar's
+  // value as sent, so unlike jewellery they never wait for metal prices.
+  const zewarLinkView = zewarStatus?.ready ? zewarStatus : null;
+  const zewarPlan = useMemo(
+    () =>
+      zewarLinkView
+        ? planZewarInvestments(zewarLinkView, ledger.net_worth_items ?? [], reportingCurrency(ledger), today())
+        : null,
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [zewarLinkView, ledger.net_worth_items, ledger.user_settings, fxRevision],
+  );
+  const zewarFresh = useMemo(() => {
+    if (!zewarPlan) return [];
+    const items = ledger.net_worth_items ?? [];
+    const skip = new Set([...(zewarItemId ? [zewarItemId] : []), ...metalHoldings.map((h) => h.item_id)]);
+    const mortgage = hasMortgageRecorded(items, ledger.accounts);
+    return zewarPlan.fresh.map((f) => {
+      const lookalikes = zewarLookalikes(f.entry, items, ledger.accounts, skip);
+      return { ...f, lookalikes, review: zewarNeedsReview(lookalikes, f.entry, mortgage), mortgage };
+    });
+  }, [zewarPlan, ledger.net_worth_items, ledger.accounts, zewarItemId, metalHoldings]);
+  const zewarToReview = useMemo(() => zewarFresh.filter((f) => f.review), [zewarFresh]);
+  const [zewarReviewOpen, setZewarReviewOpen] = useState(false);
+  useEffect(() => {
+    if (zewarReviewOpen && zewarToReview.length === 0) setZewarReviewOpen(false);
+  }, [zewarReviewOpen, zewarToReview.length]);
+
+  /** Set when the database can't tie items to Zewar lines, so nothing is added twice. */
+  const zewarStopped = useRef(false);
+
+  async function saveZewarValue(item: NetWorthItem, value: number, day: string, notes: string) {
+    await repriceMetalItem(item, value, day, notes);
+  }
+
+  /** Makes the item for one Zewar line. The database returns the existing one if it was made before. */
+  async function createZewarItem(
+    entry: (typeof zewarFresh)[number]["entry"],
+    value: number,
+    day: string,
+    linkedAccountId: string | null = null,
+  ) {
+    if (!backend || !session) return;
+    const current = generation.current;
+    const opKey = JSON.stringify(["zewar-entry", session.user.id, entry.id]);
+    const result = await backend.saveNetWorthItemAtomic(
+      zewarItemDraft(entry, value, day, linkedAccountId),
+      undefined,
+      operationKey(opKey),
+    );
+    mutationKeys.current.delete(opKey);
+    if (current !== generation.current) return;
+    // A database without the Zewar column would drop the link, and the line would be added
+    // again on every visit. Stop here instead; the item made is kept and can be deleted.
+    if (result.item.zewar_id !== entry.id) {
+      zewarStopped.current = true;
+      throw new Error(uiText("Zewar couldn't be updated just now. Try again in a moment."));
+    }
+    setLedger((l) => ({
+      ...l,
+      net_worth_items: [...(l.net_worth_items ?? []).filter((i) => i.id !== result.item.id), result.item],
+      net_worth_snapshots: [
+        ...(l.net_worth_snapshots ?? []).filter((snap) => snap.item_id !== result.item.id),
+        ...result.snapshots,
+      ],
+    }));
+  }
+
+  async function renameZewarItem(item: NetWorthItem, name: string) {
+    if (!backend || !session) return;
+    const current = generation.current;
+    const { id, ...rest } = item;
+    const opKey = JSON.stringify(["zewar-name", id, name]);
+    const result = await backend.saveNetWorthItemAtomic({ ...rest, name }, id, operationKey(opKey));
+    mutationKeys.current.delete(opKey);
+    if (current !== generation.current) return;
+    setLedger((l) => ({
+      ...l,
+      net_worth_items: (l.net_worth_items ?? []).map((i) => (i.id === id ? result.item : i)),
+    }));
+  }
+
+  const zewarApplying = useRef<string | null>(null);
+  useEffect(() => {
+    if (demo || !backend || !session || loading || !zewarNetWorthReady || !zewarPlan || zewarStopped.current) return;
+    const autoAdd = zewarFresh.filter((f) => !f.review);
+    const { revalue, rename, gone } = zewarPlan;
+    if (!revalue.length && !rename.length && !gone.length && !autoAdd.length) return;
+    const day = today();
+    const marker = JSON.stringify([
+      day,
+      revalue.map((r) => [r.item.id, r.value]),
+      rename.map((r) => [r.item.id, r.name]),
+      gone.map((i) => i.id),
+      autoAdd.map((f) => [f.entry.id, f.value]),
+    ]);
+    if (zewarApplying.current === marker) return;
+    zewarApplying.current = marker;
+    void (async () => {
+      try {
+        for (const r of rename) await renameZewarItem(r.item, r.name);
+        for (const r of revalue) await saveZewarValue(r.item, r.value, day, "Value from Zewar");
+        for (const item of gone) await saveZewarValue(item, 0, day, "No longer in Zewar");
+        for (const f of autoAdd) await createZewarItem(f.entry, f.value, day);
+      } catch {
+        // Items keep their last values; the next visit tries again.
+        zewarApplying.current = null;
+      }
+    })();
+  }, [zewarPlan, zewarFresh, zewarNetWorthReady, loading, demo, session?.user.id]);
+
+  /** Adds the reviewed Zewar lines, as the person chose for each. */
+  async function applyZewarReview(choices: ReadonlyMap<string, ZewarReviewChoice>) {
+    if (!backend || !session || !zewarStatus) return;
+    setBusy(true);
+    setError("");
+    try {
+      const day = today();
+      const items = ledger.net_worth_items ?? [];
+      const skipped: string[] = [];
+      for (const f of zewarToReview) {
+        const choice = choices.get(f.entry.id) ?? { kind: "add" };
+        if (choice.kind === "skip") {
+          skipped.push(f.entry.id);
+          continue;
+        }
+        await createZewarItem(f.entry, f.value, day, choice.kind === "account" ? choice.accountId : null);
+        if (choice.kind === "replace") {
+          const old = items.find((i) => i.id === choice.itemId);
+          // The old item keeps its past values and counts nothing from today, so the chart has no gap.
+          if (old && old.current_value !== 0) await saveZewarValue(old, 0, day, "Replaced by Zewar");
+        }
+      }
+      if (skipped.length && !(await zewarLink.setHidden([...new Set([...zewarStatus.hidden, ...skipped])]))) {
+        throw new Error(uiText("Zewar couldn't be updated just now. Try again in a moment."));
+      }
+      setZewarReviewOpen(false);
+    } catch (e) {
+      setError(errorMessage(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+
   /** Moves this app's metal holdings into Zewar, then removes the ones Zewar now has. */
   async function moveMetalsToZewar() {
     if (!backend || !session) return;
@@ -1052,8 +1208,7 @@ function App() {
     }
   }
 
-  async function repriceMetalItem(item: NetWorthItem, value: number, day: string) {
-    const notes = "Today's metal price";
+  async function repriceMetalItem(item: NetWorthItem, value: number, day: string, notes = "Today's metal price") {
     if (demo) {
       setLedger((l) => {
         const history = (l.net_worth_snapshots ?? []).filter((snap) => snap.item_id === item.id);
@@ -1077,7 +1232,7 @@ function App() {
     }
     if (!backend || !session) return;
     const current = generation.current;
-    const key = JSON.stringify(["metal-price", item.id, value, day]);
+    const key = JSON.stringify(["metal-price", item.id, value, day, notes]);
     const result = await backend.saveNetWorthValuationAtomic(
       item.id,
       value,
@@ -2209,9 +2364,13 @@ function App() {
     try {
       if (!demo) {
         if (!backend || !session) throw new Error("Please sign in.");
-        // The Zewar item would come straight back while the link stands, so end the link first.
-        if (!options.keepZewar && item.id === zewarItemId && !(await zewarLink.disconnect())) {
-          throw new Error(uiText("Zewar couldn't be disconnected just now, so the item was kept. Please try again."));
+        // A Zewar line would come straight back while the link stands, so it is hidden on the
+        // link first. Zewar stays connected for everything else.
+        const line = item.zewar_id ?? (item.id === zewarItemId ? ZEWAR_JEWELLERY_LINE : null);
+        if (!options.keepZewar && line && zewarStatus && !zewarStatus.hidden.includes(line)) {
+          if (!(await zewarLink.setHidden([...zewarStatus.hidden, line]))) {
+            throw new Error(uiText("Zewar couldn't be updated just now, so the item was kept. Please try again."));
+          }
         }
         const current = generation.current;
         await backend.remove("net_worth_items", item.id);
@@ -3921,6 +4080,7 @@ function App() {
       goalModal ||
       goalContributeTarget ||
       netWorthModal ||
+      zewarReviewOpen ||
       netWorthValuationTarget ||
       loanPlanModal ||
       recurringModal ||
@@ -3961,6 +4121,7 @@ function App() {
       else if (goalModal) setGoalModal(null);
       else if (goalContributeTarget) setGoalContributeTarget(null);
       else if (netWorthModal) setNetWorthModal(null);
+      else if (zewarReviewOpen) setZewarReviewOpen(false);
       else if (netWorthValuationTarget) setNetWorthValuationTarget(null);
       else if (loanPlanModal) setLoanPlanModal(null);
       else if (recurringModal) setRecurringModal(null);
@@ -4178,6 +4339,10 @@ function App() {
                 ? { itemId: zewarItemId, holdings: zewarStatus.holdings }
                 : null
             }
+            zewarLink={zewarLinkView}
+            zewarToReview={zewarToReview.length}
+            zewarUnpriced={zewarPlan?.unpriced.length ?? 0}
+            onReviewZewar={() => setZewarReviewOpen(true)}
           />
         </Suspense>
       )}
@@ -4356,6 +4521,15 @@ function App() {
                     : 0
                 }
                 onMove={moveMetalsToZewar}
+                toReview={zewarToReview.length}
+                unpriced={zewarPlan?.unpriced.length ?? 0}
+                onReview={() => {
+                  if (lazyWorkspace) requestWorkspacePart("netWorth");
+                  setZewarReviewOpen(true);
+                }}
+                onShowHidden={async () => {
+                  await zewarLink.setHidden([]);
+                }}
               />
               <ApiKeysSettings
                 key={demo ? "demo" : session?.user.id ?? "signed-out"}
@@ -4666,6 +4840,19 @@ function App() {
           metalPriceError={metalPriceError}
           reportingCurrency={reportingCurrency(ledger)}
         />
+      )}
+      {zewarReviewOpen && zewarToReview.length > 0 && (
+        <Suspense fallback={null}>
+          <ZewarReviewDialog
+            entries={zewarToReview}
+            concealed={(v) => concealed(v, repCurr)}
+            busy={busy}
+            onClose={() => {
+              if (!busy) setZewarReviewOpen(false);
+            }}
+            onApply={applyZewarReview}
+          />
+        </Suspense>
       )}
       {netWorthValuationTarget && (
         <NetWorthValuationModal

@@ -1323,6 +1323,7 @@ export function normalizeRecord<K extends Table>(
       emoji: i.emoji || undefined,
       ...(linkedId ? { linked_account_id: linkedId } : {}),
       ...(i.include_in_net_worth === false ? { include_in_net_worth: false } : {}),
+      ...(typeof i.zewar_id === "string" && i.zewar_id ? { zewar_id: i.zewar_id } : {}),
     } as RecordTypes[K];
   }
   if (table === "net_worth_snapshots") {

@@ -1,6 +1,7 @@
 // Connect Zewar: the browser's side. Zewar sends totals for each metal and purity; this
 // app values them with its own live metal price, so a gram is worth the same here whether
-// it was typed in here or comes from Zewar. Money from Zewar is in AED fils.
+// it was typed in here or comes from Zewar. Investments and property come already valued
+// by Zewar and are used as sent. Money from Zewar is in AED fils.
 
 import { convertAmountToReporting } from "./multiCurrency.ts";
 import {
@@ -20,6 +21,28 @@ export interface ZewarHolding {
   costFils: number;
 }
 
+export type ZewarInvestmentKind = "stock" | "etf" | "property";
+
+/** One investment or property in Zewar. valueFils is null while Zewar has no price for it. */
+export interface ZewarInvestment {
+  id: string;
+  kind: ZewarInvestmentKind;
+  name: string;
+  valueFils: number | null;
+  costFils: number;
+  priceAt: string | null;
+}
+
+/** Which kinds the person shares from Zewar. Null: an older Zewar, which shares jewellery only. */
+export interface ZewarShares {
+  jewellery: boolean;
+  investments: boolean;
+  property: boolean;
+}
+
+/** The jewellery item's place in the hidden list; every other entry is a Zewar id. */
+export const ZEWAR_JEWELLERY_LINE = "jewellery";
+
 export type ZewarLinkStatus =
   | { connected: false; ended?: boolean }
   | {
@@ -32,6 +55,11 @@ export type ZewarLinkStatus =
       ready: boolean;
       /** True when Zewar couldn't be reached and these are the last totals it sent. */
       stale?: boolean;
+      shares: ZewarShares | null;
+      /** Each shared investment and property, for the kinds that are shared. */
+      investments: ZewarInvestment[];
+      /** Zewar lines removed here, which aren't added again. */
+      hidden: string[];
     };
 
 export type ZewarLinkAction =
@@ -39,6 +67,7 @@ export type ZewarLinkAction =
   | { action: "connect"; code: string }
   | { action: "attach"; itemId: string }
   | { action: "move"; holdings: ZewarMoveHolding[] }
+  | { action: "hide"; ids: string[] }
   | { action: "disconnect" };
 
 export interface ZewarMoveHolding {
@@ -85,6 +114,30 @@ export function parseZewarStatus(body: unknown): ZewarLinkStatus & { moved?: str
       costFils: whole(r.costFils) ?? 0,
     });
   }
+  let shares: ZewarShares | null = null;
+  if (root.shares && typeof root.shares === "object") {
+    const r = root.shares as Record<string, unknown>;
+    shares = { jewellery: r.jewellery === true, investments: r.investments === true, property: r.property === true };
+  }
+  const investments: ZewarInvestment[] = [];
+  const seen = new Set<string>();
+  for (const raw of Array.isArray(root.investments) ? root.investments : []) {
+    if (!raw || typeof raw !== "object") continue;
+    const r = raw as Record<string, unknown>;
+    const kind = r.kind === "stock" || r.kind === "etf" || r.kind === "property" ? r.kind : null;
+    const id = typeof r.id === "string" && r.id ? r.id : null;
+    const valueFils = r.valueFils === null ? null : whole(r.valueFils);
+    if (!kind || !id || seen.has(id) || typeof r.name !== "string" || (r.valueFils !== null && valueFils === null)) continue;
+    seen.add(id);
+    investments.push({
+      id,
+      kind,
+      name: r.name,
+      valueFils,
+      costFils: whole(r.costFils) ?? 0,
+      priceAt: typeof r.priceAt === "string" && r.priceAt ? r.priceAt : null,
+    });
+  }
   return {
     connected: true,
     itemId: typeof root.itemId === "string" && root.itemId ? root.itemId : null,
@@ -92,6 +145,9 @@ export function parseZewarStatus(body: unknown): ZewarLinkStatus & { moved?: str
     canImport: root.canImport === true,
     syncedAt: typeof root.syncedAt === "string" ? root.syncedAt : null,
     ready: typeof root.syncedAt === "string" && root.syncedAt !== "",
+    shares,
+    investments,
+    hidden: Array.isArray(root.hidden) ? root.hidden.filter((id): id is string => typeof id === "string") : [],
     ...(root.stale === true ? { stale: true } : {}),
     ...(moved ? { moved } : {}),
   };
