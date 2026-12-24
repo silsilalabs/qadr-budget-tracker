@@ -1,5 +1,5 @@
 // Supabase Edge Function: api
-// The read-only API behind people's own API keys. See docs/api.md for how to use it.
+// The API behind people's own API keys. See docs/api.md for how to use it.
 //
 // Auth: NOT a Supabase JWT. Callers send an API key made in Settings (`sfk_...`) as
 // `Authorization: Bearer sfk_...`. Deploy with verify_jwt = false.
@@ -15,7 +15,7 @@ import { prepareRates, publicRateProvider, type CachedRate } from "./rates.ts";
 const CORS_HEADERS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-  "Access-Control-Allow-Methods": "GET, OPTIONS",
+  "Access-Control-Allow-Methods": "GET, POST, PATCH, OPTIONS",
 };
 
 function respond(reply: ApiReply): Response {
@@ -62,6 +62,8 @@ Deno.serve(async (req: Request) => {
         p_after_id: after?.id ?? null,
         p_limit: limit,
       }),
+    addTransaction: (user, value) => rpc("qadr_api_add_transaction", { p_user: user, p_value: value }),
+    editTransaction: (user, id, changes) => rpc("qadr_api_edit_transaction", { p_user: user, p_id: id, p_changes: changes }),
   };
   const cachedRates = async (
     pairs: { from: string; to: string }[],
@@ -90,6 +92,7 @@ Deno.serve(async (req: Request) => {
           path: url.pathname.replace(/^(\/functions\/v1)?\/api(?=\/|$)/, "").replace(/\/$/, ""),
           params: url.searchParams,
           authorization: req.headers.get("authorization"),
+          body: () => req.text(),
         },
         { store, today: today(), hash: sha256Hex, rates: (needs) => prepareRates(needs, cachedRates, publicRateProvider()) },
       ),

@@ -38,6 +38,10 @@ select pg_temp.fails($$select public.qadr_create_api_key('x', '{}')$$, 'a key ne
 select pg_temp.fails($$select public.qadr_create_api_key('x', '{write}')$$, 'unknown permissions are refused');
 select pg_temp.fails($$select public.qadr_create_api_key('x', '{days,null}')$$, 'null permissions are refused');
 select pg_temp.fails($$select public.qadr_create_api_key('x', '{days}', 0)$$, 'an end date must be ahead');
+select pg_temp.fails($$select public.qadr_create_api_key('x', '{transactions}', null, 'delete')$$, 'unknown access is refused');
+select pg_temp.fails($$select public.qadr_create_api_key('x', '{transactions}', null, null)$$, 'and so is none');
+select pg_temp.fails($$select public.qadr_create_api_key('x', '{days}', null, 'add')$$, 'adding needs the transactions permission');
+select pg_temp.fails($$update public.qadr_api_keys set access = 'edit'$$, 'access can''t be raised later');
 do $$ begin for i in 2..10 loop perform public.qadr_create_api_key('k' || i, '{days}'); end loop; end $$;
 select pg_temp.fails($$select public.qadr_create_api_key('k11', '{days}')$$, 'ten keys at most');
 
@@ -50,6 +54,10 @@ select pg_temp.fails($$select public.qadr_api_households(auth.uid())$$, 'or qadr
 select pg_temp.fails($$select public.qadr_api_ledger(auth.uid(), null, null, null)$$, 'or qadr_api_ledger');
 select pg_temp.fails($$select public.qadr_api_net_worth(auth.uid())$$, 'or qadr_api_net_worth');
 select pg_temp.fails($$select public.qadr_api_transactions(auth.uid(), '2026-01-01', '2026-12-31', null, null, 5)$$, 'or qadr_api_transactions');
+select pg_temp.fails($$select public.qadr_api_add_transaction(auth.uid(), '{}')$$, 'or qadr_api_add_transaction');
+select pg_temp.fails($$select public.qadr_api_edit_transaction(auth.uid(), gen_random_uuid(), '{}')$$, 'or qadr_api_edit_transaction');
+insert into made select 'w', public.qadr_create_api_key('Writer', '{transactions}', null, 'add');
+select pg_temp.expect((select j->>'access' = 'add' from made where who = 'w'), 'a key can be made to add transactions');
 select pg_temp.as_user('0a');
 select pg_temp.expect((select count(*) = 10 from public.qadr_api_keys), 'nobody can turn off another person''s keys');
 
@@ -93,6 +101,8 @@ select pg_temp.expect(pg_temp.open('a')->>'status' = 'ok', 'it works again a min
 update public.qadr_api_keys set expires_at = now() where name = 'Tracker';
 select pg_temp.expect(pg_temp.open('a')->>'status' = 'expired', 'an ended key is refused');
 
+select pg_temp.expect(pg_temp.open('b')->>'access' = 'read' and pg_temp.open('w')->>'access' = 'add', 'a key only reads unless it was made to do more');
+
 -- Reads stay with their person ----------------------------------------------------------
 \set a '\'00000000-0000-0000-0000-00000000000a\''
 \set b '\'00000000-0000-0000-0000-00000000000b\''
@@ -119,6 +129,59 @@ select pg_temp.expect((select pg_temp.ids(p1) = 'a1,a2' and pg_temp.ids(p2) = 'a
 select pg_temp.expect((select p1->1 @> '{"amount":3673,"currency":"AED","to_amount":1000,"to_currency":"USD"}'
   and p2->1->>'household_amount' = '300' and p1::text not like '%private note%' from tx), 'both sides of a transfer and the shared part are given');
 select pg_temp.expect(pg_temp.ids(public.qadr_api_transactions(:b, '2026-06-01', '2026-06-30', null, null, 9)) = 'b1', 'B''s list has only B''s accounts');
+
+-- Adding ----------------------------------------------------------------------------------
+\set bank '20000000-0000-0000-0000-0000000000a1'
+create or replace function pg_temp.add(who uuid, extra jsonb) returns jsonb language sql as $$
+  select public.qadr_api_add_transaction(who, '{"type":"expense","date":"2026-06-05","amount":1250,
+    "account_id":"20000000-0000-0000-0000-0000000000a1","payee":"Market"}'::jsonb || extra) $$;
+create or replace function pg_temp.edit(id text, changes jsonb) returns jsonb language sql as $$
+  select public.qadr_api_edit_transaction('00000000-0000-0000-0000-00000000000a',
+    ('30000000-0000-0000-0000-0000000000' || id)::uuid, changes) $$;
+create or replace function pg_temp.n() returns bigint language sql as $$ select count(*) from public.qadr_transactions $$;
+select pg_temp.expect(pg_temp.add(:a, '{"id":"30000000-0000-0000-0000-0000000000c1","category_id":"40000000-0000-0000-0000-0000000000a1","notes":"n"}')
+  @> '{"status":"created","transaction":{"id":"30000000-0000-0000-0000-0000000000c1","amount":1250,"currency":"AED","payee":"Market"}}', 'a transaction is added');
+select pg_temp.expect((select t.user_id = :a and t.notes = 'n' and t.original_currency = 'AED' and t.original_amount = 1250 and t.fx_source = 'same_currency'
+  from public.qadr_transactions t where right(t.id::text, 2) = 'c1'), 'it is saved as the app would save it');
+create temp table before as select pg_temp.n() as n;
+select pg_temp.expect(pg_temp.add(:a, '{"id":"30000000-0000-0000-0000-0000000000c1","amount":9}') @> '{"status":"exists","transaction":{"amount":1250}}'
+  and pg_temp.n() = (select n from before), 'the same id again adds and changes nothing');
+select pg_temp.expect(pg_temp.add(:a, '{"id":"30000000-0000-0000-0000-0000000000b1"}') = '{"status":"id_taken"}', 'someone else''s id gives nothing away');
+select pg_temp.expect(pg_temp.add(:b, '{}')->>'status' = 'no_account', 'B can''t add to A''s account');
+select pg_temp.expect(pg_temp.add(:b, '{"account_id":"20000000-0000-0000-0000-0000000000a3"}')->>'status' = 'no_account', 'not even one shared with a home B can edit');
+select pg_temp.expect(pg_temp.add(:a, '{"type":"transfer","to_account_id":"20000000-0000-0000-0000-0000000000b1"}')->>'status' = 'no_to_account', 'or move money to B''s account');
+select pg_temp.expect(pg_temp.add(:c, '{"account_id":"20000000-0000-0000-0000-0000000000a1"}')->>'status' = 'no_account', 'a stranger can''t either');
+select pg_temp.expect(pg_temp.add(:a, '{"category_id":"40000000-0000-0000-0000-0000000000b1"}')->>'status' = 'no_category', 'a category must be one''s own');
+select pg_temp.expect(pg_temp.add(:a, '{"type":"transfer","to_account_id":"20000000-0000-0000-0000-0000000000a2"}')->>'status' = 'needs_to_amount', 'two currencies need two amounts');
+select pg_temp.expect(pg_temp.add(:a, '{"type":"transfer","to_account_id":"20000000-0000-0000-0000-0000000000a3","to_amount":5}')->>'status' = 'same_currency', 'one currency needs one');
+select pg_temp.expect(pg_temp.add(:a, '{"type":"gift"}')->>'status' = 'refused', 'the table''s own rules still apply');
+select pg_temp.expect(pg_temp.n() = (select n from before), 'none of those saved anything');
+select pg_temp.expect(pg_temp.add(:a, '{"id":"30000000-0000-0000-0000-0000000000c2","type":"transfer","amount":3673,"to_amount":1000,"to_account_id":"20000000-0000-0000-0000-0000000000a2"}')
+  @> '{"status":"created","transaction":{"to_amount":1000,"to_currency":"USD"}}', 'a transfer between currencies is added');
+update public.qadr_categories set share_mode = 'always', share_household_id = :home, share_percent = 50 where user_id = :a;
+select pg_temp.expect(pg_temp.add(:a, '{"id":"30000000-0000-0000-0000-0000000000c3","category_id":"40000000-0000-0000-0000-0000000000a1"}')
+  #>> '{transaction,household_amount}' = '625', 'a category that shares with a home still does');
+
+-- Editing ---------------------------------------------------------------------------------
+select pg_temp.expect(pg_temp.edit('c1', '{"amount":2000,"payee":"Shop","date":"2026-06-06"}')
+  @> '{"status":"ok","transaction":{"amount":2000,"payee":"Shop","date":"2026-06-06","category_id":"40000000-0000-0000-0000-0000000000a1"}}', 'only the given fields change');
+select pg_temp.expect((select notes = 'n' and original_amount = 2000 from public.qadr_transactions where right(id::text, 2) = 'c1'), 'the rest stays in step');
+select pg_temp.expect(pg_temp.edit('c1', '{"category_id":null}') @> '{"transaction":{"category_id":null}}', 'a category can be cleared');
+select pg_temp.expect(pg_temp.edit('b1', '{"amount":1}') = '{"status":"not_found"}', 'B''s transaction isn''t found for A');
+select pg_temp.expect(public.qadr_api_edit_transaction(:b, '30000000-0000-0000-0000-0000000000a3', '{"amount":1}') = '{"status":"not_found"}',
+  'B can''t edit what A shares with their home');
+select pg_temp.expect(pg_temp.edit('a4', '{"amount":1}')->>'status' = 'shared' and pg_temp.edit('a4', '{"payee":"Cab"}')->>'status' = 'ok', 'a shared amount is left to the app');
+select pg_temp.expect((select payee = 'Cab' and amount = 300 from public.qadr_household_expenses where right(transaction_id::text, 2) = 'a4'), 'and the home sees the new payee');
+select pg_temp.expect(pg_temp.edit('c2', '{"amount":7346}')->>'status' = 'needs_to_amount'
+  and pg_temp.edit('c2', '{"amount":7346,"to_amount":2000}') @> '{"status":"ok","transaction":{"amount":7346,"to_amount":2000}}', 'both sides of a transfer change together');
+select pg_temp.expect(pg_temp.edit('c2', '{"category_id":"40000000-0000-0000-0000-0000000000a1"}')->>'status' = 'transfer_category', 'a transfer gets no category');
+select pg_temp.as_user('0a');
+update public.qadr_transactions set splits = '[{"category_id":null,"amount":2000}]' where right(id::text, 2) = 'c1';
+select pg_temp.expect(pg_temp.edit('c1', '{"amount":5}')->>'status' = 'split' and pg_temp.edit('c1', '{"category_id":null}')->>'status' = 'split', 'a split is left to the app');
+update public.qadr_transactions set splits = '[]', original_currency = 'USD', original_amount = 545, fx_rate = 3.67, fx_source = 'bank_sms' where right(id::text, 2) = 'c1';
+select pg_temp.expect(pg_temp.edit('c1', '{"amount":5}')->>'status' = 'foreign', 'and so is an amount from another currency');
+delete from public.qadr_transactions where right(id::text, 2) = 'c1';
+select pg_temp.expect(pg_temp.add(:a, '{"id":"30000000-0000-0000-0000-0000000000c1"}') = '{"status":"deleted"}', 'a deleted transaction doesn''t come back');
 
 -- Leaving and deleting --------------------------------------------------------------------
 delete from public.qadr_household_members where user_id = :b;

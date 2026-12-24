@@ -1,18 +1,18 @@
 import { useCallback, useEffect, useState } from "react";
 import { Copy, KeyRound, Plus, Trash2 } from "lucide-react";
 import { Button, Checkbox, TextField } from "@silsilalabs/ui";
-import { API_SCOPE_CHOICES, type ApiKeyInfo, type ApiKeysBackend } from "./apiKeys";
+import { API_ACCESS_CHOICES, API_SCOPE_CHOICES, type ApiKeyInfo, type ApiKeysBackend } from "./apiKeys";
 import { MissingCollectionError } from "./backendTypes";
 import { formatDate } from "./dates";
 import { confirmDialog } from "./dialogStore";
 import { errorMessage, uaeToday } from "./domain";
 import { translateText as uiText } from "./i18n";
-import type { ApiScope } from "./publicApi";
+import type { ApiAccess, ApiScope } from "./publicApi";
 import { SelectField } from "./ui/SelectField";
 
 const day = (iso: string) => formatDate(uaeToday(new Date(iso)));
 
-/** Settings > API keys: let a person's other programs read their data. */
+/** Settings > API keys: let a person's other programs read their data and add transactions. */
 export function ApiKeysSettings({
   api,
   signedIn,
@@ -28,6 +28,7 @@ export function ApiKeysSettings({
   const [formOpen, setFormOpen] = useState(false);
   const [name, setName] = useState("");
   const [scopes, setScopes] = useState<ApiScope[]>([]);
+  const [access, setAccess] = useState<ApiAccess>("read");
   const [expires, setExpires] = useState("0");
   const [made, setMade] = useState<{ id: string; key: string } | null>(null);
   const [copied, setCopied] = useState("");
@@ -48,6 +49,12 @@ export function ApiKeysSettings({
     void load();
   }, [load]);
 
+  function chooseAccess(next: ApiAccess) {
+    setAccess(next);
+    // Adding and editing answer with the transaction, so they need to read them.
+    if (next !== "read") setScopes((list) => (list.includes("transactions") ? list : [...list, "transactions"]));
+  }
+
   async function create() {
     if (!api || busy) return;
     if (!name.trim() || !scopes.length) {
@@ -57,12 +64,13 @@ export function ApiKeysSettings({
     setBusy(true);
     setError("");
     try {
-      const result = await api.create({ name: name.trim(), scopes, expiresDays: Number(expires) || null });
+      const result = await api.create({ name: name.trim(), scopes, access, expiresDays: Number(expires) || null });
       setMade({ id: result.info.id, key: result.key });
       setKeys((list) => [result.info, ...(list ?? [])]);
       setFormOpen(false);
       setName("");
       setScopes([]);
+      setAccess("read");
       setExpires("0");
     } catch (e) {
       setError(errorMessage(e));
@@ -75,7 +83,7 @@ export function ApiKeysSettings({
     if (!api || busy) return;
     const ok = await confirmDialog({
       title: uiText("Turn off this key?"),
-      message: uiText("Anything using {name} stops getting your data at once. What it already has stays there.").replace("{name}", () => key.name),
+      message: uiText("Anything using {name} stops working at once. What it already read or added stays.").replace("{name}", () => key.name),
       confirmLabel: uiText("Turn off"),
       cancelLabel: uiText("Cancel"),
       tone: "danger",
@@ -117,7 +125,7 @@ export function ApiKeysSettings({
           <KeyRound size={15} /> {uiText("API keys")}
         </h3>
         <p className="muted small">
-          {uiText("Let your own programs read your data from {app}. A key can only read what you choose, and can never change anything.")}
+          {uiText("Let your own programs read your data from {app}, or add transactions to it. Each key can only do what you choose, and none can delete anything.")}
         </p>
       </div>
 
@@ -131,7 +139,7 @@ export function ApiKeysSettings({
             <div className="data-backup-preview" role="status">
               <b>{uiText("Copy your new key now. It won't be shown again.")}</b>
               {copyField("key", uiText("New API key"), made.key)}
-              <p className="muted small">{uiText("Anyone with this key can read what you chose, so keep it like a password.")}</p>
+              <p className="muted small">{uiText("Anyone with this key can do what you chose, so keep it like a password.")}</p>
               <div className="data-backup-actions">
                 <Button variant="secondary" type="button" onClick={() => setMade(null)}>
                   {uiText("Done")}
@@ -144,6 +152,9 @@ export function ApiKeysSettings({
             <div className="security-row" key={key.id}>
               <div>
                 <b>{key.name}</b> <span className="muted small" dir="ltr">{key.key_preview}</span>
+                <p className="muted small">
+                  {uiText(API_ACCESS_CHOICES.find((c) => c.access === key.access)!.label)}
+                </p>
                 <p className="muted small">
                   {key.scopes
                     .map((s) => uiText(API_SCOPE_CHOICES.find((c) => c.scope === s)?.label ?? s))
@@ -189,12 +200,22 @@ export function ApiKeysSettings({
                 autoComplete="off"
                 onChange={(e) => setName(e.target.value)}
               />
+              <SelectField
+                label={uiText("What it can do")}
+                value={access}
+                onChange={(e) => chooseAccess(e.target.value as ApiAccess)}
+              >
+                {API_ACCESS_CHOICES.map((choice) => (
+                  <option key={choice.access} value={choice.access}>{uiText(choice.label)}</option>
+                ))}
+              </SelectField>
               <div role="group" aria-label={uiText("What it can read")} className="data-backup-restore">
                 <b className="small">{uiText("What it can read")}</b>
                 {API_SCOPE_CHOICES.map((choice) => (
                   <Checkbox
                     key={choice.scope}
                     isSelected={scopes.includes(choice.scope)}
+                    isDisabled={choice.scope === "transactions" && access !== "read"}
                     onChange={(on) =>
                       setScopes((list) => (on ? [...list, choice.scope] : list.filter((s) => s !== choice.scope)))}
                     label={`${uiText(choice.label)}: ${uiText(choice.hint)}`}

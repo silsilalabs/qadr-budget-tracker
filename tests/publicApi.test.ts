@@ -9,6 +9,7 @@ import {
   type ApiLedger,
   type ApiNetWorth,
   type ApiTransactionRow,
+  type ApiWriteResult,
   type OpenKey,
   type RateNeed,
 } from "../src/publicApi.ts";
@@ -36,13 +37,22 @@ const ledger = (transactions: Transaction[], accounts = [account("bank")], extra
 
 const usd: RateLookupFn = (from) => (from === "USD" ? { rate: 3.6725, estimated: true } : { rate: null, estimated: true });
 
+const BANK = "20000000-0000-4000-8000-000000000001";
+const SAVINGS = "20000000-0000-4000-8000-000000000002";
+const FOOD = "40000000-0000-4000-8000-000000000001";
+const ID = "30000000-0000-4000-8000-00000000000a";
+const ROW: ApiTransactionRow = { id: ID, date: "2026-03-05", type: "expense", amount: 1250, currency: "AED", payee: "Example Market",
+  account_id: BANK, to_account_id: null, to_amount: null, to_currency: null, category_id: "food", splits: [], household_amount: 0 };
+
 function setup(options: {
   key?: OpenKey;
   scopes?: string[];
+  access?: string;
   ledger?: ApiLedger;
   home?: ApiLedger | null;
   netWorth?: ApiNetWorth;
   rows?: ApiTransactionRow[];
+  written?: ApiWriteResult;
 } = {}) {
   const calls: unknown[][] = [];
   const needs: RateNeed[] = [];
@@ -57,7 +67,8 @@ function setup(options: {
       async open(hash) {
         calls.push(["open", hash]);
         return options.key ?? { status: "ok", user_id: ME, name: "Tracker", expires_at: null,
-          scopes: options.scopes ?? ["days", "net_worth", "accounts", "transactions", "household"] };
+          scopes: options.scopes ?? ["days", "net_worth", "accounts", "transactions", "household"],
+          ...(options.access ? { access: options.access } : {}) };
       },
       async households(...args) {
         calls.push(["households", ...args]);
@@ -79,13 +90,24 @@ function setup(options: {
           .filter((r) => !after || `${r.date}${r.id}` > `${after.date}${after.id}`)
           .slice(0, limit);
       },
+      async addTransaction(...args) {
+        calls.push(["add", ...args]);
+        return options.written ?? { status: "created", transaction: ROW };
+      },
+      async editTransaction(...args) {
+        calls.push(["edit", ...args]);
+        return options.written ?? { status: "ok", transaction: ROW };
+      },
     },
   };
   const get = async (address: string, authorization: string | null = `Bearer ${KEY}`, method = "GET") => {
     const url = new URL(address, "https://example.test");
     return (await handleApiRequest({ method, path: url.pathname, params: url.searchParams, authorization }, ctx)) as { status: number; body: any; headers?: Record<string, string> };
   };
-  return { get, calls, needs };
+  const send = async (method: string, path: string, body: unknown) =>
+    (await handleApiRequest({ method, path, params: new URLSearchParams(), authorization: `Bearer ${KEY}`,
+      body: async () => (typeof body === "string" ? body : JSON.stringify(body)) }, ctx)) as { status: number; body: any; headers?: Record<string, string> };
+  return { get, send, calls, needs };
 }
 
 test("a request needs a working key", async () => {
@@ -107,9 +129,11 @@ test("a request needs a working key", async () => {
   assert.deepEqual(ok.calls[0], ["open", `hash of ${KEY}`], "only the key's hash is looked up");
 });
 
-test("the API is read-only", async () => {
+test("each address takes only its own methods, and nothing can be deleted", async () => {
   const s = setup();
   for (const method of ["POST", "PUT", "PATCH", "DELETE"]) assert.equal((await s.get("/v1/me", `Bearer ${KEY}`, method)).status, 405);
+  for (const method of ["PUT", "PATCH", "DELETE"]) assert.equal((await s.get("/v1/transactions", `Bearer ${KEY}`, method)).status, 405);
+  for (const method of ["GET", "POST", "DELETE"]) assert.equal((await s.get(`/v1/transactions/${ID}`, `Bearer ${KEY}`, method)).status, 405);
   assert.deepEqual(s.calls, []);
 });
 
@@ -118,7 +142,6 @@ test("each address needs its own permission", async () => {
   const addresses = {
     days: `/v1/days?${range}`,
     net_worth: `/v1/net-worth?${range}`,
-    accounts: "/v1/accounts",
     transactions: `/v1/transactions?${range}`,
     household: `/v1/days?${range}&household=${HOME}`,
   };
@@ -143,7 +166,7 @@ test("every read is for the key's owner", async () => {
 
 test("me says what the key can do, and lists households only with that permission", async () => {
   const full = (await setup().get("/v1/me")).body;
-  assert.deepEqual(full.key, { name: "Tracker", permissions: ["days", "net_worth", "accounts", "transactions", "household"], expires_at: null });
+  assert.deepEqual(full.key, { name: "Tracker", permissions: ["days", "net_worth", "accounts", "transactions", "household"], access: "read", expires_at: null });
   assert.equal(full.currency, "AED");
   assert.equal(full.decimals, 2);
   assert.deepEqual(full.households, [{ id: HOME, name: "Home" }]);
@@ -297,3 +320,83 @@ test("other addresses don't exist", async () => {
   assert.equal((await setup().get("/")).status, 404);
 });
 
+
+test("accounts come without balances when the key can only read transactions", async () => {
+  const s = setup({ ledger: WORTH, scopes: ["transactions"] });
+  const { body } = await s.get("/v1/accounts");
+  assert.equal("as_of" in body, false);
+  assert.deepEqual(body.accounts[0], { id: "bank", name: "bank", type: "current", currency: "AED", decimals: 2, off_budget: false, is_loan: false });
+  assert.equal((await setup({ scopes: ["days"] }).get("/v1/accounts")).status, 403);
+  assert.equal((await setup({ scopes: ["accounts"], ledger: WORTH }).get("/v1/accounts")).body.accounts.length, WORTH.accounts.length);
+});
+
+test("categories list those a transaction can use", async () => {
+  assert.deepEqual((await setup().get("/v1/categories")).body.categories, [{ id: "food", name: "Food" }, { id: "fun", name: "Fun" }]);
+  assert.equal((await setup({ scopes: ["days", "accounts"] }).get("/v1/categories")).status, 403);
+});
+
+const ADD = { type: "expense", date: "2026-03-05", amount: 1250, account_id: BANK };
+
+test("the access level decides whether a key can add or edit", async () => {
+  const tries = async (options: Parameters<typeof setup>[0]) => {
+    const s = setup(options);
+    const statuses = [(await s.send("POST", "/v1/transactions", ADD)).status, (await s.send("PATCH", `/v1/transactions/${ID}`, { amount: 1 })).status];
+    return { statuses, wrote: s.calls.filter(([name]) => name === "add" || name === "edit").length };
+  };
+  assert.deepEqual(await tries({ access: "read" }), { statuses: [403, 403], wrote: 0 });
+  assert.deepEqual(await tries({}), { statuses: [403, 403], wrote: 0 }, "a key without a level only reads");
+  assert.deepEqual(await tries({ access: "admin" }), { statuses: [403, 403], wrote: 0 }, "so does an unknown level");
+  assert.deepEqual(await tries({ access: "add" }), { statuses: [201, 403], wrote: 1 });
+  assert.deepEqual(await tries({ access: "edit" }), { statuses: [201, 200], wrote: 2 });
+  assert.deepEqual(await tries({ access: "edit", scopes: ["days"] }), { statuses: [403, 403], wrote: 0 }, "not without the transactions permission");
+  assert.deepEqual(await tries({ access: "edit", key: { status: "expired" } }), { statuses: [401, 401], wrote: 0 });
+});
+
+test("adding sends a clean transaction for the key's owner and answers with it", async () => {
+  const s = setup({ access: "add" });
+  const reply = await s.send("POST", "/v1/transactions", { ...ADD, id: ID.toUpperCase(), payee: "  Example Market ", category_id: FOOD, notes: "weekly" });
+  assert.equal(reply.status, 201);
+  assert.deepEqual(reply.body.transaction.categories, [{ id: "food", name: "Food", amount: 1250 }]);
+  assert.deepEqual(s.calls.find(([name]) => name === "add"), ["add", ME, { id: ID, type: "expense", date: "2026-03-05", amount: 1250, to_amount: null,
+    account_id: BANK, to_account_id: null, category_id: FOOD, payee: "Example Market", notes: "weekly" }]);
+  const again = await setup({ access: "add", written: { status: "exists", transaction: ROW } }).send("POST", "/v1/transactions", { ...ADD, id: ID });
+  assert.equal(again.status, 200, "sending it again isn't an error, and adds nothing");
+  const move = { type: "transfer", date: "2026-03-05", amount: 3673, to_amount: 1000, account_id: BANK, to_account_id: SAVINGS };
+  assert.equal((await s.send("POST", "/v1/transactions", move)).status, 201);
+});
+
+test("anything wrong with a new transaction is refused before it is saved", async () => {
+  const s = setup({ access: "edit" });
+  const wrong: unknown[] = [
+    "", "nope", "[]", "null", { ...ADD, type: "gift" }, { ...ADD, amount: 0 }, { ...ADD, amount: -5 }, { ...ADD, amount: 12.5 }, { ...ADD, amount: "1250" },
+    { ...ADD, amount: 100_000_000_001 }, { ...ADD, date: "2026-02-30" }, { ...ADD, date: "2026-04-01" }, { ...ADD, date: undefined }, { ...ADD, account_id: "bank" },
+    { ...ADD, account_id: undefined }, { ...ADD, id: "1" }, { ...ADD, payee: 5 }, { ...ADD, payee: "x".repeat(121) }, { ...ADD, payee: "a\0b" }, { ...ADD, notes: "x".repeat(501) },
+    { ...ADD, category: FOOD }, { ...ADD, user_id: ME }, { ...ADD, to_account_id: SAVINGS }, { ...ADD, to_amount: 5 },
+    { ...ADD, type: "transfer" }, { ...ADD, type: "transfer", to_account_id: BANK }, { ...ADD, type: "transfer", to_account_id: SAVINGS, category_id: FOOD },
+    JSON.stringify({ ...ADD, notes: "" }) + " ".repeat(10_000),
+  ];
+  for (const body of wrong) {
+    const reply = await s.send("POST", "/v1/transactions", body);
+    assert.equal(reply.status, 400, JSON.stringify(body)?.slice(0, 200));
+    assert.equal(reply.body.error.code, "bad_request");
+  }
+  assert.equal(s.calls.some(([name]) => name === "add"), false);
+});
+
+test("editing sends only the fields given", async () => {
+  const s = setup({ access: "edit" });
+  assert.equal((await s.send("PATCH", `/v1/transactions/${ID}`, { payee: " New name ", category_id: null })).status, 200);
+  assert.deepEqual(s.calls.find(([name]) => name === "edit"), ["edit", ME, ID, { payee: "New name", category_id: null }]);
+  for (const body of [{}, { amount: null }, { date: null }, { payee: null }, { type: "income" }, { account_id: BANK }, { notes: "x" }, { date: "2026-04-01" }])
+    assert.equal((await s.send("PATCH", `/v1/transactions/${ID}`, body)).status, 400, JSON.stringify(body));
+  assert.equal((await s.send("PATCH", "/v1/transactions/x", { amount: 1 })).status, 404);
+  assert.equal(s.calls.filter(([name]) => name === "edit").length, 1);
+});
+
+test("a change the database refuses says why", async () => {
+  for (const [status, http, code] of [["not_found", 404, "not_found"], ["no_account", 400, "bad_request"], ["needs_to_amount", 400, "bad_request"], ["deleted", 409, "deleted"],
+    ["id_taken", 409, "id_taken"], ["shared", 409, "change_in_app"], ["something new", 409, "change_in_app"]] as const) {
+    const reply = await setup({ access: "edit", written: { status } }).send("PATCH", `/v1/transactions/${ID}`, { amount: 1 });
+    assert.deepEqual([reply.status, reply.body.error.code], [http, code], status);
+  }
+});

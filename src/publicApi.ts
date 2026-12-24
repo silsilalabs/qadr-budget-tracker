@@ -1,4 +1,4 @@
-// The read-only API behind people's own API keys (docs/api.md). The `api` Edge Function
+// The API behind people's own API keys (docs/api.md). The `api` Edge Function
 // supplies the store and the exchange rates; everything here is plain logic, and the totals
 // come from the same functions the app's pages use, so both show the same numbers.
 //
@@ -43,6 +43,12 @@ import { scopeLedger } from "./scope.ts";
 export const API_SCOPES = ["days", "net_worth", "accounts", "transactions", "household"] as const;
 export type ApiScope = (typeof API_SCOPES)[number];
 
+/** What a key may do with transactions. Each level includes the ones before it. */
+export const API_ACCESS = ["read", "add", "edit"] as const;
+export type ApiAccess = (typeof API_ACCESS)[number];
+
+export const MAX_AMOUNT = 100_000_000_000;
+export const MAX_BODY_CHARS = 10_000;
 export const MAX_RANGE_DAYS = 366;
 export const DEFAULT_PAGE = 100;
 export const MAX_PAGE = 500;
@@ -52,6 +58,7 @@ export interface OpenKey {
   user_id?: string;
   name?: string;
   scopes?: string[];
+  access?: string;
   expires_at?: string | null;
 }
 
@@ -85,7 +92,30 @@ export interface ApiTransactionRow {
   household_amount: number;
 }
 
-/** Every read takes the key owner's id; the database functions keep to that person. */
+export interface NewApiTransaction {
+  id: string | null;
+  type: Transaction["type"];
+  date: string;
+  amount: number;
+  to_amount: number | null;
+  account_id: string;
+  to_account_id: string | null;
+  category_id: string | null;
+  payee: string;
+  notes: string;
+}
+
+export type ApiTransactionChanges = Partial<
+  Pick<NewApiTransaction, "date" | "amount" | "to_amount" | "category_id" | "payee">
+>;
+
+export interface ApiWriteResult {
+  /** "created", "exists" or "ok", or why nothing was saved (a key of WRITE_PROBLEMS). */
+  status: string;
+  transaction?: ApiTransactionRow;
+}
+
+/** Everything here takes the key owner's id; the database functions keep to that person. */
 export interface ApiStore {
   open(keyHash: string): Promise<OpenKey>;
   households(userId: string): Promise<{ id: string; name: string }[]>;
@@ -102,6 +132,8 @@ export interface ApiStore {
     after: { date: string; id: string } | null,
     limit: number,
   ): Promise<ApiTransactionRow[]>;
+  addTransaction(userId: string, value: NewApiTransaction): Promise<ApiWriteResult>;
+  editTransaction(userId: string, id: string, changes: ApiTransactionChanges): Promise<ApiWriteResult>;
 }
 
 export interface RateNeed {
@@ -370,7 +402,100 @@ function transactionBody(row: ApiTransactionRow, names: Map<string, string>): Re
   };
 }
 
-async function answer(request: ApiRequest, ctx: ApiContext): Promise<Record<string, unknown>> {
+/** Why the database didn't save a transaction. */
+const WRITE_PROBLEMS: Record<string, [status: number, code: string, message: string]> = {
+  no_account: [400, "bad_request", "account_id must be one of your own accounts. See /v1/accounts."],
+  no_to_account: [400, "bad_request", "to_account_id must be one of your own accounts. See /v1/accounts."],
+  no_category: [400, "bad_request", "category_id must be one of the categories in /v1/categories."],
+  needs_to_amount: [400, "bad_request", "These accounts have different currencies, so send to_amount too: what arrives, in the receiving account's currency."],
+  same_currency: [400, "bad_request", "to_amount is only for a transfer between accounts with different currencies."],
+  transfer_category: [400, "bad_request", "A transfer doesn't have a category."],
+  not_found: [404, "not_found", "There is no transaction with that id on your own accounts."],
+  id_taken: [409, "id_taken", "That id is already in use. Choose a new random one."],
+  deleted: [409, "deleted", "A transaction with that id was deleted, so it isn't added again."],
+  split: [409, "change_in_app", "This transaction is split between categories. Change its amount or category in the app."],
+  shared: [409, "change_in_app", "This expense is shared with a household. Change its amount in the app."],
+  foreign: [409, "change_in_app", "This amount comes from another currency. Change it in the app."],
+  refused: [409, "change_in_app", "This change can't be made through the API. Make it in the app."],
+};
+
+const ADD_FIELDS = ["id", "type", "date", "amount", "to_amount", "account_id", "to_account_id", "category_id", "payee", "notes"];
+const EDIT_FIELDS = ["date", "amount", "to_amount", "category_id", "payee"];
+
+async function readFields(request: ApiRequest, allowed: string[]): Promise<Record<string, unknown>> {
+  const text = (await request.body?.()) ?? "";
+  if (text.length > MAX_BODY_CHARS) throw bad("The request is too long. Send one transaction at a time.");
+  let value: unknown;
+  try {
+    value = JSON.parse(text);
+  } catch {
+    throw bad("Send one transaction as JSON.");
+  }
+  if (!value || typeof value !== "object" || Array.isArray(value)) throw bad("Send one transaction as a JSON object.");
+  // A misspelled field would otherwise be lost without anyone noticing.
+  const unknown = Object.keys(value).find((name) => !allowed.includes(name));
+  if (unknown !== undefined) throw bad(`"${unknown.slice(0, 40)}" can't be set here. The fields are ${allowed.join(", ")}.`);
+  return value as Record<string, unknown>;
+}
+
+function readAmount(value: unknown, field: string): number {
+  if (typeof value !== "number" || !Number.isInteger(value) || value < 1 || value > MAX_AMOUNT)
+    throw bad(`${field} must be a whole number above zero, in minor units: 12.50 is 1250.`);
+  return value;
+}
+
+function readDay(value: unknown, today: string): string {
+  if (typeof value !== "string" || !isIsoCalendarDate(value) || value < "1970-01-01" || value > today)
+    throw bad("date must be a day like 2026-01-31, today or earlier.");
+  return value;
+}
+
+function readId(value: unknown, field: string): string {
+  if (typeof value !== "string" || !UUID.test(value)) throw bad(`${field} must be an id.`);
+  return value.toLowerCase();
+}
+
+function readText(value: unknown, field: string, max: number): string {
+  if (typeof value !== "string" || value.includes("\0") || value.trim().length > max)
+    throw bad(`${field} must be text of up to ${max} characters.`);
+  return value.trim();
+}
+
+function readNewTransaction(fields: Record<string, unknown>, today: string): NewApiTransaction {
+  const { type } = fields;
+  if (type !== "expense" && type !== "income" && type !== "transfer") throw bad("type must be expense, income or transfer.");
+  const transfer = type === "transfer";
+  if (!transfer && (fields.to_account_id != null || fields.to_amount != null))
+    throw bad("Only a transfer has to_account_id and to_amount.");
+  if (transfer && fields.category_id != null) throw bad("A transfer doesn't have a category.");
+  const value: NewApiTransaction = {
+    id: fields.id == null ? null : readId(fields.id, "id"),
+    type,
+    date: readDay(fields.date, today),
+    amount: readAmount(fields.amount, "amount"),
+    to_amount: fields.to_amount == null ? null : readAmount(fields.to_amount, "to_amount"),
+    account_id: readId(fields.account_id, "account_id"),
+    to_account_id: transfer ? readId(fields.to_account_id, "to_account_id") : null,
+    category_id: fields.category_id == null ? null : readId(fields.category_id, "category_id"),
+    payee: fields.payee == null ? "" : readText(fields.payee, "payee", 120),
+    notes: fields.notes == null ? "" : readText(fields.notes, "notes", 500),
+  };
+  if (value.to_account_id === value.account_id) throw bad("A transfer needs two different accounts.");
+  return value;
+}
+
+function readChanges(fields: Record<string, unknown>, today: string): ApiTransactionChanges {
+  const changes: ApiTransactionChanges = {};
+  if ("date" in fields) changes.date = readDay(fields.date, today);
+  if ("amount" in fields) changes.amount = readAmount(fields.amount, "amount");
+  if ("to_amount" in fields) changes.to_amount = readAmount(fields.to_amount, "to_amount");
+  if ("payee" in fields) changes.payee = readText(fields.payee, "payee", 120);
+  if ("category_id" in fields) changes.category_id = fields.category_id === null ? null : readId(fields.category_id, "category_id");
+  if (!Object.keys(changes).length) throw bad(`Send at least one field to change: ${EDIT_FIELDS.join(", ")}.`);
+  return changes;
+}
+
+async function answer(request: ApiRequest, ctx: ApiContext): Promise<ApiReply> {
   const { store, today } = ctx;
   const key = /^Bearer\s+(\S+)$/i.exec(request.authorization ?? "")?.[1];
   if (!key) throw new ApiError(401, "missing_key", "Send your API key in the Authorization header, as Bearer <key>.");
@@ -387,6 +512,12 @@ async function answer(request: ApiRequest, ctx: ApiContext): Promise<Record<stri
     if (!scopes.includes(scope))
       throw new ApiError(403, "missing_permission", `This API key doesn't have the "${scope}" permission.`);
   };
+  const access = API_ACCESS.find((level) => level === opened.access) ?? "read";
+  const needAccess = (level: ApiAccess) => {
+    need("transactions");
+    if (API_ACCESS.indexOf(access) < API_ACCESS.indexOf(level))
+      throw new ApiError(403, "missing_permission", `This API key can't ${level} transactions.`);
+  };
   const { params } = request;
   const money = (code: string) => {
     const currency = normalizeCurrencyCode(code);
@@ -397,80 +528,119 @@ async function answer(request: ApiRequest, ctx: ApiContext): Promise<Record<stri
     if (!data) throw new Error("No ledger for the key's owner.");
     return withoutEmptyFields(data);
   };
+  const written = async (result: ApiWriteResult): Promise<ApiReply> => {
+    if (!result.transaction) throw new ApiError(...(WRITE_PROBLEMS[result.status] ?? WRITE_PROBLEMS.refused));
+    const { categories } = await own({ from: today, to: today });
+    return {
+      status: result.status === "created" ? 201 : 200,
+      body: { transaction: transactionBody(result.transaction, new Map(categories.map((c) => [c.id, c.name]))) },
+    };
+  };
 
-  switch (request.path) {
-    case "/v1/me": {
-      const data = await own({ from: today, to: today });
-      return {
-        key: { name: opened.name ?? "", permissions: scopes, expires_at: opened.expires_at ?? null },
-        ...money(data.currency),
-        today,
-        ...(scopes.includes("household") ? { households: await store.households(userId) } : {}),
-      };
+  if (request.method === "POST") {
+    needAccess("add");
+    return written(await store.addTransaction(userId, readNewTransaction(await readFields(request, ADD_FIELDS), today)));
+  }
+  if (request.method === "PATCH") {
+    needAccess("edit");
+    const id = request.path.slice(ONE_TRANSACTION.length);
+    if (!UUID.test(id)) throw new ApiError(...WRITE_PROBLEMS.not_found);
+    return written(await store.editTransaction(userId, id.toLowerCase(), readChanges(await readFields(request, EDIT_FIELDS), today)));
+  }
+  return { status: 200, body: await read() };
+
+  async function read(): Promise<Record<string, unknown>> {
+    switch (request.path) {
+      case "/v1/me": {
+        const data = await own({ from: today, to: today });
+        return {
+          key: { name: opened.name ?? "", permissions: scopes, access, expires_at: opened.expires_at ?? null },
+          ...money(data.currency),
+          today,
+          ...(scopes.includes("household") ? { households: await store.households(userId) } : {}),
+        };
+      }
+      case "/v1/days": {
+        const household = params.get("household");
+        need(household === null ? "days" : "household");
+        const range = readRange(params, today);
+        if (household !== null && !UUID.test(household)) throw bad("household must be an id from /v1/me.");
+        const shared = household === null ? null : await store.ledger(userId, household, range);
+        if (household !== null && !shared) throw new ApiError(404, "not_found", "You aren't in a household with that id.");
+        const data = shared ? withoutEmptyFields(shared) : await own(range);
+        const currency = money(data.currency);
+        return {
+          ...currency,
+          ...range,
+          ...(household ? { household } : {}),
+          days: await dailyTotals(data, range, currency.currency, userId, household, ctx.rates),
+        };
+      }
+      case "/v1/net-worth": {
+        need("net_worth");
+        const range = readRange(params, today);
+        const [data, planning] = await Promise.all([own(null), store.netWorth(userId)]);
+        const currency = money(data.currency);
+        return { ...currency, ...range, days: await dailyNetWorth(data, planning, range, today, currency.currency, ctx.rates) };
+      }
+      case "/v1/accounts": {
+        // Programs that add transactions need the ids; the balances have their own permission.
+        const balances = scopes.includes("accounts");
+        if (!balances) need("transactions");
+        const data = await own(balances ? null : { from: today, to: today });
+        return {
+          ...(balances ? { as_of: today } : {}),
+          accounts: data.accounts.map((a) => ({
+            id: a.id,
+            name: a.name,
+            type: a.type,
+            ...money(a.currency ?? data.currency),
+            ...(balances ? { balance: accountBalanceAsOf(a, data.transactions, today) } : {}),
+            off_budget: a.off_budget === true,
+            is_loan: a.is_loan === true,
+          })),
+        };
+      }
+      case "/v1/categories": {
+        need("transactions");
+        const data = await own({ from: today, to: today });
+        return {
+          // A household's own categories can't be used on a personal account through the API.
+          categories: data.categories
+            .filter((c) => !c.household_owned)
+            .map((c) => ({ id: c.id, name: c.name }))
+            .sort((a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id)),
+        };
+      }
+      case "/v1/transactions": {
+        need("transactions");
+        const range = readRange(params, today);
+        const asked = params.get("limit");
+        const limit = asked === null ? DEFAULT_PAGE : Number(asked);
+        if (!Number.isInteger(limit) || limit < 1 || limit > MAX_PAGE) throw bad(`limit must be from 1 to ${MAX_PAGE}.`);
+        const after = decodeCursor(params.get("cursor"));
+        // One extra row says whether there is another page.
+        const [rows, data] = await Promise.all([
+          store.transactions(userId, range, after, limit + 1),
+          own({ from: today, to: today }),
+        ]);
+        const page = rows.slice(0, limit);
+        const names = new Map(data.categories.map((c) => [c.id, c.name]));
+        return {
+          ...range,
+          transactions: page.map((row) => transactionBody(row, names)),
+          next_cursor: rows.length > limit ? encodeCursor(page[page.length - 1]) : null,
+        };
+      }
+      default:
+        throw new ApiError(404, "not_found", "There is nothing at this address.");
     }
-    case "/v1/days": {
-      const household = params.get("household");
-      need(household === null ? "days" : "household");
-      const range = readRange(params, today);
-      if (household !== null && !UUID.test(household)) throw bad("household must be an id from /v1/me.");
-      const shared = household === null ? null : await store.ledger(userId, household, range);
-      if (household !== null && !shared) throw new ApiError(404, "not_found", "You aren't in a household with that id.");
-      const data = shared ? withoutEmptyFields(shared) : await own(range);
-      const currency = money(data.currency);
-      return {
-        ...currency,
-        ...range,
-        ...(household ? { household } : {}),
-        days: await dailyTotals(data, range, currency.currency, userId, household, ctx.rates),
-      };
-    }
-    case "/v1/net-worth": {
-      need("net_worth");
-      const range = readRange(params, today);
-      const [data, planning] = await Promise.all([own(null), store.netWorth(userId)]);
-      const currency = money(data.currency);
-      return { ...currency, ...range, days: await dailyNetWorth(data, planning, range, today, currency.currency, ctx.rates) };
-    }
-    case "/v1/accounts": {
-      need("accounts");
-      const data = await own(null);
-      return {
-        as_of: today,
-        accounts: data.accounts.map((a) => ({
-          id: a.id,
-          name: a.name,
-          type: a.type,
-          ...money(a.currency ?? data.currency),
-          balance: accountBalanceAsOf(a, data.transactions, today),
-          off_budget: a.off_budget === true,
-          is_loan: a.is_loan === true,
-        })),
-      };
-    }
-    case "/v1/transactions": {
-      need("transactions");
-      const range = readRange(params, today);
-      const asked = params.get("limit");
-      const limit = asked === null ? DEFAULT_PAGE : Number(asked);
-      if (!Number.isInteger(limit) || limit < 1 || limit > MAX_PAGE) throw bad(`limit must be from 1 to ${MAX_PAGE}.`);
-      const after = decodeCursor(params.get("cursor"));
-      // One extra row says whether there is another page.
-      const [rows, data] = await Promise.all([
-        store.transactions(userId, range, after, limit + 1),
-        own({ from: today, to: today }),
-      ]);
-      const page = rows.slice(0, limit);
-      const names = new Map(data.categories.map((c) => [c.id, c.name]));
-      return {
-        ...range,
-        transactions: page.map((row) => transactionBody(row, names)),
-        next_cursor: rows.length > limit ? encodeCursor(page[page.length - 1]) : null,
-      };
-    }
-    default:
-      throw new ApiError(404, "not_found", "There is nothing at this address.");
   }
 }
+
+const ONE_TRANSACTION = "/v1/transactions/";
+const allowedMethods = (path: string): string[] =>
+  path === "/v1/transactions" ? ["GET", "POST"] : path.startsWith(ONE_TRANSACTION) ? ["PATCH"] : ["GET"];
 
 export interface ApiRequest {
   method: string;
@@ -478,13 +648,16 @@ export interface ApiRequest {
   path: string;
   params: URLSearchParams;
   authorization: string | null;
+  /** Only read once the key is known to be allowed to write. */
+  body?: () => Promise<string>;
 }
 
 export async function handleApiRequest(request: ApiRequest, ctx: ApiContext): Promise<ApiReply> {
-  if (request.method !== "GET")
-    return apiErrorReply(405, "method_not_allowed", "This API is read-only. Use GET.", { Allow: "GET" });
+  const methods = allowedMethods(request.path);
+  if (!methods.includes(request.method))
+    return apiErrorReply(405, "method_not_allowed", `Use ${methods.join(" or ")} at this address.`, { Allow: methods.join(", ") });
   try {
-    return { status: 200, body: await answer(request, ctx) };
+    return await answer(request, ctx);
   } catch (e) {
     if (e instanceof ApiError) return apiErrorReply(e.status, e.code, e.message, e.headers);
     throw e;

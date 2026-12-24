@@ -1426,7 +1426,7 @@ test("saving a metal holding upserts by item and deleting removes it by item", a
 
 test("SupabaseBackend API keys: list, make once, turn off, and a server without them", async () => {
   const row = {
-    id: "key1", name: "Tracker", key_preview: "sfk_0123…cdef", scopes: ["days"], expires_at: null,
+    id: "key1", name: "Tracker", key_preview: "sfk_0123…cdef", scopes: ["days"], access: "read", expires_at: null,
     last_used_at: null, created_at: "2026-12-24T08:00:00Z",
   };
   let rows: unknown[] = [row];
@@ -1453,8 +1453,8 @@ test("SupabaseBackend API keys: list, make once, turn off, and a server without 
   assert.deepEqual(await f.backend.apiKeys.list(), [row]);
   assert.doesNotMatch(f.calls.at(-1)!.search, /hash|\*/, "only the columns people may read are asked for");
 
-  const made = await f.backend.apiKeys.create({ name: "Tracker", scopes: ["days"], expiresDays: 30 });
-  assert.deepEqual(f.calls.at(-1)!.body, { p_name: "Tracker", p_scopes: ["days"], p_expires_days: 30 });
+  const made = await f.backend.apiKeys.create({ name: "Tracker", scopes: ["transactions"], access: "add", expiresDays: 30 });
+  assert.deepEqual(f.calls.at(-1)!.body, { p_name: "Tracker", p_scopes: ["transactions"], p_expires_days: 30, p_access: "add" });
   assert.equal(made.key, "sfk_secret");
   assert.equal("key" in made.info, false, "the list never holds the key itself");
 

@@ -125,7 +125,7 @@ import {
  * - `qadr_delete_net_worth_snapshot(snapshot_id)` -> { item, snapshots }
  * - `qadr_rotate_capture_token()` -> { id, token, token_preview, enabled, default_account_id }
  * - `qadr_update_transactions(rows)` -> Transaction[]
- * - `qadr_create_api_key(p_name, p_scopes, p_expires_days)` -> the key, shown this once (src/apiKeys.ts)
+ * - `qadr_create_api_key(p_name, p_scopes, p_expires_days, p_access)` -> the key, shown this once (src/apiKeys.ts)
  * - `qadr_delete_account()` -> void
  *
  * Edge Functions (Phase 4):
@@ -134,7 +134,7 @@ import {
  * - `inbound-capture` (POST, capture token) -> webhook endpoint shown in UI
  * - `fx-rate` (POST, JWT) -> { rate, rate_date, provider } (receives only { from, to, date })
  * - `zewar-link` (POST, JWT) -> the person's Zewar link and its totals (src/zewarLink.ts)
- * - `api` (GET, API key) -> read-only API for a person's own programs (docs/api.md)
+ * - `api` (API key) -> API for a person's own programs (docs/api.md)
  *
  * Storage bucket (Phase 1/2):
  * - `receipts` (private bucket, object key `<transaction_id>/<filename>`)
@@ -2124,11 +2124,12 @@ export class SupabaseBackend implements QadrBackend, SyncSource {
         if (error) throw this.toError(error, status);
         return ((data ?? []) as Record<string, unknown>[]).map(normalizeApiKey);
       },
-      create: async ({ name, scopes, expiresDays }) => {
+      create: async ({ name, scopes, access, expiresDays }) => {
         const row = await this.rpc<Record<string, unknown>>("qadr_create_api_key", {
           p_name: name,
           p_scopes: scopes,
           p_expires_days: expiresDays,
+          p_access: access,
         });
         return { key: String(row.key ?? ""), info: normalizeApiKey(row) };
       },
