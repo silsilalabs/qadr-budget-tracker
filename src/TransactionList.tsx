@@ -15,6 +15,7 @@ import {
 import {
   accountCurrency,
   startingBalance,
+  type Category,
   type Ledger,
   type Transaction,
 } from "./domain";
@@ -40,8 +41,11 @@ export function TransactionList({
   busy,
   selected,
   onSelect,
+  displayCategories,
 }: {
   selected?: Set<string>;
+  /** Categories to name rows by, including household ones a personal expense was filed under. */
+  displayCategories?: readonly Category[];
   onSelect?: (id: string) => void;
   items: Transaction[];
   ledger: Ledger;
@@ -55,8 +59,9 @@ export function TransactionList({
     [ledger.accounts],
   );
   const categoryById = useMemo(
-    () => new Map(ledger.categories.map((c) => [c.id, c])),
-    [ledger.categories],
+    () =>
+      new Map((displayCategories ?? ledger.categories).map((c) => [c.id, c])),
+    [displayCategories, ledger.categories],
   );
   const balances = useMemo(() => {
     const result = new Map<string, { source: number; destination: number }>();
@@ -153,7 +158,7 @@ export function TransactionList({
                 <small>
                   {t.type === "transfer"
                     ? `${account?.name} → ${toAccount?.name}`
-                    : `${category?.name ?? "Uncategorized"} · ${account?.name}`}
+                    : `${category?.name ?? uiText("Uncategorized")} · ${account?.name}`}
                 </small>
               </span>
               <span className="transaction-value">

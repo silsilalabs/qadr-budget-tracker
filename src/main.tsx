@@ -5052,6 +5052,7 @@ function App() {
           {page === "Overview" && (
             <OverviewPage
               ledger={overviewLedger}
+              displayCategories={displayCategories}
               statsLedger={statsLedger}
               firstMonth={span === "all" ? null : firstMonth}
               homeScopeKey={homeScopeKey}

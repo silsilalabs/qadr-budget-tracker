@@ -15,6 +15,7 @@ import {
   money,
   reportingCurrency,
   shiftMonth,
+  type Category,
   type Ledger,
   type Transaction,
 } from "../domain";
@@ -28,6 +29,7 @@ import {
 
 export function MobileTransactions({
   ledger,
+  displayCategories,
   monthly,
   month,
   search,
@@ -43,6 +45,8 @@ export function MobileTransactions({
   onOpenSmsReview,
 }: {
   ledger: Ledger;
+  /** Your categories plus household ones, so expenses filed under a household category show its name. */
+  displayCategories?: readonly Category[];
   monthly: Transaction[];
   month: string;
   search: string;
@@ -63,8 +67,8 @@ export function MobileTransactions({
   );
   const itemActions = useItemActions();
   const categoriesById = useMemo(
-    () => new Map(ledger.categories.map((c) => [c.id, c])),
-    [ledger.categories],
+    () => new Map((displayCategories ?? ledger.categories).map((c) => [c.id, c])),
+    [displayCategories, ledger.categories],
   );
   const repCurr = reportingCurrency(ledger);
 

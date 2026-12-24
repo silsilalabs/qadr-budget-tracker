@@ -22,6 +22,7 @@ import {
   reportingCurrency,
   shiftMonth,
   today,
+  type Category,
   type Ledger,
   type Transaction,
 } from "../domain";
@@ -43,6 +44,7 @@ import { formatMonthShort, MobileTxCard } from "./MobileTxRow";
 
 export function MobileHome({
   ledger,
+  displayCategories,
   statsLedger,
   demo,
   online,
@@ -72,6 +74,8 @@ export function MobileHome({
   onRetry,
 }: {
   ledger: Ledger;
+  /** Your categories plus household ones, so expenses filed under a household category show its name. */
+  displayCategories?: readonly Category[];
   /** Ledger without off-budget accounts, for budgets and charts. */
   statsLedger?: Ledger;
   demo: boolean;
@@ -117,8 +121,8 @@ export function MobileHome({
     [ledger.accounts],
   );
   const categoriesById = useMemo(
-    () => new Map(ledger.categories.map((c) => [c.id, c])),
-    [ledger.categories],
+    () => new Map((displayCategories ?? ledger.categories).map((c) => [c.id, c])),
+    [displayCategories, ledger.categories],
   );
 
   const stats = statsLedger ?? ledger;
