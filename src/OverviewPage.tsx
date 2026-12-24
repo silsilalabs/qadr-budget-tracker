@@ -17,6 +17,7 @@ import {
   reportingCurrency,
   uaeToday,
   type Account,
+  type Category,
   type Kind,
   type Ledger,
   type SavingsGoal,
@@ -30,6 +31,7 @@ const DashboardGoals = lazyComponent(() => import("./GoalsView").then((m) => m.D
 const DashboardNetWorth = lazyComponent(() => import("./NetWorthView").then((m) => m.DashboardNetWorth));
 const DashboardRecurring = lazyComponent(() => import("./RecurringView").then((m) => m.DashboardRecurring));
 import { Empty, TransactionList } from "./TransactionList";
+import { compareTxNewestFirst } from "./ordering";
 import { HOME_ACCOUNT_LIMIT, HomeAccountPicker, useHomeAccountPicks } from "./HomeAccountPicker";
 import {
   arrangeHomeItems,
@@ -151,6 +153,7 @@ export interface SpendingItem {
 
 export function OverviewPage({
   ledger,
+  displayCategories,
   net,
   statsLedger,
   firstMonth,
@@ -179,6 +182,8 @@ export function OverviewPage({
   onContributeGoal,
 }: {
   ledger: Ledger;
+  /** Your categories plus household ones, so expenses filed under a household category show its name. */
+  displayCategories?: readonly Category[];
   net: number;
   /** The ledger without off-budget accounts, for totals and charts. */
   statsLedger?: Ledger;
@@ -241,7 +246,8 @@ export function OverviewPage({
     () =>
       monthly
         .slice()
-        .sort((a, b) => b.date.localeCompare(a.date))
+        // Same order as the running balances: newest first, then by position within the day.
+        .sort(compareTxNewestFirst)
         .slice(0, 5),
     [monthly],
   );
@@ -558,6 +564,7 @@ export function OverviewPage({
           <TransactionList
             items={recentItems}
             ledger={ledger}
+            displayCategories={displayCategories}
             concealed={concealed}
             onEdit={(t) => onOpenModal({ kind: "transaction", item: t })}
           />

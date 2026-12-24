@@ -12,6 +12,7 @@ import type {
   Account,
   Budget,
   CapturedAlert,
+  Category,
   HouseholdExpense,
   Ledger,
   Transaction,
@@ -36,7 +37,7 @@ import { MobileTxDetailSheet } from "./MobileTxRow";
 import { ProfilePage } from "../ProfilePage";
 import type { UserProfile } from "../userProfile";
 import type { AttributedPersonalExpenseSave } from "../EditorModal";
-import type { OwnedHouseholdData } from "../householdWorkspaces";
+import { mergeDisplayCategories, type OwnedHouseholdData } from "../householdWorkspaces";
 import type { ChapterId, OnboardingState } from "../onboarding/onboardingState";
 
 const SECONDARY_PAGES = new Set([
@@ -243,6 +244,11 @@ export function MobileAppShell({
     () => withAttributableCategories(ledger, ownedByHome ?? {}),
     [ledger, ownedByHome],
   );
+  // Expenses filed under a household category keep its name on every row.
+  const displayCategories: Category[] = React.useMemo(
+    () => mergeDisplayCategories(ledger.categories, ownedByHome ?? {}),
+    [ledger.categories, ownedByHome],
+  );
   useEffect(() => {
     document.body.classList.add("is-apk-mode");
     return () => document.body.classList.remove("is-apk-mode");
@@ -279,7 +285,7 @@ export function MobileAppShell({
   // The five bottom-nav tabs get the sticky title bar; sub-pages have their own.
   const isTabPage = !isSecondaryPage && !isSmsReview && !isPlan && page !== "Profile";
   const accountsById = new Map(ledger.accounts.map((a) => [a.id, a]));
-  const categoriesById = new Map(ledger.categories.map((c) => [c.id, c]));
+  const categoriesById = new Map(displayCategories.map((c) => [c.id, c]));
   const owner = demo ? "demo" : session?.user.id ?? "demo";
 
   return (
@@ -322,6 +328,7 @@ export function MobileAppShell({
       {page === "Overview" && (
         <MobileHome
           ledger={displayLedger}
+          displayCategories={displayCategories}
           statsLedger={statsLedger}
           demo={demo}
           online={canSave ?? online}
@@ -358,6 +365,7 @@ export function MobileAppShell({
       {page === "Transactions" && (
         <MobileTransactions
           ledger={ledger}
+          displayCategories={displayCategories}
           monthly={monthly}
           month={month}
           search={search}
