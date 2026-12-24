@@ -59,30 +59,49 @@ Deno.serve(async (req: Request) => {
 
   const zewarUrl = Deno.env.get("ZEWAR_FUNCTION_URL") || DEFAULT_ZEWAR_URL;
   const table = () => admin.from("qadr_zewar_links");
+  // Until 20270101000100_zewar_investments.sql runs, the link has only its first columns.
+  // Then jewellery works as before and investments are left out.
+  let stored = true;
+  const BASE = "token, item_id, summary, can_import, synced_at";
+  const missingColumn = (error: { code?: string; message?: string } | null) =>
+    Boolean(error && (error.code === "42703" || error.code === "PGRST204" || /column/i.test(error.message ?? "")));
 
   try {
     const result = await handleAction(body, {
       now: new Date(),
+      investmentsStored: () => stored,
       async load() {
-        const { data, error } = await table()
-          .select("token, item_id, summary, can_import, synced_at, shares, investments, hidden")
+        let { data, error } = await table()
+          .select(stored ? `${BASE}, shares, investments, hidden` : BASE)
           .eq("user_id", userId)
           .maybeSingle();
+        if (stored && missingColumn(error)) {
+          stored = false;
+          ({ data, error } = await table().select(BASE).eq("user_id", userId).maybeSingle());
+        }
         if (error) throw error;
         if (!data) return null;
+        const r = data as unknown as Record<string, unknown>;
         return {
-          token: String(data.token),
-          item_id: data.item_id ?? null,
-          summary: Array.isArray(data.summary) ? (data.summary as ZewarHolding[]) : [],
-          can_import: data.can_import === true,
-          synced_at: data.synced_at ?? null,
-          shares: data.shares && typeof data.shares === "object" ? (data.shares as ZewarShares) : null,
-          investments: Array.isArray(data.investments) ? (data.investments as ZewarInvestment[]) : [],
-          hidden: Array.isArray(data.hidden) ? (data.hidden as unknown[]).filter((id): id is string => typeof id === "string") : [],
+          token: String(r.token),
+          item_id: typeof r.item_id === "string" ? r.item_id : null,
+          summary: Array.isArray(r.summary) ? (r.summary as ZewarHolding[]) : [],
+          can_import: r.can_import === true,
+          synced_at: typeof r.synced_at === "string" ? r.synced_at : null,
+          shares: r.shares && typeof r.shares === "object" ? (r.shares as ZewarShares) : null,
+          investments: Array.isArray(r.investments) ? (r.investments as ZewarInvestment[]) : [],
+          hidden: Array.isArray(r.hidden) ? (r.hidden as unknown[]).filter((id): id is string => typeof id === "string") : [],
         };
       },
       async save(row: LinkRow) {
-        const { error } = await table().upsert({ user_id: userId, ...row }, { onConflict: "user_id" });
+        const { shares, investments, hidden, ...base } = row;
+        const write = (full: boolean) =>
+          table().upsert({ user_id: userId, ...base, ...(full ? { shares, investments, hidden } : {}) }, { onConflict: "user_id" });
+        let { error } = await write(stored);
+        if (stored && missingColumn(error)) {
+          stored = false;
+          ({ error } = await write(false));
+        }
         if (error) throw error;
       },
       async remove() {

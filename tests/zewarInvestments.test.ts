@@ -260,3 +260,38 @@ test("items for Zewar lines fit the 80-character names here", () => {
   assert.equal(draft.kind, "asset");
   assert.equal(draft.linked_account_id, null);
 });
+
+test("before the database update, the link works as before and passes on no investments", async () => {
+  const { ctx, state } = context(row({ summary: [GOLD as never] }), {
+    summary: { status: 200, body: { holdings: [GOLD], shares: ALL, investments: [etf, home] } },
+  });
+  ctx.investmentsStored = () => false;
+  const status = await handleAction({ action: "status", refresh: true }, ctx);
+  assert.equal(status.body.connected, true);
+  assert.deepEqual(status.body.holdings, [GOLD]);
+  assert.equal(status.body.shares, null);
+  assert.deepEqual(status.body.investments, []);
+  assert.equal(status.body.canHide, false);
+  const hide = await handleAction({ action: "hide", ids: [ETF] }, ctx);
+  assert.equal(hide.status, 400);
+  assert.deepEqual(state.row?.hidden, []);
+  const parsed = parseZewarStatus(status.body);
+  assert.equal(parsed.connected && parsed.canHide, false);
+});
+
+test("before the database update, jewellery that isn't shared keeps its last totals", async () => {
+  const { ctx, state } = context(row({ summary: [GOLD as never], synced_at: "2027-01-01T00:00:00.000Z" }), {
+    summary: { status: 200, body: { holdings: [], shares: { jewellery: false, investments: true, property: true } } },
+  });
+  ctx.investmentsStored = () => false;
+  const status = await handleAction({ action: "status", refresh: true }, ctx);
+  assert.deepEqual(status.body.holdings, [GOLD]);
+  assert.equal(status.body.stale, true);
+  assert.deepEqual(state.row?.summary, [GOLD]);
+});
+
+test("after the database update, hiding is offered", async () => {
+  const { ctx } = context(row(), { summary: { status: 200, body: { holdings: [], shares: ALL } } });
+  const status = await handleAction({ action: "status", refresh: true }, ctx);
+  assert.equal(status.body.canHide, true);
+});

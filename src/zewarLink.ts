@@ -60,6 +60,8 @@ export type ZewarLinkStatus =
       investments: ZewarInvestment[];
       /** Zewar lines removed here, which aren't added again. */
       hidden: string[];
+      /** False until the server can keep removed lines (and on an older server). */
+      canHide: boolean;
     };
 
 export type ZewarLinkAction =
@@ -148,6 +150,7 @@ export function parseZewarStatus(body: unknown): ZewarLinkStatus & { moved?: str
     shares,
     investments,
     hidden: Array.isArray(root.hidden) ? root.hidden.filter((id): id is string => typeof id === "string") : [],
+    canHide: root.canHide === true,
     ...(root.stale === true ? { stale: true } : {}),
     ...(moved ? { moved } : {}),
   };

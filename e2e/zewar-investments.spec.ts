@@ -31,7 +31,7 @@ const FAKE_BACKEND = `
     if (!db.connected) return { connected: false };
     const zewar = JSON.parse(localStorage.getItem("fake-zewar") || "{}");
     return { connected: true, itemId: db.itemId || null, holdings: [], canImport: false,
-      syncedAt: new Date().toISOString(), shares: zewar.shares, investments: zewar.investments || [], hidden: db.hidden };
+      syncedAt: new Date().toISOString(), shares: zewar.shares, investments: zewar.investments || [], hidden: db.hidden, canHide: true };
   }
   export const backend = {
     kind: "supabase", url: "https://synthetic.invalid", mfaMethod: "totp",

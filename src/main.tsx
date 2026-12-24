@@ -2378,7 +2378,13 @@ function App() {
         // A Zewar line would come straight back while the link stands, so it is hidden on the
         // link first. Zewar stays connected for everything else.
         const line = item.zewar_id ?? (item.id === zewarItemId ? ZEWAR_JEWELLERY_LINE : null);
-        if (!options.keepZewar && line && zewarStatus && !zewarStatus.hidden.includes(line)) {
+        if (!options.keepZewar && line === ZEWAR_JEWELLERY_LINE && zewarStatus && !zewarStatus.canHide) {
+          // A server that can't keep removed lines yet: the jewellery item would come straight
+          // back while the link stands, so the link ends first, as it always did.
+          if (!(await zewarLink.disconnect())) {
+            throw new Error(uiText("Zewar couldn't be disconnected just now, so the item was kept. Please try again."));
+          }
+        } else if (!options.keepZewar && line && zewarStatus?.canHide && !zewarStatus.hidden.includes(line)) {
           if (!(await zewarLink.setHidden([...zewarStatus.hidden, line]))) {
             throw new Error(uiText("Zewar couldn't be updated just now, so the item was kept. Please try again."));
           }

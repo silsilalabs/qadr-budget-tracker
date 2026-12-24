@@ -50,6 +50,8 @@ export interface ZewarLinkView {
   shares: ZewarShares | null;
   investments: readonly ZewarInvestment[];
   hidden: readonly string[];
+  /** False while the server can't keep removed lines. */
+  canHide?: boolean;
 }
 
 export interface ZewarInvestmentPlan {

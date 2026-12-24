@@ -142,7 +142,7 @@ export function ZewarLinkSettings({
                 : uiText("{count} have no price in Zewar yet, so they aren't counted.").replace("{count}", String(unpriced))}
             </p>
           )}
-          {hiddenCount > 0 && onShowHidden && (
+          {hiddenCount > 0 && connected.canHide && onShowHidden && (
             <p className="muted small">
               {hiddenCount === 1
                 ? uiText("You removed 1 line from Zewar here.")

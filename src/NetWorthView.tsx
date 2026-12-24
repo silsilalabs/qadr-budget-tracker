@@ -1119,7 +1119,9 @@ export function NetWorthPage({
                         const ok = await confirmDialog({
                           title: `Delete "${item.name}"?`,
                           message: fromZewar
-                            ? "This removes the item and its valuation snapshots. Zewar stays connected and your pieces stay in Zewar. Jewellery isn't added again unless you show it again in Settings."
+                            ? zewarLink?.canHide === false
+                              ? "This disconnects Zewar and removes the item and its valuation snapshots. Your pieces stay in Zewar."
+                              : "This removes the item and its valuation snapshots. Zewar stays connected and your pieces stay in Zewar. Jewellery isn't added again unless you show it again in Settings."
                             : zewarLine && zewarLine !== "disconnected"
                               ? "This removes the item and its valuation snapshots. Zewar stays connected, and this one isn't added again unless you show it again in Settings."
                               : "This removes the item and all of its valuation snapshots.",

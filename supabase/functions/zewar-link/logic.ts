@@ -74,6 +74,11 @@ export interface LinkContext {
   save(row: LinkRow): Promise<void>;
   remove(): Promise<void>;
   ownsItem(itemId: string): Promise<boolean>;
+  /**
+   * False while the database hasn't had 20270101000100_zewar_investments.sql: then only
+   * jewellery works, as before, and nothing about investments is passed on.
+   */
+  investmentsStored?(): boolean;
   /** Calls Zewar's function. Throws when Zewar can't be reached. */
   zewar(action: string, payload: Record<string, unknown>, token?: string): Promise<ZewarReply>;
 }
@@ -219,16 +224,19 @@ export function parseMoveHoldings(input: unknown): MoveHolding[] | string {
   return out;
 }
 
-function view(row: LinkRow, extra: Record<string, unknown> = {}): Record<string, unknown> {
+function view(ctx: LinkContext, row: LinkRow, extra: Record<string, unknown> = {}): Record<string, unknown> {
+  const stored = ctx.investmentsStored?.() ?? true;
   return {
     connected: true,
     itemId: row.item_id,
     holdings: row.summary,
     canImport: row.can_import,
     syncedAt: row.synced_at,
-    shares: row.shares,
-    investments: row.investments,
-    hidden: row.hidden,
+    // Without the new columns, investments couldn't be kept or hidden, so none are passed on.
+    shares: stored ? row.shares : null,
+    investments: stored ? row.investments : [],
+    hidden: stored ? row.hidden : [],
+    canHide: stored,
     ...extra,
   };
 }
@@ -256,6 +264,11 @@ async function sync(ctx: LinkContext, row: LinkRow): Promise<{ row: LinkRow; sta
   }
   const parsed = reply.status === 200 ? parseSummary(reply.body) : null;
   if (!parsed) return { row, stale: true };
+  // Without the new columns, "jewellery isn't shared" can't be kept, and its empty totals
+  // would read as owning nothing. Keep the last totals instead.
+  if (ctx.investmentsStored && !ctx.investmentsStored() && parsed.shares && !parsed.shares.jewellery) {
+    return { row, stale: true };
+  }
   const next: LinkRow = {
     ...row,
     summary: parsed.holdings,
@@ -278,10 +291,10 @@ export async function handleAction(body: Record<string, unknown>, ctx: LinkConte
   if (action === "status") {
     const row = await ctx.load();
     if (!row) return { status: 200, body: { connected: false } };
-    if (body.refresh !== true && !isDue(row, ctx.now)) return { status: 200, body: view(row) };
+    if (body.refresh !== true && !isDue(row, ctx.now)) return { status: 200, body: view(ctx, row) };
     const synced = await sync(ctx, row);
     if (!synced) return { status: 200, body: ENDED };
-    return { status: 200, body: view(synced.row, synced.stale ? { stale: true } : {}) };
+    return { status: 200, body: view(ctx, synced.row, synced.stale ? { stale: true } : {}) };
   }
 
   if (action === "connect") {
@@ -322,7 +335,7 @@ export async function handleAction(body: Record<string, unknown>, ctx: LinkConte
     await ctx.save(row);
     const synced = await sync(ctx, row);
     if (!synced) return { status: 200, body: ENDED };
-    return { status: 200, body: view(synced.row, synced.stale ? { stale: true } : {}) };
+    return { status: 200, body: view(ctx, synced.row, synced.stale ? { stale: true } : {}) };
   }
 
   if (action === "attach") {
@@ -333,7 +346,7 @@ export async function handleAction(body: Record<string, unknown>, ctx: LinkConte
     if (!(await ctx.ownsItem(itemId))) return { status: 403, body: { error: "Choose one of your own items." } };
     const next = { ...row, item_id: itemId };
     await ctx.save(next);
-    return { status: 200, body: view(next) };
+    return { status: 200, body: view(ctx, next) };
   }
 
   if (action === "move") {
@@ -365,7 +378,7 @@ export async function handleAction(body: Record<string, unknown>, ctx: LinkConte
     );
     const synced = await sync(ctx, row);
     if (!synced) return { status: 200, body: { ...ENDED, moved } };
-    return { status: 200, body: view(synced.row, { moved, ...(synced.stale ? { stale: true } : {}) }) };
+    return { status: 200, body: view(ctx, synced.row, { moved, ...(synced.stale ? { stale: true } : {}) }) };
   }
 
   if (action === "hide") {
@@ -373,9 +386,12 @@ export async function handleAction(body: Record<string, unknown>, ctx: LinkConte
     if (typeof hidden === "string") return { status: 400, body: { error: hidden } };
     const row = await ctx.load();
     if (!row) return { status: 200, body: { connected: false } };
+    if (ctx.investmentsStored && !ctx.investmentsStored()) {
+      return { status: 400, body: { error: "Removing one Zewar line needs a database update first." } };
+    }
     const next = { ...row, hidden };
     await ctx.save(next);
-    return { status: 200, body: view(next) };
+    return { status: 200, body: view(ctx, next) };
   }
 
   if (action === "disconnect") {

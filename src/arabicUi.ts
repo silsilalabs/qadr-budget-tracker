@@ -2147,4 +2147,5 @@ export const ARABIC_UI: Record<string, string> = {
   "Zewar counts the full value of a property. If it has a mortgage, add the mortgage here as a debt.": "يحتسب Zewar القيمة الكاملة للعقار. إن كان عليه رهن، فأضف الرهن هنا كدَين.",
   "This removes the item and its valuation snapshots. Zewar stays connected and your pieces stay in Zewar. Jewellery isn't added again unless you show it again in Settings.": "يحذف هذا البند ولقطات تقييمه. يبقى Zewar مرتبطًا وتبقى قطعك فيه. لن تُضاف المجوهرات مجددًا إلا إذا أظهرتها من الإعدادات.",
   "This removes the item and its valuation snapshots. Zewar stays connected, and this one isn't added again unless you show it again in Settings.": "يحذف هذا البند ولقطات تقييمه. يبقى Zewar مرتبطًا، ولن يُضاف هذا البند مجددًا إلا إذا أظهرته من الإعدادات.",
+  "This disconnects Zewar and removes the item and its valuation snapshots. Your pieces stay in Zewar.": "يؤدي هذا إلى فصل Zewar وحذف البند ولقطات تقييمه. تبقى قطعك في Zewar.",
 };
