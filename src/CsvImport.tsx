@@ -189,12 +189,12 @@ export function CsvImport({
     [ledger.transactions, ledger.categories],
   );
   const basePreview = useMemo(() => {
-    const raw = previewCsv(data, options, ledger).map((r) =>
-      withHistoryCategory(r, history),
-    );
+    const raw = previewCsv(data, options, ledger);
     const rules = ledger.rules ?? [];
-    if (!rules.length) return raw;
-    return raw.map((r) => {
+    // Rules first, then the payee's usual category for rows still left empty.
+    if (!rules.length) return raw.map((r) => withHistoryCategory(r, history));
+    return raw.map((r) => withHistoryCategory(applyRow(r), history));
+    function applyRow(r: (typeof raw)[number]): (typeof raw)[number] {
       if (!r.transaction) return r;
       const res = applyRules(rules, r.transaction, {
         overwriteCategory: false,
@@ -215,7 +215,7 @@ export function CsvImport({
           ...(res.tags.length ? { tags: res.tags } : {}),
         },
       };
-    });
+    }
   }, [data, options, ledger, history]);
   // checked against the ledger for the other side of a transfer.
   const { matches, matchRows } = useMemo(() => {

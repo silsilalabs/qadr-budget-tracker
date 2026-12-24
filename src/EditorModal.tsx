@@ -92,7 +92,6 @@ import { CategoryOptions } from "./CategoryOptions";
 import {
   buildHistoryLookup,
   findInHistory,
-  historyKey,
 } from "./ledger/history";
 import { CATEGORY_EMPTY_LABELS, categoryOptionLabel } from "./categoryOptions";
 import { TransferSettleUp } from "./TransferSettleUp";
@@ -1104,14 +1103,15 @@ export function Editor({
     };
   }, [pastForPayee, categoryId, categoryGroups]);
   const [alwaysUse, setAlwaysUse] = useState(false);
+  // The payee's own rule: same text as the payee (case aside), so updating it never changes another payee's rule.
   const ruleForPayee = useMemo(() => {
-    const key = historyKey(payee);
-    if (!key) return undefined;
+    const literal = payee.trim().toLowerCase();
+    if (!literal) return undefined;
     return (ledger.rules ?? []).find(
       (r) =>
         r.match_field !== "notes" &&
         (r.match_type === "contains" || r.match_type === "exact") &&
-        historyKey(r.pattern) === key,
+        r.pattern.trim().toLowerCase() === literal,
     );
   }, [ledger.rules, payee]);
   const canAlwaysUse =
