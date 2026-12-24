@@ -1,6 +1,8 @@
 /* Pure triage grouping, staging draft builder, and live re-scoring helpers
    for the resumable Phone -> Desktop SMS Import Inbox (Stage 1). */
 import { mainCurrency } from "./currency.ts";
+import { applyRules } from "./rules.ts";
+import { ruleLimitConverterFrom } from "./multiCurrency.ts";
 import {
   alertDisplayAmount,
   alertToImportTransaction,
@@ -268,7 +270,49 @@ export function groupStagedAlertsByMerchant(
 
     if (type !== "income") {
       const avgMinor = Math.round(totalMinor / alerts.length);
-      if (suggest) {
+      // Your own rules come first, also when they send the payee to a household category. Each alert is
+      // checked with its own amount (rules can have limits); the group takes the rule's category only when
+      // every alert in it gets the same one.
+      const rules = ledger.rules ?? [];
+      const ruledIds = rules.length
+        ? alerts.map((a) => {
+            const accId =
+              (a.account_id && accountById.has(a.account_id) ? a.account_id : null) ??
+              matchAccountHint(a.account_hint, ledger.accounts);
+            const acc = accId ? accountById.get(accId) : undefined;
+            const shown = alertDisplayAmount(
+              a,
+              acc ? accountCurrency(acc) : (a.parsed_currency ?? "AED"),
+            );
+            return applyRules(
+              rules,
+              {
+                type: "expense",
+                payee: a.parsed_payee || label,
+                notes: a.parsed_notes || "",
+                amount: Math.abs(shown.amount),
+                category_id: null,
+              },
+              {
+                overwriteCategory: true,
+                toLimitCurrency: ruleLimitConverterFrom(
+                  ledger,
+                  shown.currency,
+                  a.parsed_date || undefined,
+                ),
+              },
+            ).category_id;
+          })
+        : [];
+      const ruledId =
+        ruledIds.length && ruledIds.every((id) => id && id === ruledIds[0])
+          ? ruledIds[0]
+          : null;
+      if (ruledId && categoryIds.has(ruledId)) {
+        suggestedCategoryId = ruledId;
+        confidence = 1;
+        decidedBy = "user rule";
+      } else if (suggest) {
         const live = suggest(label, avgMinor / 100);
         if (live.category_id && categoryIds.has(live.category_id)) {
           suggestedCategoryId = live.category_id;
@@ -285,6 +329,7 @@ export function groupStagedAlertsByMerchant(
         .sort((a, b) => (b.confidence ?? 0) - (a.confidence ?? 0))[0];
       if (
         storedBest &&
+        decidedBy !== "user rule" &&
         (!suggestedCategoryId || (storedBest.confidence ?? 0) > confidence)
       ) {
         suggestedCategoryId = storedBest.suggested_category_id ?? null;

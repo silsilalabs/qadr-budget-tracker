@@ -228,6 +228,7 @@ export function MobileSmsInbox({
         ? (d.to_account_id ?? transferDefaults?.toAccountId ?? "")
         : "";
     const preSuggested =
+      !suggested.ruled &&
       current.suggested_category_id &&
       categoryIds.has(current.suggested_category_id)
         ? current.suggested_category_id

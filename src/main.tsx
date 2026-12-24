@@ -1,4 +1,9 @@
 import { mainCurrency, setMainCurrency } from "./currency";
+import {
+  attributableCategories,
+  splitHouseholdRows,
+  withAttributableCategories,
+} from "./householdImport";
 import { translateText as uiText } from "./i18n";
 import type { SettleHome } from "./transferSettleUp";
 import {
@@ -1697,7 +1702,10 @@ function App() {
       throw new Error("You're offline. Reconnect to save rules.");
     }
     if (busy) throw new Error("Another operation is running.");
-    validateRule({ ...value, id }, ledger.categories);
+    validateRule(
+      { ...value, id },
+      withAttributableCategories(ledger, ownedByHome).categories,
+    );
     setBusy(true);
     const current = generation.current;
     try {
@@ -1747,13 +1755,36 @@ function App() {
     if (!demo && !online) {
       throw new Error("You're offline. Reconnect to import alerts.");
     }
+    // A rule can send it to a household category: save it as personal, then move it into the household.
+    const split = splitHouseholdRows(
+      [tx],
+      ledger.accounts,
+      ownedByHomeRef.current,
+      demo ? undefined : session?.user.id,
+    );
+    const move = split.moves[0];
+    const { id: _splitId, ...plainTx } = split.rows[0];
+    void _splitId;
+    tx = plainTx;
     if (demo) {
       const id = `tx-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
       setLedger((l) => ({
         ...l,
         transactions: [
           ...l.transactions,
-          { ...tx, id, to_account_id: tx.to_account_id ?? null },
+          {
+            ...tx,
+            id,
+            to_account_id: tx.to_account_id ?? null,
+            ...(move
+              ? {
+                  category_id: move.categoryId,
+                  share_household_id: move.householdId,
+                  share_amount: move.shareAmount,
+                  share_opt_out: false,
+                }
+              : {}),
+          },
         ],
         captured_alerts: (l.captured_alerts ?? []).map((a) =>
           a.id === alert.id ? { ...a, status: "imported" } : a,
@@ -1763,8 +1794,17 @@ function App() {
     }
     if (!backend || !session) throw new Error("Please sign in.");
     const current = generation.current;
-    const savedTx = await backend.importCapturedAlert(alert.id, { ...tx });
+    let savedTx = await backend.importCapturedAlert(alert.id, { ...tx });
     if (current !== generation.current) return;
+    if (move && backend.attributePersonalExpense) {
+      savedTx = await backend.attributePersonalExpense(
+        savedTx.id,
+        move.householdId,
+        move.categoryId,
+        move.shareAmount,
+      );
+      if (current !== generation.current) return;
+    }
     setLedger((l) => ({
       ...l,
       transactions: [
@@ -3037,6 +3077,15 @@ function App() {
     () => mergeDisplayCategories(ledger.categories, ownedByHome),
     [ledger.categories, ownedByHome],
   );
+  // To review also offers the household categories you can send your own expenses to.
+  const reviewLedger = useMemo(
+    () => withAttributableCategories(ledger, ownedByHome),
+    [ledger, ownedByHome],
+  );
+  const attributableCategoryIds = useMemo(
+    () => attributableCategories(ownedByHome).map((c) => c.id),
+    [ownedByHome],
+  );
   const ownedCategoryIds = useMemo(
     () =>
       new Set(
@@ -3886,6 +3935,7 @@ function App() {
     onResumeSession: syncNativeSession,
     session,
     ledger,
+    householdCategoryIds: attributableCategoryIds,
     links: smsLinks,
     learningStore,
     page,
@@ -5090,7 +5140,7 @@ function App() {
                   onConfirm={handleConfirmForeignAmount}
                 />
               }
-              ledger={ledger}
+              ledger={reviewLedger}
               owner={demo ? "demo" : (session?.user.id ?? "anonymous")}
               learning={learningStore}
               busy={busy}

@@ -27,6 +27,7 @@ export function useNativeMobile({
   onResumeSession,
   session,
   ledger,
+  householdCategoryIds = [],
   links,
   learningStore,
   hasOpenModal,
@@ -44,6 +45,8 @@ export function useNativeMobile({
   onResumeSession?: () => Promise<void>;
   session: Session | null;
   ledger: Ledger;
+  /** Household categories your rules may send your own expenses to (see householdImport.ts). */
+  householdCategoryIds?: string[];
   links: SmsAccountLink[];
   learningStore: LearningStore;
   page: string;
@@ -125,6 +128,7 @@ export function useNativeMobile({
           userSettings: ledger.user_settings,
           learnedTemplates,
           categoryHistory: historyToRows(historyFromLedger(ledger)),
+          householdCategoryIds,
         };
         await platformBridge.syncEngineContext(
           ctx,
@@ -151,6 +155,7 @@ export function useNativeMobile({
     ledger.captured_alerts,
     ledger.user_settings,
     learningStore,
+    householdCategoryIds.join(","),
   ]);
 
   // 3. Sync StatusBar with light/dark theme attribute on <html>

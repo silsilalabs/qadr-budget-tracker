@@ -89,6 +89,7 @@ import {
   type OwnedHouseholdData,
 } from "./householdWorkspaces";
 import { CategoryOptions } from "./CategoryOptions";
+import { attributableCategories } from "./householdImport";
 import {
   buildHistoryLookup,
   findInHistory,
@@ -1121,8 +1122,11 @@ export function Editor({
     splits.length === 0 &&
     Boolean(payee.trim()) &&
     Boolean(categoryId) &&
-    // Rules can only point at your own categories; household ones are learned from history instead.
-    ledger.categories.some((c) => c.id === categoryId && !c.household_owned) &&
+    // Your own categories, or a household one you can send your personal expenses to.
+    (ledger.categories.some((c) => c.id === categoryId && !c.household_owned) ||
+      (Boolean(selectedAccount) &&
+        !selectedAccount?.household_owned &&
+        attributableCategories(ownedByHome).some((c) => c.id === categoryId))) &&
     !(ruleForPayee?.enabled && ruleForPayee.set_category_id === categoryId) &&
     (isNewTx
       ? Boolean(pastForPayee && pastForPayee.category_id !== categoryId)

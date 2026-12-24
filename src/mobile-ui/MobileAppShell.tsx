@@ -1,4 +1,5 @@
 import { Button, IconButton, Spinner } from "@silsilalabs/ui";
+import { withAttributableCategories } from "../householdImport";
 import { summarizeCapturedAlertQueue } from "../triageInbox";
 import { WorkspacePlaceholder, type WorkspacePending } from "../WorkspacePlaceholder";
 import React, { useEffect } from "react";
@@ -237,6 +238,11 @@ export function MobileAppShell({
   /** Open shared expenses across the user's households, for the Plan hub. */
   sharedExpenses?: HouseholdExpense[];
 }) {
+  // To review also offers the household categories you can send your own expenses to.
+  const reviewLedger = React.useMemo(
+    () => withAttributableCategories(ledger, ownedByHome ?? {}),
+    [ledger, ownedByHome],
+  );
   useEffect(() => {
     document.body.classList.add("is-apk-mode");
     return () => document.body.classList.remove("is-apk-mode");
@@ -405,7 +411,7 @@ export function MobileAppShell({
 
       {isSmsReview && (
         <MobileSmsInbox
-          ledger={ledger}
+          ledger={reviewLedger}
           queueSummary={queueSummary}
           onOpenUnparsedSms={onOpenUnparsedSms}
           onOpenConfirmAmounts={onOpenConfirmAmounts ? () => onOpenConfirmAmounts() : undefined}

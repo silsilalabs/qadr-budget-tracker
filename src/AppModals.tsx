@@ -1,4 +1,5 @@
-import { Suspense, useState, useEffect, type ComponentProps, type ReactNode } from "react";
+import { Suspense, useMemo, useState, useEffect, type ComponentProps, type ReactNode } from "react";
+import { withAttributableCategories } from "./householdImport";
 import { lazyComponent } from "./lazyComponent";
 import { planAccountDeletion } from "./accountDeletion";
 const BulkEdit = lazyComponent(() => import("./BulkEdit").then((m) => m.BulkEdit));
@@ -305,6 +306,11 @@ export function AppModals({
   setModal: (v: EditorModalState) => void;
   onOpenHelpArticle?: (articleId: string) => void;
 }) {
+  // Review screens and rules also offer the household categories you can send your own expenses to.
+  const reviewLedger = useMemo(
+    () => withAttributableCategories(ledger, ownedByHome ?? {}),
+    [ledger, ownedByHome],
+  );
   const [savedGroup, setSavedGroup] = useState<{ items: UnparsedSmsItem[]; link: SmsAccountLink } | null>(null);
   useEffect(() => { if (!smsAutoCaptureOpen) setSavedGroup(null); }, [smsAutoCaptureOpen]);
   const [transferScheduleOwner, setTransferScheduleOwner] = useState<string>();
@@ -413,7 +419,7 @@ export function AppModals({
       {smsOpen && (
         <Suspense fallback={null}>
           <SmsImport
-            ledger={ledger}
+            ledger={reviewLedger}
             owner={demo ? "demo" : (session?.user.id ?? "anonymous")}
             learning={learningStore}
             onClose={() => setSmsOpen(false)}
@@ -451,7 +457,7 @@ export function AppModals({
             demo={demo}
             pbUrl={backend?.url ?? ""}
             backendKind={backend?.kind}
-            ledger={ledger}
+            ledger={reviewLedger}
             owner={demo ? "demo" : (session?.user.id ?? "anonymous")}
             learning={learningStore}
             onClose={() => setCaptureAlertsOpen(false)}
@@ -581,7 +587,7 @@ export function AppModals({
       )}
       {rulesOpen && (
         <RulesManagerModal
-          ledger={ledger}
+          ledger={reviewLedger}
           busy={busy}
           onClose={() => {
             if (!busy) setRulesOpen(false);

@@ -452,6 +452,8 @@ export function suggestCategoryForAlert(
   payee: string;
   tags: string[];
   suggestion: UserSuggestion | null;
+  /** A rule of yours set the category; it beats any stored suggestion. */
+  ruled: boolean;
 } {
   const cleaned = cleanName(alert.parsed_payee || null);
   let suggestion: UserSuggestion | null = null;
@@ -466,6 +468,7 @@ export function suggestCategoryForAlert(
 
   const rules = ledger.rules ?? [];
   let tags: string[] = [];
+  let ruled = false;
   if (rules.length) {
     const res = applyRules(
       rules,
@@ -489,13 +492,14 @@ export function suggestCategoryForAlert(
       },
     );
     if (res.matchedRules.length) {
+      ruled = res.matchedRules.some((r) => Boolean(r.set_category_id));
       category_id = res.category_id;
       payee = res.payee;
       tags = res.tags;
     }
   }
 
-  return { category_id, payee, tags, suggestion };
+  return { category_id, payee, tags, suggestion, ruled };
 }
 
 export function alertToImportTransaction(
@@ -545,6 +549,7 @@ export function alertToImportTransaction(
           payee: alert.parsed_payee || "",
           tags: [] as string[],
           suggestion: null,
+          ruled: false,
         }
       : suggestCategoryForAlert(alert, ledger, suggest);
   const category_id =
