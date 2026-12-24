@@ -477,8 +477,9 @@ export function suggestCategoryForAlert(
         notes: alert.parsed_notes || "",
       },
       {
-        overwriteCategory: false,
-        overwritePayee: false,
+        // The user's own rules beat the AI's guess (the Android engine already works this way).
+        overwriteCategory: true,
+        overwritePayee: true,
         // The parsed amount is in AED; rule limits are in the reporting currency.
         toLimitCurrency: ruleLimitConverterFrom(
           ledger,

@@ -55,6 +55,7 @@ import {
 import type { AttributedPersonalExpenseSave } from "./EditorModal";
 import { CategoryOptions } from "./CategoryOptions";
 import { CATEGORY_EMPTY_LABELS } from "./categoryOptions";
+import { buildHistoryLookup, findInHistory } from "./ledger/history";
 import { SelectField } from "./ui/SelectField";
 import { isBackdropClick } from "./ui/backdropClick";
 
@@ -170,6 +171,42 @@ export function QuickAddModal({
     currentCategoryId: categoryId || null,
     translate: uiText,
   });
+  // The category this payee went to before (household ones too) fills in until the person picks one.
+  const categoryHistory = React.useMemo(
+    () =>
+      buildHistoryLookup(
+        ledger.transactions,
+        new Set([
+          ...ledger.categories.map((c) => c.id),
+          ...Object.values(ownedByHome).flatMap((d) =>
+            d.categories.map((c) => c.id),
+          ),
+        ]),
+      ),
+    [ledger.transactions, ledger.categories, ownedByHome],
+  );
+  const categoryPicked = useRef(Boolean(initialDraft?.categoryId));
+  const [autoCategoryId, setAutoCategoryId] = useState("");
+  const pickableIds = (
+    categoryGroups.length
+      ? categoryGroups.flatMap((g) => g.categories)
+      : ledger.categories
+  ).map((c) => c.id);
+  const pickableKey = pickableIds.join(",");
+  useEffect(() => {
+    if (categoryPicked.current) return;
+    const past =
+      type === "expense" && payee.trim()
+        ? findInHistory(categoryHistory, payee)
+        : null;
+    const next =
+      past && pickableKey.split(",").includes(past.category_id)
+        ? past.category_id
+        : "";
+    setAutoCategoryId(next);
+    setCategoryId(next);
+  }, [payee, type, categoryHistory, pickableKey]);
+
   const selectedOwnedCategory =
     type === "expense"
       ? findOwnedCategory(categoryId, ownedByHome, ledger.categories)
@@ -764,7 +801,16 @@ export function QuickAddModal({
                 label={uiText("Category")}
                 name="category_id"
                 value={categoryId}
-                onChange={(e) => setCategoryId(e.target.value)}
+                onChange={(e) => {
+                  categoryPicked.current = true;
+                  setAutoCategoryId("");
+                  setCategoryId(e.target.value);
+                }}
+                hint={
+                  autoCategoryId && autoCategoryId === categoryId
+                    ? uiText("Picked from your past expenses with this payee")
+                    : undefined
+                }
               >
                 <option value="">{uiText(CATEGORY_EMPTY_LABELS.none)}</option>
                 {categoryGroups.length ? (

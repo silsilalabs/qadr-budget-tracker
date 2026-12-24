@@ -19,6 +19,11 @@ import {
 } from "./categoriser.ts";
 import { fnv1a, type LoadedModel } from "./model.ts";
 import type { CategoryMap } from "./mapping.ts";
+import {
+  findInHistory,
+  historyConfidence,
+  type HistoryLookup,
+} from "./history.ts";
 
 export const CONSENT_VERSION = "learn-v1";
 
@@ -211,6 +216,8 @@ export interface PersonalModel {
     { category_id: string; share: number; count: number; payee: string }
   >;
   classifier: Classifier | null;
+  /** Payee -> category from the user's past transactions (see history.ts). */
+  history?: HistoryLookup;
   stats: {
     examples: number;
     holdout: number;
@@ -224,7 +231,13 @@ export interface UserSuggestion {
   category_id: string | null;
   canonical: CanonicalCategory | null;
   confidence: number;
-  decidedBy: "your corrections" | "personal model" | "rules" | "model" | "none";
+  decidedBy:
+    | "your corrections"
+    | "your history"
+    | "personal model"
+    | "rules"
+    | "model"
+    | "none";
   needsReview: boolean;
   /** The payee this user last chose for the same merchant, if any. */
   payee: string | null;
@@ -331,8 +344,33 @@ export function buildPersonalModel(
 }
 
 /**
- * Cascade in the user's own categories: exact merchant corrections -> personal classifier -> brand/keyword rules ->
- * base model. Each tier must clear the review threshold; otherwise the best guess is returned for review.
+ * Adds the past-transactions lookup to a personal model (or to an empty one when learning is off, since history
+ * needs no consent: it is read from transactions already on the device).
+ */
+export function withHistory(
+  personal: PersonalModel | null,
+  history: HistoryLookup | null | undefined,
+): PersonalModel | null {
+  if (!history || !history.size) return personal;
+  return {
+    ...(personal ?? {
+      lookup: new Map(),
+      classifier: null,
+      stats: {
+        examples: 0,
+        holdout: 0,
+        personalAccuracy: null,
+        baselineAccuracy: null,
+        usesClassifier: false,
+      },
+    }),
+    history,
+  };
+}
+
+/**
+ * Cascade in the user's own categories: exact merchant corrections -> past transactions with the same payee ->
+ * personal classifier -> brand/keyword rules -> base model. Each tier must clear the review threshold; otherwise the best guess is returned for review.
  */
 export function suggestCategory(
   personal: PersonalModel | null,
@@ -357,8 +395,22 @@ export function suggestCategory(
         payee,
       };
   }
-  const base = categorise(model, merchant, amountAed, undefined, threshold);
   const candidates: UserSuggestion[] = [];
+  const past = findInHistory(personal?.history, merchant, own?.payee);
+  if (past) {
+    const confidence = historyConfidence(past);
+    const fromHistory: UserSuggestion = {
+      category_id: past.category_id,
+      canonical: null,
+      confidence,
+      decidedBy: "your history",
+      needsReview: confidence < threshold,
+      payee: payee ?? (past.payee || null),
+    };
+    if (!fromHistory.needsReview) return fromHistory;
+    candidates.push(fromHistory);
+  }
+  const base = categorise(model, merchant, amountAed, undefined, threshold);
   if (personal?.classifier && text) {
     const p = predictClassifier(
       personal.classifier,

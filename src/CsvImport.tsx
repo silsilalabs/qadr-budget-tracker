@@ -15,6 +15,13 @@ import {
   type ImportTransaction,
 } from "./csv";
 import { applyRules } from "./rules";
+import {
+  findInHistory,
+  historyConfidence,
+  historyFromLedger,
+  type HistoryLookup,
+} from "./ledger/history";
+import { DEFAULT_REVIEW_THRESHOLD } from "./ledger/categoriser";
 import { ruleLimitConverter } from "./multiCurrency";
 import type { Transaction } from "./domain";
 import {
@@ -177,8 +184,14 @@ export function CsvImport({
     () => new Map(ledger.accounts.map((a) => [a.id, a])),
     [ledger.accounts],
   );
+  const history = useMemo(
+    () => historyFromLedger(ledger),
+    [ledger.transactions, ledger.categories],
+  );
   const basePreview = useMemo(() => {
-    const raw = previewCsv(data, options, ledger);
+    const raw = previewCsv(data, options, ledger).map((r) =>
+      withHistoryCategory(r, history),
+    );
     const rules = ledger.rules ?? [];
     if (!rules.length) return raw;
     return raw.map((r) => {
@@ -203,7 +216,7 @@ export function CsvImport({
         },
       };
     });
-  }, [data, options, ledger]);
+  }, [data, options, ledger, history]);
   // checked against the ledger for the other side of a transfer.
   const { matches, matchRows } = useMemo(() => {
     const manual = options.transfers ?? {};
@@ -1038,4 +1051,21 @@ export function CsvImport({
       </div>
     </dialog>
   );
+}
+
+/** A row the file left uncategorised takes the category the user picked before for the same payee. */
+function withHistoryCategory<
+  R extends {
+    transaction: {
+      type: string;
+      payee: string;
+      category_id: string | null;
+    } | null;
+  },
+>(row: R, history: HistoryLookup): R {
+  const tx = row.transaction;
+  if (!tx || tx.type !== "expense" || tx.category_id) return row;
+  const past = findInHistory(history, tx.payee);
+  if (!past || historyConfidence(past) < DEFAULT_REVIEW_THRESHOLD) return row;
+  return { ...row, transaction: { ...tx, category_id: past.category_id } };
 }

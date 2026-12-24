@@ -62,6 +62,7 @@ import {
   type Ledger,
   type Transaction,
   type TransactionSplit,
+  type TransactionRule,
 } from "./domain";
 import {
   collectLedgerTags,
@@ -88,7 +89,12 @@ import {
   type OwnedHouseholdData,
 } from "./householdWorkspaces";
 import { CategoryOptions } from "./CategoryOptions";
-import { CATEGORY_EMPTY_LABELS } from "./categoryOptions";
+import {
+  buildHistoryLookup,
+  findInHistory,
+  historyKey,
+} from "./ledger/history";
+import { CATEGORY_EMPTY_LABELS, categoryOptionLabel } from "./categoryOptions";
 import { TransferSettleUp } from "./TransferSettleUp";
 import { SelectField } from "./ui/SelectField";
 import { isBackdropClick } from "./ui/backdropClick";
@@ -148,6 +154,7 @@ export function Editor({
   periodRange,
   onDrillDownAccount,
   onSaveAttributedExpense,
+  onSaveRule,
   userId,
   ledger,
   busy,
@@ -173,6 +180,8 @@ export function Editor({
     attributionFilter: "all" | "personal" | "household",
   ) => void;
   onSaveAttributedExpense?: (input: AttributedPersonalExpenseSave) => Promise<void>;
+  /** Saves a rule ("Always put this payee in this category"); leave out to hide that option. */
+  onSaveRule?: (rule: Omit<TransactionRule, "id">, id?: string) => Promise<void>;
   /** Signed-in user, to tell your own accounts from other members'. */
   userId?: string;
   ledger: Ledger;
@@ -930,6 +939,7 @@ export function Editor({
             receiptFile,
             removeReceipt,
           });
+          await rememberCategoryChoice();
           return;
         }
 
@@ -977,6 +987,7 @@ export function Editor({
           receiptFile,
           removeReceipt,
         });
+        await rememberCategoryChoice();
       }
     } catch (e) {
       setError(errorMessage(e));
@@ -1043,6 +1054,107 @@ export function Editor({
       txItem?.category_id,
     ],
   );
+  function chooseCategory(nextId: string) {
+    const prevOwned = findOwnedCategory(categoryId, ownedByHome, ledger.categories);
+    const nextOwned = findOwnedCategory(nextId, ownedByHome, ledger.categories);
+    setCategoryId(nextId);
+    if (selectedAccount && !selectedAccount.household_owned) {
+      if (nextOwned?.household_id) {
+        setShareHousehold(nextOwned.household_id);
+        setShareAutoPercent(null);
+      } else if (prevOwned) {
+        setShareHousehold("");
+        setShareAutoPercent(null);
+      }
+    }
+  }
+  // What this payee went to before, household categories included (they're on your own transactions too).
+  const categoryHistory = useMemo(
+    () =>
+      modal.kind === "transaction"
+        ? buildHistoryLookup(
+            ledger.transactions.filter((t) => t.id !== editId),
+            new Set([
+              ...ledger.categories.map((c) => c.id),
+              ...Object.values(ownedByHome).flatMap((d) =>
+                d.categories.map((c) => c.id),
+              ),
+            ]),
+          )
+        : null,
+    [modal.kind, ledger.transactions, ledger.categories, ownedByHome, editId],
+  );
+  const pastForPayee = useMemo(
+    () =>
+      kind === "expense" && splits.length === 0 && payee.trim()
+        ? findInHistory(categoryHistory, payee)
+        : null,
+    [kind, splits.length, payee, categoryHistory],
+  );
+  const historyHint = useMemo(() => {
+    if (!pastForPayee || categoryId) return null;
+    const category = categoryGroups
+      .flatMap((g) => g.categories)
+      .find((c) => c.id === pastForPayee.category_id);
+    if (!category) return null;
+    return {
+      category,
+      count: pastForPayee.count,
+      used: Math.round(pastForPayee.share * pastForPayee.count),
+    };
+  }, [pastForPayee, categoryId, categoryGroups]);
+  const [alwaysUse, setAlwaysUse] = useState(false);
+  const ruleForPayee = useMemo(() => {
+    const key = historyKey(payee);
+    if (!key) return undefined;
+    return (ledger.rules ?? []).find(
+      (r) =>
+        r.match_field !== "notes" &&
+        (r.match_type === "contains" || r.match_type === "exact") &&
+        historyKey(r.pattern) === key,
+    );
+  }, [ledger.rules, payee]);
+  const canAlwaysUse =
+    Boolean(onSaveRule) &&
+    modal.kind === "transaction" &&
+    kind === "expense" &&
+    splits.length === 0 &&
+    Boolean(payee.trim()) &&
+    Boolean(categoryId) &&
+    // Rules can only point at your own categories; household ones are learned from history instead.
+    ledger.categories.some((c) => c.id === categoryId && !c.household_owned) &&
+    !(ruleForPayee?.enabled && ruleForPayee.set_category_id === categoryId) &&
+    (isNewTx
+      ? Boolean(pastForPayee && pastForPayee.category_id !== categoryId)
+      : categoryId !== (txItem?.category_id ?? ""));
+
+  /** "Always put this payee in this category": updates the payee's own rule, or adds one. */
+  async function rememberCategoryChoice() {
+    if (!alwaysUse || !canAlwaysUse || !onSaveRule) return;
+    const pattern = payee.trim().slice(0, 200);
+    try {
+      await onSaveRule(
+        {
+          name: ruleForPayee?.name ?? `Always: ${pattern}`.slice(0, 80),
+          enabled: true,
+          priority: ruleForPayee?.priority ?? 100,
+          match_field: ruleForPayee?.match_field ?? "payee",
+          match_type: ruleForPayee?.match_type ?? "contains",
+          pattern: ruleForPayee?.pattern ?? pattern,
+          set_category_id: categoryId,
+          set_payee: ruleForPayee?.set_payee ?? "",
+          add_tags: ruleForPayee?.add_tags ?? [],
+          min_amount: ruleForPayee?.min_amount ?? null,
+          max_amount: ruleForPayee?.max_amount ?? null,
+        },
+        ruleForPayee?.id,
+      );
+    } catch (e) {
+      // The transaction is already saved; a failed rule only loses the shortcut.
+      console.warn("Could not save the category rule", e);
+    }
+  }
+
   const selectedOwnedCategory = useMemo(
     () =>
       modal.kind === "transaction" && kind === "expense" && splits.length === 0
@@ -1404,21 +1516,7 @@ export function Editor({
                     (selectedAccount?.household_owned === true &&
                       ledger.categories.some((c) => c.id === categoryId && c.household_owned))
                   }
-                  onChange={(e) => {
-                    const nextId = e.target.value;
-                    const prevOwned = findOwnedCategory(categoryId, ownedByHome, ledger.categories);
-                    const nextOwned = findOwnedCategory(nextId, ownedByHome, ledger.categories);
-                    setCategoryId(nextId);
-                    if (selectedAccount && !selectedAccount.household_owned) {
-                      if (nextOwned?.household_id) {
-                        setShareHousehold(nextOwned.household_id);
-                        setShareAutoPercent(null);
-                      } else if (prevOwned) {
-                        setShareHousehold("");
-                        setShareAutoPercent(null);
-                      }
-                    }
-                  }}
+                  onChange={(e) => chooseCategory(e.target.value)}
                 >
                   <option value="">
                     {splits.length > 0
@@ -1429,6 +1527,36 @@ export function Editor({
                 </SelectField>
               )}
             </div>
+            {historyHint && (
+              <div className="enrichment-rule-bar">
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  type="button"
+                  disabled={busy}
+                  onClick={() => chooseCategory(historyHint.category.id)}
+                >
+                  <Wand2 size={14} /> {uiText("Use {category}").replace("{category}", categoryOptionLabel(historyHint.category))}
+                </Button>
+                <span className="muted small">
+                  {uiText(
+                    historyHint.count === 1
+                      ? "You used it last time for this payee"
+                      : "You used it {count} of the last {total} times for this payee",
+                  )
+                    .replace("{count}", String(historyHint.used))
+                    .replace("{total}", String(historyHint.count))}
+                </span>
+              </div>
+            )}
+            {canAlwaysUse && (
+              <Checkbox
+                isSelected={alwaysUse}
+                onChange={setAlwaysUse}
+                label={uiText("Always put “{payee}” in this category").replace("{payee}", payee.trim().slice(0, 60))}
+                description={uiText("Saves a rule. New imports and captured SMS from this payee get this category. You can change it in Rules.")}
+              />
+            )}
             {attributionPreview && (
               <div className="attribution-preview" role="status">
                 <strong>

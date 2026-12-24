@@ -1,4 +1,5 @@
 import { AccountOptions } from "./AccountOptions";
+import { historyFromLedger } from "./ledger/history";
 import { translateText as uiText } from "./i18n";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -43,6 +44,7 @@ import { loadMap } from "./ledger/mapping";
 import {
   buildPersonalModel,
   suggestCategory,
+  withHistory,
   type LearningExample,
   type LearningSettings,
 } from "./ledger/learning";
@@ -167,12 +169,19 @@ export function CaptureAlertsModal({
   }, []);
 
   const model = modelState.status === "ready" ? modelState.model : null;
+  const history = useMemo(
+    () => historyFromLedger(ledger),
+    [ledger.transactions, ledger.categories],
+  );
   const personal = useMemo(
     () =>
-      settings?.learn_consent && examples.length
-        ? buildPersonalModel(examples, model, map, categoryIds)
-        : null,
-    [settings?.learn_consent, examples, model, map, categoryIds],
+      withHistory(
+        settings?.learn_consent && examples.length
+          ? buildPersonalModel(examples, model, map, categoryIds)
+          : null,
+        history,
+      ),
+    [settings?.learn_consent, examples, model, map, categoryIds, history],
   );
   const suggest = useMemo(
     () => (merchant: string | null, amountAed: number) =>

@@ -197,7 +197,8 @@ test("captureAlerts: parseClipboardOrShareAlert, matchAccountHint, and alertToIm
     account_id: "card",
   });
   assert.equal(ruledTx.category_id, "groceries");
-  assert.equal(ruledTx.payee, "Carrefour");
+  // The rule's own payee wins over the parsed one, as on Android.
+  assert.equal(ruledTx.payee, "Carrefour UAE");
   assert.deepEqual(ruledTx.tags, ["supermarket"]);
 });
 

@@ -1,4 +1,5 @@
 import { AccountOptions } from "./AccountOptions";
+import { historyFromLedger, historyToRows } from "./ledger/history";
 import type { TeachSmsTarget } from "./TeachSmsModal";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -507,6 +508,7 @@ export function SmsAutoCaptureModal({
           targetLink.account_id,
         ),
         learnedTemplates,
+        categoryHistory: historyToRows(historyFromLedger(ledger)),
         processedSmsHashes,
       };
 

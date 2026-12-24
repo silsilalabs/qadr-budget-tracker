@@ -2093,4 +2093,12 @@ export const ARABIC_UI: Record<string, string> = {
   "You can have up to 10 keys. Turn one off first.": "يمكنك الاحتفاظ بما يصل إلى 10 مفاتيح. أوقف واحدًا أولاً.",
   "That key was already turned off. Reload to see your keys.": "هذا المفتاح متوقف بالفعل. أعد التحميل لرؤية مفاتيحك.",
   "Net worth": "صافي الثروة",
+  "Use {category}": "استخدام {category}",
+  "Picked from your past expenses with this payee": "اختيرت من مصروفاتك السابقة لدى هذا المستفيد",
+  "You used it last time for this payee": "استخدمتها آخر مرة لهذا المستفيد",
+  "You used it {count} of the last {total} times for this payee":
+    "استخدمتها {count} من آخر {total} مرات لهذا المستفيد",
+  "Always put “{payee}” in this category": "ضع «{payee}» دائماً في هذه الفئة",
+  "Saves a rule. New imports and captured SMS from this payee get this category. You can change it in Rules.":
+    "يحفظ قاعدة. ستحصل المعاملات المستوردة ورسائل SMS الجديدة من هذا المستفيد على هذه الفئة. يمكنك تغييرها من القواعد.",
 };

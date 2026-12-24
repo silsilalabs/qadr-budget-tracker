@@ -1,4 +1,5 @@
 import { AccountOptions, accountOptionLabel } from "./AccountOptions";
+import { historyFromLedger } from "./ledger/history";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { formatShortDate } from "./dates";
 import {
@@ -45,6 +46,7 @@ import {
   buildPersonalModel,
   makeExample,
   suggestCategory,
+  withHistory,
   type LearningExample,
   type LearningSettings,
 } from "./ledger/learning";
@@ -223,12 +225,19 @@ export function TriageInboxPage({
   }, [learning, categoryIds]);
 
   const model = modelState.status === "ready" ? modelState.model : null;
+  const history = useMemo(
+    () => historyFromLedger(ledger),
+    [ledger.transactions, ledger.categories],
+  );
   const personal = useMemo(
     () =>
-      learnExamples.length
-        ? buildPersonalModel(learnExamples, model, catMap, categoryIds)
-        : null,
-    [learnExamples, model, catMap, categoryIds],
+      withHistory(
+        learnExamples.length
+          ? buildPersonalModel(learnExamples, model, catMap, categoryIds)
+          : null,
+        history,
+      ),
+    [learnExamples, model, catMap, categoryIds, history],
   );
   const suggest = useMemo(
     () => (merchant: string | null, amountAed: number) =>

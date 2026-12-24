@@ -32,6 +32,7 @@ import {
 import {
   buildPersonalModel,
   suggestCategory,
+  withHistory,
   type LearningExample,
   type LearningSettings,
   type PersonalModel,
@@ -52,6 +53,7 @@ import {
 } from "../ledger/sms.ts";
 import { displayPayee } from "../ledger/smsImport.ts";
 import { applyRules } from "../rules.ts";
+import { historyFromRows, type HistoryRow } from "../ledger/history.ts";
 import { sha256Hex } from "../sms/hash.ts";
 import { hasVerificationCode, parseSmsV1, stripCompletedSmsReference } from "../sms/parse.ts";
 import {
@@ -100,6 +102,8 @@ export interface SmsEngineContext {
   userSettings?: UserSettings;
   /** Optional on-device learned SMS templates (Phase 3). */
   learnedTemplates?: LearnedTemplate[];
+  /** Optional payee -> category rows from past transactions (see src/ledger/history.ts). */
+  categoryHistory?: HistoryRow[];
 }
 
 /**
@@ -553,7 +557,7 @@ export function collectExistingDedupeKeys(
 export function prepareEngineState(ctx: SmsEngineContext): PreparedEngineState {
   const categoryIds = new Set(ctx.categories.map((c) => c.id));
   const categoryById = new Map(ctx.categories.map((c) => [c.id, c]));
-  const personal =
+  const personalModel =
     ctx.learningSettings?.learn_consent && ctx.learningExamples.length
       ? buildPersonalModel(
           ctx.learningExamples,
@@ -562,6 +566,10 @@ export function prepareEngineState(ctx: SmsEngineContext): PreparedEngineState {
           categoryIds,
         )
       : null;
+  const history = historyFromRows(ctx.categoryHistory);
+  for (const [key, e] of history)
+    if (!categoryIds.has(e.category_id)) history.delete(key);
+  const personal = withHistory(personalModel, history);
   const existingKeys = new Set(ctx.existingKeys ?? []);
   const seenSmsHashes = new Set(ctx.processedSmsHashes ?? []);
   return { categoryIds, categoryById, personal, existingKeys, seenSmsHashes };
