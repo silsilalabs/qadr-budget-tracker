@@ -793,6 +793,14 @@ export function validateNetWorthItem(
   ) {
     throw new Error("Choose whether the item counts in Net Worth.");
   }
+  if (
+    item.zewar_id !== undefined &&
+    item.zewar_id !== null &&
+    (typeof item.zewar_id !== "string" ||
+      !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(item.zewar_id))
+  ) {
+    throw new Error("This item's link to Zewar isn't valid.");
+  }
 }
 
 export function validateNetWorthItemLink(

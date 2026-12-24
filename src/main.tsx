@@ -1069,6 +1069,8 @@ function App() {
   }, [zewarPlan, ledger.net_worth_items, ledger.accounts, zewarItemId, metalHoldings]);
   const zewarToReview = useMemo(() => zewarFresh.filter((f) => f.review), [zewarFresh]);
   const [zewarReviewOpen, setZewarReviewOpen] = useState(false);
+  /** True while review choices are being saved, so lines aren't added on their own meanwhile. */
+  const [zewarApplyingReview, setZewarApplyingReview] = useState(false);
   useEffect(() => {
     if (zewarReviewOpen && zewarToReview.length === 0) setZewarReviewOpen(false);
   }, [zewarReviewOpen, zewarToReview.length]);
@@ -1130,9 +1132,14 @@ function App() {
   const zewarApplying = useRef<string | null>(null);
   useEffect(() => {
     if (demo || !backend || !session || loading || !zewarNetWorthReady || !zewarPlan || zewarStopped.current) return;
+    if (zewarApplyingReview) return;
     const autoAdd = zewarFresh.filter((f) => !f.review);
     const { revalue, rename, gone } = zewarPlan;
-    if (!revalue.length && !rename.length && !gone.length && !autoAdd.length) return;
+    if (!revalue.length && !rename.length && !gone.length && !autoAdd.length) {
+      // Done: the same work can be due again later (a line shown again after removing it).
+      zewarApplying.current = null;
+      return;
+    }
     const day = today();
     const marker = JSON.stringify([
       day,
@@ -1154,13 +1161,14 @@ function App() {
         zewarApplying.current = null;
       }
     })();
-  }, [zewarPlan, zewarFresh, zewarNetWorthReady, loading, demo, session?.user.id]);
+  }, [zewarPlan, zewarFresh, zewarNetWorthReady, zewarApplyingReview, loading, demo, session?.user.id]);
 
   /** Adds the reviewed Zewar lines, as the person chose for each. */
   async function applyZewarReview(choices: ReadonlyMap<string, ZewarReviewChoice>) {
     if (!backend || !session || !zewarStatus) return;
     setBusy(true);
     setError("");
+    setZewarApplyingReview(true);
     try {
       const day = today();
       const items = ledger.net_worth_items ?? [];
@@ -1171,12 +1179,14 @@ function App() {
           skipped.push(f.entry.id);
           continue;
         }
-        await createZewarItem(f.entry, f.value, day, choice.kind === "account" ? choice.accountId : null);
         if (choice.kind === "replace") {
           const old = items.find((i) => i.id === choice.itemId);
-          // The old item keeps its past values and counts nothing from today, so the chart has no gap.
+          // The old item keeps its past values and counts nothing from today, so the chart has
+          // no gap. It goes first: if adding the new one then fails, the line is still waiting
+          // for review and nothing is counted twice.
           if (old && old.current_value !== 0) await saveZewarValue(old, 0, day, "Replaced by Zewar");
         }
+        await createZewarItem(f.entry, f.value, day, choice.kind === "account" ? choice.accountId : null);
       }
       if (skipped.length && !(await zewarLink.setHidden([...new Set([...zewarStatus.hidden, ...skipped])]))) {
         throw new Error(uiText("Zewar couldn't be updated just now. Try again in a moment."));
@@ -1185,6 +1195,7 @@ function App() {
     } catch (e) {
       setError(errorMessage(e));
     } finally {
+      setZewarApplyingReview(false);
       setBusy(false);
     }
   }

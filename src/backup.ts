@@ -1998,6 +1998,7 @@ function validateBackupExtensions(
       "notes",
       "linked_account_id",
       "include_in_net_worth",
+      "zewar_id",
     ],
     validateNetWorthItem,
   );
@@ -2315,12 +2316,18 @@ async function restoreBackupExtensions(
     "net_worth_items",
     backup.data.net_worth_items ?? [],
     existing.net_worth_items ?? [],
-    (i) => ({
-      ...clean(i),
-      ...(i.linked_account_id
-        ? { linked_account_id: remap(accounts, i.linked_account_id) }
-        : {}),
-    }),
+    (i) => {
+      const row: Record<string, unknown> = {
+        ...clean(i),
+        ...(i.linked_account_id
+          ? { linked_account_id: remap(accounts, i.linked_account_id) }
+          : {}),
+      };
+      // A Zewar line has one item per person: one already here keeps it, and the restored
+      // copy comes back as an ordinary item rather than a second copy of the same line.
+      if (!i.zewar_id || (existing.net_worth_items ?? []).some((e) => e.zewar_id === i.zewar_id)) delete row.zewar_id;
+      return row;
+    },
   );
   const snapshots = await rows(
     "net_worth_snapshots",
