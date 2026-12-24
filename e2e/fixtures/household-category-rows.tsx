@@ -54,12 +54,14 @@ const ledger = { ...emptyLedger, accounts: [card], categories: personal, transac
 
 createRoot(document.getElementById("root")!).render(
   <section className="panel">
-    <TransactionList
-      items={[...transactions].sort(compareTxNewestFirst)}
-      ledger={ledger}
-      displayCategories={mergeDisplayCategories(personal, owned)}
-      concealed={(v, currency = "AED") => `${currency} ${(v / 100).toFixed(2)}`}
-      onEdit={() => {}}
-    />
+    <div className="panel-bleed">
+      <TransactionList
+        items={[...transactions].sort(compareTxNewestFirst)}
+        ledger={ledger}
+        displayCategories={mergeDisplayCategories(personal, owned)}
+        concealed={(v, currency = "AED") => `${currency} ${(v / 100).toFixed(2)}`}
+        onEdit={() => {}}
+      />
+    </div>
   </section>,
 );
