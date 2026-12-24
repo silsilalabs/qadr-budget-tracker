@@ -1,4 +1,4 @@
-import type { Category } from "./domain";
+import type { Category } from "./domain.ts";
 
 export type CategorySortKey = "name" | "description" | "count" | "custom";
 export interface CategorySort {
